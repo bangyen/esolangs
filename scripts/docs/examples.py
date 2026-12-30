@@ -59,7 +59,11 @@ def _logical_row(stem: str, example: BooleanExample) -> str:
     arity = len(example.table).bit_length() - 1
     for row in range(2**arity):
         candidate = [(row >> (arity - 1 - i)) & 1 for i in range(arity)]
-        encoded = esolangs.encode_inputs(name, candidate).strip().split("\n")
+        # Stored as _build_example_index stores it: a stream whole, else lines.
+        stdin = esolangs.encode_inputs(name, candidate)
+        encoded = (
+            [stdin] if example.input_shape == "char_stream" else stdin.splitlines()
+        )
         if encoded == inputs:
             return "".join(str(b) for b in candidate)
     raise AssertionError(

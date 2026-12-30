@@ -1,8 +1,9 @@
 """Globe Boolean program generator: the inputs read by ``?``, then the table halved.
 
-A fixed reader of 18 rules (:func:`_reader`) reads the inputs with the page's
-``?``, one ``0``/``1`` line each, and writes each as a plain ``A`` or ``B``
-before the marker ``Z``; at end of input it enters the main program.  The
+A reader of n + 12 rules (:func:`_reader`) reads the inputs with the page's
+``?``, a ``0``/``1`` stream and one newline after it, and writes each as a
+plain ``A`` or ``B`` before the marker ``Z``; a count of the inputs left starts
+the main program after the last.  The
 reader writes the same symbol for every input, so the main program cannot give
 an input its own subscript.
 
@@ -20,8 +21,8 @@ against 878 (2026-12-29).
 
 Size:
     O(T/k) table symbols, a rule a distinct one, O(n log n) more, and the
-    reader's 18 rules: O(T);
-    n=4 parity: 231 chars, n=10 random 1847: 610 chars; n=16 random 1847: 13,636 chars
+    reader's n + 12 rules: O(T);
+    n=4 parity: 231 chars, n=10 random 1847: 662 chars; n=16 random 1847: 13,748 chars
 
 Decisions:
     * The inputs come through ``?``, the page's input, as the contract
@@ -60,9 +61,11 @@ _PASSES = tuple(zip("IJKLM", "CDEGH", strict=True))
 #: of the inputs before it.  Found once by enumerating every two-symbol pair
 #: (notes/size-round-19/globe/tsearch.py); a frozen constant.
 _PREFIX_PARITY = ("S1A:B", "S0B:A@1")
-#: The reader's states past ``q`` and ``r``: ``a`` to ``i`` skip the uses of
-#: ``?`` a newline's 10 skips, and ``j`` reads the next line.
-_CHAIN = "abcdefghij"
+#: The reader's first state, which reads the first input.
+_START = "j"
+#: The reader's count of inputs left, leftmost in the string; the main program
+#: never names it, and ``Z`` with a subscript is never a fresh name.
+_COUNT = _MARK
 
 
 class _Route(NamedTuple):
@@ -79,36 +82,45 @@ class _Route(NamedTuple):
     before: str = ""
 
 
-def _reader(start: str, before: str = "") -> list[str]:
-    """Read every input with ``?`` and write it before :data:`_MARK`.
+def _reader(start: str, n: int, before: str = "") -> list[str]:
+    """Read the n inputs, a ``0``/``1`` stream and a newline, before :data:`_MARK`.
 
-    ``j`` reads a line's first character; the swap of the next step shows it
-    was read (``k1``), and its absence is the end of input (``k0``).  A ``0``
-    or ``1`` skips the next 48 or 49 uses, which ``q`` and ``r`` spend in turn,
-    so the newline is read by ``q`` either way and the swapped step lands in
-    ``r`` after a ``0`` and in ``q`` after a ``1``: each writes its input.  The
-    newline skips 10 uses: ``q1`` or ``r1`` and ``a`` to ``i``, and ``j``'s
-    use reads.  No reader state has an odd symbol, as ``?`` requires.
+    ``?`` skips the next 48 or 49 uses after a ``0`` or ``1`` and swaps the next
+    step, so a byte shows only by where the next read lands: ``q`` and ``r``
+    spend the skips in turn, and the swapped step is in ``r`` after a ``0`` and
+    in ``q`` after a ``1``, each writing its input.  The last input's next read
+    is the newline's.  The count, ``Z`` with n + 1 under it, falls on every
+    swapped step (``-1``): the first read's and each input's.  ``a``, entered
+    without a read, finds it odd at 0, deletes it and starts the main program;
+    else its use of ``?`` is the next byte's first skip.  No state entered by a
+    read has an odd symbol, as ``?`` requires.
     """
     return [
-        f"{_CHAIN[-1]}0:k?",
+        f"{_START}0:k?",
         "k1:q",
-        f"k0:{start}",
         "q0:r?",
         "r0:q?",
         f"r1{_MARK}:{before}A{_MARK}",
         f"q1{_MARK}:{before}B{_MARK}",
-        "r1:a?",
-        "q1:a?",
-        *(f"{state}0:{after}?" for state, after in pairwise(_CHAIN)),
+        "r1:a",
+        "q1:a",
+        "a0:r?",
+        f"a1:{start}",
+        f"a0{_count(0)}:@1",
+        *(f"-1{_count(m)}:{_count(m - 1)}" for m in range(1, n + 2)),
     ]
 
 
-def _read(route: _Route) -> str:
+def _count(m: int) -> str:
+    """The count symbol for m: :data:`_COUNT` with m as a subscript."""
+    return _COUNT + str(m).translate(_SUBSCRIPTS)
+
+
+def _read(route: _Route, n: int) -> str:
     """Return the program: the reader before the main program's rules."""
     head, tail, start, rules, before = route
-    header = f"{head}{_MARK}{tail} {_CHAIN[-1]}\n"
-    return header + "\n".join([*_reader(start, before), *rules]) + "\n"
+    header = f"{_count(n + 1)}{head}{_MARK}{tail} {_START}\n"
+    return header + "\n".join([*_reader(start, n, before), *rules]) + "\n"
 
 
 def _level(index: int) -> str:
@@ -131,14 +143,14 @@ def _layout(truth_table: str, chunks: int | None = None) -> str:
     bit = constant_output(truth_table)
     if bit is not None:
         rows = "XY"[int(bit)]
-        return _read(_Route("", rows, "I", [f"I0:${_ZERO}{'+' * int(bit)}!"]))
+        return _read(_Route("", rows, "I", [f"I0:${_ZERO}{'+' * int(bit)}!"]), n)
     routes: list[_Route] = []
     if chunks is None:
         lookups = counted_lookups(WeightedLookup(*input_weights(truth_table, n)))
         routes += filter(None, map(_summed, lookups))
     # Last: ties keep the sums.
     routes.append(_mixed(truth_table, n, chunks or 0))
-    return min(map(_read, routes), key=len)
+    return min((_read(route, n) for route in routes), key=len)
 
 
 def _summed(lookup: WeightedLookup) -> _Route | None:

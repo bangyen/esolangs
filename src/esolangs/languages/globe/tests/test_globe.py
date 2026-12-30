@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+import esolangs
 from esolangs.exceptions import HaltError, ProgramError
 from esolangs.languages.globe.interpreter import _Machine, run
 from esolangs.languages.globe.tests import globe_model as model
@@ -145,7 +146,7 @@ def _check_large_projected_layout() -> None:
         program = language.generate(table, balance=balance)
         assert isinstance(program.source, str)
         if not balance:
-            assert len(program.source) == 12785
+            assert len(program.source) == 12897
         for row in (0, 1, 42, 127, 128, 255, 65535):
             bits = list(map(int, f"{row:016b}"))
             assert program.evaluate(bits).answer == table[row]
@@ -191,3 +192,23 @@ def test_random_programs_match_the_model() -> None:
     kinds = match_model("Globe", model.run, corpus, 12, control=broken, slack=1)
     assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
     assert kinds["caught"] > 100
+
+
+@pytest.mark.parametrize("prefix", ["", "1", "01"])
+def test_the_last_input_shows_only_by_the_byte_after_it(prefix: str) -> None:
+    """The terminator is forced ([stdin_framing] terminator): without it a last
+    0 and a last 1 differ only in ? uses to skip, which no step sees."""
+    n = len(prefix) + 1
+    program = esolangs.generate("Globe", "01" * (1 << (n - 1))).source
+    runs = []
+    for last in "01":
+        machine = _Machine(program, ScriptedIO(prefix + last))
+        seen = []
+        for _ in range(3000):
+            machine.step()
+            here, string, counter, _skips, swap = machine.state
+            seen.append((here, string, counter, swap, machine.io.getvalue()))
+        runs.append(seen)
+    assert runs[0] == runs[1]
+    assert not runs[0][-1][-1]  # nothing printed: neither run finds its end
+    assert [_output(program, prefix + last + "\n") for last in "01"] == ["0", "1"]

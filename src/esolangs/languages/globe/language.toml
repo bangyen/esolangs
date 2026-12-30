@@ -12,7 +12,7 @@ archive_context = {}
 [ablations.one_state_20261225]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 1350, unit = "chars" }
+source = { value = 1422, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -24,7 +24,7 @@ notes = "A level had a state and three rules, 25 characters, and symbols of 2^d 
 [ablations.prefix_parity_20261227]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 610, unit = "chars" }
+source = { value = 662, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 682, 1022, 1023]
@@ -53,7 +53,7 @@ construction = "esolangs.languages.globe.generator:globe_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 610
+size = 662
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.globe.generator:globe_request"
@@ -68,15 +68,18 @@ tests = [
     "src/esolangs/languages/globe/tests/test_globe.py::test_random_programs_match_the_model",
 ]
 
+[stdin_framing]
+terminator = "Forced. The page: ? skips the next uses 'unless the read failed due to end-of-file' and swaps the 0 and 1 replacements 'if the read did not fail due to end-of-file'. A bit shows only by where the next read lands, so a last 0 and a last 1 differ only in uses to skip, which no step sees: the last input needs one byte after it."
+
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a fixed reader reads every input line with ?, whose skipped uses tell a 0 from a 1, and writes it as an A or B symbol, entering the main program at end of input; one state halves the rows by the parity of the inputs, each B odd as every row is, and turns every input into the parity of those before it, whose n parities fix the row, or halves a weighted sum of the inputs and the answers together; a second state counts the rows left and goes back until one is, which prints from F"
+qualification = "a reader reads every input character with ?, whose skipped uses tell a 0 from a 1, and writes it as an A or B symbol, a count of the inputs left entering the main program after the last; one state halves the rows by the parity of the inputs, each B odd as every row is, and turns every input into the parity of those before it, whose n parities fix the row, or halves a weighted sum of the inputs and the answers together; a second state counts the rows left and goes back until one is, which prints from F"
 
 [[evidence.anchors]]
 arity = 16
 rule = "random"
 seed = 1847
-size = 13636
+size = 13748
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.globe.generator:globe_request"
@@ -86,9 +89,9 @@ version = 3
 construction = "esolangs.languages.globe.generator:globe_request"
 
 [resource_evidence.execution]
-# The reader takes 62 or 63 steps an input (48 or 49 skipped uses of ?,
-# the newline's 10, its read and the write) and two at the end; then one
-# step in I, two an input, one in F.
+# The reader takes about 50 steps an input (48 or 49 skipped uses of ?,
+# its read and the write) and the newline's 10 at the end; then one step in
+# I, two an input, one in F.
 growth = "poly n"
 unit = "steps"
 
@@ -109,11 +112,11 @@ folding_constant = "S filters every row by parity, whatever a span holds; a cons
 folding_ignored_read = "input_weights gives an ignored input weight 0 on the summed route, but the reader writes every input alike, so the prefix parity route mixes it into the parities like a real one: at n=8, dense, an ignored input costs 62 chars first or in the middle and 12 last, against 62 for a real one"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 193, "1" = 194, "2" = 194, "3" = 195, "4" = 194, "5" = 195, "6" = 195, "7" = 196 }, source_units = 234 }
-"00001100" = { commands_by_row = { "0" = 193, "1" = 194, "2" = 194, "3" = 195, "4" = 194, "5" = 195, "6" = 195, "7" = 196 }, source_units = 234 }
-"00110110" = { commands_by_row = { "0" = 193, "1" = 194, "2" = 194, "3" = 195, "4" = 194, "5" = 195, "6" = 195, "7" = 196 }, source_units = 234 }
-"0110" = { commands_by_row = { "0" = 129, "1" = 130, "2" = 130, "3" = 130 }, source_units = 236 }
-"01101001" = { commands_by_row = { "0" = 193, "1" = 194, "2" = 194, "3" = 195, "4" = 194, "5" = 195, "6" = 195, "7" = 196 }, source_units = 234 }
-"0110100110010110" = { commands_by_row = { "0" = 256, "1" = 257, "2" = 257, "3" = 258, "4" = 257, "5" = 258, "6" = 258, "7" = 259, "8" = 257, "9" = 258, "10" = 258, "11" = 259, "12" = 258, "13" = 259, "14" = 259, "15" = 260 }, source_units = 231 }
-"1101001101101101" = { commands_by_row = { "0" = 256, "1" = 257, "2" = 257, "3" = 258, "4" = 257, "5" = 258, "6" = 258, "7" = 259, "8" = 257, "9" = 258, "10" = 258, "11" = 259, "12" = 258, "13" = 259, "14" = 259, "15" = 260 }, source_units = 234 }
-"11111110" = { commands_by_row = { "0" = 193, "1" = 194, "2" = 194, "3" = 195, "4" = 194, "5" = 195, "6" = 195, "7" = 196 }, source_units = 234 }
+"00000001" = { commands_by_row = { "0" = 161, "1" = 162, "2" = 162, "3" = 163, "4" = 162, "5" = 163, "6" = 163, "7" = 164 }, source_units = 226 }
+"00001100" = { commands_by_row = { "0" = 161, "1" = 162, "2" = 162, "3" = 163, "4" = 162, "5" = 163, "6" = 163, "7" = 164 }, source_units = 226 }
+"00110110" = { commands_by_row = { "0" = 161, "1" = 162, "2" = 162, "3" = 163, "4" = 162, "5" = 163, "6" = 163, "7" = 164 }, source_units = 226 }
+"0110" = { commands_by_row = { "0" = 108, "1" = 109, "2" = 109, "3" = 109 }, source_units = 220 }
+"01101001" = { commands_by_row = { "0" = 161, "1" = 162, "2" = 162, "3" = 163, "4" = 162, "5" = 163, "6" = 163, "7" = 164 }, source_units = 226 }
+"0110100110010110" = { commands_by_row = { "0" = 213, "1" = 214, "2" = 214, "3" = 215, "4" = 214, "5" = 215, "6" = 215, "7" = 216, "8" = 214, "9" = 215, "10" = 215, "11" = 216, "12" = 215, "13" = 216, "14" = 216, "15" = 217 }, source_units = 231 }
+"1101001101101101" = { commands_by_row = { "0" = 213, "1" = 214, "2" = 214, "3" = 215, "4" = 214, "5" = 215, "6" = 215, "7" = 216, "8" = 214, "9" = 215, "10" = 215, "11" = 216, "12" = 215, "13" = 216, "14" = 216, "15" = 217 }, source_units = 234 }
+"11111110" = { commands_by_row = { "0" = 161, "1" = 162, "2" = 162, "3" = 163, "4" = 162, "5" = 163, "6" = 163, "7" = 164 }, source_units = 226 }

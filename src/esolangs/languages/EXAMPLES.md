@@ -63,7 +63,7 @@ don't edit by hand.
 | `flipscript/flipscript.txt` | Flipscript | `0001` | `01` | 0 1 | '0' |
 | `forbin/forbin.txt` | Forbin | `0001` | `01` | 01 | '0' |
 | `fractran/fractran.txt` | FRACTRAN | `0001` | `01` | embedded 01 | '1' |
-| `globe/globe.txt` | Globe | `0001` | `01` | 0 1 | '0' |
+| `globe/globe.txt` | Globe | `0001` | `01` | '01\n' | '0' |
 | `hot/hot.txt` | Hot | `0001` | `01` | 01 | '0' |
 | `iebel/iebel.txt` | IEBEL | `0001` | `01` | 01 | '0' |
 | `im_a_queue/im-a-queue.txt` | im a queue | `0001` | `01` | embedded 01 | '0' |
@@ -138,7 +138,7 @@ don't edit by hand.
 - **cyclic-tag** -- Inputs fill the initial queue; the final deleted bit is the answer.
 - **emblema** -- The page has no I/O; both counters print at the halt, the current one bracketed, then the repetition number r; the generated programs leave the current counter at the answer and the other at 0
 - **fractran** -- FRACTRAN has neither input nor output: the inputs are the exponents in the starting product, and the answer is the value the run stops on -- 1 for a zero and 2 for a one
-- **globe** -- The program reads each input line with ?, which "reads one byte from input", and prints the answer as '0' or '1'.
+- **globe** -- The program reads each input with ?, which "reads one byte from input", then a newline after the last, and prints the answer as '0' or '1'.
 - **im-a-queue** -- im a queue has no I/O: each input is the bit one 1x enqueues, and the answer is the last bit removed before the halt, which the interpreter prints alone
 - **inject** -- send terminates each line, so the answer ends in a newline
 - **intercal** -- INTERCAL READ OUT prints #0$'a'$#1, 1 or 5: I for 0, V for 1

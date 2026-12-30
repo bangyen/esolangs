@@ -95,11 +95,11 @@ Unless a language says otherwise:
   - Globe's reader needs a byte after the last input: `?` skips the next
     "n uses of the ? command" and swaps the 0 and 1 replacements only "if
     the read did not fail due to end-of-file", so a bit shows only through
-    the read after it; the last one's is the trailing newline. The newline
-    between inputs is the separator, and the reader finds the end by it; a
-    character stream with only the last newline is 11.4% longer on the 12
-    tables (8.3% on the random tables), as a count of the inputs left, n + 2
-    rules, must find the last.
+    the read after it; the last one's is the trailing newline
+    (`[stdin_framing] terminator`). Its inputs are a character stream, as
+    nothing between them is needed; a count of the inputs left, n + 2 rules,
+    finds the last, 11.4% longer on the 12 tables than a newline after each
+    (8.3% on the random tables).
   - Tubes reads a character stream: its read skips input characters until a
     digit, so no separator is needed.
   - INTERCAL reads a line `ZERO` or `ONE` a bit with one `WRITE IN`: its

@@ -185,10 +185,13 @@ class BooleanExample:
 
     @property
     def stdin(self) -> str:
-        """Return the example input with its language-specific separators."""
+        """Return the example input as ``encode_inputs`` writes it.
+
+        Separated, not terminated: a stream keeps its own terminator.
+        """
         if self.input_shape in CHAR_STREAMS:
             return "".join(self.inputs)
-        return "".join(f"{line}\n" for line in self.inputs)
+        return "\n".join(self.inputs)
 
 
 def _contract_fields(interpreter: str, contract: BooleanContract) -> dict[str, Any]:
