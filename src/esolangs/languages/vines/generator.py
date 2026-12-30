@@ -30,14 +30,15 @@ it into its bit of the address, and the bits of one hex digit fold into one
 vine by merges (NOR) and ``o``.  Each digit is written to a cell, and the reader
 climbs until they all are; then one vine of it reads them in turn and feeds them
 to the ``^`` of another, which blooms the table's cell with ``*`` and writes the
-answer to the last cell (``q d @``).  A ``0`` vine left of the reader writes 0
+answer to the last cell (``q d @``), a read ``F`` shifted to 1 on the way
+(:func:`_ones`).  A ``0`` vine left of the reader writes 0
 over every digit once the last is read, so only the answer differs between rows.
 The first generation may read the table before it is all written; the third
 changes nothing, so the run halts.
 
 Size:
     lookup: O(k) pairs of columns, O(T/k) rows, over an O(k)-square reader:
-    1.28T + O(T/k) cells for a random table; n=4 parity: 217 chars.
+    1.28T + O(T/k) cells for a random table; n=4 parity: 220 chars.
 
 Decisions:
     Only the answer differs between rows (2026-12-29): the digit cells once
@@ -51,6 +52,13 @@ Decisions:
     column's last read for the thirds reader too, wrong at n=11, whose other
     vines read digits later.  The reader's own vines hold row values, so
     none can write the 0.
+
+    The answers are 0 and 1 (2026-12-29, the pair nearest 0/1): three ``>``
+    leaves beside the reader's ``*qd`` shift a read ``F`` to 1, and a
+    constant 1 is one ``1`` vine writing the last cell.  The writers keep
+    ``F``: a pair's feeder is the flipped value and must add the digit 0 at
+    every ``^``.  Area against ``0``/``F``: 1.000 on random tables at n=8 to
+    14 and the 12 tables at n=8 to 12; chars 1.000 to 1.004.
 """
 
 from __future__ import annotations
@@ -311,6 +319,7 @@ def _read(grid: _Grid, digits: int, reader: int, wait: int = 0) -> int:
     pointer, feeder = _appended(digits)
     start = _kept(digits - 1) + "*"
     climbs = "|" * len(start) + pointer + "b*qd@", start + feeder
+    _ones(grid, reader, len(climbs[0]) + wait)
     return _climbs(grid, reader, *("|" * wait + climb for climb in climbs))
 
 
@@ -340,7 +349,19 @@ def _read_thirds(
         shared.ljust(top, "|"),
         f"{start}{feeder}",
     )
+    _ones(grid, reader, len(climbs[0]) + wait)
     return _climbs(grid, reader, *("|" * wait + climb for climb in climbs))
+
+
+def _ones(grid: _Grid, reader: int, rows: int) -> None:
+    """Shift the answer ``F`` read at ``*`` down to 1 by the time ``@`` writes it.
+
+    The pointer's climb ends ``*qd@`` on row ``rows``: a ``>`` right of each of
+    the three before ``@`` shifts the vine's value right once after it acts,
+    ``F`` to ``7``, ``3`` and ``1``, and leaves 0 as it is.
+    """
+    for row in range(rows - 3, rows):
+        _put(grid, row, reader + 1, ">")
 
 
 def _cleared(digits: int, wait: int) -> str:
@@ -512,9 +533,14 @@ def _grid(
             return _read_thirds(target, len(digits), first, clear + 1, wait)
         return _read(target, len(digits), clear + 1, wait)
 
+    if not digits:
+        # A constant's one vine writes its 1 to the last cell, the answer.
+        if table == "1":
+            _stamp(grid, 0, 1, "1", "d", "@")
+        inputs, _ = _sow(grid, [None] * n, 0, col - 2)
+        return grid, inputs
     probe: _Grid = {}
-    # A constant's writer writes the answer.
-    reader = read(probe, 0) if digits else col - 2
+    reader = read(probe, 0)
     bits = [
         (d, 0 if thirds and not d else w % 4) for d, ws in enumerate(digits) for w in ws
     ]

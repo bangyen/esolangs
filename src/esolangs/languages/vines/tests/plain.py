@@ -3,8 +3,9 @@
 ``b`` steps the writer a cell a row and ``@`` writes ``F`` at each 1.  The
 inputs of a hex digit stand side by side: leaves shift each seed to its bit, and
 merges fold them into one vine that stores it.  The reader waits until every
-digit is stored and reads them in turn, each into the pointer of the vine that
-takes the cell; a ``0`` vine left of it then writes 0 over the digits.
+digit is stored, reads them in turn, each into the pointer of the vine that takes
+the cell, and three leaves shift its ``F`` to 1; a ``0`` vine left of it then
+writes 0 over the digits.
 """
 
 from itertools import accumulate
@@ -103,6 +104,8 @@ def plain(table: str) -> str:
     for col, spine in ((reader + 1, pointer), (reader + 2, feeder)):
         for row, char in enumerate(spine):
             draw(row, col, char)
+    for row in range(len(pointer) - 4, len(pointer) - 1):
+        draw(row, reader + 2, ">")
     # Past the feeder's last read, 0 over the digits: cell 0, then below the answer.
     clear = "@" + "dd@" * (len(digits) > 1) + "d@" * (len(digits) - 2)
     for row, char in enumerate("0" + "|" * (len(feeder) - 1) + clear):
