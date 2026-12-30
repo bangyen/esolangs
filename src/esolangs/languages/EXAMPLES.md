@@ -24,7 +24,7 @@ don't edit by hand.
 | `three_x/3x.txt` | 3x | `0001` | `01` | 0 1 | '0' |
 | `six_five/6-5.txt` | 6-5 | `0001` | `01` | 01 | '0' |
 | `six_seven_tag/67tag.txt` | 67tag | `0001` | `01` | embedded 01 | '0' |
-| `a_painter_ant/a-painter-ant.txt` | A Painter Ant | `0001` | `01` | embedded 01 | '...\n###\n.o#' |
+| `a_painter_ant/a-painter-ant.txt` | A Painter Ant | `0001` | `01` | embedded 01 | 'Grid:\n . . .\n # # #\n .[.]#' |
 | `artppeice/artppeice.txt` | artppeice | `0001` | `01` | 0 1 | '0' |
 | `at_slash_quote/at-slash-quote.txt` | _@/" | `0001` | `01` | 01 | '0' |
 | `b_tapemark/b-tapemark.txt` | B-tapemark | `0001` | `01` | 01 | '0' |
@@ -123,7 +123,7 @@ don't edit by hand.
 - **!dragon!eater!67!loves!eating!children!** -- The page has no I/O; the start queue is dumped at halt, and its front queue is empty ([[]...) for one, non-empty ([[[...) for zero
 - **2d-reverse** -- The page has no I/O; at halt both memory spaces are printed, every non-zero cell with each pointer marked, and the horizontal value of the cell under memory pointer 1 is the answer
 - **67tag** -- 67tag has no I/O: inputs fill the starting queue and the answer is the queue at a repeated pass boundary, 0 (false) or 1 (true)
-- **a-painter-ant** -- A Painter Ant has no output: it paints a grid and the answer is the colour of the cell the ant rests on, shown by 'o' (on black, a zero) or '@' (on white, a one)
+- **a-painter-ant** -- A Painter Ant has no output: it paints a grid and the answer is the colour of the cell the ant rests on, bracketed in the grid: '[.]' (black, a zero) or '[#]' (white, a one)
 - **back** -- Back has no output instruction and dumps its tape at halt; the answer is the last cell; the others are input storage or scratch
 - **backstroke** -- The page has no I/O; the final instructions are printed at exit, and the first of their trailing run of [(0) 1] and [0 (1)] entries is the answer
 - **bitdeque** -- Bitdeque has no output instruction and dumps its deque at halt; the generator leaves exactly one bit on it, so the whole dump is the answer and there is no position to name

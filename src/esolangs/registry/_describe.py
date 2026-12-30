@@ -180,7 +180,7 @@ def describe(language: str, *, catalog: "Catalog | None" = None) -> _LanguageInf
           the regex whose first group holds it (None: no regex);
           ``answer_encoding``, ``(zero, one)`` or ``("halts", "diverges")``;
           ``answer_convention``, prose or None.  These describe raw output (a
-          mark's ``("o", "@")`` is a grid mark); :func:`read_answer` returns
+          mark's ``(".", "#")`` is a grid cell); :func:`read_answer` returns
           ``"0"``/``"1"``.
         - Machine traits (:func:`~esolangs.vm.machine_traits`): ``self_halts``,
           ``dumps_on_the_post_halt_step``, ``steppable_to_answer``,

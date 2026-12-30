@@ -90,16 +90,17 @@ def box(program: str, cycles: int = 1) -> str:
     min_y = min(vy for _, vy in outcome.visited)
     max_y = max(vy for _, vy in outcome.visited)
 
-    def glyph(xx: int, yy: int) -> str:
-        white = outcome.grid.get((xx, yy), 0) == 1
-        if (xx, yy) == outcome.position:
-            return "@" if white else "o"
-        return "#" if white else "."
-
-    return "\n".join(
-        "".join(glyph(xx, yy) for xx in range(min_x, max_x + 1))
-        for yy in range(min_y, max_y + 1)
-    )
+    rows = []
+    for yy in range(min_y, max_y + 1):
+        # Cell k at column 2k + 1; the ant's brackets on the columns either side.
+        line = [" "] * (2 * (max_x - min_x) + 3)
+        for xx in range(min_x, max_x + 1):
+            k = 2 * (xx - min_x) + 1
+            line[k] = "#" if outcome.grid.get((xx, yy), 0) == 1 else "."
+            if (xx, yy) == outcome.position:
+                line[k - 1], line[k + 1] = "[", "]"
+        rows.append("".join(line).rstrip())
+    return "Grid:\n" + "\n".join(rows)
 
 
 def landing_after(program: str, cycles: int = 6) -> int:
