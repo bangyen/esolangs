@@ -80,9 +80,11 @@ Unless a language says otherwise:
   extension the page only names does not count, even if the interpreter
   implements it. Each bit is written in the page's notation for 0 and 1: the
   characters `0`/`1` for character or numeral input, INTERCAL's `ZERO`/`ONE`
-  for its spelt digits. A page allowing only one read gets the bits as that
-  value's digits in order, behind a fixed leading `1` where the page's range
-  needs it (1,0,1 is `1101`). A template with 0/1 setters is only for where
+  for its spelt digits. A page allowing only one read gets the bits packed in
+  that value in the notation the language reads it in: decimal digits in
+  order, behind a fixed leading `1` where the page's range needs it (1,0,1 is
+  `1101`), where the language does arithmetic on digits; prime exponents
+  where it reads exponents. A template with 0/1 setters is only for where
   no page input can carry the bits, and a halt dump only where no page output
   can. The I/O route is never a size choice. Verdicts:
   - INTERCAL reads a line `ZERO` or `ONE` a bit with one `WRITE IN`: its
@@ -92,11 +94,15 @@ Unless a language says otherwise:
   - Blindfolded Arithmetic reads its bits as the digits of its one input
     behind a leading 1 (1, 0, 1 is `1101`): "Execution takes one input
     argument, which must be a positive integer".
-  - REFRACTRAN, Bitwise Cyclic Tag and Cyclic tag stay templates: their pages
-    never call the starting value the input. REFRACTRAN's program "consists
-    of a list of fractions, along with an initial integer value"; BCT runs
-    on an "Initial data-string"; a cyclic tag system's data-string "evolves
-    from a specified initial string".
+  - FRACTRAN and REFRACTRAN have no I/O; the starting value is the input,
+    and each bit is a prime exponent in it, the notation FRACTRAN's page
+    reads ("if the input is 2^x 3^y", the page's multiplication example).
+    Decimal digits would not do: a fraction sees only the exponents of its
+    own primes, and 1101 = 3 * 367, so each row would need its own fraction,
+    about 2^n (n + 3) characters (295,000 at n = 14 against 10,764).
+  - Bitwise Cyclic Tag and Cyclic tag stay templates: their pages never call
+    the starting value the input. BCT runs on an "Initial data-string"; a
+    cyclic tag system's data-string "evolves from a specified initial string".
   - Unary reads with `,` but halts: printing `0`/`1` with `.` fits only the
     copy tables within the caps (`,.` is 108 zeros against 56,471 today).
     An exhaustive search of every balanced Brainfuck program with `,` and
@@ -345,7 +351,7 @@ most one, and a byte gives its bit only against a cell at 48, which the
 write consumes, so each input costs 47-48 writes and the print 46. Its
 pointer walks (1,063 of n = 8's 2,175 chars) are near optimal: cells
 renumbered by use save 1.7% and 1.2% (2026-12-21).
-Blindfolded Arithmetic takes an input's bit in three instructions, its
+Blindfolded Arithmetic takes an input's digit in three instructions, its
 divisor in one, a square a place of its weight and a division. A divisor
 `1 + bit * (Q - 1)` with Q squared an input saves under 3% over the 12
 benchmark tables. Of a random n = 12 program 92% spells the table's integer, 6
