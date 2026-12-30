@@ -33,15 +33,16 @@ def state_after(
 
 
 def first_print(source: str, cap: int) -> str | None:
-    """Return the tape at the first repeated configuration, or None by ``cap``."""
+    """Return the dump at the first repeated configuration, or None by ``cap``."""
     seen = set()
     for steps in range(cap):
         state = state_after(source, steps)
         if state in seen:
-            _, _, _, ptr, ones = state
+            r, c, d, ptr, ones = state
             low, high = min((ptr, *ones)), max((ptr, *ones))
             cells = ["1" if p in ones else "0" for p in range(low, high + 1)]
             cells[ptr - low] = f"[{cells[ptr - low]}]"
-            return "Tape: " + " ".join(cells)
+            heading = ("right", "down", "left", "up")[d]
+            return f"Tape: {' '.join(cells)}\nCounter: {r} {c}\nDirection: {heading}"
         seen.add(state)
     return None

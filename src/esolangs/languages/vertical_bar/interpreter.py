@@ -18,7 +18,9 @@ Input/output:
     No input and no output, and no halt: the run stops on the first
     configuration that repeats an earlier one, and prints the tape on one
     line, ``Tape: 1 0 [1]``: its cells from the leftmost to the rightmost
-    1, the pointer's cell included and bracketed, space-separated.
+    1, the pointer's cell included and bracketed, space-separated; then the
+    program counter's row and column, ``Counter: 0 3``, and its direction,
+    ``Direction: right``.
 
 Errors:
     ProgramError: an empty grid, or a character other than ``><10?``, space
@@ -33,12 +35,15 @@ Decisions:
     * A turn takes effect on the move of the same step: the page runs the
       instruction, "then moves 1 step in its direction".
     * The answer is read at a repeat because the page gives neither a halt
-      nor output.  The dump is the page's "tape of bits" and its pointer;
-      the program counter and its heading walk the grid, which never
-      changes, so they are not printed.  The first repeat is the cycle's
-      entry, so the print does not depend on a detector; a generated
-      program ends on a cycle that neither moves the pointer nor changes
-      the tape, with every cell but the answer's 0.
+      nor output.  The dump is the whole configuration, in the page's terms:
+      the "tape of bits" and its "tape pointer", then the "program counter"
+      (``Counter:``, row and column from 0 at the top left) and the
+      direction it faces (``Direction:``, ``right`` as the page's start
+      "facing the right direction", then ``down``, ``left``, ``up``
+      clockwise).  The grid never changes and is not printed.  The first
+      repeat is the cycle's entry, so the print does not depend on a
+      detector; a generated program ends on a cycle that neither moves the
+      pointer nor changes the tape, with every cell but the answer's 0.
 """
 
 from collections.abc import Mapping
@@ -59,6 +64,8 @@ _COMMANDS = frozenset("><10? ")
 
 #: Row and column steps, clockwise from right.
 _HEADINGS = ((0, 1), (1, 0), (0, -1), (-1, 0))
+#: The headings' names, as the page names the first ("the right direction").
+_DIRECTIONS = ("right", "down", "left", "up")
 
 #: A tape side as a linked stack, nearest cell first.  No stack ends in a 0:
 #: a 0 pushed onto an empty side is dropped, so equal tapes are equal values.
@@ -209,14 +216,20 @@ class _Machine:
             self._seen.add(key)
 
     def render(self) -> str:
-        """``Tape:`` and the cells as 0s and 1s, the pointer's bracketed."""
-        _, _, _, _, left, cell, right = self._state
+        """``Tape:`` and the cells as 0s and 1s, the pointer's bracketed.
+
+        Then the program counter's row and column and its direction.
+        """
+        y, x, heading, _, left, cell, right = self._state
         cells = [
             *map(str, reversed(_cells(left))),
             f"[{cell}]",
             *map(str, _cells(right)),
         ]
-        return "Tape: " + " ".join(cells)
+        return (
+            f"Tape: {' '.join(cells)}\nCounter: {y} {x}\n"
+            f"Direction: {_DIRECTIONS[heading]}"
+        )
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

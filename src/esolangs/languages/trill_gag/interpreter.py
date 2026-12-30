@@ -17,7 +17,7 @@ Input/output:
     No I/O and no halt.  A lap ends when the pointer wraps; the run stops at
     the first lap boundary that repeats an earlier one (Brent's rule) and
     prints the queue on one line, ``Queue: 1 0 0 0 4``: front first, space
-    separated.
+    separated; then the instruction pointer, ``Pointer: 0``.
 
 Errors:
     ProgramError: no ``|`` or more than one, a word that is not a decimal
@@ -29,8 +29,9 @@ Decisions:
       queue is written first, behind a ``|``.
     * The page has no I/O and no halt: the result is the queue at a repeated
       lap boundary, on a ``Queue:`` line (the page's "the queue").  The
-      program never changes and the instruction pointer is at its first
-      value at every lap boundary, so neither is printed.  Generated
+      program never changes, so it is not printed.  The instruction pointer
+      is at its first value at every lap boundary; it still prints, as
+      ``Pointer:`` (67tag's label), since the dump is the whole state.  Generated
       programs settle on one-lap cycles, so the print does not depend on
       where Brent's rule meets them.
     * A step from an empty queue is unstated and raises; so is a 2-step move
@@ -154,7 +155,8 @@ class _Machine:
         # is the state.
         state = tuple(self.queue)
         if state == self._anchor:
-            self._writer.write(self.io, " ".join(["Queue:", *map(str, state)]))
+            queue = " ".join(["Queue:", *map(str, state)])
+            self._writer.write(self.io, f"{queue}\nPointer: {self.ip}")
             self.halted = True
             return
         self._laps += 1

@@ -15,8 +15,10 @@ enters by writing 1.  Either loop keeps the pointer still, on the answer.
 Every cell is written before it is read, so the answers do not depend on
 the tape's unstated starting value.
 
-The dump at the repeat is the tape, so every other cell ends 0: the answer's
-two dumps are ``Tape: [0]`` and ``Tape: [1]``.  Before the last read a fixed
+The dump at the repeat is the whole configuration; every tape cell but the
+answer's ends 0, so the tape prints ``Tape: [0]`` or ``Tape: [1]``.  The
+program counter where a row enters its last loop varies by row, and no
+program can make it not ([answer_shape] final_dumps).  Before the last read a fixed
 sweep (:func:`_sweep`) clears the cells on both sides of the one read and comes
 back, as far as the table reaches, three characters a cell.  Its two
 candidates, each route drawn with both: the detours clear the cells they pass

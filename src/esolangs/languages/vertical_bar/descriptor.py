@@ -58,8 +58,8 @@ LANGUAGE = LanguageDeclaration(
         answer_pattern=r"(?m)^Tape: (?:[01] )*\[([01])\]",
         answer_values=("0", "1"),
         note="| has no output and no halt: at a repeated configuration the "
-        "tape prints on its Tape: line, and the answer is the bracketed cell "
-        "under the pointer",
+        "tape prints on its Tape: line, then the program counter and its "
+        "direction, and the answer is the bracketed cell under the pointer",
     ),
-    example=Example(expected="Tape: [0]"),
+    example=Example(expected="Tape: [0]\nCounter: 1 10\nDirection: up"),
 )

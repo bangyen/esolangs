@@ -118,8 +118,12 @@ def _dumps(layout: str, table: str) -> dict[str, set[str]]:
     return seen
 
 
-def test_every_route_ends_on_one_dump_an_answer() -> None:
-    """Each route clears the tape but the answer, so a dump is its answer's."""
+def test_every_route_clears_the_tape_but_the_answer() -> None:
+    """Each route clears the tape but the answer, so a dump's tape is its answer's.
+
+    The counter where the run enters its last loop varies by row: two dumps are
+    impossible ([answer_shape] final_dumps), and the counter moves them apart.
+    """
     small = [f"{code:08b}" for code in range(0, 256, 17)]
     table = format(random.Random(1847).getrandbits(256), "0256b")
     drawn = [generator._tree(t).source for t in small]
@@ -140,7 +144,29 @@ def test_every_route_ends_on_one_dump_an_answer() -> None:
             tables.append(table)
     for layout, t in zip(drawn, tables, strict=True):
         seen = _dumps(layout, t)
-        assert {answer: len(dumps) for answer, dumps in seen.items()} == dict.fromkeys(
-            seen, 1
-        ), t
-        assert {f"Tape: [{answer}]" for answer in seen} == set().union(*seen.values())
+        tapes = {a: {d.split("\n")[0] for d in dumps} for a, dumps in seen.items()}
+        assert tapes == {answer: {f"Tape: [{answer}]"} for answer in seen}, t
+
+
+def test_the_answer_is_written_one_cell_behind_the_counter() -> None:
+    """The lemma of [answer_shape] final_dumps, on every row at n <= 3.
+
+    The cell behind the printed counter writes the bit under the pointer, so a
+    program whose dumps shared one counter and direction would answer a
+    constant or one input.
+    """
+    steps = {"right": (0, 1), "down": (1, 0), "left": (0, -1), "up": (-1, 0)}
+    for n in (1, 2, 3):
+        for code in range(1 << (1 << n)):
+            table = format(code, f"0{1 << n}b")
+            for row in range(1 << n):
+                source = _source(table, row)
+                io = ScriptedIO()
+                run(source, io)
+                _, counter, direction = io.getvalue().split("\n")
+                y, x = map(int, counter.removeprefix("Counter: ").split())
+                dy, dx = steps[direction.removeprefix("Direction: ")]
+                lines = source.split("\n")
+                width = max(map(len, lines))
+                behind = lines[(y - dy) % len(lines)].ljust(width)[(x - dx) % width]
+                assert behind == table[row], (table, row)

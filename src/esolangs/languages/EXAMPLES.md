@@ -105,7 +105,7 @@ don't edit by hand.
 | `suffolk/suffolk.txt` | Suffolk | `0001` | `01` | 01 | '0' |
 | `taglate/taglate.txt` | Taglate | `0001` | `01` | 01 | '0' |
 | `thue/thue.txt` | Thue | `0001` | `01` | 0 1 | '0' |
-| `trill_gag/trill-gag.txt` | Trill Gag | `0001` | `01` | embedded 01 | 'Queue: 0 0 0 0 4' |
+| `trill_gag/trill-gag.txt` | Trill Gag | `0001` | `01` | embedded 01 | 'Queue: 0 0 0 0 4\nPointer: 0' |
 | `trml/trml.txt` | Trml | `0001` | `01` | embedded 01 | '0' |
 | `tubes/tubes.txt` | Tubes | `0001` | `01` | 0 1 | '0' |
 | `turing_code/turing-code.txt` | Turing Code | `0001` | `01` | embedded 01 | '[1]' |
@@ -113,7 +113,7 @@ don't edit by hand.
 | `underload/underload.txt` | Underload | `0001` | `01` | embedded 01 | '0' |
 | `unlambda/unlambda.txt` | Unlambda | `0001` | `01` | 01 | '0' |
 | `unsquare/unsquare.txt` | Unsquare | `0001` | `01` | 01 | '0' |
-| `vertical_bar/vertical-bar.txt` | Vertical bar | `0001` | `01` | embedded 01 | 'Tape: [0]' |
+| `vertical_bar/vertical-bar.txt` | Vertical bar | `0001` | `01` | embedded 01 | 'Tape: [0]\nCounter: 1 10\nDirection: up' |
 | `very_logical_esolang/very-logical-esolang.txt` | Very logical esolang | `0001` | `01` | 01 | '0' |
 | `vines/vines.txt` | Vines | `0001` | `01` | embedded 01 | 'Memory: 0 0 0 0 F 0' |
 | `whitespace/whitespace.txt` | Whitespace | `0001` | `01` | 0 1 | '0' |
@@ -163,5 +163,5 @@ don't edit by hand.
 - **trill-gag** -- Trill Gag has no I/O: inputs are queue items and the queue at a repeated lap boundary is 0 0 0 0 4 or 1 0 0 0 4 on its Queue: line; the answer is its front, 0 (false) or 1 (true)
 - **turing-code** -- Inputs are tape cells 1 or 2; the halted tape prints [2] for one, [1] for zero: both nonzero, as the printed tape drops blank ends, and one width, as the inputs are
 - **unary** -- Halt means 0, a fixed cycle means 1.
-- **vertical-bar** -- | has no output and no halt: at a repeated configuration the tape prints on its Tape: line, and the answer is the bracketed cell under the pointer
+- **vertical-bar** -- | has no output and no halt: at a repeated configuration the tape prints on its Tape: line, then the program counter and its direction, and the answer is the bracketed cell under the pointer
 - **vines** -- Vines reports only through its memory plane, printed at the halt on the Memory: line one hex digit a cell; the answer is the last cell
