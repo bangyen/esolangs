@@ -1,11 +1,11 @@
 """The simplest REFRACTRAN generator: a full decision tree, two primes a node.
 
 An input is the exponent of a prime of its own, and the value carries the prime
-of the node it stands at, a leaf's 2 or 3.  The search passes a node's
-``marker/counter`` and reflects there; going back it meets the one child's
-fraction first, which needs the input's prime, then the zero child's.  Two equal
-leaves would share a denominator and trade the value for ever, so a constant
-subtable is a leaf.
+of the node it stands at, a leaf's 3 for zero or 2 for one, so register 2 ends
+at the answer.  The search passes a node's ``marker/counter`` and reflects
+there; going back it meets the one child's fraction first, which needs the
+input's prime, then the zero child's.  Two equal leaves would share a
+denominator and trade the value for ever, so a constant subtable is a leaf.
 """
 
 from functools import partial
@@ -30,7 +30,7 @@ def plain(table: str) -> str:
             step = size >> len(path)
             part = table[int(path or "0", 2) * step :][:step]
             if len(set(part)) == 1:
-                counters[path] = 2 + int(part[0])
+                counters[path] = 3 - int(part[0])
             else:
                 counters[path] = next(free)
                 nodes.append((path, next(free)))

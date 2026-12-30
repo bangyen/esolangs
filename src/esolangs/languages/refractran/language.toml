@@ -8,14 +8,14 @@ qualification = "three fractions select each child in a reduced decision DAG, wh
 
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 8, "1" = 6, "2" = 6, "3" = 4, "4" = 6, "5" = 4, "6" = 4, "7" = 2 }, source_units = 30 }
+"00000001" = { commands_by_row = { "0" = 4, "1" = 6, "2" = 6, "3" = 4, "4" = 6, "5" = 4, "6" = 4, "7" = 2 }, source_units = 27 }
 "00001100" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 13, "5" = 13, "6" = 11, "7" = 11 }, source_units = 48 }
-"00110110" = { commands_by_row = { "0" = 10, "1" = 8, "2" = 6, "3" = 4, "4" = 8, "5" = 6, "6" = 4, "7" = 2 }, source_units = 37 }
-"0110" = { commands_by_row = { "0" = 6, "1" = 4, "2" = 4, "3" = 2 }, source_units = 21 }
-"01101001" = { commands_by_row = { "0" = 8, "1" = 6, "2" = 6, "3" = 4, "4" = 6, "5" = 4, "6" = 4, "7" = 2 }, source_units = 30 }
-"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 8, "2" = 8, "3" = 6, "4" = 8, "5" = 6, "6" = 6, "7" = 4, "8" = 8, "9" = 6, "10" = 6, "11" = 4, "12" = 6, "13" = 4, "14" = 4, "15" = 2 }, source_units = 41 }
-"1101001101101101" = { commands_by_row = { "0" = 11, "1" = 20, "2" = 18, "3" = 16, "4" = 12, "5" = 10, "6" = 8, "7" = 6, "8" = 18, "9" = 16, "10" = 14, "11" = 12, "12" = 8, "13" = 6, "14" = 4, "15" = 2 }, source_units = 86 }
-"11111110" = { commands_by_row = { "0" = 4, "1" = 6, "2" = 6, "3" = 4, "4" = 6, "5" = 4, "6" = 4, "7" = 2 }, source_units = 27 }
+"00110110" = { commands_by_row = { "0" = 5, "1" = 8, "2" = 6, "3" = 4, "4" = 8, "5" = 6, "6" = 4, "7" = 2 }, source_units = 32 }
+"0110" = { commands_by_row = { "0" = 3, "1" = 4, "2" = 4, "3" = 2 }, source_units = 16 }
+"01101001" = { commands_by_row = { "0" = 4, "1" = 6, "2" = 6, "3" = 4, "4" = 6, "5" = 4, "6" = 4, "7" = 2 }, source_units = 27 }
+"0110100110010110" = { commands_by_row = { "0" = 5, "1" = 8, "2" = 8, "3" = 6, "4" = 8, "5" = 6, "6" = 6, "7" = 4, "8" = 8, "9" = 6, "10" = 6, "11" = 4, "12" = 6, "13" = 4, "14" = 4, "15" = 2 }, source_units = 36 }
+"1101001101101101" = { commands_by_row = { "0" = 22, "1" = 20, "2" = 18, "3" = 16, "4" = 12, "5" = 10, "6" = 8, "7" = 6, "8" = 18, "9" = 16, "10" = 14, "11" = 12, "12" = 8, "13" = 6, "14" = 4, "15" = 2 }, source_units = 91 }
+"11111110" = { commands_by_row = { "0" = 8, "1" = 6, "2" = 6, "3" = 4, "4" = 6, "5" = 4, "6" = 4, "7" = 2 }, source_units = 30 }
 
 [ablations]
 archive_refs = [
@@ -35,44 +35,41 @@ archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-11-02", n3_source_units = 74510, n3_commands = 87920, executed_rows = 9332, historical_balanced_executed_rows_20261101 = 68 }
 
 [ablations.bank_split_20261224]
-kind = "replay"
-baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
+kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 7588, after = 5217, unit = "chars" }
+source = { value = 5217, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.refractran.generator:refractran_request"
-notes = "The bank splits the inputs in half up to one above their bit length, not at their bit length. Three random tables at n=12: 0.867; 12 benchmark tables 0.961, none longer. Naming the columns by the least primes saves another 6%, least guards 2%, a column's rarer answer 3%: not kept."
+notes = "A replay against d3dfc0a7e (7588 -> 5217 chars) until register 2 read 1 for true, which that revision writes for false; 5217 since. The bank splits the inputs in half up to one above their bit length, not at their bit length. Three random tables at n=12: 0.867; 12 benchmark tables 0.961, none longer. Naming the columns by the least primes saves another 6%, least guards 2%, a column's rarer answer 3%: not kept."
 
 
 [ablations.four_rows_a_prime]
-kind = "replay"
-baseline_revision = "5be11a4e39cc0bf505b9f6dd7d6e6c0cfca1a4c6"
+kind = "measurement"
 witness = { arity = 14, rule = "random", seed = 1847 }
-source = { before = 19108, after = 16981, unit = "chars" }
+source = { value = 16980, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 5461, 10922, 16383]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.refractran.generator:refractran_request"
-notes = "A class prime names what four rows answer, not two: 15/64 primes a row against 3/8, of a longer decoder. Three random tables at n=8 / 10 / 12 / 14: 1.000 / 1.000 / 1.000 / 0.887; random 1847 at n=13 9,788 -> 9,328, at n=15 38,415 -> 32,752. No benchmark table changes. Eight rows a prime are longer at n=14 even with a free answer (notes/gap/best-size-8d8c/refractran_rows.py)."
+notes = "A replay against 5be11a4e3 (19108 -> 16981 chars) until register 2 read 1 for true, which that revision writes for false; 16980 since. A class prime names what four rows answer, not two: 15/64 primes a row against 3/8, of a longer decoder. Three random tables at n=8 / 10 / 12 / 14: 1.000 / 1.000 / 1.000 / 0.887; random 1847 at n=13 9,788 -> 9,328, at n=15 38,415 -> 32,752. No benchmark table changes. Eight rows a prime are longer at n=14 even with a free answer (notes/gap/best-size-8d8c/refractran_rows.py)."
 
 [ablations.paired_rows]
-kind = "replay"
-baseline_revision = "19e872e2ad8f5dab05b6832a874490e7820116c5"
+kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 6541, after = 5217, unit = "chars" }
+source = { value = 5217, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.refractran.generator:refractran_request"
-notes = "A chunk names what each two rows answer, one of three primes or none, where it named each row that answers one: 0.375 primes a row and not 0.5. The decoder leaves the pair's one or two rows as primes of their own, and four fractions read the last input against them. Classes take the least primes, and only a chunk whose classes a later one has too takes a guard. Random tables: 0.91 at n=8, 0.83 at n=10, 0.80 at n=12, 0.75 at n=14; the 12 tables 0.984 in all. The mean random table grows at n=4 to 7, by 6, 22, 9 and 1%: the decoder is longer."
+notes = "A replay against 19e872e2a (6541 -> 5217 chars) until register 2 read 1 for true, which that revision writes for false; 5217 since. A chunk names what each two rows answer, one of three primes or none, where it named each row that answers one: 0.375 primes a row and not 0.5. The decoder leaves the pair's one or two rows as primes of their own, and four fractions read the last input against them. Classes take the least primes, and only a chunk whose classes a later one has too takes a guard. Random tables: 0.91 at n=8, 0.83 at n=10, 0.80 at n=12, 0.75 at n=14; the 12 tables 0.984 in all. The mean random table grows at n=4 to 7, by 6, 22, 9 and 1%: the decoder is longer."
 
 [audits]
 plain_rewrite = 2026-11-27
@@ -80,22 +77,21 @@ trick_prototype = 2026-11-02
 blind_reimplementation = 2026-11-01
 
 [ablations.packed_bank_20261220]
-kind = "replay"
-baseline_revision = "c1667dbdf5c9fd036dd24380fb68892bafa588c8"
+kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 5286, after = 1678, unit = "chars" }
+source = { value = 1677, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.refractran.generator:refractran_request"
-notes = "One fraction holds a chunk of rows: its numerator is the product of the marked columns' primes and its denominator that of the high inputs set, so supersets first, the first match is the address itself. A decoder of two fractions a column reads the low inputs the same way. The first bank raced three widths, gave the least primes to the busiest names, stored a column's rarer answer and kept its guards and tags least, for 1,676; none cleared 10% over the 12 benchmark tables."
+notes = "A replay against c1667dbdf (5286 -> 1678 chars) until register 2 read 1 for true, which that revision writes for false; 1677 since. One fraction holds a chunk of rows: its numerator is the product of the marked columns' primes and its denominator that of the high inputs set, so supersets first, the first match is the address itself. A decoder of two fractions a column reads the low inputs the same way. The first bank raced three widths, gave the least primes to the busiest names, stored a column's rarer answer and kept its guards and tags least, for 1,676; none cleared 10% over the 12 benchmark tables."
 
 [ablations.named_orders_20261223]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1678, unit = "chars" }
+source = { value = 1677, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -120,7 +116,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1678
+size = 1677
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.refractran.generator:refractran_request"
@@ -154,5 +150,4 @@ tests = [
 ]
 
 [answer_shape]
-owed_answer_pair = "the REFRACTRAN order job: answer_values (\"1\", \"0\") read inverted; false must end register 2 at 0"
 final_dumps = "A proof for the shipped embed. The page: the bidirectional search 'makes the execution of the program reversible', as 'every program state still has a single uniquely-identifiable predecessor state'. A state is the integer, the current fraction and the search direction, and the dump prints all of it: the Registers: line, and Search:, whose direction fixes the fraction it left past. A forward search at the first fraction has no predecessor (a reverse match at fraction k proceeds to k + 1), so runs from distinct initial integers never merge and end in distinct dumps. Every input is an exponent of the initial integer, no setter lies in a fraction, so the fractions are the same on every row, and the integer's exponent of a prime p is the sum of the inputs set on p: from n = 2 the all-zero row, a row with one 1 and a row with two 1s start at three integers, so some answer ends in two dumps, and at n = 1 a constant table's two rows end apart. A setter inside a fraction (fractions differing by row) is outside this proof."

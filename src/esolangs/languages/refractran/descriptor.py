@@ -57,10 +57,10 @@ LANGUAGE = LanguageDeclaration(
     contract=BooleanContract(
         answer_mode="dump",
         answer_pattern=r"(?m)^Registers: 2\^([01])(?= |$)",
-        answer_values=("1", "0"),
+        answer_values=("0", "1"),
         note="Inputs are ordered prime exponents in the initial integer; the "
-        "final integer prints as registers p^k, and register 2 holds 0 for "
-        "true and 1 for false",
+        "final integer prints as registers p^k, and register 2 holds 1 for "
+        "true and 0 for false",
     ),
     example=Example(expected_compared=False),
 )

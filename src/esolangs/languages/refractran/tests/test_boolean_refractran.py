@@ -130,7 +130,7 @@ def _check_marked_paths() -> None:
                 assert machine.state.value == _rational_run(
                     initial, program.source.split()[1:]
                 )
-                assert io.getvalue().startswith(f"Registers: 2^{1 - int(table[row])}")
+                assert io.getvalue().startswith(f"Registers: 2^{table[row]}")
                 assert io.reads == 0
                 assert io.input_char() == ord("Q")
                 assert (
@@ -163,7 +163,7 @@ def _answers(source: str, n: int) -> tuple[str, int, int]:
         program = "".join(next(values) if c == "$" else c for c in source)
         machine = _Machine(program, ScriptedIO(""))
         steps, measured = measure_run(machine, limit=4 * len(source))
-        answers += str(machine.state.value & 1)
+        answers += str(1 - (machine.state.value & 1))
         longest, widest = max(longest, steps), max(widest, measured.bits)
     return answers, longest, widest
 

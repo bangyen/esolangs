@@ -11,11 +11,12 @@ fewest nodes (n=12 a < b: 5,034 -> 438 chars, 2026-12-26).
 
 :func:`_bank` holds a chunk of rows a fraction, two or four rows a prime, and
 :func:`_counted` spends a fraction a sum of the inputs.
-A constant table is one product, with no fraction, 2 or ``2^0`` first.
+A constant table is one product, with no fraction, ``2^0`` or 2 first.
+Every route ends with register 2 at the answer: 1 for one, 0 for zero.
 
 Size:
     O(T) characters: the diagram has O(T/n) nodes of O(n) digits, about 5 an entry
-    at n=13 to 18; n=10 random 1847: 1,678 chars.
+    at n=13 to 18; n=10 random 1847: 1,677 chars.
 """
 
 from collections.abc import Iterator
@@ -53,7 +54,8 @@ def _diagram(table: str, n: int) -> TemplateLayout:
     """Emit three fractions a node, parents first.
 
     The selected child's fraction reflects the search back to the node's own
-    ``marker/counter``, which reflects it forward; the leaves are 2 and 3.
+    ``marker/counter``, which reflects it forward; the leaves are 3 for zero and
+    2 for one, so register 2 ends at the answer.
     """
     drawn = [
         (*reduced_diagram(read_at(table, order, n), n), order)
@@ -64,7 +66,7 @@ def _diagram(table: str, n: int) -> TemplateLayout:
     inputs, labels = primes[2 : n + 2], iter(primes[n + 2 :])
     # Children precede their parents in the diagram.
     nodes = range(len(diagram) - 1, 1, -1)
-    counters, markers = {0: 2, 1: 3}, {}
+    counters, markers = {0: 3, 1: 2}, {}
     for node in nodes:
         counters[node], markers[node] = next(labels), next(labels)
     fractions = []
@@ -78,7 +80,7 @@ def _diagram(table: str, n: int) -> TemplateLayout:
         ]
     slots = dict(zip(order, inputs, strict=True))
     # A lone 3 names no 2, so ``2^0`` names register 2 for the dump to read.
-    first = str(counters[root]) if fractions or root == 0 else "2^0*3"
+    first = str(counters[root]) if fractions or root == 1 else "2^0*3"
     return fraction_template([slots[i] for i in range(n)], fractions, root=first)
 
 
@@ -103,8 +105,8 @@ def _bank(table: str, n: int, inside: int) -> TemplateLayout:
                   ``g``, ``k`` a prime of its own and ``a`` the product of an
                   ``r_j`` a row that answers one
         turn      ``y/(q*z) y/(t*z) v/p``
-        answer    per row ``j``, descending, ``v^(2j+2)/(z*E_j*r_j)`` and
-                  ``2*v^(2j+1)/(z*E_j)``
+        answer    per row ``j``, descending, ``2*v^(2j+2)/(z*E_j*r_j)`` and
+                  ``v^(2j+1)/(z*E_j)``
         bank      per chunk ``s``, descending, ``N_s/A_s``: ``N_s`` the primes
                   of its groups' classes, ``A_s`` the high input primes of ``s``
 
@@ -145,8 +147,8 @@ def _bank(table: str, n: int, inside: int) -> TemplateLayout:
     fractions += [f"{y}/{q * z}", f"{y}/{t * z}", f"{v}/{p}"]
     for j in range(rows - 1, -1, -1):
         met = z * _product(lows, j)
-        fractions.append(f"{v ** (2 * j + 2)}/{met * ones[j]}")
-        fractions.append(f"{2 * v ** (2 * j + 1)}/{met}")
+        fractions.append(f"{2 * v ** (2 * j + 2)}/{met * ones[j]}")
+        fractions.append(f"{v ** (2 * j + 1)}/{met}")
     bank: list[str] = []
     seen: list[int] = []
     for s in range(len(table) // width):
@@ -173,8 +175,8 @@ def _counted(table: str, n: int, beat: int) -> Iterator[TemplateLayout]:
 
     The exponent of 3 is the weighted count of ones.  From the top count down,
     the first fraction to divide is the count's own: it leaves a prime of its
-    own, doubled where the count answers 0, which no earlier fraction divides on
-    the way back.  A count of 0 reaches a closing ``2/1`` where it answers 0.
+    own, doubled where the count answers 1, which no earlier fraction divides on
+    the way back.  A count of 0 reaches a closing ``2/1`` where it answers 1.
     An ignored input is on 5.  The count cannot ride 2: a doubled numerator
     would cancel against the denominator (``10/2048`` is ``5/1024``).
     """
@@ -186,10 +188,10 @@ def _counted(table: str, n: int, beat: int) -> Iterator[TemplateLayout]:
     counts = summed.outputs
     odd = iter(_primes(3 + len(counts))[3:])
     fractions = [
-        f"{next(odd) * (2 - int(counts[c]))}/{format_integer(3**c)}"
+        f"{next(odd) * (1 + int(counts[c]))}/{format_integer(3**c)}"
         for c in range(len(counts) - 1, 0, -1)
     ]
-    if counts[0] == "0":
+    if counts[0] == "1":
         fractions.append("2/1")
     slots = [5] * n
     for i, weight in zip(used, summed.weights, strict=True):
@@ -202,8 +204,8 @@ def _layouts(table: str) -> list[TemplateLayout]:
     n = _validate_truth_table(table)
     if (bit := constant_output(table)) is not None:
         # No fraction: every input is on 3, so register 2 says the answer:
-        # 2 for zero, ``2^0`` for one, which names the register as 0.
-        return [fraction_template([3] * n, [], root="2" if bit == "0" else "2^0")]
+        # ``2^0`` for zero, which names the register as 0, and 2 for one.
+        return [fraction_template([3] * n, [], root="2^0" if bit == "0" else "2")]
     layouts = [_diagram(table, n)]
     kept = len(essential_inputs(table, n))
     layouts += [_bank(table, n, inside) for inside in _INSIDE if inside <= kept]
@@ -217,7 +219,7 @@ def _layout(table: str) -> TemplateLayout:
 
 
 def refractran(truth_table: str, width: int | None = None) -> str:
-    """Return a template ending with register 2 at 0 for one and 1 for zero."""
+    """Return a template ending with register 2 at 1 for one and 0 for zero."""
     return wrap_fractions(_layout(truth_table), width).source
 
 
