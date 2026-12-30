@@ -1,7 +1,7 @@
 """The simplest Vines generator: a column writes the table, a reader takes a cell.
 
 ``b`` steps the writer a cell a row and ``@`` writes ``F`` at each 1.  The
-inputs of a hex digit stand side by side: leaves shift each seed to its bit, and
+inputs of a hex digit stand side by side: leaves shift each 1 seed to its bit, and
 merges fold them into one vine that stores it.  The reader waits until every
 digit is stored, reads them in turn, each into the pointer of the vine that takes
 the cell, and three leaves shift its ``F`` to 1; a ``0`` vine left of it then
@@ -10,39 +10,13 @@ writes 0 over the digits.
 
 from itertools import accumulate
 
-#: A digit of one to four inputs, drawn bottom row first; its vine leaves the
-#: last row at the column named.
-DIGITS = {
-    1: (1, [" $", " |>", " |>", " |>", " |"]),
-    2: (2, [" $ $", " |>|>", " |>|>", " |>|>", " |<|", " /\\", "  o"]),
-    3: (
-        4,
-        [
-            " $ $ $",
-            "<| |>|>",
-            "<| |>|>",
-            "<| |>|>",
-            " |>|<|",
-            " /\\  |",
-            "  / \\",
-            "   o|",
-            "    o",
-        ],
-    ),
-    4: (
-        4,
-        [
-            " $ $ $ $",
-            "<|<| |>|>",
-            "<|<| |>|>",
-            "<|<| |>|>",
-            " |>| |<|",
-            " /\\  /\\",
-            "  /  \\",
-            "   oo",
-            "    o",
-        ],
-    ),
+#: A digit of one to four inputs: the column its vine leaves the fold at, and the
+#: fold's rows above the leaves, bottom row first.
+FOLDS = {
+    1: (1, []),
+    2: (2, [" /\\", "  o"]),
+    3: (4, [" /\\  |", "  / \\", "   o|", "    o"]),
+    4: (4, [" /\\  /\\", "  /  \\", "   oo", "    o"]),
 }
 #: The bits of a digit from its first input to its last.
 BITS = (2, 3, 0, 1)
@@ -79,8 +53,15 @@ def plain(table: str) -> str:
     for left, start, m in zip(
         reversed(range(len(digits))), starts, digits, strict=False
     ):
-        # One input alone has no row for the leaves of a digit's middle bits.
-        leaves, rows = DIGITS[m][0], DIGITS[m][1][: 4 if n == 1 else None]
+        # A seed is 1; its bit's count of ``<`` leaves, left of it, shifts it
+        # there, a row each, under one row at least.
+        leaves, fold = FOLDS[m]
+        bits = [bit for bit in BITS if bit < m]
+        shifts = [
+            "".join(("<" if up <= bit else " ") + "|" for bit in bits)
+            for up in range(1, 1 + max(1, min(n - 1, 3)))
+        ]
+        rows = [" $" * m, *shifts, *fold]
         for row, text in enumerate(rows):
             draw(row, reader + 3 + start, text)
         # A cell of its own for each digit, below the answer's but the last's.

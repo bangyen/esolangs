@@ -10,7 +10,7 @@ blind_reimplementation = 2026-12-19
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "writer vines climb the table in paired columns, most of them over the reader or, at few inputs, on the ground each addressed by a sown feeder digit, and write each cell, a row each or three cells for four rows; the inputs, seeds 0 or F, shift to their bit of the cell address, fold into hex digits by NOR merges and NOTs, and are written to cells, which the reader reads a generation later to nudge its pointer one digit each; the reader blooms its cells, looks the answer up and writes it to the last cell, where the halt's plane dump shows it"
+qualification = "writer vines climb the table in paired columns, most of them over the reader or, at few inputs, on the ground each addressed by a sown feeder digit, and write each cell, a row each or three cells for four rows; the inputs, seeds 0 or 1, shift to their bit of the cell address, fold into hex digits by NOR merges and NOTs, and are written to cells, which the reader reads a generation later to nudge its pointer one digit each; the reader blooms its cells, looks the answer up and writes it to the last cell, where the halt's plane dump shows it"
 
 [ablations]
 version = 1
@@ -19,7 +19,7 @@ archive_context = {}
 [ablations.three_value_cells]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 8172, unit = "chars" }
+source = { value = 8149, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
@@ -32,7 +32,7 @@ notes = "A replay until 2026-12-29, against 9,266 chars at 444f8d1f8696d1f7669a6
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 8172, unit = "chars" }
+source = { value = 8149, unit = "chars" }
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 budget = 30
@@ -44,7 +44,7 @@ notes = "Pairs of writer columns stood beside the reader, 34 of 99 columns at n=
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 8172, unit = "chars" }
+source = { value = 8149, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 scale = 1
 budget = 30
@@ -55,7 +55,7 @@ notes = "A pair's vine spelled its cell with up to 15 b a hex digit, and every p
 [ablations.ground_writer_pairs]
 kind = "measurement"
 witness = { arity = 9, rule = "random", seed = 1847 }
-source = { value = 1631, unit = "chars" }
+source = { value = 1474, unit = "chars" }
 rows = [0, 170, 341, 511]
 budget = 30
 band = "fast"
@@ -68,7 +68,7 @@ notes = "A replay until 2026-12-29, against 2,145 chars at 24bcbd0bfb75784f42e17
 kind = "measurement"
 audited = 2026-12-28
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 981, unit = "chars" }
+source = { value = 966, unit = "chars" }
 rows = [0, 85, 170, 255]
 scale = 1
 budget = 30
@@ -80,7 +80,7 @@ notes = "A ground pair's feeder may flip by o between nudges, so one sown digit 
 kind = "measurement"
 audited = 2026-12-28
 witness = { arity = 9, rule = "random", seed = 1847 }
-source = { value = 1631, unit = "chars" }
+source = { value = 1474, unit = "chars" }
 rows = [0, 170, 341, 511]
 scale = 1
 budget = 30
@@ -94,7 +94,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 220
+size = 200
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.vines.generator:vines_request"
@@ -140,14 +140,14 @@ tests = [
 folding_constant = "the writers climb every row's cell in turn, so no branch skips a span; a constant table has no writers (18 chars at n=8), and a constant half costs 1630 against 1600 for random"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34 }, source_units = 208 }
-"00001100" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 164 }
-"00110110" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34 }, source_units = 208 }
-"0110" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30 }, source_units = 163 }
-"01101001" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34 }, source_units = 208 }
-"0110100110010110" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34, "8" = 34, "9" = 34, "10" = 34, "11" = 34, "12" = 34, "13" = 34, "14" = 34, "15" = 34 }, source_units = 220 }
-"1101001101101101" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34, "8" = 34, "9" = 34, "10" = 34, "11" = 34, "12" = 34, "13" = 34, "14" = 34, "15" = 34 }, source_units = 220 }
-"11111110" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34 }, source_units = 208 }
+"00000001" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 175 }
+"00001100" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 122 }
+"00110110" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 175 }
+"0110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24 }, source_units = 121 }
+"01101001" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 175 }
+"0110100110010110" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 32, "4" = 48, "5" = 32, "6" = 32, "7" = 32, "8" = 32, "9" = 32, "10" = 32, "11" = 32, "12" = 32, "13" = 32, "14" = 32, "15" = 32 }, source_units = 200 }
+"1101001101101101" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 32, "4" = 32, "5" = 32, "6" = 48, "7" = 32, "8" = 32, "9" = 32, "10" = 32, "11" = 32, "12" = 32, "13" = 32, "14" = 32, "15" = 32 }, source_units = 200 }
+"11111110" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 175 }
 
 [schemes]
 folds_without_tree = true
