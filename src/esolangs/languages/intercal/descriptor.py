@@ -61,9 +61,9 @@ LANGUAGE = LanguageDeclaration(
     contract=BooleanContract(
         # "WRITE IN (input, using digits spelled out as words)": a line a bit.
         alphabet=("ZERO", "ONE"),
-        answer_pattern=r"^(I|V)\n$",
+        answer_pattern=r"\A(I|V)\Z",
         answer_values=("I", "V"),
         note="INTERCAL READ OUT prints #0$'a'$#1, 1 or 5: I for 0, V for 1",
     ),
-    example=Example(expected="I\n"),
+    example=Example(expected="I"),
 )

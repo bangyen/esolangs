@@ -35,7 +35,7 @@ def test_words_execute_every_row(n: int, kept: tuple[int, ...]) -> None:
     for row in range(1 << n):
         index = int("".join(f"{row:0{n}b}"[slot] for slot in kept), 2)
         assert run_read(run, _read_in(program).source, WORDS, row, n) == (
-            "V\n" if table[index] == "1" else "I\n"
+            "V" if table[index] == "1" else "I"
         )
 
 
@@ -50,7 +50,7 @@ def test_shared_words_execute_every_row() -> None:
     assert len(program.source) < len(_words(table, n, range(n)).source)
     for row in range(1 << n):
         assert run_read(run, _read_in(program).source, WORDS, row, n) == (
-            "V\n" if table[row] == "1" else "I\n"
+            "V" if table[row] == "1" else "I"
         )
 
 
@@ -76,7 +76,7 @@ def test_inlined_words_execute_every_row(n: int, kept: tuple[int, ...]) -> None:
     for row in rows:
         index = int("".join(f"{row:0{n}b}"[slot] for slot in kept), 2)
         assert run_read(run, _read_in(program).source, WORDS, row, n) == (
-            "V\n" if table[index] == "1" else "I\n"
+            "V" if table[index] == "1" else "I"
         )
 
 

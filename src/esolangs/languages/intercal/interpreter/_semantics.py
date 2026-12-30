@@ -88,6 +88,9 @@ class _State:
     nexts: tuple[tuple[int, int], ...]
     last_in: int
     last_out: int
+    #: A numeral's line is open: values are separated by a newline, so the
+    #: next one written starts with it ("one value per line", the manual).
+    open_line: bool = False
 
 
 def _link(statements: tuple[_Statement, ...]) -> _Program:
@@ -231,15 +234,18 @@ def _array(state: _State, key: _Key) -> _Array:
 
 def _read_out(state: _State, item: _Node) -> tuple[_State, str]:
     """Return the state and the text one READ OUT item writes."""
+    lead = "\n" if state.open_line else ""
     if item.tag != "array":
-        return state, _roman(_value(state, item)) + "\n"
+        return replace(state, open_line=True), lead + _roman(_value(state, item))
     (size,), data = _array(state, (str(item.arg1), int(item.arg2)))
     characters = []
     last_out = state.last_out
     for index in range(size):
         last_out = (last_out - data.get(index, 0)) % 256
         characters.append(chr(_REVERSED[last_out]))
-    return replace(state, last_out=last_out), "".join(characters)
+    return replace(state, last_out=last_out, open_line=False), lead + "".join(
+        characters
+    )
 
 
 def _write_in(
@@ -568,4 +574,5 @@ def _snapshot(state: _State) -> tuple[Any, ...]:
         state.nexts,
         state.last_in,
         state.last_out,
+        state.open_line,
     )

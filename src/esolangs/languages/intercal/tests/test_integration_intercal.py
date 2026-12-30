@@ -22,7 +22,7 @@ def test_cli_feeds_stdin_to_handwritten_source(tmp_path: Path) -> None:
     path = tmp_path / "program.i"
     path.write_text("PLEASE WRITE IN .1\nDO READ OUT .1\nDO GIVE UP")
     result = run_cli("run", "INTERCAL", str(path), stdin="FOUR TWO\n")
-    assert (result.returncode, result.stdout, result.stderr) == (0, "XLII\n", "")
+    assert (result.returncode, result.stdout, result.stderr) == (0, "XLII", "")
 
 
 @pytest.mark.parametrize("width", [1, 40])

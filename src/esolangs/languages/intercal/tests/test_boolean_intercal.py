@@ -15,8 +15,8 @@ WORDS = LANGUAGE.contract.alphabet
 def _run(table: str, row: int) -> str:
     n = len(table).bit_length() - 1
     output = run_read(run, intercal(table), WORDS, row, n)
-    assert output in {"I\n", "V\n"}
-    return "1" if output == "V\n" else "0"
+    assert output in {"I", "V"}
+    return "1" if output == "V" else "0"
 
 
 def test_one_write_in_first_reads_every_input_spelt() -> None:

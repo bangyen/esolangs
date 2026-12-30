@@ -103,7 +103,7 @@ def _evaluate(expr, variables):
 def _roman(number):
     assert 0 <= number < 4000, "large Roman formatting is outside this model"
     if not number:
-        return "_\n\n"
+        return "_\n"
     result = ""
     for value, symbol in (
         (1000, "M"),
@@ -122,11 +122,12 @@ def _roman(number):
     ):
         copies, number = divmod(number, value)
         result += symbol * copies
-    return result + "\n"
+    return result
 
 
 def _model(ops, stdin):
-    variables, output, trace = {}, "", []
+    # Values are separated by a newline, not ended by one.
+    variables, output, trace, printed = {}, "", [], False
     pc = cursor = progress = 0
 
     def row():
@@ -140,6 +141,7 @@ def _model(ops, stdin):
             (),
             0,
             0,
+            printed,
         )
         return state, pc == len(ops), output, cursor, progress
 
@@ -169,7 +171,8 @@ def _model(ops, stdin):
                     raise ValueError("halt")
                 variables[args[0]] = value
             elif kind == "print":
-                output += _roman(_evaluate(args[0], variables)[0])
+                output += "\n" * printed + _roman(_evaluate(args[0], variables)[0])
+                printed = True
             else:
                 pc = len(ops)
                 continue
@@ -190,6 +193,7 @@ def _view(machine):
         s.nexts,
         s.last_in,
         s.last_out,
+        s.open_line,
     )
 
 

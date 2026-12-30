@@ -10,9 +10,9 @@ from tests.interpreters.oracle_support import observed
 from tests.support import workspace_oracle as workspace
 
 _WORKSPACE = workspace.workspace_model(
-    "intercal-v1",
+    "intercal-v2",
     "instruction scalars arrays ignored stashes abstentions returns last_input "
-    "last_output input_cursor",
+    "last_output open_line input_cursor",
 )
 _KEY = (".", 1)
 _ARRAY = (",", 1)
@@ -52,7 +52,7 @@ def _source(*, failed=False):
 
 
 def _parts(row):
-    return (*row[0][:9], row[-1])
+    return (*row[0][:10], row[-1])
 
 
 def _view(machine):
@@ -79,6 +79,7 @@ def _view(machine):
         state.nexts,
         state.last_in,
         state.last_out,
+        state.open_line,
         machine.io.reads,
         machine.io.past_end,
     )
@@ -143,7 +144,7 @@ def _rich_model(stdin, *, failed=False):
     scalars, arrays, ignored, stashes = {}, frozenset(), set(), {}
     abstentions, returns = [0] * len(_LINES), ()
     pc = last_in = last_out = cursor = reads = past_end = 0
-    output, trace = "", []
+    output, trace, open_line = "", [], False
 
     def row():
         state = (
@@ -156,6 +157,7 @@ def _rich_model(stdin, *, failed=False):
             returns,
             last_in,
             last_out,
+            open_line,
             reads,
             past_end,
         )
@@ -188,6 +190,7 @@ def _rich_model(stdin, *, failed=False):
                 for _, value in sorted(cells):
                     last_out = (last_out - value) % 256
                     output += chr(int(f"{last_out:08b}"[::-1], 2))
+            open_line = False
         elif instruction in (9, 10):
             abstentions[11] = int(instruction == 9)
         elif instruction in (11, 15):
@@ -201,7 +204,8 @@ def _rich_model(stdin, *, failed=False):
             trace.append(row())
             continue
         elif instruction == 13:
-            output += "IV\n"
+            output += "IV"
+            open_line = True
         elif failed:
             return "halt", [*trace, row()]
         else:

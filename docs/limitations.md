@@ -106,6 +106,8 @@ Unless a language says otherwise:
     page's input is "WRITE IN (input, using digits spelled out as words)".
     It prints I/V: its output is "READ OUT (output, in butchered Roman
     numerals)", and "binary I/O" is only named among "modern extensions".
+    READ OUT writes no newline after the last value: the manual prints "one
+    value per line" (4.4.13) and says nothing of a newline ending one.
   - Blindfolded Arithmetic reads its bits as the digits of its one input
     behind a leading 1 (1, 0, 1 is `1101`): "Execution takes one input
     argument, which must be a positive integer".
