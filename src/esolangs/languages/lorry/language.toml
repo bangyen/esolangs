@@ -15,7 +15,7 @@ archive_context = {}
 [ablations.change_rides_guard_20261218]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1096, unit = "chars" }
+source = { value = 1155, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -26,7 +26,7 @@ notes = "Since 2026-12-28 this witness takes the chunked route ([ablations.secon
 [ablations.chunks_from_nine_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2537, unit = "chars" }
+source = { value = 2636, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
@@ -38,7 +38,7 @@ notes = "Since 2026-12-28 2,907 -> 2,537 chars ([ablations.second_on_stock_20261
 [ablations.gray_levels_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 17362, after = 7361, unit = "chars" }
+source = { before = 17362, after = 7460, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -64,7 +64,7 @@ notes = "Every table paid its full row index, 2^e values. Inputs the table canno
 kind = "replay"
 baseline_revision = "718276fb163830995973fb6aedd859903672976e"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 14130, after = 7361, unit = "chars" }
+source = { before = 14130, after = 7460, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -77,7 +77,7 @@ notes = "Since 2026-12-28 the witness is 7,361 chars ([ablations.second_on_stock
 kind = "replay"
 baseline_revision = "418f3fe5dce30a7b9f805d2d3141951b28591407"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 10972, after = 7361, unit = "chars" }
+source = { before = 10972, after = 7460, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -90,7 +90,7 @@ notes = "Since 2026-12-28 the witness is 7,361 chars ([ablations.second_on_stock
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 8988, after = 7361, unit = "chars" }
+source = { before = 8988, after = 7460, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -104,14 +104,14 @@ notes = "Since 2026-12-28 the witness is 7,361 chars ([ablations.second_on_stock
 kind = "replay"
 baseline_revision = "f4a3ae9ac331780f0c7fa80062c9a8c1bf4b5894"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 1338, after = 1096, unit = "chars" }
+source = { before = 1338, after = 1155, unit = "chars" }
 rows = [0, 85, 170, 255]
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.lorry.generator:lorry_request"
-notes = "Three base changes inside the chunked route and one race, each switched for the audit (tests/plain.py). S (_SECOND_RIDES): the second low input's test opens the stock loop, so a 1 runs one pass more; the units are odd, so every level read moves by one and the labels go by units mod 4 (1 or 5, 3 or 7 raced). The offset trip and the decode's offset test go. T (_THRESHOLD, needs S): labels by threshold, the answer is a level of 2 or more, written in place in depot 1; depot 2's drain and the nested map go. L (_WHICH_HOME): the low index stays in depot 1 as the digit to pick, the even end is depot 2 and digits start at depot 3, so the pick walks only from depot 1. Per piece, full/full-without (random n=8 / 10 / 12 / 14; the 12 tables; worst guard program off/full at n=5..12): S 0.872 / 0.919 / 0.968 / 0.986, 0.970, 1.160 sparse n=8; T 0.951 / 0.977 / 0.992 / 0.998, 0.989, 1.069 ignored-4 n=8; L 0.931 / 0.950 / 0.995 / 0.999, 0.984, 1.095 ignored-9 n=10 (L lengthens random n=14 #0 by 5 chars, 23,454 -> 23,459, still under shipped 23,828). The stack: random n=8 0.819 (48 of 48 shorter), n=10 0.878, n=12 0.963, n=14 0.984; the 12 tables 0.958 (13 shorter); none longer than before on random n=5..14, the 12 tables or the guard tables n=5..12. R (_EVERY_INPUT): where some inputs are ignored, the chunks are also built over every input and raced (n=8 with one ignored: 7 essential inputs take no chunks, 8 do); never longer, it changes 4 guard programs, all at n=8, off/on worst 1.153 (ignored 4@8, 1,241 -> 1,076), and fixes test_ignored_inputs, which the chunks' new sizes broke. Steps stay linear: S adds one stock pass. Every row at n=8 of the 62 programs it changes (15,872) and 128 sampled at n=9..14 answer. On every row of random n=8 #0: the first trip one step short fails 57%; S's labels for the other units class (T off) 50%, T's 50%; L's odd input one unit short at the even end 35%; R's chunks laid for the table with its last two inputs swapped 27% of ignored 4@8 (22% of ignored 0@8)."
+notes = "Three base changes inside the chunked route and one race, each switched for the audit (tests/plain.py). S (_SECOND_RIDES): the second low input's test opens the stock loop, so a 1 runs one pass more; the units are odd, so every level read moves by one and the labels go by units mod 4 (1 or 5, 3 or 7 raced). The offset trip and the decode's offset test go. T (_THRESHOLD, needs S): labels by threshold, the answer is a level of 2 or more, written in place in depot 1; depot 2's drain and the nested map go. L (_WHICH_HOME): the low index stays in depot 1 as the digit to pick, the even end is depot 2 and digits start at depot 3, so the pick walks only from depot 1. Per piece, full/full-without (random n=8 / 10 / 12 / 14; the 12 tables; worst guard program off/full at n=5..12): S 0.872 / 0.919 / 0.968 / 0.986, 0.970, 1.160 sparse n=8; T 0.951 / 0.977 / 0.992 / 0.998, 0.989, 1.069 ignored-4 n=8; L 0.931 / 0.950 / 0.995 / 0.999, 0.984, 1.095 ignored-9 n=10 (L lengthens random n=14 #0 by 5 chars, 23,454 -> 23,459, still under shipped 23,828). The stack: random n=8 0.819 (48 of 48 shorter), n=10 0.878, n=12 0.963, n=14 0.984; the 12 tables 0.958 (13 shorter); none longer than before on random n=5..14, the 12 tables or the guard tables n=5..12. R (_EVERY_INPUT): where some inputs are ignored, the chunks are also built over every input and raced (n=8 with one ignored: 7 essential inputs take no chunks, 8 do); never longer, it changes 4 guard programs, all at n=8, off/on worst 1.153 (ignored 4@8, 1,241 -> 1,076), and fixes test_ignored_inputs, which the chunks' new sizes broke. Steps stay linear: S adds one stock pass. Every row at n=8 of the 62 programs it changes (15,872) and 128 sampled at n=9..14 answer. On every row of random n=8 #0: the first trip one step short fails 57%; S's labels for the other units class (T off) 50%, T's 50%; L's odd input one unit short at the even end 35%; R's chunks laid for the table with its last two inputs swapped 27% of ignored 4@8 (22% of ignored 0@8). Since 2026-12-29 (every depot but the answer ends empty) T drains depots 2..far and the route without it drains depots 3..far, so the pieces are priced against a program that also dumps two values: T alone (all else on) random n=8 0.953, n=10 0.978, n=12 0.992, n=14 0.998, the 12 tables 0.991 (14 of 37 shorter, none longer), steps 1.082; off, ignored-4 n=8 is 1.064 as long, so T stays by the guard set."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -133,7 +133,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2537
+size = 2636
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -142,7 +142,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 7361
+size = 7460
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -189,13 +189,10 @@ unit = "characters"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 44, "1" = 51, "2" = 51, "3" = 58, "4" = 44, "5" = 51, "6" = 51, "7" = 74 }, source_units = 74 }
-"00001100" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 41, "3" = 41, "4" = 50, "5" = 50, "6" = 41, "7" = 41 }, source_units = 57 }
+"00001100" = { commands_by_row = { "0" = 48, "1" = 49, "2" = 55, "3" = 56, "4" = 64, "5" = 65, "6" = 55, "7" = 56 }, source_units = 72 }
 "00110110" = { commands_by_row = { "0" = 42, "1" = 49, "2" = 71, "3" = 78, "4" = 42, "5" = 69, "6" = 71, "7" = 84 }, source_units = 89 }
 "0110" = { commands_by_row = { "0" = 26, "1" = 51, "2" = 44, "3" = 57 }, source_units = 62 }
 "01101001" = { commands_by_row = { "0" = 40, "1" = 65, "2" = 65, "3" = 78, "4" = 58, "5" = 71, "6" = 71, "7" = 94 }, source_units = 94 }
 "0110100110010110" = { commands_by_row = { "0" = 58, "1" = 83, "2" = 83, "3" = 96, "4" = 83, "5" = 96, "6" = 96, "7" = 121, "8" = 76, "9" = 89, "10" = 89, "11" = 114, "12" = 89, "13" = 114, "14" = 114, "15" = 127 }, source_units = 132 }
 "1101001101101101" = { commands_by_row = { "0" = 98, "1" = 105, "2" = 115, "3" = 114, "4" = 85, "5" = 92, "6" = 116, "7" = 123, "8" = 115, "9" = 114, "10" = 140, "11" = 131, "12" = 116, "13" = 123, "14" = 133, "15" = 132 }, source_units = 156 }
 "11111110" = { commands_by_row = { "0" = 53, "1" = 60, "2" = 60, "3" = 74, "4" = 53, "5" = 67, "6" = 67, "7" = 80 }, source_units = 85 }
-
-[answer_shape]
-owed_final_dumps = "group 2"
