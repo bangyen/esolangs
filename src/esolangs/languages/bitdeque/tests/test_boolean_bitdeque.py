@@ -78,8 +78,10 @@ class TestParameterizedBitdeque:
         from esolangs.languages.bitdeque import generator as generators
 
         assert_analysis_complement("Bitdeque", "decision_layers")
+        # Then the register, holding the answer, is cleared.
         assert generators.bitdeque("0000").split() == ["GOTO", TEMPLATE_CHAR] * 2 + [
-            "PUSH"
+            "PUSH",
+            *("GOTO", "6", "INVERT", "INVERT"),
         ]
         tree = generators._line(generators._tree("0001")).source
         assert tree.endswith(" INVERT PUSH INVERT")
@@ -103,7 +105,11 @@ def test_constant_tables_keep_all_slots() -> None:
                 assert sizes == [1] * n
                 assert template.source.count(TEMPLATE_CHAR) == sum(sizes)
                 if not options:
-                    assert len(template.source) == 7 * n + 4 + 7 * int(bit)
+                    # The clearing GOTO k INVERT INVERT, k the last command.
+                    last = n + 4 + int(bit)
+                    assert len(template.source) == (
+                        7 * n + 4 + 7 * int(bit) + 20 + len(str(last))
+                    )
                 rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
                 for row in rows:
                     inputs = list(map(int, format(row, f"0{n}b")))
@@ -126,12 +132,13 @@ def test_constant_tables_keep_all_slots() -> None:
                     written.sample(machine.workspace_snapshot())
                     assert deque_of(io.getvalue()) == bit
                     if not options:
-                        assert steps + 1 == n + 2 + int(bit)
-                        cursor = n + 1 + int(bit)
+                        # The clearing runs three commands on a 0, two on a 1.
+                        assert steps + 1 == n + 5
+                        cursor = n + 4 + int(bit)
                         # The deque never holds more than one bit: O(1) beside
                         # the cursor, whatever n.
                         assert written.bits <= 3 + cursor.bit_length()
-    assert three_input_corpus_size("Bitdeque") == 68_278
+    assert three_input_corpus_size("Bitdeque") == 73_908
 
 
 def test_balanced_rows_hold_equal_commands() -> None:
@@ -145,7 +152,12 @@ def test_balanced_rows_hold_equal_commands() -> None:
     language = esolangs.Language("Bitdeque")
     squarer = 0
     for n in range(1, 9):
-        for table in witnesses(n) if n < 7 else [benchmark(n)["select"]] * (n == 8):
+        # 0010: a route squarer than the shortest's grid (23 against 24).
+        extra = ["0010"] * (n == 2)
+        for table in [
+            *(witnesses(n) if n < 7 else [benchmark(n)["select"]] * (n == 8)),
+            *extra,
+        ]:
             shortest = _squarest(_raced(table)).source
             grid = language.generate(table, balance=True)
             assert grid.bindings.setters == (BITDEQUE_PAIR,) * n

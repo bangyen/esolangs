@@ -27,11 +27,13 @@ Every route halts by running off its last command, the halt the page states
 whose meaning the page leaves open (a constant's untaken setters name 5 or 6,
 past the end below five inputs).  A jump to the end comes with a 1 in the register,
 so it lands on a last ``INVERT``, and the ``GOTO`` after it is not taken.
+Every route then clears the register, which holds the answer, so only the deque
+differs between rows: ``GOTO k INVERT INVERT``, 21 to 24 chars.
 
 Size:
     O(n) for parity and and, O(T) for dense tables;
-    n=8 zero: 60 chars; n=10 parity: 625 chars,
-    n=10 and: 619 chars, n=10 random 1847: 3,427 chars.
+    n=8 zero: 82 chars; n=10 parity: 648 chars,
+    n=10 and: 642 chars, n=10 random 1847: 3,450 chars.
 """
 
 from collections.abc import Iterable, Sequence
@@ -116,7 +118,15 @@ def _routes(truth_table: str) -> list[list[TemplateToken]]:
         for kept in readings(truth_table, n)
         if (stripped := strip(truth_table, kept)) is not None
     ]
-    return routes
+    return [_cleared(route) for route in routes]
+
+
+def _cleared(tokens: list[TemplateToken]) -> list[TemplateToken]:
+    """Clear the register, which holds the answer: everything else ends the same.
+
+    A 1 jumps to the last ``INVERT``, a 0 runs both.
+    """
+    return [*tokens, f"GOTO {len(tokens) + 3}", "INVERT", "INVERT"]
 
 
 def _load(n: int) -> list[TemplateToken]:
