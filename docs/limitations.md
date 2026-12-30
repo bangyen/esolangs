@@ -195,14 +195,17 @@ Parameterized generators embed each input exactly once. Every emitted
 character is build work. The input text must have:
 
 - one ordered, constant-width run per input;
-- one embed with no padded spaces;
-- one uniform `(zero, one)` pair.
+- one uniform `(zero, one)` pair;
+- no blank in a setter unless no blank-free pair exists in the page's notation;
+- a minimal pair: no shorter equal-width pair in the page's notation works.
 
-A balanced layout may break the last two with whitespace alone: Bitdeque splits
-a pair over a row end so that every row holds equal commands.
+A setter with a blank, or wider than one character, records why in its
+language.toml `[setters]`, with the proof; the width is the slot's fill, not the
+span on which the two programs differ. These hold at every `width=` and under
+`balance=True`.
 
 The template constructor enforces the shape. `tests/proofs/test_conventions.py`
-checks filled programs at n=2, 3, 5.
+checks filled programs at n=2, 3, 5, and the setters over every width.
 
 Add a relaxed-width option only if it produces a smaller, executed build.
 A space option has no remaining use.

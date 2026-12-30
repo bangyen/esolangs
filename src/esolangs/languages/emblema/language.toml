@@ -192,3 +192,7 @@ trick_prototype = 2026-12-03
 
 [answer_shape]
 owed_final_dumps = "job C"
+
+[setters]
+# tests/proofs/test_conventions.py holds a strict xfail while this is open.
+open = "job C switches !!/++ to a shorter pair"

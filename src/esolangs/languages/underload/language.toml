@@ -188,3 +188,7 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.underload.generator:underload_request"
 notes = "On the 12 benchmark tables at n=8, 10 and 12 a drop list by place is the base; each kept route switched off alone: repeated entries 0.887 (7 tables shorter), signed weights 0.772 (5), coded entries 0.978 (3) and 0.847 of the steps, the marked list 0.967 (4) and 0.829 on three random tables at n=12, the state walk 0.778 (4). Gone, priced beside those: the count of ones by class 0.987, the walk over two numbers in step 0.986, splits into lists in turn 0.997, the list tree 1.000, together 0.971."
+
+[setters]
+# tests/proofs/test_conventions.py holds a strict xfail while this is open.
+open = "job B switches (~~)/(~!) to a shorter pair"

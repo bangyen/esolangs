@@ -195,3 +195,10 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/bitdeque/tests/oracle_checks.py::check_raw_bitdeque",
 ]
+
+[setters]
+# tests/proofs/test_conventions.py: a setter wider than one character says why
+# it is minimal.
+zero = "INVERT"
+one = "INJECT"
+minimal = "Among whole commands: commands are whitespace-separated words, and only INVERT and INJECT are two commands of one width (POP 3, PUSH 4, EJECT 5, a GOTO with its operand at least 6, and one spelling each at any width under 6); a fill of two or more commands is at least 7 characters (POP POP). Not shown: a fill inside a GOTO operand, one digit choosing between two landing places, is one character wide and is not built."
