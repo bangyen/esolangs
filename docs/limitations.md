@@ -112,8 +112,8 @@ Unless a language says otherwise:
     behind a leading 1 (1, 0, 1 is `1101`): "Execution takes one input
     argument, which must be a positive integer".
   - FRACTRAN and REFRACTRAN have no I/O; the starting value is the input,
-    and each bit is a prime exponent in it, the notation FRACTRAN's page
-    reads ("if the input is 2^x 3^y", the page's multiplication example).
+    and each bit is a prime exponent in it, the notation the pages read
+    ("if the input is 2^x 3^y", the multiplication example).
     Decimal digits would not do: a fraction sees only the exponents of its
     own primes, and 1101 = 3 * 367, so each row would need its own fraction,
     about 2^n (n + 3) characters (295,000 at n = 14 against 10,764).
