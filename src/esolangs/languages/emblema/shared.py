@@ -230,11 +230,12 @@ def shared_bounds(template: str) -> tuple[int, int]:
 
     def parts(state: _State) -> Peaks:
         line, pos, (a, b), cur, r = state
-        # A program without a block never writes ``r``, which then costs nothing.
-        block = 0 if r is None else bits(r)
+        # ``r`` at 0 costs nothing, so a program without a block pays no bit
+        # for it; a count it keeps after a block was already paid on entry.
+        block = bits(r) if r else 0
         return bits(line), bits(pos), bits(a) + bits(b), bits(cur), block
 
-    start: _State = (0, 0, (0, 0), 0, None)
+    start: _State = (0, 0, (0, 0), 0, 0)
     # A key also carries the variant of the slot a row is halfway through.
     front: dict[tuple[_State, int | None], set[Peaks]] = {(start, None): {parts(start)}}
     steps = worst = widest = 0

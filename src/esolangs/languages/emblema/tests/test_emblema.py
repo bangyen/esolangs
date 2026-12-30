@@ -41,27 +41,52 @@ def _out(code: str) -> str:
 
 
 def test_increment_zero_and_swap_act_on_the_current_register() -> None:
-    assert _out("st + + ! + hh\nhh hh") == "2 1"
-    assert _out("st + + * ! + hh\nhh hh") == "0 1"
+    assert _out("st + + ! + hh\nhh hh") == "Counter a: 2\nCounter b: [1]\nRegister r: 0"
+    assert (
+        _out("st + + * ! + hh\nhh hh") == "Counter a: 0\nCounter b: [1]\nRegister r: 0"
+    )
 
 
 def test_a_line_jumps_to_its_end_label_and_halts_on_its_own() -> None:
-    assert _out("aa + bb\ncc + + cc\nbb ! + cc") == "1 3"
+    assert (
+        _out("aa + bb\ncc + + cc\nbb ! + cc")
+        == "Counter a: 1\nCounter b: [3]\nRegister r: 0"
+    )
 
 
 def test_a_block_repeats_the_current_register_times() -> None:
     # The page's doubling snippet moves 2a into b.
-    assert _out("st + + + { ! + + ! } hh\nhh hh") == "3 6"
+    assert (
+        _out("st + + + { ! + + ! } hh\nhh hh")
+        == "Counter a: [3]\nCounter b: 6\nRegister r: 0"
+    )
 
 
 def test_r_shortens_the_block() -> None:
     # Six passes of r less one each: divide by three.
-    assert _out("st + + + + + + { ! + r r ! } hh\nhh hh") == "6 2"
+    assert (
+        _out("st + + + + + + { ! + r r ! } hh\nhh hh")
+        == "Counter a: [6]\nCounter b: 2\nRegister r: 0"
+    )
 
 
 def test_a_mid_line_label_jumps_when_the_registers_are_equal() -> None:
-    assert _out("st ! + ! no + no yy\nno no\nyy yy") == "1 1"
-    assert _out("st ! + ! no yy\nno no\nyy * yy") == "0 1"
+    assert (
+        _out("st ! + ! no + no yy\nno no\nyy yy")
+        == "Counter a: [1]\nCounter b: 1\nRegister r: 0"
+    )
+    assert (
+        _out("st ! + ! no yy\nno no\nyy * yy")
+        == "Counter a: [0]\nCounter b: 1\nRegister r: 0"
+    )
+
+
+def test_r_keeps_its_count_when_a_label_leaves_the_block() -> None:
+    # a = 2: the first pass leaves b = 1, r = 1; the second makes a = b and
+    # eq jumps out mid-pass, before } could bring r to zero.
+    assert _out("st + + { ! + ! eq } hh\neq eq\nhh hh") == (
+        "Counter a: [2]\nCounter b: 2\nRegister r: 1"
+    )
 
 
 def test_a_block_over_zero_is_an_error() -> None:

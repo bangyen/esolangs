@@ -6,41 +6,41 @@ id = "double-3"
 note = "the page's doubling snippet moves twice the current register into the other"
 source = "st + + + { ! + + ! } hh\nhh hh"
 stdin = ""
-expected = "3 6"
+expected = "Counter a: [3]\nCounter b: 6\nRegister r: 0"
 
 [[examples]]
 id = "divide-by-3"
 note = "the page's division snippet: r shortens each pass, six passes of three"
 source = "st + + + + + + { ! + r r ! } hh\nhh hh"
 stdin = ""
-expected = "6 2"
+expected = "Counter a: [6]\nCounter b: 2\nRegister r: 0"
 
 [[spec_triggers]]
 program = "st + ! + + hh\nhh hh"
 stdin = ""
 expect = "output"
-output = "1 2"
+output = "Counter a: 1\nCounter b: [2]\nRegister r: 0"
 claim = "+ increments the current register and ! swaps the registers"
 
 [[spec_triggers]]
 program = "st + + * hh\nhh hh"
 stdin = ""
 expect = "output"
-output = "0 0"
+output = "Counter a: [0]\nCounter b: 0\nRegister r: 0"
 claim = "* zeroes the current register"
 
 [[spec_triggers]]
 program = "st + ! + ! eq + eq\neq eq"
 stdin = ""
 expect = "output"
-output = "1 1"
+output = "Counter a: [1]\nCounter b: 1\nRegister r: 0"
 claim = "a label between the line labels jumps when the registers are equal"
 
 [[spec_triggers]]
 program = "aa + bb\nbb + bb"
 stdin = ""
 expect = "output"
-output = "2 0"
+output = "Counter a: [2]\nCounter b: 0\nRegister r: 0"
 claim = "the end label jumps, and a line ending on its own label halts"
 
 [[spec_triggers]]

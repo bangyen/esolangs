@@ -55,10 +55,11 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"\A([01]) \1\Z",
+        answer_pattern=r"(?m)^Counter [ab]: \[([01])\]$",
         answer_values=("0", "1"),
-        note="The page has no I/O; both registers print at the halt, and the "
-        "generated programs leave both at the answer",
+        note="The page has no I/O; both counters print at the halt, the "
+        "current one bracketed, then the repetition number r; the "
+        "generated programs leave both counters at the answer",
     ),
-    example=Example(expected="0 0"),
+    example=Example(expected="Counter a: 0\nCounter b: [0]\nRegister r: 0"),
 )

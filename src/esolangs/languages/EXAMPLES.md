@@ -56,7 +56,7 @@ don't edit by hand.
 | `cyclic_tag/cyclic-tag.txt` | Cyclic tag | `0001` | `01` | embedded 01 | '0' |
 | `decleq/decleq.txt` | Decleq | `0001` | `01` | 01 | '0' |
 | `egl/egl.txt` | EGL | `0001` | `01` | 01 | '0' |
-| `emblema/emblema.txt` | Emblema | `0001` | `01` | embedded 01 | '0 0' |
+| `emblema/emblema.txt` | Emblema | `0001` | `01` | embedded 01 | 'Counter a: 0\nCounter b: [0]\nRegister r: 0' |
 | `eval/eval.txt` | Eval | `0001` | `01` | embedded 01 | '0' |
 | `false/false.txt` | FALSE | `0001` | `01` | 01 | '0' |
 | `fish/fish.txt` | Fish | `0001` | `01` | 01 | '0' |
@@ -136,7 +136,7 @@ don't edit by hand.
 - **combientièm** -- The page has no I/O; the whole state is printed at exit, every dictionary entry with the current definition pointer's bracketed, the continuation and the mode, and the generated programs leave that definition 0 or 1
 - **container** -- Container prints the answer; module.run returns the EXIT code.
 - **cyclic-tag** -- Inputs fill the initial queue; the final deleted bit is the answer.
-- **emblema** -- The page has no I/O; both registers print at the halt, and the generated programs leave both at the answer
+- **emblema** -- The page has no I/O; both counters print at the halt, the current one bracketed, then the repetition number r; the generated programs leave both counters at the answer
 - **fractran** -- FRACTRAN has neither input nor output: the inputs are the exponents in the starting product, and the answer is the value the run stops on -- 1 for a zero and 2 for a one
 - **globe** -- The program reads each input line with ?, which "reads one byte from input", and prints the answer as '0' or '1'.
 - **im-a-queue** -- im a queue has no I/O: each input is the bit one 1x enqueues, and the answer is the last bit removed before the halt, which the interpreter prints alone
