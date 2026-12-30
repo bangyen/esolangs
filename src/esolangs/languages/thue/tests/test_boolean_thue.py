@@ -1,8 +1,9 @@
 """Generated Thue programs answer right in every order of their rewrites."""
 
 import random
+import re
 from collections.abc import Iterable
-from itertools import pairwise
+from itertools import pairwise, product
 from unittest.mock import patch
 
 import pytest
@@ -14,6 +15,7 @@ from esolangs.languages.thue import generator as boolean
 from esolangs.languages.thue.generator import thue
 from esolangs.languages.thue.interpreter import _advance, _Machine, _matches, _parse
 from esolangs.languages.thue.interpreter import run as run_thue
+from esolangs.languages.thue.symmetric import symmetric
 from esolangs.runtime.io import ScriptedIO
 from esolangs.runtime.randomness import Seeded
 from scripts.benchmark import WrittenState
@@ -37,39 +39,155 @@ def _tables(n: int) -> list[str]:
     return [f"{value:0{1 << n}b}" for value in range(1 << (1 << n))]
 
 
-def _assert_apart(state: str, rules: _Rules) -> None:
-    """No two rewrites possible in ``state`` share a character, and one reads."""
+def _apart(state: str, rules: _Rules) -> bool:
+    """Whether no two rewrites possible in ``state`` share a character, one reads."""
     present = set(state)
     live = tuple(rule for rule in rules if present.issuperset(rule[0]))
     spans = sorted((at, at + len(live[i][0])) for i, at in _matches(state, live))
-    assert all(end <= start for (_, end), (start, _) in pairwise(spans)), state
-    assert sum(state.count(lhs) for lhs, rhs in live if rhs == ":::") <= 1, state
+    if any(start < end for (_, end), (start, _) in pairwise(spans)):
+        return False
+    return sum(state.count(lhs) for lhs, rhs in live if rhs == ":::") <= 1
 
 
-def _run_apart(program: str, table: str, rows: Iterable[int], seed: int = 0) -> None:
+def _every_order(program: str, table: str, rows: Iterable[int]) -> None:
+    """Every order prints the row's answer once, after the last of its reads."""
+    n = len(table).bit_length() - 1
+    rules, start = _parse(program)
+    for row in rows:
+        lines = f"{row:0{n}b}"
+        seen = {(start, 0, "")}
+        waiting, ends = list(seen), set()
+        while waiting:
+            state, read, output = waiting.pop()
+            if not (matches := _matches(state, rules)):
+                ends.add((read, output))
+            for match in matches:
+                reads = rules[match[0]][1] == ":::"
+                after, out = _advance(
+                    state, rules, match, lines[read] if reads else None
+                )
+                assert not out or read + reads == n, (program, row)
+                then = after, read + reads, output + (out or "")
+                if then not in seen:
+                    seen.add(then)
+                    waiting.append(then)
+        assert ends == {(n, table[row])}, (program, row)
+
+
+def _every_next(program: str, state: str, read: int, lines: str, seed: int) -> str:
+    """Take each rewrite possible in ``state``, finish each seeded; return the answer.
+
+    Every branch must print one answer, the same, after the last of its reads.
+    """
+    rules, _ = _parse(program)
+    rng = random.Random(seed)
+    answers = set()
+    for first in _matches(state, rules):
+        now, done, output, match = state, read, "", first
+        for _ in range(64 * len(program) + 64 * len(lines)):
+            reads = rules[match[0]][1] == ":::"
+            now, out = _advance(now, rules, match, lines[done] if reads else None)
+            done += reads
+            assert not out or done == len(lines), (program, lines)
+            output += out or ""
+            if not (matches := _matches(now, rules)):
+                break
+            match = rng.choice(matches)
+        assert not _matches(now, rules), (program, lines)
+        answers.add((done, output))
+    assert len(answers) <= 1, (program, lines, answers)
+    return answers.pop()[1] if answers else ""
+
+
+def _run_checked(program: str, table: str, rows: Iterable[int], seed: int = 0) -> None:
+    """Run each row seeded; rewrites that overlap must agree in every order.
+
+    A program whose rewrites stay apart answers the same in every order
+    (docs/proofs/thue-order.md); one whose rewrites overlap anywhere is checked
+    directly: every order of every row to four inputs, and past four every
+    rewrite possible at every state of the run, each finished seeded.
+    """
     n = len(table).bit_length() - 1
     for row in rows:
-        io = ScriptedIO("\n".join(f"{row:0{n}b}"))
+        lines = f"{row:0{n}b}"
+        io = ScriptedIO("\n".join(lines))
         machine = _Machine(program, io, Seeded(row + seed))
+        states = []
         for _ in range(8 * len(table) + 8 * n + 10):
             if machine.halted:
                 break
-            _assert_apart(machine.state, machine.rules)
+            states.append((machine.state, io.reads))
             machine.step()
         assert machine.halted
         assert (io.getvalue(), io.reads) == (table[row], n), (table, row)
+        if all(_apart(state, machine.rules) for state, _ in states):
+            continue
+        if n <= 4:
+            _every_order(program, table, (row,))
+            continue
+        for state, read in states:
+            answer = _every_next(program, state, read, lines, seed)
+            assert answer == table[row], (program, row, state)
+
+
+def _may_overlap(program: str, n: int) -> bool:
+    """Whether two rewrites may share a character, or two reads wait, in a run.
+
+    A screen: left sides that can overlap in some string, or a state of the
+    first-match run of some row with two reading rewrites possible.
+    """
+    rules, start = _parse(program)
+    lefts = [lhs for lhs, _ in rules]
+    for i, a in enumerate(lefts):
+        for j, b in enumerate(lefts):
+            if (i != j and b in a) or any(a.endswith(b[:k]) for k in range(1, len(b))):
+                return True
+    reading = [lhs for lhs, rhs in rules if rhs == ":::"]
+    for row in range(1 << n):
+        lines, state, read = f"{row:0{n}b}", start, 0
+        while matches := _matches(state, rules):
+            if sum(map(state.count, reading)) > 1:
+                return True
+            reads = rules[matches[0][0]][1] == ":::"
+            state, _ = _advance(
+                state, rules, matches[0], lines[read] if reads else None
+            )
+            read += reads
+    return False
+
+
+@pytest.mark.weekly
+@pytest.mark.cost_evidence(
+    "every order of every row of every four-input table whose rewrites may overlap"
+)
+def test_every_order_on_every_table_to_four_inputs() -> None:
+    overlapping = 0
+    for table in _tables(4):
+        if _may_overlap(program := thue(table), 4):
+            _every_order(program, table, range(16))
+            overlapping += 1
+    assert overlapping
 
 
 def test_overlapping_rewrites_are_caught() -> None:
-    """Controls: rules that share a character, and a marker that does not wait."""
+    """Controls: rules that race on one digit fail; an eager marker is checked."""
+    racing = "S::=:::\n0::=~0\n0::=~1\n1::=~1\n::=\nS"
+    _run_checked(racing.replace("0::=~1\n", ""), "01", (0, 1))
     with pytest.raises(AssertionError):
-        _run_apart("ab::=b\nba::=~0\n::=\naba", "00", (0,))
+        _run_checked(racing, "01", (0,))
+    with pytest.raises(AssertionError):
+        _every_next(racing, "0", 1, "0", 0)
+    with pytest.raises(AssertionError):
+        _run_checked("ab::=b\nba::=~0\n::=\naba", "00", (0,))
     program = boolean._written(boolean._layouts("0110")[0], None)
-    _run_apart(program, "0110", range(4))
+    _run_checked(program, "0110", range(4))
     eager = program.replace("Ma::=Ia\nMb::=Ib\nI::=:::", "M::=:::")
     assert eager != program
-    with pytest.raises(AssertionError):
-        _run_apart(eager, "0110", range(4))
+    assert not _may_overlap(program, 2)
+    assert _may_overlap(eager, 2)
+    with patch(f"{__name__}._every_order") as every_order:
+        _run_checked(eager, "0110", range(4))
+    assert every_order.call_count == 4
 
 
 @pytest.mark.medium
@@ -77,7 +195,7 @@ def test_overlapping_rewrites_are_caught() -> None:
 def test_rewrites_stay_apart_on_every_table_to_three_inputs(width: int | None) -> None:
     for n in (1, 2, 3):
         for table in _tables(n):
-            _run_apart(thue(table, width), table, range(1 << n))
+            _run_checked(thue(table, width), table, range(1 << n))
 
 
 def _outcomes(program: str, lines: str) -> set[tuple[str, str]]:
@@ -121,6 +239,26 @@ def test_every_order_gives_the_answer() -> None:
         assert [output for _, output in ends] == [table[row]]
 
 
+def test_symmetric_tables_count_in_any_order() -> None:
+    """A count read in any order answers once after the last read; controls fail."""
+    for n in range(1, 5):
+        for answers in product("01", repeat=n + 1):
+            table = "".join(answers[row.bit_count()] for row in range(1 << n))
+            if (program := symmetric(table, n)) is not None and len(set(answers)) > 1:
+                _every_order(program, table, range(1 << n))
+    assert symmetric(_random(4, 1), 4) is None
+    majority = "".join("01"[2 * row.bit_count() > 5] for row in range(32))
+    program = symmetric(majority, 5)
+    assert program is not None
+    assert "zzzF" in program
+    with pytest.raises(AssertionError):
+        _every_order(program.replace("zF", "F", 1), majority, range(32))
+    early = re.sub(r"(.)F::=F\nLF::=~(.)", r"\1F::=~\2", program)
+    assert early != program
+    with pytest.raises(AssertionError):
+        _every_order(early, majority, range(32))
+
+
 def test_left_sides_never_overlap_in_any_string() -> None:
     """The proof's first step, on every kind of table program."""
     for table in (_random(6, 1), _random(9, 1), "0110" * 64, _random(8, 2) * 2):
@@ -146,6 +284,8 @@ def test_sampled_larger_tables_answer_under_several_seeds() -> None:
         "".join(bit * 2 for bit in small),
         small + "0" * 128,
         "".join("01"[row in (3, 700)] for row in range(1024)),
+        parity(8),
+        "".join("01"[2 * row.bit_count() > 10] for row in range(1024)),
     )
     for table in tables:
         n = len(table).bit_length() - 1
@@ -156,7 +296,7 @@ def test_sampled_larger_tables_answer_under_several_seeds() -> None:
             boolean.balance_thue(table),
         }
         for program in programs:
-            _run_apart(program, table, rng.sample(range(1 << n), 1), seed=n)
+            _run_checked(program, table, rng.sample(range(1 << n), 1), seed=n)
             for row in rng.sample(range(1 << n), 4):
                 stdin = esolangs.encode_inputs("Thue", _bits(row, n))
                 for seed in (0, 1, 2):
@@ -202,7 +342,7 @@ def test_ignored_inputs_and_repeats_cost_little() -> None:
     table = "".join(small[row >> 1 & 32 | row >> 1 & 31] for row in range(256))
     for width in (1, 8):
         assert len(thue(table, width)) < 0.7 * len(thue(full, width))
-        _run_apart(thue(table, width), table, (0, 5, 118, 255))
+        _run_checked(thue(table, width), table, (0, 5, 118, 255))
     block = _random(10, 7)
     assert len(thue(block * 4)) < 1.1 * len(thue(block))
 

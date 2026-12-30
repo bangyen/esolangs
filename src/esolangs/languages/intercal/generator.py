@@ -15,11 +15,19 @@ holds the moves (:func:`_walked`).
 
 Size:
     O(T) for dense tables;
-    n=8 zero: 129 chars; n=10 parity: 104 chars,
-    n=10 random 1847: 898 chars.
+    n=8 zero: 129 chars; n=10 parity: 110 chars,
+    n=10 random 1847: 906 chars.
 
 Decisions:
     Inputs remain in physical order.
+    READ OUT shows the answer ``a`` as ``#0$'a'$#1``, 1 or 5: ``I`` for 0 and
+    ``V`` for 1, one character each, the shortest READ OUT prints; a constant
+    writes ``#1`` or ``#5``, the rest pay 6 (already grouped) to 8 characters.
+    An ungrouped chain reduces from the right, so ``#0$`` needs no group of its
+    own.  Of a fixed list (one mingle or select with a literal to #9999; two,
+    right-reduced, literals to #999; a unary operator on the answer and one
+    more), none prints I/V shorter; the only cheaper one-character pair is V/X
+    by ``#34~#7$a``, one character less.
     Three statements have one polite, the least of the page's 1/3 to 1/5.
     ``balance=True`` packs short statements into shared rows
     ([ablations.balance_packed_rows]).
@@ -43,7 +51,16 @@ from esolangs.generation.template import (
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.intercal import descriptor
 
-_INPUT = InputSlot(2, descriptor.PAIR)
+#: The routes build each input as the constant ``#0`` or ``#1``; :func:`_narrow`
+#: leaves its ``#`` in the template, so the slot is the digit alone.
+_MESH = "#"
+_WIDE = (_MESH + descriptor.PAIR[0], _MESH + descriptor.PAIR[1])
+_INPUT = InputSlot(2, _WIDE)
+#: The answer ``a`` is shown as ``#0$'a'$#1``: ``'a'$#1`` is 1 or 3, and mingled
+#: under ``#0`` its bits go to the even places, 1 or 5, ``I`` and ``V``: one
+#: width, so the output's shape does not reveal it.  A constant table writes it whole.
+_SHOWN = {"0": 1, "1": 5}
+_BEFORE, _AFTER = "#0$", "$#1"
 type _Statement = str | tuple[TemplateToken, ...]
 
 
@@ -60,7 +77,8 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (answer := constant_output(truth_table)) is not None:
         # [ablations.constant_table_audit_20261101]: all setters overwrite .1.
-        best = _polite([*[(".1 <- ", _INPUT)] * n, f"READ OUT #{answer}", "GIVE UP"])
+        shown = f"READ OUT #{_SHOWN[answer]}"
+        best = _polite([*[(".1 <- ", _INPUT)] * n, shown, "GIVE UP"])
     else:
         kept = essential_inputs(truth_table, n)
         table = read_at(truth_table, kept, n)
@@ -78,7 +96,31 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
                 if (inlined := _inlined(table, n, kept, shared=shared)) is not None
             )
         best = min(forms, key=lambda form: len(form.source))
-    return best if width is None else _wrap_layout(best, width)
+    return _narrow(best if width is None else _wrap_layout(best, width))
+
+
+def _narrow(layout: TemplateLayout) -> TemplateLayout:
+    """Move each slot's ``#`` into the template: the slot is ``0`` or ``1``."""
+    source = list(layout.source)
+    for start, _ in layout.spans:
+        source[start] = _MESH
+    return TemplateLayout(
+        "".join(source),
+        tuple((start + 1, end) for start, end in layout.spans),
+        (descriptor.PAIR,) * len(layout.spans),
+    )
+
+
+def _widen(layout: TemplateLayout) -> TemplateLayout:
+    """Undo :func:`_narrow`: wrapping keeps ``#`` and its digit one token."""
+    source = list(layout.source)
+    for start, _ in layout.spans:
+        source[start - 1] = descriptor.TEMPLATE_CHAR
+    return TemplateLayout(
+        "".join(source),
+        tuple((start - 1, end) for start, end in layout.spans),
+        (_WIDE,) * len(layout.spans),
+    )
 
 
 #: Repeated subtrees go into variables, raced against the words without them.
@@ -104,8 +146,9 @@ def _words(
     """
     groups = [kept[max(0, end - 5) : end] for end in range(len(kept), 0, -5)]
     statements, _ = _masked(n, groups, inline=False)
-    defined, text = _read(table, n, kept, groups, shared=shared)
-    return _polite([*statements, *defined, f"READ OUT {text}", "GIVE UP"])
+    defined, text, quote = _read(table, n, kept, groups, shared=shared)
+    shown = f"READ OUT {_BEFORE}{quote}{text}{quote}{_AFTER}"
+    return _polite([*statements, *defined, shown, "GIVE UP"])
 
 
 def _inlined(
@@ -123,11 +166,18 @@ def _inlined(
     if len(groups) < 2 or any(slot > last and slot not in kept for slot in range(n)):
         return None
     statements, masks = _masked(n, groups, inline=True)
-    defined, text = _read(table, n, kept, groups, shared=shared)
+    defined, text, quote = _read(table, n, kept, groups, shared=shared)
     tail = f"~:{len(groups)}"
     if not text.endswith(tail):
         return None
-    shown = ("READ OUT ", text.removesuffix(tail), "~", *_operand(masks[-1], None))
+    mask = _operand(masks[-1], quote)
+    shown = (
+        f"READ OUT {_BEFORE}{quote}",
+        text.removesuffix(tail),
+        "~",
+        *mask,
+        quote + _AFTER,
+    )
     return _polite([*statements, *defined, shown, "GIVE UP"])
 
 
@@ -211,8 +261,8 @@ def _expression(mask: _Binary, quote: str | None) -> list[TemplateToken]:
 
 def _read(
     table: str, n: int, kept: Sequence[int], groups: _Groups, *, shared: bool
-) -> tuple[list[str], str]:
-    """Return the shared definitions and the select tree's text.
+) -> tuple[list[str], str, str]:
+    """Return the shared definitions, the select tree's text and its quote.
 
     ``groups[0]`` selects among the answers, each next group among those
     selects; a group's inputs are a number, the first the highest, and its
@@ -244,10 +294,11 @@ def _read(
             kids.setdefault(key[1:], [node] * (1 << len(group)))[key[0]] = node
         nodes = {key: _selected(below, level, built) for key, below in kids.items()}
     root = nodes[()]
+    quote = "'\""[root.depth % 2] if root.depth else ""
     if not shared:
-        return [], root.text
+        return [], root.text, quote
     names, defined = _shared(root, [*built.values()], n, len(groups))
-    return defined, root.spelled(names)
+    return defined, root.spelled(names), quote
 
 
 class _Node:
@@ -424,7 +475,8 @@ def _walked(found: Machine, n: int, kept: Sequence[int]) -> TemplateLayout:
     ]
     step = ('.1<-,1SUB".1$', _INPUT, '"')
     statements += [step if i in kept else (".2<-", _INPUT) for i in range(n)]
-    return _polite([*statements, 'READ OUT ".1~#1"', "GIVE UP"])
+    shown = f'READ OUT {_BEFORE}".1~#1"{_AFTER}'
+    return _polite([*statements, shown, "GIVE UP"])
 
 
 def _mingled(
@@ -476,7 +528,7 @@ def _counted(table: str, n: int, kept: Sequence[int]) -> TemplateLayout | None:
     return _polite(
         [
             (".1 <- ", *word),
-            f'READ OUT "#{int(answers[::-1], 2)}~\'?".1~.1"\'"',
+            f'READ OUT {_BEFORE}"#{int(answers[::-1], 2)}~\'?".1~.1"\'"{_AFTER}',
             "GIVE UP",
         ]
     )
@@ -577,4 +629,4 @@ def intercal_request(request: GenerationRequest) -> TemplateLayout:
 
 def intercal_balance_request(request: BalanceRequest) -> TemplateLayout:
     """Pack rows and preserve the ordered input slots."""
-    return balance_intercal(request.template_source())
+    return _narrow(balance_intercal(_widen(request.template_source())))

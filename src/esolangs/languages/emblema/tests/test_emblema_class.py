@@ -36,7 +36,8 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
 
 def _run(code: str) -> str:
     """Return the counters as the simulator prints them."""
-    value = int(native_runner(run)(code).split()[0])
+    # Counter a's line, the first: "Counter a: 12" or "Counter a: [12]".
+    value = int(native_runner(run)(code).split()[2].strip("[]"))
     shown = ["", ""]
     for nth, prime in enumerate((2, 3)):
         while value % prime == 0:

@@ -10,7 +10,7 @@ execution = 15
 workspace = 7
 
 [catalogue]
-folding_constant = "a constant table reads its inputs and prints, 38,258 pixels at n=8; a constant half still takes a cell a row in the lookup: 482,478 pixels against 534,276 for random"
+folding_constant = "a constant table reads its inputs and prints, 38,258 pixels at n=8; a constant half still takes a cell a row in the lookup: 393,926 pixels against 437,526 for random"
 
 [curation]
 backlinks = 2
@@ -18,7 +18,7 @@ admitted = 2026-08-21T23:40:31-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "each input moves the pointer by its weight, a place value or one of either sign whose sum decides the table; one strand writes the table, a cell a row, two rows or a sum, and a scan finds the marked cell; a decision tree races it by area; a small state machine is drawn once and looped over the inputs, held on the tape, where that is smaller"
+qualification = "each input moves the pointer by its weight, a place value or one of either sign whose sum decides the table; one strand writes the table, a cell a row, two rows or a sum, and a scan finds the marked cell; or the strand writes the table's zero runs and a walk takes one count of the row past them, raced only under a fixed step cap; a decision tree races it by area; a small state machine is drawn once and looped over the inputs, held on the tape, where that is smaller"
 evidence = "docs/proofs/line-sharing.md"
 
 [generator_sizes]
@@ -54,7 +54,7 @@ archive_context = { audited = "2026-10-19" }
 kind = "replay"
 baseline_revision = "1b5ff8aa1e42227820b5f89b3b6eaca6e70c33c7"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 3608000, after = 246554, unit = "codels" }
+source = { before = 3608000, after = 233042, unit = "codels" }
 budget = 45
 band = "medium"
 rows = [0, 1, 21, 63]
@@ -67,7 +67,7 @@ notes = "Drop the move before each inline test read: the fork consumes its bit, 
 kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 1031610, after = 246554, unit = "codels" }
+source = { before = 1031610, after = 233042, unit = "codels" }
 budget = 45
 band = "medium"
 rows = [0, 1, 21, 63]
@@ -80,7 +80,7 @@ notes = "The trees drew a fork and a leaf for each row. One strand now writes th
 kind = "replay"
 baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2673616, after = 1413000, unit = "codels" }
+source = { before = 2673616, after = 1127060, unit = "codels" }
 budget = 45
 band = "medium"
 rows = [0, 341, 682, 1023]
@@ -93,7 +93,7 @@ notes = "A cell holds two rows as 0 to 3 and the last input picks between them; 
 kind = "replay"
 baseline_revision = "117087446069616e771685aa128119b3959e96e0"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 626038, after = 534276, unit = "codels" }
+source = { before = 626038, after = 437526, unit = "codels" }
 budget = 45
 band = "medium"
 rows = [0, 85, 170, 255]
@@ -101,6 +101,19 @@ scale = 1
 audited = 2026-12-26
 construction = "esolangs.languages.line.generator:line_request"
 notes = "Each lookup is raced again with a run of its address inputs counted by doubling: each weight in the run a multiple of the next, the run's first input is read into the count and each later one beside it, onto which a loop of five commands moves the count times the ratio, so an input costs that loop whatever its weight; the count, at most 31, then hops the run's last weight a pass. A one-row lookup counted nothing before, so at n=8 its 255 moves fall to five loops, a hop of 8 and 7 moves. Beside it the unary count of two-row lookups saved nothing (plain audit 1.000 on the 12 tables and the random ones) and went. Against 117087446: random tables 48 at n=8 0.857 (0.840 to 0.882, all shorter), 12 at n=10 0.959, 3 at n=12 0.984; the 12 benchmark tables at n=8, 10 and 12 0.957, 12 shorter (prime and sparse 0.75 to 0.83 at n=10 and 12), and none longer there, nor on constant or ignored-input tables at n=5, 6, 8, 10 and 12, balanced or not. Switched off alone once the unary count went: random 0.818, the 12 tables 0.930."
+
+[ablations.gap_table]
+kind = "replay"
+baseline_revision = "f19273ffefec81588a68b1a91738619ced821845"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 534276, after = 437526, unit = "codels" }
+budget = 45
+band = "medium"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-29
+construction = "esolangs.languages.line.generator:line_request"
+notes = "Each lookup by place value is raced again as its zero runs: a cell holds the zeros before each one, and one more those after the last, so the strand costs a unit a row. The table is written first; the inputs are then read into one count past its far end, each by a doubling loop, the last plus one; a walk moves right, takes a unit off the run and the count, and past each one carries the count a cell right, until the count runs out on a zero or a one. That drops the moves, the hop, the mark and the scan. Its steps grow as the square of the rows, so it is raced only under 4M steps on the last row (random n=10 0.8 s a row, n=12 sparse 1.4 s; random n=11 on are past it). Against f19273ffe: random tables 48 at n=8 0.804 (all shorter), 12 at n=10 0.787 (all shorter); the 12 tables 0.929 at n=8 and 0.912 at n=10, product_bit, prime, random and sparse shorter, n=12 sparse 0.675; none longer there, nor on the guard tables at n=5 to 12."
 
 [interpreter_ablations]
 archive_refs = [
@@ -140,7 +153,7 @@ construction = "esolangs.languages.line.generator:line_request"
 arity = 8
 rule = "random"
 seed = 1847
-size = 534276
+size = 437526
 unit = "pixels"
 scale = 1
 construction = "esolangs.languages.line.generator:line_request"
@@ -151,7 +164,8 @@ construction = "esolangs.languages.line.generator:line_request"
 
 [resource_evidence.execution]
 # A cell of value v is scanned past in 2v+3 commands, or 3v+3 with two rows a
-# cell: O(T) over the table.
+# cell: O(T) over the table.  The walk of zero runs carries its count past each
+# one, O(T^2), so it is raced only where that stays under tape._STEPS (4M).
 growth = "linear"
 unit = "commands"
 

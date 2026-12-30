@@ -133,7 +133,7 @@ def predict(source):
         _grow(seeds, ops, count, plane)
         planes.append("".join(_HEX[cell] for cell in plane))
         if plane == before:
-            return planes, planes[-1]
+            return planes, " ".join(["Memory:", *planes[-1]])
     return planes, ""
 
 

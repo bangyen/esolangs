@@ -6,21 +6,21 @@ backlinks = 66
 bf_derivative = true
 
 [catalogue]
-folding_constant = "a walk goes past every answer, so no span is skipped; a constant table is its slots and one digit (at most 11 chars at n=8), and a constant half only changes the marks: 410 chars at n=8 for zeros and 540 for ones, against 472 for random"
+folding_constant = "a walk goes past every answer, so no span is skipped; a constant table is its slots and one digit (at most 10 chars at n=8), and a constant half only changes the marks: 410 chars at n=8 for zeros and 540 for ones, against 472 for random"
 
 [proof_status]
 labels = ["parameterized tree"]
 qualification = "a pointer walk, whose flags step the pointer to the row's index, the inputs weighing as the row's bits or as a sum a few values of which decide the table; the last inputs may branch instead, each arm walking past its own answers and off the tape; and one loop walking a small state machine over the inputs"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 13, "1" = 16, "2" = 16, "3" = 18, "4" = 16, "5" = 18, "6" = 18, "7" = 20 }, source_units = 20 }
-"00001100" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 17, "3" = 17, "4" = 13, "5" = 13, "6" = 15, "7" = 15 }, source_units = 17 }
-"00110110" = { commands_by_row = { "0" = 14, "1" = 17, "2" = 18, "3" = 20, "4" = 17, "5" = 19, "6" = 20, "7" = 22 }, source_units = 22 }
-"0110" = { commands_by_row = { "0" = 10, "1" = 12, "2" = 12, "3" = 14 }, source_units = 14 }
-"01101001" = { commands_by_row = { "0" = 14, "1" = 17, "2" = 17, "3" = 19, "4" = 17, "5" = 19, "6" = 19, "7" = 21 }, source_units = 21 }
-"0110100110010110" = { commands_by_row = { "0" = 16, "1" = 19, "2" = 19, "3" = 21, "4" = 19, "5" = 21, "6" = 21, "7" = 23, "8" = 19, "9" = 21, "10" = 21, "11" = 23, "12" = 21, "13" = 23, "14" = 23, "15" = 25 }, source_units = 25 }
-"1101001101101101" = { commands_by_row = { "0" = 29, "1" = 31, "2" = 25, "3" = 28, "4" = 32, "5" = 34, "6" = 29, "7" = 31, "8" = 25, "9" = 28, "10" = 18, "11" = 22, "12" = 29, "13" = 31, "14" = 25, "15" = 28 }, source_units = 34 }
-"11111110" = { commands_by_row = { "0" = 15, "1" = 17, "2" = 17, "3" = 19, "4" = 17, "5" = 19, "6" = 19, "7" = 21 }, source_units = 21 }
+"00000001" = { commands_by_row = { "0" = 9, "1" = 13, "2" = 13, "3" = 17, "4" = 13, "5" = 17, "6" = 17, "7" = 21 }, source_units = 21 }
+"00001100" = { commands_by_row = { "0" = 11, "1" = 13, "2" = 12, "3" = 14, "4" = 15, "5" = 17, "6" = 16, "7" = 18 }, source_units = 22 }
+"00110110" = { commands_by_row = { "0" = 9, "1" = 13, "2" = 16, "3" = 24, "4" = 13, "5" = 18, "6" = 24, "7" = 30 }, source_units = 30 }
+"0110" = { commands_by_row = { "0" = 7, "1" = 12, "2" = 12, "3" = 18 }, source_units = 18 }
+"01101001" = { commands_by_row = { "0" = 9, "1" = 14, "2" = 14, "3" = 21, "4" = 14, "5" = 21, "6" = 21, "7" = 25 }, source_units = 25 }
+"0110100110010110" = { commands_by_row = { "0" = 11, "1" = 16, "2" = 16, "3" = 23, "4" = 16, "5" = 23, "6" = 23, "7" = 28, "8" = 16, "9" = 23, "10" = 23, "11" = 28, "12" = 23, "13" = 28, "14" = 28, "15" = 34 }, source_units = 34 }
+"1101001101101101" = { commands_by_row = { "0" = 28, "1" = 32, "2" = 24, "3" = 26, "4" = 37, "5" = 41, "6" = 28, "7" = 32, "8" = 24, "9" = 26, "10" = 14, "11" = 21, "12" = 28, "13" = 32, "14" = 24, "15" = 26 }, source_units = 47 }
+"11111110" = { commands_by_row = { "0" = 10, "1" = 14, "2" = 14, "3" = 18, "4" = 14, "5" = 18, "6" = 18, "7" = 22 }, source_units = 22 }
 
 [ablations]
 archive_refs = [
@@ -45,7 +45,7 @@ archive_context = { audited = "2026-10-19", unrelated = ["10.4%"] }
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 3, rule = "parity" }
-source = { value = 21, unit = "chars" }
+source = { value = 25, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -72,7 +72,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1671
+size = 2730
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
@@ -80,7 +80,7 @@ construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 58
+size = 81
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
@@ -88,7 +88,7 @@ construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 55
+size = 63
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
@@ -99,7 +99,8 @@ construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 
 [resource_evidence.execution]
 # The last inputs that branch leave steps and walks of O(sqrt T) commands:
-# 111, 200, 349 and 683 at most on random tables at n=8, 10, 12 and 14.
+# 111, 200, 349 and 683 at most on random tables at n=8, 10, 12 and 14
+# before the cleanup (2026-12-29), which runs at most five commands a step.
 growth = "sqrt T"
 unit = "commands"
 
@@ -122,23 +123,22 @@ tests = [
 ]
 
 [ablations.no_arm_tail_20261228]
-kind = "replay"
-baseline_revision = "19369b216abfb793d8de6ba2c3d0959402ad3b15"
+kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 477, after = 456, unit = "chars" }
+source = { value = 729, unit = "chars" }
 rows = [0, 85, 170, 255]
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
-notes = "A branching walk ended every arm with `<<<`. Only the last arm needs it: any other arm leaves the pointer on cell 2 or below, and every piece after an arm starts with `<`, which walks off the left end and halts. Against HEAD 19369b216: random n=8 0.956 (48 of 48 shorter), n=10 0.974, n=12 0.986, n=14 0.993; 12 tables 0.990, 13 shorter; off, the guard's prime at n=5 grows 10.8%. None longer on random n=5..14, the 12 tables or the guard n=5..14. Every row of the 203 changed programs at n<=8 and 128 sampled a size at n=10, 12, 14 (27,360 rows) right, every slot at bracket depth 0. Control: every arm losing its last two rows fails 13,167 of the 23,040 rows of the 192 random tables at n=5..8 (57.1%; n=5 67.6%, n=6 65.0%, n=7 60.8%, n=8 52.1%). Prototype: notes/size-round-27/smallfuck/ (NOTAIL)."
+notes = "A branching walk ended every arm with `<<<`. Only the last arm needs it: any other arm leaves the pointer on cell 2 or below, and every piece after an arm starts with `<`, which walks off the left end and halts. Against HEAD 19369b216: random n=8 0.956 (48 of 48 shorter), n=10 0.974, n=12 0.986, n=14 0.993; 12 tables 0.990, 13 shorter; off, the guard's prime at n=5 grows 10.8%. None longer on random n=5..14, the 12 tables or the guard n=5..14. Every row of the 203 changed programs at n<=8 and 128 sampled a size at n=10, 12, 14 (27,360 rows) right, every slot at bracket depth 0. Control: every arm losing its last two rows fails 13,167 of the 23,040 rows of the 192 random tables at n=5..8 (57.1%; n=5 67.6%, n=6 65.0%, n=7 60.8%, n=8 52.1%). Prototype: notes/size-round-27/smallfuck/ (NOTAIL). A measurement since the pointer ends on the answer (2026-12-29): the baseline's programs answer off the pointer, so they no longer replay; 456 became 457. Undone 2026-12-29 by the two-dump rule: a flagged arm clears its flag on entry, so a `]` looping back would flip the answer; every flagged arm ends with `<` again (457 became 729 with the rest of the cleanup)."
 
 [ablations.branches]
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1671 }
+source = { unit = "chars", value = 2730 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
@@ -150,7 +150,7 @@ notes = "The pointer walk spent T of its 2.5T chars stepping to the row. The las
 kind = "measurement"
 audited = 2026-12-22
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1671 }
+source = { unit = "chars", value = 2730 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
@@ -162,7 +162,7 @@ notes = "Each one-character slot flags the cell under the pointer and `[>]`, wit
 kind = "measurement"
 audited = 2026-12-22
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1671 }
+source = { unit = "chars", value = 2730 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10

@@ -129,3 +129,25 @@ def test_one_bit_cycle_retains_only_its_live_queue() -> None:
         machine.step()
     assert machine.snapshot() == boundary
     assert len(machine.data) == 1
+
+
+def test_block_rows_answer_on_dense_and_sparse_tables() -> None:
+    """Every row of random, sparse and dense-of-1s tables at n=5 and 6.
+
+    These pick trimmed and empty payloads and the rows below the lag that meet
+    blocks' productions.
+    """
+    from random import Random
+
+    rng = Random(27)
+    for n in (5, 6):
+        for density in (0.5, 0.1, 0.9):
+            for _ in range(4):
+                table = "".join("01"[rng.random() < density] for _ in range(1 << n))
+                template = cyclic_tag(table)
+                for row in range(1 << n):
+                    bits = [int(c) for c in f"{row:0{n}b}"]
+                    code = fill_runs(template, TEMPLATE_CHAR, (("0", "1"),) * n, bits)
+                    io = ScriptedIO()
+                    run(code, io)
+                    assert io.getvalue() == table[row], (table, row)

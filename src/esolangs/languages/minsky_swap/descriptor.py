@@ -57,8 +57,11 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
+        answer_pattern=r"(?m)^Register 2: \[([01])\]$",
+        answer_values=("0", "1"),
         note="Minsky Swap has no output instruction and dumps its "
-        "registers at halt; the answer is the second one",
+        "registers at halt, the one under the register pointer bracketed; "
+        "the answer is the second one, where every program ends the pointer",
     ),
-    example=Example(expected="0 0"),
+    example=Example(expected="Register 1: 0\nRegister 2: [0]\n"),
 )

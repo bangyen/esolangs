@@ -5,6 +5,7 @@ from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import (
     BackendDefinition,
     DeferredBackend,
+    Example,
     LanguageDeclaration,
 )
 from esolangs.runtime._definition import RuntimeSpec
@@ -49,9 +50,11 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"\A([03])\Z",
-        answer_values=("0", "3"),
+        answer_pattern=r"\AQueue: ([01])\n",
+        answer_values=("0", "1"),
         note="67tag has no I/O: inputs fill the starting queue and the answer "
-        "is the queue at a repeated pass boundary, 0 (false) or 3 (true)",
+        "is the queue at a repeated pass boundary, on the Queue: line, 0 (false) "
+        "or 1 (true)",
     ),
+    example=Example(expected="Queue: 0\nPointer: 0\nSkip: 0\n"),
 )

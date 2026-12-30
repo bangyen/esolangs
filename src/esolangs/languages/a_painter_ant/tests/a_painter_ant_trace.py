@@ -90,16 +90,17 @@ def box(program: str, cycles: int = 1) -> str:
     min_y = min(vy for _, vy in outcome.visited)
     max_y = max(vy for _, vy in outcome.visited)
 
-    def glyph(xx: int, yy: int) -> str:
-        white = outcome.grid.get((xx, yy), 0) == 1
-        if (xx, yy) == outcome.position:
-            return "@" if white else "o"
-        return "#" if white else "."
-
-    return "\n".join(
-        "".join(glyph(xx, yy) for xx in range(min_x, max_x + 1))
-        for yy in range(min_y, max_y + 1)
-    )
+    rows = []
+    for yy in range(min_y, max_y + 1):
+        # Cell k at column 2k + 1; the ant's brackets on the columns either side.
+        line = [" "] * (2 * (max_x - min_x) + 3)
+        for xx in range(min_x, max_x + 1):
+            k = 2 * (xx - min_x) + 1
+            line[k] = "#" if outcome.grid.get((xx, yy), 0) == 1 else "."
+            if (xx, yy) == outcome.position:
+                line[k - 1], line[k + 1] = "[", "]"
+        rows.append("".join(line).rstrip())
+    return "Grid:\n" + "\n".join(rows)
 
 
 def landing_after(program: str, cycles: int = 6) -> int:
@@ -128,12 +129,11 @@ def first_divergence(program: str) -> Divergence | None:
             min_x <= step.position[0] <= max_x and min_y <= step.position[1] <= max_y
         ):
             return Divergence(i, step.command, step.position, first.steps[i], step)
-        if step.action in ("paint_black", "paint_white"):
-            colour = 1 if step.action == "paint_white" else 0
-            if first.grid.get(step.position) != colour:
-                return Divergence(i, step.command, step.position, first.steps[i], step)
 
-    if second.landing_colour() != first.landing_colour():
+    # A pass may erase a cell and paint it again (Q, the answer, is erased at
+    # every pass start), so the grids are compared once the pass is done.
+    white = [{cell for cell, c in r.grid.items() if c} for r in (first, second)]
+    if second.landing_colour() != first.landing_colour() or white[0] != white[1]:
         return Divergence(
             length - 1,
             second.steps[-1].command,

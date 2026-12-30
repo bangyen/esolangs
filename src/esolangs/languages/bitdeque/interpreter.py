@@ -8,7 +8,9 @@ Syntax and execution:
     ("thus causing the program to end").
 
 Input/output:
-    No input.  The deque is printed space-separated when the program ends.
+    No input.  When the program ends the whole state is printed, a line
+    each: the deque, left to right, space-separated, then the register:
+    ``Deque: 1 0`` and ``Register: 0``.
 
 Errors:
     ProgramError: a word that is not one of the six upper-case commands.
@@ -18,8 +20,11 @@ Decisions:
     * A target past the last command ends the run and a taken GOTO 0 raises
       HaltError (the wiki leaves both open).  Generated programs take neither:
       they halt by running off the last command.
-    * The wiki has no I/O, so the deque is printed at the end -- the repo's
-      convention.
+    * The wiki has no I/O, so the state is printed at the end -- the repo's
+      convention -- under the page's names, "a deque of bits and a
+      register": ``Deque:`` (``Deque:`` alone when empty), then
+      ``Register:``.  The instruction cursor is not printed: a run ends
+      with it past the last command.
     * Commands are case-sensitive: only the upper-case spellings the page
       uses are commands, and any other word is refused.
     * ``GOTO``'s operand is the next whitespace-separated word, unsigned
@@ -227,8 +232,9 @@ class _Machine:
         self._ind, self._reg = _advance(self._ind, self._reg, sym, popped)
 
     def render(self) -> None:
-        """Print the deque contents, one value per space, no trailing newline."""
-        self._writer.write(self.io, " ".join(map(str, self._deque)))
+        """Print the deque, one value per space, then the register."""
+        cells = "".join(f" {bit}" for bit in self._deque)
+        self._writer.write(self.io, f"Deque:{cells}\nRegister: {self._reg}")
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

@@ -157,7 +157,9 @@ row since its strands are cut to stand close (2026-12-25, notes/line-strands/); 
 best code on `+`, `-`, `<` and `>` in strands up to 112 rows high needs about 510
 a bit, on `+` and `<` 650. Under the same cuts a step a row, `+` for a 1 and `<`
 for a 0, saves 6% of the table at this height and 11% in strands half as high, and
-its reader has to count the ones before a row; signed entries cost 2% to 19% more
+its reader has to count the ones before a row; the table's zero runs, a unit a row
+and read by one count of the row, ship where their walk stays under 4M steps
+(2026-12-29, random n=8 0.804 and n=10 0.787, `[ablations.gap_table]`); signed entries cost 2% to 19% more
 (with all 12 axis op pairs joined; 9% to 27% was with four). A look for more rows a cell found
 nothing to build (2026-12-25): a strand run several times stores no more, since the
 drawing still holds one bit a row, and no reader that counts ones is known. Four
@@ -729,8 +731,8 @@ only a character's parity counts, one bit. Chicken:
 a line of k words costs 8k characters. Its rows take 3.67 each at n=12; four rows as a run
 of blanks take 3.54 and a flip shared by a block 3.83 to 3.97, and neither pays for its
 longer reader (2026-12-25). Cells written each on its own take 3.10 a row at least; the
-code is 3,599 of 18,594 characters at n=12 and 1,994 of 3,374 at n=8, where counting the
-inputs down saves about 120. Three move too little to matter: OwO 1.23x
+code is 3,599 of 18,594 characters at n=12 and 1,858 of 3,018 at n=8, the loop counted
+down from its first line (2026-12-29). Three move too little to matter: OwO 1.23x
 (gap 6.9 / 6.3), as most stretches of `>` and `-` between two jumps do different things;
 Vines 1.16x at n=12 (gap 7.4), as almost any character is useful where a vine passes, 3.23 bits a cell at
 most against 4.32; Markont 1.11x (gap 7.0 then, 15.7 since the offset runs), as an order's count is a number of any length and
@@ -802,10 +804,10 @@ its digits alone carry 3.3 bits a character.
   Setup, not the table, is 45% of a random n=10 program and 31% at n=12; the pools for
   inputs past eight are 34% and 27% (2026-12-25). Priced: the bit read at acc 48 and
   hopped by cells 6 and 7 of array 0, so no 48-cell pad and a short way to the middle,
-  0.93 at n=10 at most, since the code it saves becomes fill under the same sum; and
+  0.93 at n=10 at most, since the code it saves becomes fill under the same sum.
   `SEED`s between the last `DIGEST` and `LEAPFROG`, which take the jump a token back
-  each, halve the fill, 0.955 / 0.973 / 0.993 at n=8 / 10 / 12, built and every row right.
-  Together about 0.91 at n=10. One pool of a power-of-two sum for every input
+  each, halve the fill: shipped 2026-12-29 as a base change, random n=8 0.955 and
+  1.000 at n=10 and 12 (none longer at n=5..14). One pool of a power-of-two sum for every input
   cannot hold that sum: its head moves (P+1) a SEED, so uses would have to be 16 to
   128 SEEDs apart, while each read needs array 0's head first on the pool and then
   on the idle array, a whole number of laps of 23 a read. The 48 source is near its fewest hops: no SEED count and array
@@ -849,11 +851,12 @@ its digits alone carry 3.3 bits a character.
 
 The same ratio at n=8, with A the alphabet of the n=8 programs alone (2026-12-25,
 `notes/counting/r1225e/`): median 8.3 over 106 generators. Fifteen are at 25 or more, all
-of them in the n=12 table above. Setup is the largest n=2 program over the n=8 one:
+of them in the n=12 table above. Setup is the largest n=2 program over the n=8 one (Line's row
+measured again 2026-12-29):
 
 | Language | n=8 | n=12 | Setup |
 | --- | --- | --- | --- |
-| Line | 2,499 | 1,081 | 7% |
+| Line | 1,712 | 1,081 | 10% |
 | COD | 248 | 149 | 3% |
 | BrainIf | 86.3 | 21.1 | 21% |
 | Collatz Multiverse | 57.1 | 13.5 | 18% |
@@ -878,6 +881,16 @@ constants cost 19 characters and not 28, took 12% off at n=14 (2026-12-25).
 
 Against grammar floors at n=8 (`notes/counting/grammar/small.py`): Chicken 4.2, Bitdeque
 6.2, artppeice 9.2.
+
+## Balanced area growth
+
+Balanced area (`balance=True`) may grow as at most `T**1.25` from n=12 to 14
+(`tests/generators/test_balance_growth.py`, weekly); these fail it and record `open`:
+
+| Language | n=12 to 14 | Mean area n=12 / n=14 |
+| --- | --- | --- |
+| Container | 1.39 | 228,484 / 1,572,516 |
+| Vines | 1.49 | 127,458 / 1,010,026 |
 
 ## Searches to replace with rules
 
@@ -911,6 +924,10 @@ generator and the route still clears its bar.
   constants, three ways to finish a readout, the held reads and no swap or one of two, in
   order of the table's last cell until that alone is longer than the best (2026-12-25; one
   list an arity, none a table). No swap is best to n=9, `u` at n=10 and `v` from 13 to 15.
+  Its short last groups (2026-12-28): the 40 lowest-celled folds of the group before by
+  one chain cell of the free words with trit 0 below 2 (two reads: the first of 8, the
+  second of all 94) by five finishes, each kept only if every prefix decodes to its own
+  cell. A rule would name the chain cells from the fold's word.
 - **Columns, first fit:** Clockwise's shared lanes, west to east over the two
   halves' pairs, each column the first of four placements (both, upper, lower,
   neither) whose rows clear the last `!` of each and its parity, with no
@@ -927,6 +944,12 @@ generator and the route still clears its bar.
   m = 4, 5, 6, 7, 8, 10, 12 lengths by split shifts -2..2, and the shipped code.  A rule would pick
   the turn from the pairs' counts and the width from the detours' sum, and m from the
   runs' lengths.
+- **Two trees a table:** Caballo's tree, the shorter of the selector tree with a
+  last `i` (`caballo`) and the tree whose leaves write the answer plus one, a
+  last-level `01` node a lone `i` (`shifted_tree`), `caballo` on a tie
+  (2026-12-29). Two candidates every table. A rule would count the second's
+  extra `i` a written leaf against the first's one `i` and the nodes a lone `i`
+  saves, and build only the shorter.
 - **A constant found offline:** 6-5's free codebook `_FREE_BOOK`: sixteen cell values found by annealing in `notes/size-round-26/six_five/codesearch3.py 4 48 8 12000` (8 seeds x 12,000 flips of landing values in [-24, 40]); the objective is the mean fewest value tokens over the 16 free variants on 48 uniform tables from its own RNG, plus the decoder's chars. The two codebooks' decoders to V=30..33 are Prim spanning trees from every root (`tree2.py`); all 64 landings are checked at each V. A rule would derive the book from the landing costs.
 - **A constant found offline:** Hot's rotated readers `_ROW_READERS`, the three
   readers of bit 0, 1 or 2 of an atom over all eight atoms, from a bounded search
@@ -942,6 +965,10 @@ generator and the route still clears its bar.
   row-by-row backtrack capped at 3,000 nodes) and then a forward-checked backtrack capped at
   5,000; a pair it misses leaves the route out (2026-12-28). A rule would build the shared b
   constructively, as `_split`'s chain does for one block.
+- **A fixed scan an arity:** Circlefuck's pass-count start (`_start`): the shortest of
+  the 256 start bytes V, each spelled plus the `+`/`-` run that brings
+  `2**k * V + 48 * (2**k - 1)` to one pass, for k = n - 8 high inputs (2026-12-28).
+  The same for every table. A rule would solve the congruence for V directly.
 
 Looked at and staying (2026-12-25, notes/search-rules/):
 

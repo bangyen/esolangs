@@ -12,6 +12,9 @@ the output.
 Added for this test, framing only: ``:`` copies in time proportional to the
 queue, and a few steps of ``:`` in a loop double it, so a run that has made
 ``MAX_NODES`` queues reports ``cap`` (ours shares copies and caps on steps).
+The output is printed in the package's dump format (2026-12-29): the
+outermost queue on a ``Queue:`` line, then ``Pointer:``, the current queue's
+depth below it.
 """
 
 # ruff: noqa: C901 -- the blind copy keeps its one loop.
@@ -66,6 +69,13 @@ def _fmt(n):
     return "".join(out)
 
 
+def _dump(top, cur):
+    depth = 0
+    while cur is not top:
+        cur, depth = cur.p, depth + 1
+    return f"Queue: {_fmt(top)}\nPointer: {depth}\n"
+
+
 def run(source, stdin, max_steps):
     del stdin  # the language has no input.
     code = [ch for ch in source if ch in "^v!,.:;[]"]
@@ -90,7 +100,7 @@ def run(source, stdin, max_steps):
     made = 0
     while pc < n:
         if steps >= max_steps:
-            return "cap", _fmt(top)
+            return "cap", _dump(top, cur)
         steps += 1
         ch = code[pc]
         if ch == "^":
@@ -139,7 +149,7 @@ def run(source, stdin, max_steps):
             pc = match[pc]
             continue
         pc += 1
-    return "ok", _fmt(top)
+    return "ok", _dump(top, cur)
 
 
 def programs(seed, count, examples):

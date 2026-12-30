@@ -2,14 +2,14 @@
 
 Pass 1 turns each 0 into a skip of the regions past its own and drops each 1;
 pass 2's node pops the first skip left and lands on the subtree after that 0.
-A leaf hops straight to the exit of its answer, which re-enqueues 0 or 3 and
+A leaf hops straight to the exit of its answer, which re-enqueues 0 or 1 and
 jumps to the end, where the answer regions keep them.
 """
 
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    head = ["/", "E", "0", "/", "E", "3", "/", "TAU", str(10 + 2 * n)]
+    head = ["/", "E", "0", "/", "E", "1", "/", "TAU", str(10 + 2 * n)]
     for j in range(1, n + 1):
         head += ["/", str(2 ** (n + 1 - j) - 1)]
     head += ["0", "/"]
@@ -23,7 +23,7 @@ def plain(table: str) -> str:
 
     node(1, "")
     exits = [len(out) + 1, len(out) + 4]
-    out.extend(["/", "E", "0", "/", "E", "3", "/"])
+    out.extend(["/", "E", "0", "/", "E", "1", "/"])
     size = len(out)
     words = []
     for p, word in enumerate(out):

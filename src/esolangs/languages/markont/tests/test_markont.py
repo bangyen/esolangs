@@ -9,7 +9,6 @@ import pytest
 
 from esolangs.exceptions import ProgramError
 from esolangs.generation.template import InputSlot
-from esolangs.languages.markont import generator
 from esolangs.languages.markont import interpreter as machine
 from esolangs.languages.markont.generator import _shortest, _wrap
 from esolangs.languages.markont.interpreter import _Machine, run
@@ -40,15 +39,31 @@ when ( A > 6 ) {
 
 
 def _out(code: str) -> str:
+    """The state at exit, a ``SYMBOL PRICE`` line each, then a line an order.
+
+    The rules below pin prices and orders; the line format is pinned once, by
+    the page example.
+    """
     io = ScriptedIO()
     run(code, io)
-    return io.getvalue()
+    book, *prices = io.getvalue().splitlines()
+    orders = book.removeprefix("Book:").strip()
+    lines = [" ".join(line.removeprefix("Price ").split(": ")) for line in prices]
+    lines += orders.split(", ") if orders else []
+    return "".join(line + "\n" for line in lines)
 
 
 def test_page_example_ends_at_four() -> None:
-    # "The resulting last trade price of A is 4"; trading at the incoming
-    # order's price or first-in-first-out would not reach it.
-    assert _out(_PAGE) == "A 4\n"
+    # "The resulting last trade price of A is 4", and the book is "BUY 1 A
+    # LIMIT 3, SELL 3 A LIMIT 4, SELL 4 A LIMIT 6"; trading at the incoming
+    # order's price or first-in-first-out would not reach them.
+    book = "BUY 1 A LIMIT 3\nSELL 3 A LIMIT 4\nSELL 4 A LIMIT 6\n"
+    assert _out(_PAGE) == "A 4\n" + book
+    io = ScriptedIO()
+    run(_PAGE, io)
+    assert io.getvalue() == (
+        "Book: BUY 1 A LIMIT 3, SELL 3 A LIMIT 4, SELL 4 A LIMIT 6\nPrice A: 4\n"
+    )
 
 
 def test_a_trade_is_at_the_resting_orders_price() -> None:
@@ -62,7 +77,7 @@ def test_a_sell_takes_the_highest_crossed_buy() -> None:
         "when(Z<1){BUY 1 Z LIMIT 1 SELL 1 Z LIMIT 1 "
         "BUY 1 A LIMIT 3 BUY 1 A LIMIT 8 SELL 1 A LIMIT 2}"
     )
-    assert _out(code) == "Z 1\nA 8\n"
+    assert _out(code) == "Z 1\nA 8\nBUY 1 A LIMIT 3\n"
 
 
 def test_a_buy_takes_the_lowest_crossed_sell() -> None:
@@ -70,7 +85,7 @@ def test_a_buy_takes_the_lowest_crossed_sell() -> None:
         "when(Z<1){BUY 1 Z LIMIT 1 SELL 1 Z LIMIT 1 "
         "SELL 1 A LIMIT 8 SELL 1 A LIMIT 3 BUY 1 A LIMIT 9}"
     )
-    assert _out(code) == "Z 1\nA 3\n"
+    assert _out(code) == "Z 1\nA 3\nSELL 1 A LIMIT 8\n"
 
 
 def test_an_uncrossed_order_rests() -> None:
@@ -79,23 +94,23 @@ def test_an_uncrossed_order_rests() -> None:
         "when(Z<1){BUY 1 Z LIMIT 1 SELL 1 Z LIMIT 1 "
         "SELL 1 A LIMIT 5 BUY 1 A LIMIT 2 BUY 1 A LIMIT 6}"
     )
-    assert _out(code) == "Z 1\nA 5\n"
+    assert _out(code) == "Z 1\nA 5\nBUY 1 A LIMIT 2\n"
 
 
 def test_crossing_a_market_order_halts() -> None:
     # The SELL MARKET rests; the BUY crosses it and the run stops before Z's
-    # second trade.
+    # second trade, the MARKET order still resting.
     code = "when(Z<1){SELL 1 A MARKET BUY 1 A LIMIT 1 BUY 1 Z LIMIT 1 SELL 1 Z LIMIT 1}"
-    assert _out(code) == "Z 0\nA 0\n"
+    assert _out(code) == "Z 0\nA 0\nSELL 1 A MARKET\n"
 
 
 def test_copies_are_placed_one_at_a_time() -> None:
-    # Three resting BUYs at 4; two SELLs each trade with one.
+    # Three resting BUYs at 4; two SELLs each trade with one, the third rests.
     code = (
         "when(Z<1){BUY 1 Z LIMIT 1 SELL 1 Z LIMIT 1 "
         "BUY 3 A LIMIT 4 SELL 2 A LIMIT 0 SELL 1 A LIMIT 5}"
     )
-    assert _out(code) == "Z 1\nA 4\n"
+    assert _out(code) == "Z 1\nA 4\nBUY 1 A LIMIT 4\nSELL 1 A LIMIT 5\n"
 
 
 def test_bulk_blocks_pass_through_the_single_steps_states() -> None:
@@ -231,31 +246,6 @@ def test_every_choice_of_block_gives_the_rows_answer(n: int) -> None:
         parts = _shortest(table)
         for row in range(size):
             assert _endings(_fill(parts, row, n)) == {table[row]}, (table, row)
-
-
-@pytest.mark.parametrize("loop", [generator._EIGHT, generator._FOUR])
-def test_every_run_has_a_number(loop: generator._Loop | None) -> None:
-    """Every pattern from 0, so from any start: the counts repeat with the lcm.
-
-    _number would loop on a pattern no count answers; the moduli share factors.
-    """
-    assert loop
-    base, powers, ones, shift = loop
-    rows = generator._rows(base, powers, shift)
-    rng = Random(1847)
-    for pattern in range(1 << len(rows)):
-        answers = f"{pattern:0{len(rows)}b}"
-        for start in (0, rng.randrange(10**9)):
-            count = generator._number(answers, start, rows, ones)
-            assert count >= start
-            got = [_answer(count + add, m, ones) for m, add in rows]
-            assert got == list(map(int, answers))
-
-
-def _answer(count: int, modulus: int, ones: int) -> int:
-    """O's price after the loop sells ``modulus`` a pass from ``count`` bids."""
-    left = count % modulus
-    return int(bool(left) and modulus - left <= ones)
 
 
 def test_nested_guards_answer_by_the_block_chosen() -> None:

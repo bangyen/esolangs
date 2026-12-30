@@ -21,16 +21,16 @@ def _answers(template: str, n: int) -> str:
             source = source.replace("$", "ab"[int(bit)], 1)
         io = ScriptedIO("")
         run(source, io)
-        found += io.getvalue()
+        found += esolangs.read_answer("Combientièm", io.getvalue())
     return found
 
 
 def test_a_node_is_a_state_the_inputs_revisit() -> None:
     """Divisible by 5 is five nodes at any arity; majority of 12 is seven."""
     fifth = "".join(str(int(r % 5 == 0)) for r in range(1 << 12))
-    assert len(esolangs.generate("Combientièm", fifth).source) == 94
+    assert len(esolangs.generate("Combientièm", fifth).source) == 109
     majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
-    assert len(esolangs.generate("Combientièm", majority).source) == 120
+    assert len(esolangs.generate("Combientièm", majority).source) == 135
     for table in (
         "".join("010010011"[r.bit_count()] for r in range(256)),
         "".join(str(int("11" in f"{r:08b}")) for r in range(256)),
@@ -76,4 +76,5 @@ def test_every_program_halts_within_the_step_budget() -> None:
             for bit in f"{row:0{n}b}":
                 program = program.replace("$", "ab"[int(bit)], 1)
             outcome = esolangs.run("Combientièm", program, limits=limits)
-            assert outcome.unwrap().output == table[row], (table, row)
+            output = outcome.unwrap().output
+            assert esolangs.read_answer("Combientièm", output) == table[row], row

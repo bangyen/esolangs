@@ -58,10 +58,14 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"\A([01]) 0\n",
+        answer_pattern=r"(?m)^Memory 1: .*\[\(-?\d+,-?\d+\)=\(([01]),0\)\]",
         answer_values=("0", "1"),
-        note="The page has no I/O; at halt the cells under memory pointers 1 "
-        "and 2 are printed, and the first one's horizontal value is the answer",
+        note="The page has no I/O; at halt both memory spaces are printed, "
+        "every non-zero cell with each pointer's cell bracketed, and the "
+        "horizontal value of the bracketed cell of memory 1 is the "
+        "answer; the program pointer's direction comes last",
     ),
-    example=Example(expected="0 0\n0 1\n"),
+    example=Example(
+        expected="Memory 1: [(1,0)=(0,0)]\nMemory 2: [(0,0)=(0,0)]\nDirection: E\n"
+    ),
 )

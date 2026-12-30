@@ -81,6 +81,17 @@
     "line: return code + \"<\" + _DECODE + print_bit()",
 ]
 
+"chicken/generator.py" = [
+    # ablation off-path of the plain.py ROUTES switch COUNTDOWN; scripts/plain_audit.py prices it
+    "arm: if COUNTDOWN: -> body = [_push(2), _line(_MUL), *_COUNT, *_BIT, _line(_ADD), *_next(stop)]",
+    # ablation off-path of the plain.py ROUTES switch COUNTDOWN; scripts/plain_audit.py prices it
+    "line: body = [_push(2), _line(_MUL), *_COUNT, *_BIT, _line(_ADD), *_next(stop)]",
+    # ablation off-path of the plain.py ROUTES switch COUNTDOWN; scripts/plain_audit.py prices it
+    "line: return _placed(setup, [*body, *_back(len(body))], len(rows), rows)",
+    # ablation off-path of the plain.py ROUTES switch COUNTDOWN; scripts/plain_audit.py prices it
+    "line: setup = [_push(used[0]), _push(2), _line(_STORE)]",
+]
+
 "circuit_diagram/generator/canvas.py" = [
     # guard: put() leaves spaces transparent; no caller draws one yet
     "arm: if char != \" \": -> for at, char in enumerate(text, col):",
@@ -107,8 +118,80 @@
     "line: return None",
 ]
 
+"combientiem/generator.py" = [
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "arm: for i in reversed(high): -> digits.append([f\"N{name}NR0D\"])",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "arm: for i in reversed(high): -> full, empty, above = (next(names) for _ in range(3))",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "arm: if _DIGIT_HELPERS: -> tick = name = next(names)",
+    # ablation off-path of the plain.py ROUTES switch _ONE_ENTRY; scripts/plain_audit.py prices it
+    "arm: if _ONE_ENTRY: -> return [*units, [_INPUT] * held]",
+    # ablation off-path of the plain.py ROUTES switch _ONE_ENTRY; scripts/plain_audit.py prices it
+    "arm: if _ONE_ENTRY: -> units += [[f\"N{s}NRLD{bind(block)}D\"] for block, s in symbol.items()]",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "arm: if held == 2: -> half = 1 << held - 1",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "arm: if held == 2: -> units += [_node(rise, zero, one), _node(fall, one, zero)]",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "arm: if not _BINDERS: -> zero, one, rise, fall = (next(names) for _ in range(4))",
+    # ablation off-path of the plain.py ROUTES switch _ONE_ENTRY; scripts/plain_audit.py prices it
+    "arm: if not _ONE_ENTRY: -> start += symbol[table[0]]",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: digits += [[f\"N{full}N{name}{empty}D\"], [f\"N{empty}N{name}{full}LD{above}D\"]]",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: digits.append([f\"N{name}NR0D\"])",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: digits: list[Unit] = []",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: for i in reversed(high):",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: full, empty, above = (next(names) for _ in range(3))",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "line: half = 1 << held - 1",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "line: if held == 2:",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "line: leaf = {\"0\": zero, \"1\": one, \"00\": zero, \"11\": one, \"01\": rise, \"10\": fall}",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: name = above",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: place[i] = f\"{name}{full}D\"",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: return [], digits, list(place.values()), tick, lambda row: ~row & (1 << k) - 1",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "line: return units, lambda b: f\"Mb{leaf[b[half:]]}LDMa{leaf[b[:half]]}\", []",
+    # ablation off-path of the plain.py ROUTES switch _ONE_ENTRY; scripts/plain_audit.py prices it
+    "line: start += symbol[table[0]]",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: tick = name = next(names)",
+    # ablation off-path of the plain.py ROUTES switch _ONE_ENTRY; scripts/plain_audit.py prices it
+    "line: ticks = f\"R{tick}\" if _DIGIT_HELPERS else tick",
+    # ablation off-path of the plain.py ROUTES switch _ONE_ENTRY; scripts/plain_audit.py prices it
+    "line: units += [[f\"M{s}{ticks}D\"] for s in symbol.values()]",
+    # ablation off-path of the plain.py ROUTES switch _ONE_ENTRY; scripts/plain_audit.py prices it
+    "line: units += [[f\"N{s}NRLD{bind(block)}D\"] for block, s in symbol.items()]",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "line: units += [_node(rise, zero, one), _node(fall, one, zero)]",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "line: units = [_node(zero, \"0\", \"0\"), _node(one, \"1\", \"1\")]",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "line: zero, one, rise, fall = (next(names) for _ in range(4))",
+]
+
 "container/generator.py" = [
     "arm: for index in count(): -> <exit>",
+    # guard: the clock's `1 T>=` adds one to T every tick
+    "arm: if values[\"T\"] != tick: -> raise RuntimeError(f\"period decode: T is {values['T']} at tick {tick}\")",
+    "line: raise RuntimeError(f\"period decode: T is {values['T']} at tick {tick}\")",
+    # guard: every row's wrap and OUT settle into period 2(a + 1), wrapping in it (n=3..16, s=2, 3, all inputs kept)
+    "arm: if any(state[2] != a for state in body) or any( -> return None",
+    "line: return None",
+    "arm: if not any(state[0] for state in body[:period]): -> return None",
+    "line: return None #2",
+    # guard: only all-kept layouts get here (a shorter projected table returns None first), and their window holds every word (n=3..16, s=2, 3)
+    "arm: if patterns is None or any(w not in patterns for w in words): -> return None",
+    "line: return None #3",
 ]
 
 "creativescript_v2/generator.py" = [
@@ -136,12 +219,18 @@
     "line: start, literal = _column(bare + 2 * len(literal))",
 ]
 
+"flipscript/generator.py" = [
+    # past-arity: more than 57 read inputs (2^58 rows) leave the bank's words past 2^53; no table that large is built
+    "arm: if r > _BANK_BITS + _MAX_HIGH_BITS: -> continue",
+    "line: continue",
+]
+
 "forbin/generator.py" = [
     "arm: for candidate in count(): -> <exit>",
 ]
 
 "globe/generator.py" = [
-    "line: return _layout(truth_table).source",
+    "line: return _layout(truth_table)",
 ]
 
 "intercal/generator.py" = [
@@ -164,6 +253,20 @@
     "line: continue",
 ]
 
+"malbolge/generator/digits.py" = [
+    # guard: the layouts never run out, as the first that fits the code room breaks the loop; the assert after it states that some layout fits
+    "arm: for layout in sorted(layouts, key=_Layout.last): -> assert best is not None, \"no table leaves the code room\"",
+    # guard: a short layout's prefix lands off its own cell (colliding cells catch n=12 first)
+    "arm: if not lands(group + 1, after, prefix << free | value): -> return False",
+    # guard: a short layout's prefix lands off its own cell (colliding cells catch n=12 first)
+    "line: return False",
+]
+
+"malbolge/generator/emitter.py" = [
+    # guard: every target the emitter walks to is reachable (o steps forward, j through a known word), so the breadth-first pass breaks at it; an unreachable one would raise KeyError at came[target]
+    "arm: for cell in (cells := [self.d]): -> walk = []",
+]
+
 "malbolge/generator/lookup_diagram.py" = [
     "arm: if root > variable: -> return entry",
     "line: return entry",
@@ -179,7 +282,6 @@
 "markont/generator.py" = [
     # guard: a run's number past _MOST
     "arm: if numbers[-1] > _MOST: -> return None",
-    "arm: if answers.setdefault(count, signed.table[at]) != signed.table[at]: -> return None",
     "arm: if not text: -> continue",
     "line: continue",
     "line: return None",
@@ -286,6 +388,10 @@
     "line: return None #2",
     # guard: the bands do not fit the width
     "line: return None #3",
+    # guard: the row pages' detours do not fit their two bands
+    "arm: if not fits: -> return None",
+    # guard: the row pages' detours do not fit their two bands
+    "line: return None #4",
 ]
 
 "very_logical_esolang/generator.py" = [

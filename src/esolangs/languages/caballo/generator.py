@@ -2,10 +2,13 @@
 
 The inputs are the stack, the first on top.  ``dp`` keeps a positive top and
 pops it; ``(p+dp-)`` subtracts those stacks from the popped input, keeping
-just the zero rows.  A tree of these selectors leaves the empty stack, printed
-``[]``, for a 0 and one ``i`` on it, ``[1]``, for a 1.  A constant subtable
-pops what is left (``p`` per level); a node whose halves agree pops its input
-untested.
+just the zero rows.  A tree of these selectors leaves the empty stack for a 0
+and one ``i`` on it for a 1, and a last ``i`` prints ``[1]`` or ``[2]``: the
+page drops bottom zeros, so both answers are one nonzero value.  A constant
+subtable pops what is left (``p`` per level); a node whose halves agree pops
+its input untested.  :func:`shifted_tree` writes the 1 or 2 at its leaves
+instead, a last-level ``01`` node a lone ``i`` on its input; the shorter tree
+ships.
 
 Where shorter, :func:`segment_lookup` stores the table a character a row (n=12
 random 10,452 -> 4,815 chars, 2026-12-26), :func:`looped_lookup` the same with
@@ -16,7 +19,7 @@ answer.
 
 Size:
     O(T), about 1.1 chars a row (the segments); n=10 and: 70 chars,
-    n=10 random 1847: 1,297 chars, n=10 parity walked: 81 chars.
+    n=10 random 1847: 1,290 chars, n=10 parity walked: 81 chars.
 """
 
 from collections.abc import Sequence
@@ -35,7 +38,7 @@ def _test(zero: str, one: str) -> str:
 
 
 def caballo(truth_table: str) -> str:
-    """Build a Caballo program printing ``[1]`` or ``[]`` for each row."""
+    """Build a Caballo program printing ``[2]`` or ``[1]`` for each row."""
     n = _validate_truth_table(truth_table)
     constant = constant_span_test(truth_table)
 
@@ -45,12 +48,40 @@ def caballo(truth_table: str) -> str:
             return "p" * (n - depth) + "i" * int(truth_table[start])
         return _test(node(depth + 1, start), node(depth + 1, start + size // 2))
 
+    return node(0, 0) + "i"
+
+
+def shifted_tree(truth_table: str) -> str:
+    """Build the tree with each leaf writing its answer plus one.
+
+    A last-level node of ``01`` holds its input alone, so one ``i`` takes it
+    to the answer plus one untested.
+    """
+    n = _validate_truth_table(truth_table)
+    constant = constant_span_test(truth_table)
+
+    def node(depth: int, start: int) -> str:
+        size = 1 << (n - depth)
+        if size == 1 or constant(start, start + size):
+            return "p" * (n - depth) + "i" * (int(truth_table[start]) + 1)
+        if truth_table[start : start + size] == "01":
+            return "i"
+        return _test(node(depth + 1, start), node(depth + 1, start + size // 2))
+
     return node(0, 0)
 
 
-def _finish(selected: str, n: int) -> str:
-    """Turn ``[]`` weighing the row's answer into ``[1]`` or ``[]``."""
-    return f"({selected}(i+-)+{'p' * n})"
+def _tree(truth_table: str) -> str:
+    """Return the shorter of the two trees, :func:`caballo` on a tie."""
+    return min(caballo(truth_table), shifted_tree(truth_table), key=len)
+
+
+def _finish(fold: str, selected: str, depth: int) -> str:
+    """Turn ``[]`` weighing the row's answer into ``[2]`` or ``[1]``.
+
+    ``fold`` leaves one stack ``depth`` deep, which the second branch pops.
+    """
+    return f"{fold}({selected}(i+-)+{'p' * depth})i"
 
 
 def _forks(steps: Sequence[tuple[int, str]]) -> str:
@@ -114,10 +145,10 @@ def segment_lookup(truth_table: str) -> str | None:
             fold += "2"
         else:
             fold += f"[d3ii3]{_ZERO}2" if i in kept else "3p2"
-    return _count_down(f"{fold}2", table, low, n)
+    return _count_down(f"{fold}2", table, low)
 
 
-def _count_down(fold: str, table: str, low: int, n: int) -> str:
+def _count_down(fold: str, table: str, low: int) -> str:
     """Walk ``h`` to its segment of ``table``, pass ``r`` rows and answer.
 
     ``fold`` leaves ``r`` on top of ``h``, the last ``low`` inputs in ``r``.
@@ -130,8 +161,8 @@ def _count_down(fold: str, table: str, low: int, n: int) -> str:
     # At most ``size`` runs are left under the one on top.
     pops = 1 << low // 2
     clear = f"q{'i' * (2 * size // pops)}[d{'2p' * pops}]{_ZERO}"
-    row = f"{fold}{walk}{')' * len(segments)}[d2(d2+p+dp-)]{_ZERO}"
-    return _finish(f"{row}d{clear}", n)
+    row = f"{walk}{')' * len(segments)}[d2(d2+p+dp-)]{_ZERO}"
+    return _finish(fold, f"{row}d{clear}", 2)
 
 
 def looped_lookup(truth_table: str) -> str | None:
@@ -154,7 +185,7 @@ def looped_lookup(truth_table: str) -> str | None:
     looped = f"q{'i' * (high - 1)}[d2[d3ii3]{_ZERO}]{_ZERO}" if high > 1 else ""
     fold = "p" * kept[0] + min(written, looped, key=len)
     fold += f"q{'i' * (low - 1)}[d3[d4ii4]{_ZERO}2]{_ZERO}"
-    return _count_down(fold, read_at(truth_table, kept, n), low, n)
+    return _count_down(fold, read_at(truth_table, kept, n), low)
 
 
 def _add(k: int) -> str:
@@ -181,9 +212,8 @@ def summed_lookup(truth_table: str) -> str | None:
         for j, (old, new) in enumerate(pairwise("0" + signed.outputs))
         if old != new
     ]
-    return _finish(
-        "q" + "".join(_add(weights.get(i, 0)) for i in range(n)) + _forks(steps), n
-    )
+    adds = "".join(_add(weights.get(i, 0)) for i in range(n))
+    return _finish(f"q{adds}", _forks(steps), 1)
 
 
 def _mapped(targets: Sequence[int]) -> str:
@@ -213,12 +243,14 @@ def walk(truth_table: str) -> str | None:
         for half in found.moves
     )
     loop = f"[d23((p+dp-)2{zero}+dp2{one})2](p+dp-)"
+    # The state is all that is left, so ``p`` clears it as ``pq`` would.
     ending = _mapped([int(bool(answer)) for answer in found.answers])
-    return f"q{'i' * found.start}q{'i' * n}{loop}{ending}"
+    ending = ending[: ending.rindex("pq") + 1] + ending[ending.rindex("pq") + 2 :]
+    return f"q{'i' * found.start}q{'i' * n}{loop}{ending}i"
 
 
 def caballo_request(request: GenerationRequest) -> Program:
-    """Emit the shortest of the tree, the three lookups and the walk."""
+    """Emit the shortest of the two trees, the three lookups and the walk."""
     table = request.table
     if len(set(table)) == 1:
         return caballo(table)
@@ -228,4 +260,4 @@ def caballo_request(request: GenerationRequest) -> Program:
         walk(table),
         looped_lookup(table),
     )
-    return min([caballo(table), *filter(None, others)], key=len)
+    return min([_tree(table), *filter(None, others)], key=len)

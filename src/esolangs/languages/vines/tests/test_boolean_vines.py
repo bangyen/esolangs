@@ -19,7 +19,7 @@ def _check(source: str, table: str, rows=None) -> None:
     """Run the template's rows, all of them by default."""
     n = len(table).bit_length() - 1
     for row in range(1 << n) if rows is None else rows:
-        assert _answer(source, n, row) == PAIR[int(table[row])], row
+        assert _answer(source, n, row) == table[row], row
 
 
 @pytest.mark.medium

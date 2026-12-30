@@ -7,25 +7,26 @@ binary digits are the word.  Ones after them count the row in the word: a round
 halves the zeros, once a row.
 """
 
+from collections.abc import Callable
+
 from esolangs.generation.projection import read_at
-from esolangs.generation.template import InputSlot, TemplateToken
+from esolangs.generation.template import TemplateToken
+from esolangs.languages.bitdeque.frame import aimed, dropped, loaded, taken
 
 #: The first jump of the run, counted from 1.
 _ENTRY = 3
 
 
 class _Code:
-    """Commands with named places, and what the register and rows are at the end.
+    """Commands with named places, and what the rows are at the end.
 
-    ``held`` and each of ``reads`` is an exclusive or of the row's choices, a bit
-    each from 2 up, and of 1.
+    Each of ``reads`` is an exclusive or of the row's choices, a bit each from 2
+    up, and of 1: the input a load stores, which a pop gives back.
     """
 
-    def __init__(self, setter: InputSlot) -> None:
+    def __init__(self) -> None:
         self.out: list[TemplateToken] = []
         self.marks: dict[str, int] = {}
-        self.setter = setter
-        self.slots = self.held = 0
         self.reads: list[int] = []
 
     def add(self, commands: str) -> None:
@@ -35,21 +36,37 @@ class _Code:
         ]
 
     def mark(self, name: str) -> None:
-        """Name the next command's place; a slot is two commands."""
-        self.marks[name] = 1 + len(self.out) + self.slots
+        """Name the next command's place."""
+        self.marks[name] = 1 + len(self.out)
 
-    def load(self, choice: int | None) -> None:
-        """Push an input, inverted if the register is 1, which flips."""
-        self.out.append(self.setter)
-        self.slots += 1
-        if choice is None:
-            # Popped again, and the register is 1 after either bit.
-            skip = f">{self.slots}"
-            self.add(f"POP {skip} INVERT")
-            self.mark(skip)
-            self.held = 1
-        else:
-            self.reads.append(choice ^ self.held)
+    def load(self, choice: int, *, restore: bool = True) -> None:
+        """Store an input at the head; ``restore`` sets the register back to 1."""
+        self.out += loaded(1 + len(self.out), restore=restore)
+        self.reads.append(choice)
+
+    def drop(self) -> None:
+        """Read an input the table ignores, leaving the deque and the register 1."""
+        self.out += dropped()
+
+    def take(self, choice: int, zero: str) -> None:
+        """Run ``zero`` where the input is 0, the register 1 after either bit."""
+        self.out += taken(1 + len(self.out), zero.split())
+        self.reads.append(choice)
+
+    def root(
+        self, choice: int, one: Callable[[], None], zero: Callable[[], None]
+    ) -> None:
+        """Make the last input's setter the tree's root.
+
+        Its jump lands on a ``GOTO`` to the zero's subtree, which ``zero`` places
+        after the one's, or on the one's, which ``one`` places next to it.
+        """
+        setter, _ = aimed(1 + len(self.out))
+        self.out += [*setter, "GOTO >root"]
+        self.reads.append(choice)
+        one()
+        self.mark(">root")
+        zero()
 
     def placed(self) -> list[TemplateToken]:
         """Return the commands with every place's number."""
@@ -61,9 +78,7 @@ class _Code:
         ]
 
 
-def bank(
-    table: str, kept: list[int], word: int, setter: InputSlot
-) -> list[TemplateToken] | None:
+def bank(table: str, kept: list[int], word: int) -> list[TemplateToken] | None:
     """Return the bank of ``2 ** word`` rows a jump, or None where inputs are too few.
 
     ``kept`` are the inputs the table is read at.  The first ``word`` of them count
@@ -77,7 +92,7 @@ def bank(
     # doubles its jumps.
     low = picks // 2 + 1
     high = picks - low
-    code = _Code(setter)
+    code = _Code()
     code.add("INVERT >load")
     jumps = 1 << picks
     # Ending in every number a word can be takes as many places to land.
@@ -87,8 +102,15 @@ def bank(
     code.mark(">load")
     doublings = max(1 << word, picks)
     _zeros(code, doublings)
-    _load(code, kept, n, word, low)
-    _tree(code, high, 0, low)
+    code.add("INVERT")
+    if (root := _load(code, kept, n, word, low, rooted=high > 1)) is None:
+        _tree(code, high, 0, low)
+    else:
+        code.root(
+            root,
+            lambda: _tree(code, high - 1, 1 << high - 1, low),
+            lambda: _tree(code, high - 1, 0, low),
+        )
     _end_at_last_invert(code)
 
     index = _rows(code.reads, len(kept))
@@ -116,7 +138,7 @@ def _end_at_last_invert(code: _Code) -> None:
     off its end, the halt the page states; no ``GOTO`` names a place past it.
     """
     assert code.out[-2] == "INVERT"
-    code.marks[">end"] = len(code.out) + code.slots - 1
+    code.marks[">end"] = len(code.out) - 1
 
 
 def _halve(code: _Code) -> None:
@@ -162,32 +184,36 @@ def _zeros(code: _Code, doublings: int) -> None:
     code.add("POP >one")
 
 
-def _load(code: _Code, kept: list[int], n: int, word: int, low: int) -> None:
-    """Read the inputs: ones at the head, zeros over a 1 at the tail, then the rest."""
+def _load(
+    code: _Code, kept: list[int], n: int, word: int, low: int, *, rooted: bool
+) -> int | None:
+    """Read the inputs: ones at the head, zeros over a 1 at the tail, then the rest.
+
+    Where ``rooted`` and the last input is the tree's, its setter is the tree's
+    root: return its choice, unread.
+    """
     done = 0
     for position in range(n):
+        if rooted and position == n - 1 and position in kept:
+            return 2 << done
         if position not in kept:
-            code.load(None)
+            code.drop()
             continue
         picked = done - word
         if done < word:
-            # A choice of 1 counts, on a bit popped as 0; the register is 1 after.
-            code.load(2 << word - 1 - done | 1)
-            code.add(f"POP >row{done} INVERT" + " INJECT" * (2 << word - 1 - done))
-            code.mark(f">row{done}")
-            code.held = 1
+            # A choice of 1 counts, on a bit read as 0.
+            ones = " INJECT" * (2 << word - 1 - done)
+            code.take(2 << word - 1 - done | 1, "INVERT" + ones)
         elif picked < low:
             bit = low - 1 - picked
-            code.load(2 << word + bit | 1)
-            code.add(f"POP >count{bit}" + " PUSH" * (1 << bit))
-            code.mark(f">count{bit}")
-            code.held = 2 << word + bit | 1
+            code.take(2 << word + bit | 1, "PUSH " * (1 << bit) + "INVERT")
         else:
-            code.load(2 << word + picked)
-            code.held ^= 1
+            # The tree pops the last one first, so it needs no 1 after it.
+            code.load(2 << word + picked, restore=position < n - 1)
         done += 1
         if done == word:
             code.add("INJECT PUSH")
+    return None
 
 
 def _tree(code: _Code, height: int, at: int, low: int) -> None:
@@ -195,7 +221,8 @@ def _tree(code: _Code, height: int, at: int, low: int) -> None:
     if not height:
         code.out += ["INVERT", f"GOTO {_ENTRY + (at << low + 1)}"]
         return
-    code.out.append("POP")
+    # The tree inputs are the last at the head.
+    code.out.append("EJECT")
     if height == 1:
         code.out.append(f"GOTO {_ENTRY + (at + 1 << low + 1)}")
         _tree(code, 0, at, low)

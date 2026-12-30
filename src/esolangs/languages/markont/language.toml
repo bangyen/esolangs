@@ -3,13 +3,11 @@
 
 [catalogue]
 folding_constant_local = "_changes"  # a run of equal rows costs no bid
-sharing_exempt = "a bid prices a change of answer by its row, so a repeated quarter's changes are bid again at other prices; a bid a change, compared with the row's price, is the construction no choice of active block changes (2026-12-27): repeated/distinct is 0.98 to 1.03 at n=4 to 9"
+sharing_exempt = "a bid prices a change of answer by its row, so a repeated quarter's changes are bid again at other prices; a bid a change, compared with the row's price, is the construction no choice of active block changes (2026-12-27)"
 folding_ignored_read = "the inputs are the digits of prices in input order: those before the first essential one or after the last are one price no block looks at, one between is read as an essential one"
 
 [deep_arities]
-# Eight rows a bid through n=14, about 3.0 steps a bid (1,267,552 at n=12 dense).
-# At 13, parity reads x1.99 from n=5 and dense x2.06 from n=4 (2,447,940); a
-# step slices one price level, so both took 93 + 166 s (2026-12-28), not 1,844.
+# About three steps a change of answer: a bid, its sale or pop, an ask bought.
 execution = 13
 
 [curation]
@@ -20,17 +18,17 @@ admitted = 2026-12-02T12:00:00+00:00
 version = 1
 archive_context = {}
 
-[ablations.residue_runs]
+[ablations.two_final_dumps_20261229]
 kind = "measurement"
-audited = 2026-12-27
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 901, unit = "chars" }
-rows = [0, 1, 127, 255]
+audited = 2026-12-29
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 13331, unit = "chars" }
+rows = [0, 1, 511, 1023]
 scale = 1
 budget = 60
 band = "medium"
 construction = "esolangs.languages.markont.generator:markont_request"
-notes = "A bid holds a run of rows, a number with the residue each row's answer needs under the modulus its last inputs pick (7 plus their digits times 10 and 1). For runs of eight, one more input read in the init block adds 100 bids, so a modulus answers two rows (26 plus 10 and 1, 16 one-bids): about 760 bids a run, where a third modulus input (67 plus 10, 1, 100) took about 7,300; moduli a power of ten apart repeat their residues over about M^2 / 10^z. Characters against the third-modulus loop: 12 tables 0.881, 29 of 36 shorter; random n=10 0.768, n=12 0.542 (2026-12-27). scripts/plain_audit.py: eight rows 0.667, 11 tables shorter, random 0.537; four rows from n=15, where eight rows pass 2.5 million bids (the deep check stops a row at 10^7 steps), kept by a guard program over 5% longer without them; eight rows at n=14 random 0.536 of four (2026-12-27). Every choice of block gave each row's answer on 1,020 rows, n<=7."
+notes = "Every row with one answer ends on one book (two final dumps, 2026-12-29). The sale's copies that take no bid rest as asks, as many as the bids left; asks above every row's price (SELL 2 O LIMIT 2*10^digits, one more for a first answer of 1) and BUY 2 O MARKET a pass empty them with the bids. Candidates, smallest kept: the loop's buy at that limit (BUY 2 O LIMIT 2000 at n=3), at market (6 chars, 4 to 8 fewer). Ignored inputs price BUY 0 O LIMIT, no copies, where BUY 1 N rested at their digits. The runs of four and eight rows a bid (the residue loop, 621f879be^ _residues; 0.537 of this at n=12 random, 3,253 chars here) went. The loop: when(A<1) leaves C bids, a run's number at 2, the one-bids at 1 (5 for runs of four, 16 for eight) and max M at 0 (18, 37); when(O>1) sells M a pass at limit 0, highest bids first, M the base plus the last two inputs' digits times 10 and 1 (7, 8, 17, 18; or 26, 27, 36, 37), until O's price is 1 or 0. The leftover bids: what the last pass did not take, C mod M past the last multiple sold, resting at 1 and 0; their count is set by M and C, that is by the row, not by the answer, and O reads only the price the last pass traded at. Worked n=2 (table 0110, runs of four, a real run of the old code): C = 29 at 2 + 5 at 1 + 18 at 0 = 52; rows 00, 01, 10, 11 sell 7, 8, 17, 18 a pass and end on BUY 17 O LIMIT 0 (O 0), BUY 18 at 0 + BUY 2 at 1 (O 1), BUY 18 at 0 (O 1), BUY 16 at 0 (O 0): four books for two answers (n=3 01101001, runs of eight: eight books). Fixed epilogues tried on that program (2026-12-29): (1) a market sale in the loop, SELL 16 O MARKET: it trades at the top bid, so O's price moves (row 01 ends at 0, row 11 at 1) and the leftover still varies; (2) the changes route's cleanup, asks above every price (SELL 60 O LIMIT 99 in the init block) and BUY M O MARKET a pass: a pass moves bids and asks alike, so the asks end 25, 28, 26, 24 as the bids vary; (3) a drain block when(O<2){SELL 64 O LIMIT 0}: active at the start (O at 0) beside when(A<1), and it never halts, since its sale at 0 leaves O at 0; (4) a drain behind a flag the init block raises, when(B>0){SELL 64 O LIMIT 0, B back to 0}: active with the loop from the init's end, so the page's arbitrary choice may run it mid-loop, and its sale at 0 sets O to 0 on every row (asks 47, 44, 46, 48 rest). The invariant: the leftover differs between rows with one answer; a fixed order changes bids less asks by its own count, the same constant on every row, so it cannot clear every row's leftover, and an order that trades with the leftover trades at its price, 1 or 0, and rewrites O; a cleanup must run only after the last pass, which is the same text as every pass, so the only state that marks it is O below 2, and O is below 2 at the start too, so a block testing it is active with when(A<1) (one testing any other symbol is active with the loop). No fixed epilogue clears it. Cost against main: random n=10 4.10, n=12 4.06; the 12 tables shown in the commit."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -43,7 +41,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 244
+size = 385
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -52,7 +50,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3253
+size = 13331
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -61,7 +59,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 13504
+size = 54789
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -81,34 +79,33 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "a bid on O at each row where the answer changes, at its digits and a 0, then a sale of as many at the inputs' digits and a 1, which takes every bid above the row; the answers alternate between changes, and one block pops the bids left by twos down to bids at 1 and 0, so O ends at their parity; the two blocks are never active together, so the arbitrary choice of active block cannot change the answer; from two inputs a bid holds a run of four rows: the loop sells a base a pass plus the last inputs' digits times powers of ten, a modulus each row, and O ends at 1 when the bids left are past a multiple of M by M less the one-bids or more; a run's number has the residue its answers need under each modulus, and the bids rise by the least step to the next run's; runs of eight add an input in the init block that adds 100 bids, so each modulus answers two rows, and stop at 2.5 million bids"
+qualification = "a bid on O at each row where the answer changes, at its digits and a 0, then a sale of as many at the inputs' digits and a 1, which takes every bid above the row; the answers alternate between changes, and one block pops the bids left by twos down to bids at 1 and 0, so O ends at their parity; the sale's copies that took nothing rest as asks, one a bid left, and asks above every row's price, two and one for a first answer of 1, make them as many, so each pass buys two at market as it sells two and the book empties with the bids: every row with one answer ends on one book; the two blocks are never active together, so the arbitrary choice of active block cannot change the answer"
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.markont.generator:markont_request"
 
 [resource_evidence.execution]
-# A step a bid sold or popped: runs of eight stop at 2.5 million bids, and runs of four
-# rise about 42 a run, so O(T).  Repeated passes are skipped in bulk.
+# A step a bid or ask placed, sold, popped or bought: up to T changes, so O(T).
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# Up to T/4 resting bids, each priced in n - 1 digits.
+# Up to T resting bids and asks, each priced in n digits or so.
 growth = "T log T"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Up to T/4 bids of about n + 15 characters.
+# Up to T bids of about n + 15 characters.
 growth = "T log T"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 174 }
-"00001100" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 19, "7" = 19 }, source_units = 193 }
-"00110110" = { commands_by_row = { "0" = 144, "1" = 146, "2" = 127, "3" = 128, "4" = 352, "5" = 330, "6" = 338, "7" = 342 }, source_units = 208 }
-"0110" = { commands_by_row = { "0" = 99, "1" = 95, "2" = 95, "3" = 97 }, source_units = 188 }
-"01101001" = { commands_by_row = { "0" = 935, "1" = 924, "2" = 920, "3" = 932, "4" = 1116, "5" = 1136, "6" = 1131, "7" = 1108 }, source_units = 209 }
-"0110100110010110" = { commands_by_row = { "0" = 167, "1" = 163, "2" = 163, "3" = 165, "4" = 167, "5" = 172, "6" = 181, "7" = 165, "8" = 167, "9" = 172, "10" = 181, "11" = 165, "12" = 207, "13" = 199, "14" = 199, "15" = 203 }, source_units = 244 }
-"1101001101101101" = { commands_by_row = { "0" = 4498, "1" = 4498, "2" = 4503, "3" = 4468, "4" = 4706, "5" = 4710, "6" = 4677, "7" = 4682, "8" = 5281, "9" = 5254, "10" = 5243, "11" = 5266, "12" = 5462, "13" = 5466, "14" = 5454, "15" = 5442 }, source_units = 249 }
-"11111110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 18 }, source_units = 190 }
+"00000001" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18 }, source_units = 209 }
+"00001100" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 25, "7" = 25 }, source_units = 228 }
+"00110110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 29, "5" = 29, "6" = 29, "7" = 34 }, source_units = 265 }
+"0110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 25 }, source_units = 223 }
+"01101001" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 31, "4" = 31, "5" = 36, "6" = 36, "7" = 36 }, source_units = 282 }
+"0110100110010110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 41, "4" = 41, "5" = 46, "6" = 46, "7" = 46, "8" = 46, "9" = 51, "10" = 51, "11" = 51, "12" = 56, "13" = 56, "14" = 56, "15" = 61 }, source_units = 385 }
+"1101001101101101" = { commands_by_row = { "0" = 38, "1" = 38, "2" = 43, "3" = 43, "4" = 48, "5" = 48, "6" = 48, "7" = 48, "8" = 53, "9" = 53, "10" = 53, "11" = 58, "12" = 58, "13" = 58, "14" = 63, "15" = 63 }, source_units = 403 }
+"11111110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 25 }, source_units = 225 }

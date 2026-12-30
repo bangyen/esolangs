@@ -94,7 +94,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "shorter of the tree below and the tree over the first n-k inputs (k = 1 to 4) whose leaves each enqueue an even skip into one shared run of answer leaves, a de Bruijn run or the distinct sub-tables overlapped, the last k inputs' skips picking the leaf; the inputs fill the starting queue; pass 1 turns each 0 into a skip fixed per input and drops each 1, pass 2 walks a next-zero tree by those skips, one read per run of 1s, and once the queue is empty each leaf enqueues and dequeues its own hop to the next leaf of its answer, so the hops' digits sum to O(T); the answer regions make [0] and [3] fixed points"
+qualification = "shorter of the tree below and the tree over the first n-k inputs (k = 1 to 4) whose leaves each enqueue an even skip into one shared run of answer leaves, a de Bruijn run or the distinct sub-tables overlapped, the last k inputs' skips picking the leaf; the inputs fill the starting queue; pass 1 turns each 0 into a skip fixed per input and drops each 1, pass 2 walks a next-zero tree by those skips, one read per run of 1s, and once the queue is empty each leaf enqueues and dequeues its own hop to the next leaf of its answer, so the hops' digits sum to O(T); the answer regions make [0] and [1] fixed points"
 
 [resource_evidence]
 version = 3

@@ -436,13 +436,14 @@ def test_read_answer_checks_the_catalog_before_stdin(
         assert message in diagnostic
 
 
-def test_read_answer_lets_a_regex_recognize_empty_output(monkeypatch, capsys) -> None:
+def test_read_answer_refuses_empty_output_as_an_answer(monkeypatch, capsys) -> None:
     original = LANGUAGES[REFERENCE]
 
     class AnswerValues(tuple):
         def __iter__(self):
-            return iter(("other", "incorrect"))
+            return iter(("other", "correct"))
 
+    # The override is equal width; the stored ("", "1") is not, and is refused.
     contract = replace(
         original.contract, answer_pattern="^$", answer_values=AnswerValues(("", "1"))
     )
@@ -450,11 +451,10 @@ def test_read_answer_lets_a_regex_recognize_empty_output(monkeypatch, capsys) ->
     monkeypatch.setattr(_table, "CATALOG", scope)
     output = scope.bind(REFERENCE).run("").unwrap().output
     assert output == ""
-    description = call_main(["describe", REFERENCE], capsys)
-    assert "printed output ( for 0, 1 for 1)" in description
-    assert "incorrect" not in description
-    assert scope.bind(REFERENCE).read_answer("") == "0"
-    assert call_both(["read-answer", REFERENCE], capsys) == ("0\n", "")
+    with pytest.raises(esolangs.ProgramError, match="differ in width"):
+        scope.bind(REFERENCE).read_answer("")
+    refusal = _failure(["describe", REFERENCE], capsys)[1]
+    assert "differ in width (0 against 1)" in refusal
 
     name = "clear\x1b[2J\nreader"
     label = r"clear\x1b[2J\nreader"
@@ -779,7 +779,7 @@ def test_text_generator_scale_hint_uses_cli_flag(capsys) -> None:
 _REFUSALS = {
     "removed_suggest_is_refused": ("suggest", "unknown command: suggest"),
     "encode_refuses_a_language_that_reads_nothing": (
-        "encode-inputs Globe 01",
+        "encode-inputs Emblema 01",
         "reads no stdin",
     ),
     "a_repeated_option_is_refused": (

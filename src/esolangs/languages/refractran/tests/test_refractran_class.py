@@ -10,6 +10,7 @@ import pytest
 
 from esolangs import ExecutionBudgetError, ExecutionLimits, Language
 from esolangs.languages.refractran.interpreter import run
+from esolangs.languages.refractran.tests.oracle_checks import dump_integer
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
     REPORTING,
@@ -79,7 +80,7 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
 
 
 def _run(code: str) -> str:
-    value = int(native_runner(run)(code), 2)
+    value = dump_integer(native_runner(run)(code))
     powers = []
     for prime in _COUNTERS:
         powers.append(0)
@@ -126,7 +127,7 @@ def test_bits_need_no_history(size: int) -> None:
         code, limits=ExecutionLimits(max_steps=130 * size * 2**size)
     )
     assert result.error is None
-    assert int(result.observation.output, 2) == up[-1]
+    assert dump_integer(result.observation.output) == up[-1]
     if size > 2:
         short = Language("REFRACTRAN").run(
             code, limits=ExecutionLimits(max_steps=40 * size * 2**size)

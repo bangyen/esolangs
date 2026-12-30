@@ -7,11 +7,13 @@ the hot position's body builds the next state's queue behind before the old
 ``X`` goes.
 
 ``X`` is left in front, never empty; where the answer is a 1 its hot position
-puts an empty queue before it.
+puts an empty queue before it.  :data:`.chunks.EMPTY_FIRST` then drops X, so
+the cursor ends in the front queue, the answer, empty or one empty queue.
 """
 
 from esolangs.generation.machine import machine
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
+from esolangs.languages.dragon_eater_67_loves_eating_children.chunks import EMPTY_FIRST
 from esolangs.languages.dragon_eater_67_loves_eating_children.descriptor import PAIR
 
 _SLOT = InputSlot(1, PAIR)
@@ -37,7 +39,7 @@ def walk_dragon(truth_table: str, n: int) -> TemplateLayout | None:
         (
             "!" + _state(found.start) + "!.v" + "!" * n,
             *("v!", _SLOT, "^.") * n,
-            (loop + ",v" + _scan(answers) + "^.").replace("v^", ""),
+            (loop + ",v" + _scan(answers) + "^.v" + EMPTY_FIRST).replace("v^", ""),
         )
     )
 

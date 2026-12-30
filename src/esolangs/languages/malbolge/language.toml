@@ -22,14 +22,14 @@ output_size = "Linear"
 evidence = "docs/proofs/index.md#malbolge-bound"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 1178, "1" = 1178, "2" = 1178, "3" = 1178, "4" = 1178, "5" = 1178, "6" = 1178, "7" = 1178 }, source_units = 1302 }
-"00001100" = { commands_by_row = { "0" = 1178, "1" = 1178, "2" = 1178, "3" = 1178, "4" = 1178, "5" = 1178, "6" = 1178, "7" = 1178 }, source_units = 1302 }
-"00110110" = { commands_by_row = { "0" = 1178, "1" = 1178, "2" = 1178, "3" = 1178, "4" = 1178, "5" = 1178, "6" = 1178, "7" = 1178 }, source_units = 1302 }
-"0110" = { commands_by_row = { "0" = 1215, "1" = 1215, "2" = 1215, "3" = 1215 }, source_units = 1338 }
-"01101001" = { commands_by_row = { "0" = 1178, "1" = 1178, "2" = 1178, "3" = 1178, "4" = 1178, "5" = 1178, "6" = 1178, "7" = 1178 }, source_units = 1302 }
-"0110100110010110" = { commands_by_row = { "0" = 1124, "1" = 1124, "2" = 1124, "3" = 1124, "4" = 1124, "5" = 1124, "6" = 1124, "7" = 1124, "8" = 1124, "9" = 1124, "10" = 1124, "11" = 1124, "12" = 1124, "13" = 1124, "14" = 1124, "15" = 1124 }, source_units = 1265 }
-"1101001101101101" = { commands_by_row = { "0" = 1124, "1" = 1124, "2" = 1124, "3" = 1124, "4" = 1124, "5" = 1124, "6" = 1124, "7" = 1124, "8" = 1124, "9" = 1124, "10" = 1124, "11" = 1124, "12" = 1124, "13" = 1124, "14" = 1124, "15" = 1124 }, source_units = 1265 }
-"11111110" = { commands_by_row = { "0" = 1178, "1" = 1178, "2" = 1178, "3" = 1178, "4" = 1178, "5" = 1178, "6" = 1178, "7" = 1178 }, source_units = 1302 }
+"00000001" = { commands_by_row = { "0" = 900, "1" = 900, "2" = 900, "3" = 900, "4" = 900, "5" = 900, "6" = 900, "7" = 900 }, source_units = 1059 }
+"00001100" = { commands_by_row = { "0" = 900, "1" = 900, "2" = 900, "3" = 900, "4" = 900, "5" = 900, "6" = 900, "7" = 900 }, source_units = 1059 }
+"00110110" = { commands_by_row = { "0" = 900, "1" = 900, "2" = 900, "3" = 900, "4" = 900, "5" = 900, "6" = 900, "7" = 900 }, source_units = 1059 }
+"0110" = { commands_by_row = { "0" = 944, "1" = 944, "2" = 944, "3" = 944 }, source_units = 1089 }
+"01101001" = { commands_by_row = { "0" = 900, "1" = 900, "2" = 900, "3" = 900, "4" = 900, "5" = 900, "6" = 900, "7" = 900 }, source_units = 1059 }
+"0110100110010110" = { commands_by_row = { "0" = 871, "1" = 871, "2" = 871, "3" = 871, "4" = 871, "5" = 871, "6" = 871, "7" = 871, "8" = 871, "9" = 871, "10" = 871, "11" = 871, "12" = 871, "13" = 871, "14" = 871, "15" = 871 }, source_units = 1014 }
+"1101001101101101" = { commands_by_row = { "0" = 871, "1" = 871, "2" = 871, "3" = 871, "4" = 871, "5" = 871, "6" = 871, "7" = 871, "8" = 871, "9" = 871, "10" = 871, "11" = 871, "12" = 871, "13" = 871, "14" = 871, "15" = 871 }, source_units = 1014 }
+"11111110" = { commands_by_row = { "0" = 900, "1" = 900, "2" = 900, "3" = 900, "4" = 900, "5" = 900, "6" = 900, "7" = 900 }, source_units = 1059 }
 
 [catalogue]
 folding_constant = "direct constant builder after all reads: 88/86 characters for zero/one over n=1..17; a constant half or quarter costs what random does (4,375 characters at n=12, 59,049 at n=17)"
@@ -79,6 +79,19 @@ audited = 2026-12-25
 construction = "esolangs.languages.malbolge.generator:malbolge_request"
 notes = "The code was one piece and the table lay past it, on a block of 729 cells at three and four digit groups and of 6,561 at n=13 to 15, where the code ended by cell 1,660. Now the code goes on past a stretch of the table by i, over a source character rotated into an address; it leaves only before a rotation or a read, as rotating overwrites A, and a walk that crosses the character before either rotates it for no command. A swap of 1 and 2 in an output of the last group with no held read makes the digit the gadget leaves out 0, so block 0 is the code's. Chars at n=3 to 15 of before: 0.972, 0.943, 0.993, 0.950, 0.940, 0.982, 0.802, 0.867, 0.972, 1, 0.548, 0.691, 0.833; n=1 0.980, n=2, 12, 16 and 17 unchanged. Every nonconstant table of an arity is one size. Steps at n=14 1,546 -> 1,781. Every row of a random table at n=1 to 13 and each third at n=14 and 15 right."
 
+[ablations.short_last_groups]
+kind = "replay"
+baseline_revision = "a4d12d97f9cde93ef82426ba354fea336c2430b2"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 1274, after = 1098, unit = "chars" }
+rows = [0, 85, 170, 255]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.malbolge.generator:malbolge_request"
+notes = "A last group with at most two free reads races a short one: each free read is /, p v, * twos, p v, p S, * S over one cell v, and a group with no free read is rotations only; at n=5 and 6 the group before is short and the last one empty. The candidates are a fixed list: 40 bases (the lowest-celled folds of the group before) by one chain cell of the free words with trit 0 below 2 (two reads: the first of 8 and the second of all), by five finishes (the shipped three, p from all-2, none). A short layout ships only if every prefix decodes to its own cell; else the race falls back to the shipped layouts. The start's i reads cell 130, so the walk runs o there and no work or jump cell takes the word a j would leave. Chars over before: n=1 0.816, 2 0.814, 3 0.813, 4 0.802, 5 0.518, 6 0.651, 7 0.786, 8 0.862, 9 0.917, 11 0.898; n=10, 12, 13 and 14 unchanged. Per piece off, worst guard lengthening: rotations only +27.2% (n=7), one chain +16.0% (n=8), two chains +9.0% (n=9), early short +52.0% (n=5), the two finishes +27.2% (n=7)."
+
 [interpreter_ablations]
 archive_refs = [
     "dirty_chunks",
@@ -101,7 +114,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 1274
+size = 1098
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.malbolge.generator:malbolge_request"
@@ -167,9 +180,15 @@ tests = [
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1302 }
+source = { unit = "chars", value = 1059 }
 scale = 1
 budget = 10
 band = "fast"
 construction = "esolangs.languages.malbolge.generator:malbolge_request"
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Reject negative or wrapped popcount readout addresses before placement or rendering. The shipped 20480 readouts remain in 6565..59040; seventeen-input parity emits identical bytes before/after and four boundary rows execute correctly. Existing proof bounds, pins and Size anchors are unchanged."
+
+[test_bands]
+# tests/tooling/test_plain_audit.py: 13.3 s locally against the medium band's
+# 15 s CI limit, 18.0 s and 18.7 s on the weekly's runner (run 52658203931);
+# the n = 5 and n = 6 random tables are 27 of its 32 s under load.
+every_optimization_is_listed = "slow"

@@ -10,7 +10,7 @@ from esolangs.registry._language import (
 )
 from esolangs.runtime._definition import RuntimeSpec
 
-PAIR = ("#0", "#1")
+PAIR = ("0", "1")
 
 
 TEMPLATE_CHAR = "@"
@@ -61,9 +61,9 @@ LANGUAGE = LanguageDeclaration(
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
-        answer_pattern=r"(?s)^(_\n|I)\n$",
-        answer_values=("_\n", "I"),
-        note="INTERCAL READ OUT prints a lone overbar for zero and I for one",
+        answer_pattern=r"^(I|V)\n$",
+        answer_values=("I", "V"),
+        note="INTERCAL READ OUT prints #0$'a'$#1, 1 or 5: I for 0, V for 1",
     ),
-    example=Example(expected="_\n\n"),
+    example=Example(expected="I\n"),
 )

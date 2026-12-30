@@ -1,6 +1,5 @@
-st!!+{+}c0
-c0++c1
-c1{!+!r}*c2
-c2++++on zr
+st!aa+!++aa
+aa+ab!+ab
+ab*+++on zr
 on*+!*+on
 zr*!*zr

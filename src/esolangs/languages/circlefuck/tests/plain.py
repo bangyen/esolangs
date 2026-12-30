@@ -18,4 +18,5 @@ ROUTES = {
     "eight-bit low digit": ("_LOW", 7),
     "whole bytes": ("_WHOLE_BITS", 0),
     "state walk": ("_walk", None),
+    "nested walk": ("_nested", None),
 }

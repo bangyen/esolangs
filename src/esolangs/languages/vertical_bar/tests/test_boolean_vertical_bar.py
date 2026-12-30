@@ -96,6 +96,19 @@ def test_banded_pages_pack_the_detours() -> None:
     table = format(random.Random(1847).getrandbits(256), "0256b")
     banded = generator._banded(table, list(range(8)), 8)
     assert banded is not None
-    assert grid_area(banded.source) == grid_area(generator.vertical_bar(table)) == 952
+    assert grid_area(banded.source) == 952
     for row in (0, 1, 85, 170, 254, 255):
         assert _answer(table, row) == table[row]
+
+
+def test_row_pages_climb_two_stems() -> None:
+    """Random n=8: eight pages a row each, 70 wide, in 12 rows; every row answers."""
+    table = format(random.Random(1847).getrandbits(256), "0256b")
+    drawn = generator._rowpages(table, list(range(8)), 8)
+    assert drawn is not None
+    assert grid_area(drawn.source) == grid_area(generator.vertical_bar(table)) == 840
+    for row in range(256):
+        io = ScriptedIO()
+        run(fill_runs(drawn.source, TEMPLATE_CHAR, [PAIR] * 8, row_bits(row, 8)), io)
+        out = io.getvalue()
+        assert out[out.index("[") + 1] == table[row], row

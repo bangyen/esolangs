@@ -1,5 +1,6 @@
 """Circlefuck boolean generation: the deleting lookup and its index."""
 
+import random
 from unittest.mock import patch
 
 import pytest
@@ -64,12 +65,39 @@ class TestCirclefuck:
         n = 9
         table = "".join("1" if row * row % 11 < 5 else "0" for row in range(2**n))
         # Two bits delete blocks of 128 rows, 22 characters each.
-        with patch.object(boolean, "signed_sums", return_value=[]):
+        with (
+            patch.object(boolean, "signed_sums", return_value=[]),
+            patch.object(boolean, "_nested", return_value=None),
+        ):
             program = boolean.circlefuck(table)
         assert f"[-{{{'+' * 22}[-<}}]}}]" in program
         for row in (0, 127, 128, 129, 255, 256, 257, 383, 384, 511):
             bits = [str((row >> (n - 1 - i)) & 1) for i in range(n)]
             assert run_circlefuck(program, bits) == table[row], row
+
+    @pytest.mark.parametrize("n", [9, 10])
+    def test_past_eight_inputs_one_stream_runs_over_every_block(self, n) -> None:
+        """The pass count walks on across the 256-row blocks, read for read."""
+        from esolangs.languages.circlefuck.interpreter import run
+
+        table = format(random.Random(n).getrandbits(2**n), f"0{2**n}b")
+        program = boolean._nested(table, n)
+        assert program is not None
+        assert program == boolean.circlefuck(table)
+        assert boolean._OUT in program
+        assert "[-<}]" not in program
+        last = 2**n - 1
+        for row in (0, 1, 48, 49, 255, 256, 304, 305, 511, last - 256, last):
+            io = ScriptedIO(f"{row:0{n}b}")
+            run(program, io)
+            assert io.getvalue() == table[row], row
+            assert io.reads == n
+
+    def test_the_pass_count_starts_from_a_fixed_scan(self) -> None:
+        """One ``+`` up to four high inputs, 15 at five and six, 49 at seven."""
+        changes = [boolean._start(high)[1] for high in range(1, 8)]
+        assert changes == ["+"] * 4 + ["-" * 15] * 2 + ["+" * 49]
+        assert boolean._nested("01" * 128, 8) is None
 
     @pytest.mark.parametrize("fed", ["", "1\n", "x\ny\nz\n", "9\n9\n9\n"])
     def test_a_byte_outside_the_alphabet_still_lands_in_the_table(

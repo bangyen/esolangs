@@ -19,7 +19,7 @@ blocks instead, each one shared pool's sum on (:mod:`._dispatch`).
 Size:
     O(T): six characters a slot on average, and 1.02 slots a row past eight
     inputs, 1.03 at most where the jumps place them.  n=8 zero: 119 chars, n=8 parity:
-    466 chars, n=8 and: 482 chars, n=10 random 1847: 11,497 chars, n=12 random
+    426 chars, n=8 and: 442 chars, n=10 random 1847: 11,497 chars, n=12 random
     1847: 30,696 chars.
 """
 
@@ -137,9 +137,28 @@ def _doubled(lookup: WeightedLookup, moduli: MammalianModuli) -> str:
             st.seed(st.head(0) // -ARRAYS * -ARRAYS - st.head(0))
         st.out += ["DIGEST", "LEAPFROG"]
         first = st.rest + ord("0") - (moduli.leapfrog_resume == "at")
+    if counts:
+        first -= _seed_the_jump(st, first - len(st.out))
     st.out += ["SEED"] * (first - len(st.out))
     slots = _slots(table, adds)
     return " ".join([*st.out, *(counted if counts else answers)(slots, late, st)])
+
+
+def _seed_the_jump(st: Sum, fill: int) -> int:
+    """Move half the fill's SEEDs in front of LEAPFROG; return how many moved.
+
+    LEAPFROG lands at the accumulator less array 0's head, and the last DIGEST
+    has fixed the accumulator, so each SEED there lands the jump a token earlier
+    as the code grows by one.  Only where SEEDs count the answer: a slot that
+    answers by DIGEST turns the accumulator by array 0's sum, which the moved
+    SEEDs would raise past the one accumulated (at a cell modulus of 255 that is
+    every doubled program, so this applies to cell modulus 256 alone).  The head
+    may not wrap.
+    """
+    moved = min(fill // 2, st.cell - 1 - st.head(0))
+    st.out[-1:-1] = ["SEED"] * moved
+    st.seeds += moved
+    return moved
 
 
 def _add_low(st: Sum, turns: Sequence[int], gaps: Sequence[int]) -> None:

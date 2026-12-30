@@ -24,30 +24,30 @@ def run_program(code: str, passes: int = 1) -> str:
 
 class TestMovement:
     def test_lowercase_moves_on_black_and_uppercase_does_not(self) -> None:
-        assert run_program("n") == "o\n."  # n/e/s/w move onto adjacent black
-        assert run_program("s") == ".\no"
-        assert run_program("e") == ".o"
-        assert run_program("w") == "o."
+        assert run_program("n") == "Grid:\n[.]\n ."  # n/e/s/w move onto adjacent black
+        assert run_program("s") == "Grid:\n .\n[.]"
+        assert run_program("e") == "Grid:\n .[.]"
+        assert run_program("w") == "Grid:\n[.]."
         # N/E/S/W only move onto white; all cells start black, so no move.
         for command in "NSEW":
-            assert run_program(command) == "o"
+            assert run_program(command) == "Grid:\n[.]"
 
     def test_uppercase_moves_onto_white(self) -> None:
-        assert run_program("nPsN") == "@\n."
+        assert run_program("nPsN") == "Grid:\n[#]\n ."
 
     def test_conditional_movement_leaves_ant_in_place(self) -> None:
         # P whites the origin, n leaves, N finds a black cell north: no move.
-        assert run_program("PnN") == "o\n#"
+        assert run_program("PnN") == "Grid:\n[.]\n #"
 
 
 class TestPaintingAndLoop:
     def test_paint_then_move_writes_the_trail(self) -> None:
         # Each pass paints the current cell, then steps north and wraps.
-        assert run_program("Pn", 3) == "o\n#\n#\n#"
-        assert run_program("Pn", 4) == "o\n#\n#\n#\n#"
+        assert run_program("Pn", 3) == "Grid:\n[.]\n #\n #\n #"
+        assert run_program("Pn", 4) == "Grid:\n[.]\n #\n #\n #\n #"
 
     def test_diamond_example(self) -> None:
-        assert run_program("PnPwPsPe", 3) == ".##\n###\n##.\n.#o"
+        assert run_program("PnPwPsPe", 3) == ("Grid:\n . # #\n # # #\n # # .\n . #[.]")
 
     def test_run_finds_the_first_repeated_pass(
         self, monkeypatch: pytest.MonkeyPatch
@@ -173,7 +173,7 @@ class TestContract(EmptyProgramContract):
     """The shared empty-program shape, with this language's data."""
 
     run = staticmethod(run_program)
-    empty_output = "o"
+    empty_output = "Grid:\n[.]"
 
 
 class TestPainterAntDumpsOnce:

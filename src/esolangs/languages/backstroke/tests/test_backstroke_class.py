@@ -17,6 +17,7 @@ from esolangs.languages.backstroke.tests.block_writer import (
     TRUE,
     Jump,
     Writer,
+    printed_cells,
     spell,
     spell_block,
 )
@@ -151,7 +152,7 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
 
 def _run(code: str) -> str:
     """Return the counters, from the distances on the tape that is printed."""
-    cells = [f"[{cell}]" for cell in native_runner(run)(code)[1:-2].split("] [")]
+    cells = printed_cells(native_runner(run)(code))
     size = next(k for k, cell in enumerate(cells) if cell not in (TRUE, BLANK))
     first, second = (
         next(

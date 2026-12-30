@@ -9,6 +9,7 @@ import pytest
 import esolangs
 from esolangs.languages.refractran import interpreter as native
 from esolangs.languages.refractran.interpreter import _Machine, run
+from esolangs.languages.refractran.tests.oracle_checks import dump_integer
 from esolangs.languages.refractran.tests.test_integration_refractran import (
     check_serialized_narrow_template_and_vm,
 )
@@ -26,17 +27,17 @@ def test_fraction_search(monkeypatch: pytest.MonkeyPatch) -> None:
     check_raw_refractran()
     check_serialized_narrow_template_and_vm()
     cases = [
-        ("2 3/2", "11"),
-        ("8 2/3", "1000"),
-        ("2 3/5 3/2", "101"),
-        ("2 6/4", "11"),
-        ("2^3*3 # initial\n 5/7", "11000"),
-        ("1", "1"),
+        ("2 3/2", "2^0 3^1", "reverse"),
+        ("8 2/3", "2^3 3^0", "forward"),
+        ("2 3/5 3/2", "2^0 3^0 5^1", "forward"),
+        ("2 6/4", "2^0 3^1", "reverse"),
+        ("2^3*3 # initial\n 5/7", "2^3 3^1 5^0 7^0", "forward"),
+        ("1", "1", "forward"),
     ]
-    for source, expected in cases:
+    for source, registers, search in cases:
         io = ScriptedIO()
         run(source, io)
-        assert io.getvalue() == expected
+        assert io.getvalue() == f"Registers: {registers}\nSearch: {search}\n"
     for source in ["", "0", "-1", "2^-1", "2 0/3", "2 3/0", "2 abc"]:
         with pytest.raises(ValueError, match=r"initial|fraction"):
             run(source, ScriptedIO())
@@ -45,8 +46,8 @@ def test_fraction_search(monkeypatch: pytest.MonkeyPatch) -> None:
     assert_rejected_output_retry(
         "REFRACTRAN",
         "6",
-        "110",
-        "110",
+        "Registers: 2^1 3^1\nSearch: forward\n",
+        "Registers: 2^1 3^1\nSearch: forward\n",
         prefix=0,
         monkeypatch=monkeypatch,
         unchanged_if_unwritten=True,
@@ -68,8 +69,11 @@ def test_fraction_search(monkeypatch: pytest.MonkeyPatch) -> None:
         native,
         "_parse",
         monkeypatch,
-        cases=(("", "101"),) * 3,
+        cases=(("", "Registers: 2^0 3^0 5^1\nSearch: forward\n"),) * 3,
     )
+
+
+_TWO = "Registers: 2^1\nSearch: reverse\n"
 
 
 def _check_large_operands() -> None:
@@ -80,11 +84,12 @@ def _check_large_operands() -> None:
     try:
         sys.set_int_max_str_digits(640)
         code = f"1^{huge} 2/1"
-        assert api.run(code).unwrap().output == "10"
-        assert api.run(code, limits=limits).unwrap().output == "10"
-        assert api.run(code, isolated=True, limits=limits).unwrap().output == "10"
+        assert api.run(code).unwrap().output == _TWO
+        assert api.run(code, limits=limits).unwrap().output == _TWO
+        assert api.run(code, isolated=True, limits=limits).unwrap().output == _TWO
         code = f"{huge} {huge}/{huge}"
-        assert api.run(code, limits=limits).unwrap().output == format(10**641 - 1, "b")
+        output = api.run(code, limits=limits).unwrap().output
+        assert dump_integer(output) == 10**641 - 1
     finally:
         sys.set_int_max_str_digits(original)
 
@@ -159,4 +164,4 @@ def test_the_wikis_retrograde_simulation(code: str) -> None:
         * 3 ** sum(bit << k for k, bit in enumerate(cells[here + 1 :]))
         * prime["@current_is_1" if cells[here] else "@current_is_0"]
     )
-    assert int(io.getvalue(), 2) == expected
+    assert dump_integer(io.getvalue()) == expected

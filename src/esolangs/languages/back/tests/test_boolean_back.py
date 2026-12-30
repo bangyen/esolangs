@@ -29,12 +29,12 @@ class TestParameterizedBack:
 
     def run_back(self, prog: str) -> str:
         # Back has no output instruction: it dumps the whole tape at halt.
-        # The answer is the dump's last cell.
+        # The answer is the dump's last cell, under the head.
         from esolangs.languages.back.interpreter import run
 
         io = ScriptedIO()
         run(prog.splitlines(), io)
-        return io.getvalue().split()[-1]
+        return esolangs.read_answer("Back", io.getvalue())
 
     def instantiate(self, tpl: str, bits: list[int]) -> str:
         """Bind native source with explicitly declared setters."""
@@ -154,14 +154,15 @@ class TestParameterizedBack:
                 assert not io.getvalue()
                 machine.step()
                 written.sample(machine.workspace_snapshot())
-                assert io.getvalue().split()[n] == bit
+                assert io.getvalue().split()[1 + n] == f"[{bit}]"
                 if not options:
                     assert steps + 1 == 3 * n + 2 + int(bit) - row.bit_count()
                     assert (
                         written.bits
                         == n + 3 + (3 * n + int(bit)).bit_length() + n.bit_length()
                     )
-        assert three_input_corpus_size("Back") == 12681
+        # 12,681 before the tree cleared the inputs it reads (2026-12-30).
+        assert three_input_corpus_size("Back") == 13299
 
     def test_tree_uses_tape_decision_nodes(self) -> None:
         """The reflected decision tree retains its skip and both mirrors."""
@@ -256,7 +257,7 @@ def test_vertical_leaf_finish_preserves_every_small_table() -> None:
     )
     assert (
         max(map(len, esolangs.generate("back", "0110", width=8).source.splitlines()))
-        == 5
+        == 6
     )
 
 
@@ -361,10 +362,13 @@ def _drawn_plan(table, levels, n, vertical):
             shared=shared | tried,
             ids=ids,
         ).draw()
-        height, column = _extent(grid)[0], 3 * k + 2
+        height, column = _extent(grid)[0], 4 * k + 2
         owner = {cell: node for node, cell in where.items()}
         for _, a in tried:
             row = where[k, a][0] + 1
+            # The fall's own clear, under the mirror, is part of the fall; an
+            # untested node's clear has its ``+`` beside it.
+            row += grid.get((row, column)) == "-" and (row, column - 1) not in grid
             while row < height and (row, column) not in grid:
                 row += 1
             if owner.get((row, column)) == (k, follower[a]):
@@ -402,7 +406,8 @@ def test_the_landing_rule_matches_drawing_the_tree() -> None:
             ).plan()
             assert rule == _drawn_plan(table, levels, levels, vertical)
             kept += len(rule)
-    assert kept == 369  # fewer tests/pair leaves; the full old corpus still fires
+    # 369 before untested nodes cleared their cell in the fall column (2026-12-30).
+    assert kept == 324  # fewer tests/pair leaves; the full old corpus still fires
 
 
 def _check_held_input_and_dump() -> None:
@@ -426,15 +431,16 @@ def _check_held_input_and_dump() -> None:
                 machine = _Machine(source.source.splitlines(), io)
                 count_steps(machine, 4999)
                 machine.step()
-                # The answer is last: the chunk route's 2^m+1 fresh cells sit
-                # left of it, and a walk leaves out the ignored inputs.
-                assert io.getvalue().split()[-1] == table[row]
+                # The answer is under the head: last for the tree and a walk, two
+                # cells past the chunk's last place for the chunk route.
+                assert esolangs.read_answer("Back", io.getvalue()) == table[row]
                 assert io.position() == 0
                 assert io.input_char() == ord("Q")
-    # Non-answer cells are storage/scratch; only the last is the answer contract.
+    # The tree clears each input it reads: only the last cell, under the head,
+    # is set, and only to the answer.
     template = esolangs.generate("Back", "0001")
     source = esolangs.Language("Back").instantiate(template, [1, 0])
-    assert execute("Back", source).unwrap().output == "1 0 0"
+    assert execute("Back", source).unwrap().output == "Tape: 0 0 [0]\nDirection: left"
 
 
 def _check_preload_witnesses() -> None:

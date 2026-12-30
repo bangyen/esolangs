@@ -7,7 +7,7 @@ note = "Stated to halt; the tape dump is this interpreter's."
 source = '''
 \\
  *'''
-expected = "0"
+expected = "Tape: [0]\nDirection: down"
 
 [[examples]]
 id = "reflect-twice"
@@ -15,7 +15,7 @@ note = "Stated to halt; the tape dump is this interpreter's."
 source = '''
 //
  *'''
-expected = "0"
+expected = "Tape: [0]\nDirection: up"
 
 [[spec_triggers]]
 program = ""
@@ -27,12 +27,12 @@ claim = "an empty program"
 program = "*"
 stdin = ""
 expect = "output"
-output = "0"
+output = "Tape: [0]\nDirection: right"
 claim = "* halts, printing the tape"
 
 [[spec_triggers]]
 program = "-*"
 stdin = ""
 expect = "output"
-output = "1"
+output = "Tape: [1]\nDirection: right"
 claim = "- flips the current bit"

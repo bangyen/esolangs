@@ -31,14 +31,14 @@ def _walk(code: str, steps: int) -> list[tuple[tuple[int, int], list[int]]]:
     ("code", "out"),
     [
         # The top-right cell runs first, forever on a one-cell grid.
-        ("1", "[1]"),
+        ("1", "Tape: [1]"),
         # An unwritten cell reads 0, so the ``?`` never turns.
-        ("?", "[0]"),
+        ("?", "Tape: [0]"),
         # Passing ``?`` on a 0, writing 1, then four turns round a square.
-        ("?1?\n?1?", "[1]"),
+        ("?1?\n?1?", "Tape: [1]"),
         # The pointer moves within the cycle; the print is at its entry, the
         # first configuration a later one repeats.
-        (">1<<1>", "[1]01"),
+        (">1<<1>", "Tape: [1] 0 1"),
     ],
 )
 def test_programs_print_the_tape_at_a_repeat(code: str, out: str) -> None:

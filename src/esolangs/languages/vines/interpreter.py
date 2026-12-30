@@ -33,8 +33,9 @@ Commands:
 Input/output:
     No input.  Entanglement seeds compare their digits, paired left to
     right, with a held key's virtual key code; no key is ever held, so they
-    become ``0``.  At the halt the memory plane prints as one uppercase
-    hexadecimal digit per cell, cell 0 first.
+    become ``0``.  At the halt the memory plane prints on one line,
+    ``Memory: 3 4``: one uppercase hexadecimal digit per cell, cell 0
+    first, space-separated (``Memory:`` alone for no cells).
 
 Errors:
     ProgramError: a last line holding anything but spaces and ``0-9A-F``, a
@@ -54,7 +55,10 @@ Decisions:
       two.
     * A blossom ``@`` is "the only way to communicate the information back to
       the user", so the plane printed at the halt is the output; the page's
-      screen output is unfinished.
+      screen output is unfinished.  It is the whole state at the halt: the
+      vines have stopped and their pointers go with them, and the
+      generation count is not state the program can see.  Its label is
+      ``Memory``, the head noun of the page's "memory plane".
     * Geometry, merges, leaf sides and ``^`` follow the page's examples, each
       of which runs to its stated value: the gates, the
       NOT forms, branching, the crease, buds, the ``$60`` nudge, the bit
@@ -356,7 +360,7 @@ class _Machine:
             return
         if self.row < 0 or not self.vines:
             if self._plane == self._start:
-                dump = "".join(_HEX[v] for v in self.memory)
+                dump = " ".join(["Memory:", *(_HEX[v] for v in self.memory)])
                 self._writer.write(self.io, dump)
                 self.printed = True
                 return

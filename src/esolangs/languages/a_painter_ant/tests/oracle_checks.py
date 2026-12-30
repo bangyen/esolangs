@@ -77,14 +77,20 @@ def _check(factory, source, *, passes=4, cycle=None, output=None):
     ys = [int(cell.imag) for cell in visited]
     picture = []
     for y in range(min(ys), max(ys) + 1):
-        row = []
+        row = ""
         for x in range(min(xs), max(xs) + 1):
             cell = complex(x, y)
-            row.append((".#", "o@")[cell == ant][cell in white])
-        picture.append("".join(row))
+            colour = ".#"[cell in white]
+            if cell == ant:
+                row += f"[{colour}]"
+            elif row.endswith("]"):
+                row += colour
+            else:
+                row += f" {colour}"
+        picture.append(row)
     if cycle is not None:
         assert snapshot(0) == first == cycle.state
-    rendered = "\n".join(picture)
+    rendered = "Grid:\n" + "\n".join(picture)
     if output is not None:
         assert rendered == output
     before_dump = machine.workspace_snapshot()

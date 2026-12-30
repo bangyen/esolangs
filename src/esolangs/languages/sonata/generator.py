@@ -1,21 +1,28 @@
-"""Sonata Boolean program generator: rules a row, a unary index or a state walk.
+"""Sonata Boolean program generator: rules a row, a row index or a state walk.
 
 The input is the initial string.  One rule a row answering 1 rewrites it, and a last
 rule answers 0 (:func:`_rows`); a constant table is that last rule.  From three inputs
 a rule with one s-var a bit may keep the essential bits and append their table
-(:func:`_indexed`): each kept bit doubles a unary index between ``@`` and ``#`` in one
-rewrite (``_U_U``, or ``_U_Uu`` for a 1), each ``u`` strips a table entry, and
-``@#^x_T->=^x`` leaves the answer.  A symbol may hold two
-rows (:func:`_paired`) or several (:func:`_packed`).
+(:func:`_indexed`): one rule moves each kept bit behind a doubled index between ``@``
+and ``#`` (``_U_U^b``), so the index holds the row's count of ``1``s, each ``1``
+strips a table entry, and ``_U#^x_T->=^x`` leaves the answer.  When every input is
+kept, ``^a^b_I^z`` takes the input instead of an s-var a bit: no intermediate
+string reaches it, and the two-character answer cannot match it.  A symbol may hold
+two rows (:func:`_paired`) or several (:func:`_packed`).  The final string is ``=``
+and the answer at every n, one pair for every table: at n=1 no bare answer can
+negate, since the input ``1`` would have to be rewritten and yet be the answer
+``1`` for the input ``0`` (no program of up to 10 characters over ``0 1 = ^a _A``
+does, 2026-12-29).
 
 A table that few states answer (:mod:`esolangs.generation.machine`) is rules
 that eat one bit each, a marker naming the state (:func:`_walk`; n=12 two
 adjacent ones: 130 chars, 2026-12-26).
 
 Size:
-    At most (n + 5)T + 2n + 5 chars as rows, T + 4n + 80 stored,
-    T/2 + 4n + 109 in pairs and
+    At most (n + 5)T + 2n + 5 chars as rows, T + 4n + 63 stored (T + 79 with
+    every input kept), T/2 + 4n + 94 in pairs (T/2 + 110) and
     T/k + 10*2^k + 2k + 4n + 106 at k rows a symbol. n=4 parity: 72 chars,
+    n=8 random 1847: 238 chars,
     n=10 random 1847: 570 chars.
 
 Decisions:
@@ -33,17 +40,19 @@ from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
-# After setup, a remaining bit matches the index rules; otherwise a nonempty
-# index matches strip, and an empty one matches final. Those precede setup.
+# After setup, a remaining bit matches the index rule; otherwise an index
+# holding a 1 matches strip, and one of 0s alone matches final. Those precede
+# setup, which the two-character answer cannot match.
 _RULES = """\
-0_R@_U#_T->_R@_U_U#_T
-1_R@_U#_T->_R@_U_Uu#_T
-@u_U#^x_T->@_U#_T
-{pairs}@#^x_T->=^x
+^b_R@_U#_T->_R@_U_U^b#_T
+_A1_U#^x_T->_A_U#_T
+{pairs}_U#^x_T->=^x
 {bits}->{kept}@#{stored}
 """
 #: The last input answers where a pair of rows is 01, and indexes 10.
-_PAIRS = "@#a_T^z->=^z\n@#b_T^z->^z@#10\n"
+_PAIRS = "_U#a_T^z->=^z\n_U#b_T^z->^z@#10\n"
+#: Any input of three or more characters, when every one is kept.
+_ANY = "^a^b_I^z"
 #: The same with symbols: the index strips one for its rows, and ``R`` is the bits
 #: and then the table.  What is left of it goes behind the head symbol, one more
 #: than the rows to skip, and each rename in ``{chain}`` sends the symbol to the end,
@@ -77,7 +86,7 @@ def _bits(n: int) -> str:
 
 
 def sonata(truth_table: str) -> str:
-    """Build a Sonata program whose final string ends in ``truth_table[row]``."""
+    """Build a Sonata program whose final string is ``=`` and ``truth_table[row]``."""
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return _rest(n, bit)
@@ -115,12 +124,20 @@ def _indexed(table: str, n: int) -> str | None:
     """Return the shortest program that strips a stored table by a unary index."""
     used = essential_inputs(table, n)
     entries = read_at(table, used, n)
-    # One s-var a bit, so input of another length halts unanswered.
     bits, kept = _bits(n), "".join(f"^{_name(k)}" for k in used)
-    plain = _RULES.format(bits=bits, kept=kept, stored=entries, pairs="")
-    paired = _paired(entries, bits, kept)
+    setups = [(bits, kept)]
+    if len(used) == n:  # Nothing to drop: one m-var takes the middle bits.
+        setups.append((_ANY, _ANY))
+    stored = [
+        program
+        for setup in setups
+        for program in (
+            _RULES.format(bits=setup[0], kept=setup[1], stored=entries, pairs=""),
+            _paired(entries, *setup),
+        )
+    ]
     packed = [_packed(entries, size, bits, kept) for size in _SIZES]
-    return min(filter(None, [plain, paired, *packed]), key=len)
+    return min(filter(None, [*stored, *packed]), key=len)
 
 
 def _paired(entries: str, bits: str, kept: str) -> str | None:
@@ -162,8 +179,7 @@ def _walk(table: str, n: int) -> str | None:
 
     The state is a marker ahead of the bits left; behind the last bit the
     marker alone is the answer, so no state is named a digit.  The last rule
-    marks an input of exactly n characters with the start, so another length
-    stays unanswered.
+    marks an input of n characters with the start.
     """
     if (found := machine(table)) is None:
         return None

@@ -19,11 +19,16 @@ Size:
     2^(n+1) characters of weights and at most 12 a row, or from e = 8 chunks of 16
     to 64 rows: a chunk is digits of two rows, and each trip writes the next one
     on its way across, on fuel the digits held; n=4 parity: 132 chars;
-    n=10 random 1847: 2,537 chars; n=12 random 1847: 7,361 chars.
+    n=10 random 1847: 2,636 chars; n=12 random 1847: 7,460 chars.
     Steps: O(T).
 
 Decisions:
     A decision tree refuelling at a staged hub was about 20 times larger.
+    Every depot but depot 1 ends empty, so a program's dump takes one value an
+    answer: the ignored inputs are drained in one trip first (:func:`_cleared`),
+    and the chunked route drains its digits last (:func:`_drained`).  Tried: a
+    trip a depot, as long for one depot and longer for more; one loop a depot
+    for the digits, 300 chars at n=8 against 58 for one loop over all.
 """
 
 from collections.abc import Sequence
@@ -62,6 +67,30 @@ def _test(k: int) -> str:
     return "-" * (2 * k) + ">" * k + "-" + "<" * k
 
 
+def _cleared(depots: Sequence[int]) -> str:
+    """Empty the input ``depots`` in one trip from home, back with the tank empty.
+
+    The trip's fuel is exactly its moves, so the tank comes home holding the
+    depots' units, and ``[]`` burns them all: no input is left in a depot.
+    """
+    if not depots:
+        return ""
+    last = max(depots)
+    out = "".join(">" + "-" * (depot in depots) for depot in range(1, last + 1))
+    return "-" * (2 * last) + out + "<" * last + "[]"
+
+
+def _drained(first: int, last: int) -> str:
+    """Empty depots ``first`` to ``last`` from home, a unit from each a trip.
+
+    A trip's fuel is exactly its moves, so the tank comes home holding the
+    units it took: ``]`` goes round again while it took any, and ``[]`` burns
+    the rest first.  It ends at home with the tank empty.
+    """
+    trip = ">" * first + "->" * (last - first) + "-"
+    return "-[[]" + "-" * (2 * last) + trip + "<" * last + "]"
+
+
 def _add(k: int, w: int) -> str:
     """Add ``w`` times input ``k`` to depot 1 (``k == 1`` drains it first)."""
     if w < 0:
@@ -72,10 +101,10 @@ def _add(k: int, w: int) -> str:
 def _index(n: int, essential: list[int], weights: Sequence[int], low: int = 0) -> str:
     """Leave the set inputs' summed weights less ``low`` in depot 1, depot 2 empty.
 
-    An ignored input in depot 1 or 2 would corrupt the index or the answer:
-    it is drained into the tank and burned with ``[]``.
+    An ignored input would corrupt the index or the answer in depot 1 or 2, and
+    left in a later depot would show in the dump: every one is drained first.
     """
-    drains = [_test(k) + "[]" for k in (1, 2) if k <= n and k not in essential]
+    drains = [_cleared([k for k in range(1, n + 1) if k not in essential])]
     adds = [
         _add(k, weight) if (k, weight) != (1, 1) else ""
         for k, weight in zip(essential, weights, strict=True)
@@ -105,7 +134,7 @@ def _walk(truth_table: str, n: int) -> str | None:
     and moves every later input down a depot (:func:`_moved_down`).  An input
     not yet read is marked by a unit more, so the loop ends on depot 3 empty:
     n=12 two adjacent ones, 4,970 -> 662 chars (2026-12-26).
-    Ignored inputs after the last essential one stay in their depots.
+    Ignored inputs after the last essential one are drained first.
     """
     used = essential_inputs(truth_table, n)
     if not used or used[-1] < 2:
@@ -120,7 +149,8 @@ def _walk(truth_table: str, n: int) -> str | None:
     body = _add(3, len(answers)) + _looked_up(moves[0] + moves[1], n)
     body += _moved_down(4, stop)
     return (
-        f"{marks}{_add(1, 2)}{_add(2, 1)}{_looked_up(first, n)}"
+        f"{_cleared(range(stop + 1, n + 1))}{marks}"
+        f"{_add(1, 2)}{_add(2, 1)}{_looked_up(first, n)}"
         f"{_test(3)}[{body}{_test(3)}]{_looked_up([int(bit) for bit in answers], n)}"
     )
 
@@ -369,7 +399,7 @@ def _chunked(table: str, n: int, essential: list[int]) -> str:
     # A trip from the near end crosses the depots without a digit on its own fuel.
     starts = first - end + 1, 2
 
-    code = [_test(k) + "[]" for k in range(1, n + 1) if k not in essential]
+    code = [_cleared([k for k in range(1, n + 1) if k not in essential])]
     # Half the index in depot 1, then as units at the far end and through depot 2.
     code += [_add(k, 1 << len(high) - at) for at, k in enumerate(high, 1)]
     if home_which:
@@ -433,11 +463,12 @@ def _chunked(table: str, n: int, essential: list[int]) -> str:
     code.append(_reduced(limit) + "-" * (limit - 1) + "<" * (far - 1))
     code.append("->" + "+" * (limit - 3) + _reduced(5) + "-<")
     if threshold:
-        # Two units or more in depot 1 answer 1, left there.
-        code.append("-->--<+[--->-+<[]]")
+        # Two units or more in depot 1 answer 1, left there; the digits and the
+        # rest are drained, so only depot 1 differs between rows.
+        code.append("-->--<+[--->-+<[]]" + _drained(2, far))
         return "".join(code)
-    # Depot 2 may have held a digit.
-    code.append(f"{_test(2)}[{_test(2)}]")
+    # Depot 2 may have held a digit; the other digits are drained too.
+    code.append(f"{_test(2)}[{_test(2)}]" + _drained(3, far))
     if not rides:
         # A level less the second row's 1 answers 1 at 1 and 2.
         code.append(f"{_test(offset)}[-->-<[]]")

@@ -24,7 +24,8 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
 
 def _run(code: str) -> str:
     """Return the counters as the simulator prints them."""
-    bits = native_runner(run)(code.splitlines()).replace(" ", "")
+    tape = native_runner(run)(code.splitlines()).splitlines()[0]
+    bits = "".join(c for c in tape if c in "01")
     bits = bits[bits.index("1") + 2 :]
     # Each is twice a 1 for 1.
     return "0".join("1" * (bits[at::2].count("1") // 2) for at in (0, 1))

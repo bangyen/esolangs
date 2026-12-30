@@ -7,6 +7,7 @@ from pathlib import Path
 #: (an ``[audit]`` date would be ignored by the audit reader).
 KNOWN = {
     "ablations",  # scripts/docs/ablations.py
+    "answer_shape",  # tests/api/test_answer_shape.py
     "audits",  # scripts/docs/audits.py
     "balance_growth",  # tests/generators/test_balance_growth.py
     "catalogue",  # scripts/docs/catalogue.py
@@ -20,6 +21,8 @@ KNOWN = {
     "proof_status",  # scripts/docs/proof_status.py
     "schemes",  # tests/proofs/_schemes.py
     "semantic_evidence",  # scripts/docs/semantic.py
+    "setters",  # tests/proofs/test_conventions.py
+    "test_bands",  # tests/tooling/test_plain_audit.py
 }
 
 PACKAGES = Path(__file__).resolve().parents[2] / "src/esolangs/languages"

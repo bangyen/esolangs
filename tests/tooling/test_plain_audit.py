@@ -3,6 +3,8 @@
 import importlib
 import itertools
 import random
+import tomllib
+from pathlib import Path
 
 import pytest
 
@@ -32,8 +34,28 @@ def test_plain_generators_answer_every_row(name) -> None:
         assert "".join(got) == table
 
 
+PACKAGES = Path(__file__).resolve().parents[2] / "src/esolangs/languages"
+
+
+def _band(name: str, test: str) -> str | None:
+    """A language's own band for one shared test: ``[test_bands]`` in its toml."""
+    path = PACKAGES / LANGUAGES[name].id / "language.toml"
+    if not path.exists():
+        return None
+    bands = tomllib.loads(path.read_text(encoding="utf-8")).get("test_bands", {})
+    return bands.get(test)
+
+
 @pytest.mark.medium
-@pytest.mark.parametrize("name", GENERATORS)
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param(name, marks=pytest.mark.slow)
+        if _band(name, "every_optimization_is_listed") == "slow"
+        else name
+        for name in GENERATORS
+    ],
+)
 def test_every_optimization_is_listed(name) -> None:
     """With each route in ``ROUTES`` off, the generator writes the plain program."""
     rng = random.Random(name)
@@ -100,6 +122,22 @@ def test_a_route_whose_removal_lengthens_a_guard_program_stays() -> None:
     assert plain_audit.failing(by_route) == []
     by_route[plain_audit.GUARDED + "rows"] = {**guarded, ("random", 6): 105}
     assert plain_audit.failing(by_route) == ["rows"]
+
+
+def test_a_route_that_hurts_the_guard_set_more_than_it_helps_goes() -> None:
+    """The guard is net: one program over 5% shorter does not excuse a worse set."""
+    on = {("parity", 8): 100, ("select", 8): 100}
+    guarded = {("random", 6): 100, ("ignored 0", 8): 100, ("prime", 8): 100}
+    by_route = {"": on, "rows": dict(on), plain_audit.GUARDED: guarded}
+    # Off: one 6% longer, two 4% shorter; the geomean on/off is above 1.
+    off = {("random", 6): 106, ("ignored 0", 8): 96, ("prime", 8): 96}
+    by_route[plain_audit.GUARDED + "rows"] = off
+    assert plain_audit.failing(by_route) == ["rows"]
+    # moar cheese's "named runs" (2026-12-30): off lengthens many guard
+    # programs past 5%, on a few by 6-7%; on balance it helps, so it stays.
+    off = {("random", 6): 94, ("ignored 0", 8): 112, ("prime", 8): 109}
+    by_route[plain_audit.GUARDED + "rows"] = off
+    assert plain_audit.failing(by_route) == []
 
 
 def test_every_grid_language_is_measured_by_area() -> None:

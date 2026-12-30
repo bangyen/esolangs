@@ -1,24 +1,28 @@
 """Walk a state machine over the inputs, a lane of commands a state.
 
-The load leaves a 1 before each input on the deque, whose head an empty one
-pops as 0.  A lane pops that: a 0 goes to the lane's answer, and after a 1 it
-pops the input, stored complemented, and goes to the next state's lane.  Every
+The load injects a 1 before each input, so the deque's tail, which an empty one
+pops as 0, holds them in order; a ``POP`` and a ``PUSH`` of the first 1 set the
+register back to 1 after each.  A lane pops that: a 0 goes to the lane's answer,
+and after a 1 it pops the input and goes to the next state's lane.  Every
 lane opens with a pop, so one falls into the lane under it.
 """
 
 from __future__ import annotations
 
 from esolangs.generation.machine import Machine, copied
-from esolangs.generation.template import InputSlot, TemplateToken
+from esolangs.generation.template import TemplateToken
+from esolangs.languages.bitdeque.frame import loaded
 
 
-def walk(found: Machine, n: int, setter: InputSlot) -> list[TemplateToken]:
+def walk(found: Machine, n: int) -> list[TemplateToken]:
     """Return the load, a lane a state, the start first, and the two answers."""
     rest = [state for state in range(len(found.answers)) if state != found.start]
-    # A setter is two commands.
-    body = _lanes(found, [found.start, *rest], 4 * n + 1)
-    marked: list[TemplateToken] = ["INVERT", "PUSH", setter]
-    return [*(marked * n), *body]
+    load: list[TemplateToken] = ["INVERT"]
+    for position in range(n):
+        load.append("INJECT")
+        # The lanes open with a pop, so the last input needs no 1 after it.
+        load += loaded(1 + len(load), restore=position < n - 1, kept=True)
+    return [*load, *_lanes(found, [found.start, *rest], 1 + len(load))]
 
 
 def _lanes(found: Machine, order: list[int], at: int) -> list[str]:
@@ -28,16 +32,16 @@ def _lanes(found: Machine, order: list[int], at: int) -> list[str]:
     for state, after in zip(order, [*order[1:], -1], strict=True):
         zero, one = moves[state]
         answer = ("answer", int(bool(found.answers[state])))
-        lane: list[str | tuple[str, int]] = ["EJECT", "INVERT", answer]
+        lane: list[str | tuple[str, int]] = ["POP", "INVERT", answer]
         if zero is not None and one is not None:
-            # The register holds the input's complement.
+            # The register holds the input.
             if zero == one == after:
-                lane.append("EJECT")
-            elif zero == after:
-                lane += ["EJECT", "INVERT", ("lane", one)]
+                lane.append("POP")
+            elif one == after:
+                lane += ["POP", "INVERT", ("lane", zero)]
             else:
-                lane += ["EJECT", ("lane", zero)]
-                lane += [] if one == after else ["INVERT", ("lane", one)]
+                lane += ["POP", ("lane", one)]
+                lane += [] if zero == after else ["INVERT", ("lane", zero)]
         lanes.append(lane)
     starts = {}
     for state, lane in zip(order, lanes, strict=True):
@@ -51,4 +55,4 @@ def _lanes(found: Machine, order: list[int], at: int) -> list[str]:
         for lane in lanes
         for part in lane
     ]
-    return [*body, "INVERT", "PUSH"]
+    return [*body, "INVERT", "INJECT"]

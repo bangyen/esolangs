@@ -18,7 +18,9 @@ Syntax:
     label  between the two line labels: jump to that line if ``a = b``.
 
 Input/output:
-    No input.  At the halt both registers print as ``a b``.
+    No input.  At the halt both counters print, a line each, the current
+    one bracketed, then the repetition number: ``Counter a: [1]``,
+    ``Counter b: 1``, ``Register r: 0``.
 
 Errors:
     ProgramError: an empty program, a line without two labels, a label
@@ -47,12 +49,17 @@ Decisions:
     * Both registers start at 0 with ``a`` current, and the run starts on
       the first line; the page gives no start state.
     * A block closes on its own line, and a mid-line label taken inside one
-      leaves it, dropping ``r`` (the page's divide snippets jump out this
-      way).
+      leaves it (the page's divide snippets jump out this way); ``r`` keeps
+      the count it had, as nothing on the page resets it.  ``r`` starts at
+      0, like the counters, and is 0 after a block that ends ("if it becomes
+      zero then the loop ends").
     * The page names no errors; the ProgramError cases above and labels
       that name no line or repeat are this package's.
-    * The page has no I/O, so the registers printed at the halt are this
-      package's output.
+    * The page has no I/O, so the counters printed at the halt are this
+      package's output, named as the page names them ("two counters, named
+      a and b"), the current register bracketed, then ``r`` ("a special
+      register ''r''"), the page's symbols as labels.  ``r`` is nonzero at
+      the halt only after a mid-line label left a block mid-pass.
     * The page's Minsky example never halts: its doubling snippet leaves a
       copy in the other register, which the next one adds back.
 """
@@ -85,8 +92,8 @@ type _Op = str | int
 #: each to the other) and the index of its end label.
 type _Line = tuple[tuple[_Op, ...], Mapping[int, int], int]
 #: Line index, position in it, (a, b), current register (0 a, 1 b), and
-#: ``r`` (None outside a block).
-type _State = tuple[int, int, tuple[int, int], int, int | None]
+#: ``r``.
+type _State = tuple[int, int, tuple[int, int], int, int]
 
 
 def _parse(code: str) -> tuple[_Line, ...]:
@@ -164,11 +171,11 @@ def _advance(
     line, pos, regs, cur, r = state
     ops, partners, tail = lines[line]
     if pos == len(ops):
-        return (tail, 0, regs, cur, None)
+        return (tail, 0, regs, cur, r)
     op = ops[pos]
     if isinstance(op, int):
         if regs[0] == regs[1]:
-            return (op, 0, regs, cur, None)
+            return (op, 0, regs, cur, r)
     elif op == "+":
         regs = (regs[0] + 1, regs[1]) if cur == 0 else (regs[0], regs[1] + 1)
     elif op == "*":
@@ -183,13 +190,10 @@ def _advance(
         if r == 0:
             raise HaltError("an Emblema block entered with the register at 0")
     elif op == "}":
-        assert r is not None
         r -= 1
         if r:
             return (line, partners[pos] + 1, regs, cur, r)
-        r = None
     else:
-        assert r is not None
         r -= 1
     return (line, pos + 1, regs, cur, r)
 
@@ -213,7 +217,7 @@ class _Machine:
 
     def __init__(self, code: str | tuple[_Line, ...], io: IO) -> None:
         self.lines = _parse(code) if isinstance(code, str) else code
-        self.state: _State = (0, 0, (0, 0), 0, None)
+        self.state: _State = (0, 0, (0, 0), 0, 0)
         self.io = io
         self._writer = _BufferedOutput()
         self.printed = False
@@ -264,10 +268,19 @@ class _Machine:
         line, pos, regs, _, _ = self.state
         ops, _, tail = self.lines[line]
         if pos == len(ops) and tail == line:
-            self._writer.write(self.io, f"{regs[0]} {regs[1]}")
+            self._writer.write(self.io, _dump(regs, self.state[3], self.state[4]))
             self.printed = True
             return
         self.state = _advance(self.state, self.lines)
+
+
+def _dump(regs: tuple[int, int], cur: int, r: int) -> str:
+    """Both counters, a line each, the current one bracketed, then ``r``."""
+    counters = (
+        f"Counter {name}: [{value}]" if k == cur else f"Counter {name}: {value}"
+        for k, (name, value) in enumerate(zip("ab", regs, strict=True))
+    )
+    return "\n".join((*counters, f"Register r: {r}"))
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

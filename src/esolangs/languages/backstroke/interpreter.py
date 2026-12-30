@@ -11,16 +11,20 @@ starts at the first instruction written and halts when the current
 instruction and every one after it are nops.
 
 Input/output:
-    No input.  At exit the instructions from the first to the last that is
-    not ``[(0)]`` are printed, space-separated, on one line.
+    No input.  At exit one line prints the instruction list,
+    ``Instructions: [1 (0)] [[(0) 1]]``: space-separated, from the first to
+    the last that is not ``[(0)]``, widened to the pointer's instruction,
+    which is bracketed.
 
 Errors:
     ProgramError: text that is not a sequence of permutation instructions
         with one parenthesized element.
 
 Decisions:
-    * The page has no I/O, so the final instruction list is this package's
-      output.
+    * The page has no I/O, so the final state is this package's output: the
+      instruction list (the page's "sequence of instructions") and the
+      instruction pointer, marked in place.  The nops beyond are not
+      printed, but the one under the pointer is, as ``[[(0)]]``.
     * A nop is any identity permutation: the page's nops "do nothing", and
       every instruction that does nothing leaves the same state.
     * Elements are whitespace-separated decimal tokens, and the marked one
@@ -137,11 +141,15 @@ def _advance(state: _State, image: _Image) -> _State:
 
 
 def _dump(state: _State, image: _Image) -> str:
-    cells = persistent.flatten(state[0])
+    """``Instructions:`` and the list, the pointer's instruction bracketed."""
+    tape, lo, ip, _, _ = state
+    cells = persistent.flatten(tape)
+    at = ip - lo
     used = [k for k, c in enumerate(cells) if c]
-    if not used:
-        return "\n"
-    return " ".join(image.texts[c] for c in cells[used[0] : used[-1] + 1]) + "\n"
+    first, last = min([*used[:1], at]), max([*used[-1:], at])
+    texts = [image.texts[c] for c in cells[first : last + 1]]
+    texts[at - first] = f"[{texts[at - first]}]"
+    return "Instructions: " + " ".join(texts) + "\n"
 
 
 _WORKSPACE_MODEL = WorkspaceModel(

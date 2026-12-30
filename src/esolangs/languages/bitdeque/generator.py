@@ -1,9 +1,15 @@
 """Bitdeque Boolean template generator: a deque load, then a pop-and-GOTO tree.
 
-The load pushes each bit as the fixed pair ``PUSH INVERT`` / ``INVERT PUSH``
-(``2n`` commands); narrow short loads use 15n commands with jumps.  Each node
-ejects one bit and ``GOTO``s its one-subtree; a repeated subtree is reached by
-``GOTO``, and one leaf an answer drains the deque and pushes it.  Split order
+An input's setter is one character, the last digit of a ``GOTO`` operand
+(:mod:`.frame`): with the register 1 the jump lands on an ``INVERT`` for 0 or on
+the ``INJECT`` after it for 1, which stores the input at the head as itself, and a
+``POP`` and ``PUSH`` of a 1 kept at the tail set the register back to 1.  The
+places a jump lands on end in one digit, so a load takes ten commands, five of
+them never run; the trees of the banks and the strip take their root's input
+from its setter, a jump to either subtree (:meth:`.bank._Code.root`).  A constant
+table leaves every setter's jump untaken.  Each node pops one bit from the tail
+and ``GOTO``s its one-subtree; a repeated subtree is reached by ``GOTO``, and one
+leaf an answer drains the deque and pushes it.  Split order
 is input order, or races a reading from both ends of the deque, first, last,
 second (:func:`_ends`): n=12 palindrome 4,975 -> 677 chars (2026-12-26).
 A table few states answer races a loop over the inputs (:mod:`.walk`): two
@@ -17,21 +23,20 @@ de Bruijn sequence holding each four-row word once, which the pops left count in
 (:mod:`.strip`): n=8 random 1,566 -> 1,278 chars (2026-12-28).
 
 Every route halts by running off its last command, the halt the page states
-("thus causing the program to end"); no ``GOTO`` names a place past it, whose
-meaning the page leaves open.  A jump to the end comes with a 1 in the register,
+("thus causing the program to end"); no ``GOTO`` taken names a place past it,
+whose meaning the page leaves open (a constant's untaken setters name 5 or 6,
+past the end below five inputs).  A jump to the end comes with a 1 in the register,
 so it lands on a last ``INVERT``, and the ``GOTO`` after it is not taken.
 
 Size:
     O(n) for parity and and, O(T) for dense tables;
-    n=8 zero: 136 chars; n=10 parity: 336 chars,
-    n=10 and: 343 chars, n=10 random 1847: 3,155 chars.
+    n=8 zero: 60 chars; n=10 parity: 625 chars,
+    n=10 and: 619 chars, n=10 random 1847: 3,427 chars.
 """
 
-import re
 from collections.abc import Iterable, Sequence
 from math import isqrt
 
-from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import STATES, machine
@@ -42,145 +47,96 @@ from esolangs.generation.template import (
     TemplateLayout,
     TemplateToken,
     layout_fragments,
-    layout_tokens,
 )
 from esolangs.generation.token_balance import CELL_ASPECT, rendered_side
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.bitdeque.bank import bank
 from esolangs.languages.bitdeque.divided import divided
+from esolangs.languages.bitdeque.frame import PAIR, Jump, jump, loaded
 from esolangs.languages.bitdeque.strip import strip
 from esolangs.languages.bitdeque.walk import walk
 
-__all__ = ["BITDEQUE_PAIR", "bitdeque", "bitdeque_setters"]
+__all__ = ["BITDEQUE_PAIR", "bitdeque"]
 
 
-BITDEQUE_PAIR = ("PUSH INVERT", "INVERT PUSH")
+BITDEQUE_PAIR = PAIR
 
-_BITDEQUE_SHORT_PAIR = ("POP  ", "EJECT")
-#: One setter run: a token of template text, two commands once filled.
-_SETTER = InputSlot(len(BITDEQUE_PAIR[0]), BITDEQUE_PAIR)
-_SHORT_SETTER = InputSlot(5, _BITDEQUE_SHORT_PAIR)
-_SHORT_BLOCK = 15
 #: Inputs that a word of the bank holds: two are shorter to nine inputs.
 _WORDS = 2, 3
-#: ``INVERT``, a newline and ``PUSH`` padded to ``INVERT``'s six.
-_SPLIT_PAIR = 13
 
 
 def bitdeque(truth_table: str, width: int | None = None) -> str:
     """Build a Bitdeque template for ``truth_table`` (length ``2**n``, MSB first).
 
-    ``width`` wraps the program on a grid; below 11 with n <= 4 it uses the
-    short load.
+    ``width`` wraps the program on a grid.
     """
     return _layout(truth_table, width).source
 
 
 def _layout(truth_table: str, width: int | None) -> TemplateLayout:
-    small = len(truth_table) <= 16
-    short = small and width is not None and width < len(BITDEQUE_PAIR[0])
     # Raced unwrapped, so padding never changes the tokens.
-    best = _raced(truth_table, short=short)
-    return best if width is None else _wrapped(_bitdeque_tokens(best.tokens()), width)
+    best = _raced(truth_table)
+    return _line(best) if width is None else _wrapped(best, width)
 
 
-def _source_length(layout: TemplateLayout) -> int:
-    return len(layout.source)
+def _raced(truth_table: str) -> list[TemplateToken]:
+    """Return the shortest route's commands."""
+    return min(_routes(truth_table), key=_width)
 
 
-def _raced(truth_table: str, *, short: bool) -> TemplateLayout:
-    """Return the shortest route's one-line layout."""
-    return min(_routes(truth_table, short=short), key=_source_length)
+def _width(tokens: Sequence[TemplateToken]) -> int:
+    """Return the length of the commands on one line."""
+    return sum(map(len, tokens)) + len(tokens) - 1
 
 
-def _routes(truth_table: str, *, short: bool) -> list[TemplateLayout]:
-    """Return the one-line layouts, without a walk sure to be longer."""
-    routes = [layout_tokens(_tree(truth_table, short=short))]
+def _routes(truth_table: str) -> list[list[TemplateToken]]:
+    """Return each route's commands, without a walk sure to be longer."""
     n = len(truth_table).bit_length() - 1
-    if not short and (reading := _ends(n)) is not None:
-        routes.append(layout_tokens(_tree(truth_table, reading=reading)))
+    routes = [_tree(truth_table)]
+    if (reading := _ends(n)) is not None:
+        routes.append(_tree(truth_table, reading=reading))
     routes += [
-        layout_tokens(banked)
+        banked
         for kept in readings(truth_table, n)
         for word in _WORDS
-        if (banked := bank(truth_table, kept, word, _SETTER)) is not None
+        if (banked := bank(truth_table, kept, word)) is not None
     ]
     routes += [
-        layout_tokens(banked)
+        banked
         for kept in readings(truth_table, n)
-        if (banked := divided(truth_table, kept, _SETTER)) is not None
+        if (banked := divided(truth_table, kept)) is not None
     ]
     # A lane is an EJECT, an INVERT and a GOTO, 20 characters.
-    states = min(STATES, _source_length(routes[0]) // 20)
-    if not short and (found := machine(truth_table, states)) is not None:
-        routes.append(layout_tokens(walk(found, n, _SETTER)))
+    states = min(STATES, _width(routes[0]) // 20)
+    if (found := machine(truth_table, states)) is not None:
+        routes.append(walk(found, n))
     # Last, so that a tie keeps the route before it.
     routes += [
-        layout_tokens(stripped)
+        stripped
         for kept in readings(truth_table, n)
-        if (stripped := strip(truth_table, kept, _SETTER)) is not None
+        if (stripped := strip(truth_table, kept)) is not None
     ]
     return routes
 
 
-def _bitdeque_short_load(n: int) -> list[TemplateToken]:
-    """Bracket stored inputs with head one/tail zero before each setter.
+def _load(n: int) -> list[TemplateToken]:
+    """Load the inputs at the head, the register set to 1 first.
 
-    Loads each input via POP/EJECT on fresh zero/one endpoints, 15 commands each.
+    A 1 kept at the tail sets the register back to 1 after each input; the last
+    input needs none, since the tree opens with a pop, and takes the 1.
     """
-    tokens: list[TemplateToken] = []
-    for i in range(n):
-        # The block's first command, counted from 1 as ``GOTO`` counts.
-        at = 1 + _SHORT_BLOCK * i
-        # POP/EJECT selects zero/one. Both branches remove the other
-        # sentinel, append the selected bit, and restore register zero.
-        tokens.extend(
-            [
-                "INVERT",
-                "INJECT",
-                "INVERT",
-                "PUSH",
-                _SHORT_SETTER,
-                f"GOTO {at + 11}",
-                "EJECT",
-                "INVERT",
-                "PUSH",
-                "INVERT",
-                f"GOTO {at + 14}",
-                "POP",
-                "INVERT",
-                "PUSH",
-                "INVERT",
-            ]
-        )
-    return tokens
+    tokens: list[TemplateToken] = ["INVERT", "PUSH"]
+    for position in range(n):
+        tokens += loaded(1 + len(tokens), restore=position < n - 1, kept=True)
+    return [*tokens, "POP"]
 
 
-def _cell_pair(size: int) -> tuple[str, str]:
-    """Return the balanced grid's pair of ``size`` characters.
+def _constant(n: int, answer: int) -> list[TemplateToken]:
+    """Read every input into nothing, then push ``answer``.
 
-    Thirteen spells a pair split over a row end; the grid's cells are at
-    least seven wide, so a pair inside a row takes fourteen or more.
+    The register starts at 0, so no setter's jump is taken.
     """
-    gap = "\n" if size == _SPLIT_PAIR else " " * (size - 12)
-    return f"PUSH  {gap}INVERT", f"INVERT{gap}PUSH  "
-
-
-def bitdeque_setters(template: str, n: int) -> tuple[tuple[str, str], ...]:
-    """Resolve each run's pair by its length, or the short load by its prefix."""
-    sizes = [len(run) for run in re.findall(re.escape(TEMPLATE_CHAR) + "+", template)]
-    if len(sizes) == n and all(size >= _SPLIT_PAIR for size in sizes):
-        return tuple(map(_cell_pair, sizes))
-    normalized = " ".join(template.split())
-    short_count = template.count(TEMPLATE_CHAR) // 5
-    short_load = layout_tokens(_bitdeque_short_load(short_count)).source
-    short = normalized.startswith(short_load + " ")
-    pair = _BITDEQUE_SHORT_PAIR if short else BITDEQUE_PAIR
-    setters = (pair,) * n
-    if template.count(TEMPLATE_CHAR) == 5 * n:
-        # Called only to raise if the runs do not match the setters.
-        runs(template, TEMPLATE_CHAR, setters)
-    return setters
+    return [*[jump()] * n, *(["INVERT", "PUSH"] if answer else ["PUSH"])]
 
 
 #: A tree's reading: each level's input and the command that takes it.
@@ -188,8 +144,8 @@ type _Reading = tuple[list[int], list[str]]
 
 
 def _front(n: int) -> _Reading:
-    """Eject the inputs in order."""
-    return list(range(n)), ["EJECT"] * n
+    """Pop the inputs in order: the first loaded is at the tail."""
+    return list(range(n)), ["POP"] * n
 
 
 def _ends(n: int) -> _Reading | None:
@@ -198,20 +154,16 @@ def _ends(n: int) -> _Reading | None:
     A comparison or a palindrome is narrow read this way and wide in order.
     """
     order = [n - 1 - level // 2 if level % 2 else level // 2 for level in range(n)]
-    return order, ["POP" if level % 2 else "EJECT" for level in range(n)]
+    return order, ["EJECT" if level % 2 else "POP" for level in range(n)]
 
 
 def _pushed(table: str, order: Sequence[int]) -> str:
-    """Return ``table`` indexed by the bits the tree reads, level by level.
-
-    The register flips after every load block, so odd load positions push
-    complemented.
-    """
+    """Return ``table`` indexed by the bits the tree reads, level by level."""
     n = _validate_truth_table(table)
     return "".join(
         table[
             sum(
-                ((index >> n - 1 - level & 1) ^ k % 2) << n - 1 - k
+                (index >> n - 1 - level & 1) << n - 1 - k
                 for level, k in enumerate(order)
             )
         ]
@@ -224,9 +176,7 @@ def _agree(zero: int, one: int) -> bool:
     return zero == one
 
 
-def _tree(
-    truth_table: str, *, short: bool = False, reading: _Reading | None = None
-) -> list[TemplateToken]:
+def _tree(truth_table: str, *, reading: _Reading | None = None) -> list[TemplateToken]:
     """Emit the load and the tree, each distinct subtree once.
 
     Level ``i`` takes the reading's input ``i`` (in order by default), and
@@ -234,10 +184,12 @@ def _tree(
     """
     n = _validate_truth_table(truth_table)
     order, takes = reading or _front(n)
-    diagram = decision_layers(truth_table if short else _pushed(truth_table, order))
-    load = _bitdeque_short_load(n) if short else [_SETTER] * n
+    diagram = decision_layers(_pushed(truth_table, order))
+    if diagram.root < 2:
+        return _constant(n, diagram.root)
+    load = _load(n)
     # Commands count from 1.
-    start = 1 + (_SHORT_BLOCK if short else 2) * n
+    start = 1 + len(load)
     placed: dict[int, int] = {}
     out: list[str] = []
 
@@ -250,7 +202,7 @@ def _tree(
         if key < 2:
             # At most n - 1 bits are left below a node, so the last pop finds
             # the deque empty and clears the register.
-            out.extend(["POP"] * (n + (diagram.root < 2)))
+            out.extend(["POP"] * n)
             out.extend(["INVERT", "PUSH"] if key else ["PUSH", "INVERT"])
             out.append("")
             return
@@ -278,69 +230,67 @@ def _tree(
     return [*load, *(command or end for command in out)]
 
 
+def _line(tokens: Iterable[TemplateToken]) -> TemplateLayout:
+    """Lay the commands out on one line, a blank between each two."""
+    parts: list[TemplateToken] = []
+    for token in tokens:
+        if parts:
+            parts.append(" ")
+        parts += _parts(token)
+    return layout_fragments(parts)
+
+
+def _parts(token: TemplateToken) -> list[TemplateToken]:
+    """Return a command's text, a setter's digit as its slot."""
+    if isinstance(token, Jump):
+        return [f"GOTO {token.stem}", InputSlot(token.width, token.pair)]
+    return [token]
+
+
 def _bitdeque(program: str, width: int) -> str:
     """Wrap Bitdeque on a grid, keeping each ``GOTO`` with its target operand."""
     return _wrapped(_bitdeque_tokens(program.split()), width).source
 
 
-def _is_pair(token: TemplateToken) -> bool:
-    """Whether ``token`` is an unfilled load pair: two commands in one run."""
-    return len(token) == len(BITDEQUE_PAIR[0]) and (
-        isinstance(token, InputSlot) or token == TEMPLATE_CHAR * len(token)
-    )
-
-
 def _cell(tokens: Sequence[TemplateToken]) -> int:
-    """Return the longest command's width, at least seven for :func:`_cell_pair`."""
-    return max([7, *(len(token) for token in tokens if not _is_pair(token))])
+    """Return the longest command's width."""
+    return max(len(token) for token in tokens)
 
 
 def _wrapped(tokens: Sequence[TemplateToken], width: int) -> TemplateLayout:
-    """Lay out as many command columns as ``width`` holds.
-
-    A pair takes two cells but keeps the default single-spaced fill, so one
-    that meets the row end moves down whole and leaves its row short.
-    """
-    cell = _cell(tokens)
-    per_row = max(1, (width + 1) // (cell + 1))
-    parts: list[TemplateToken] = []
-    used = pad = 0
-    for token in tokens:
-        span = 2 if _is_pair(token) else 1
-        if used and used + span > per_row:
-            parts.append("\n")
-            used = 0
-        elif used:
-            parts.append(" " * pad)
-        parts.append(token)
-        used += span
-        pad = span * (cell + 1) - len(token)
-    return layout_fragments(parts)
+    """Lay out as many command columns as ``width`` holds."""
+    return _full_grid(tokens, max(1, (width + 1) // (_cell(tokens) + 1)))
 
 
 def _full_grid(tokens: Sequence[TemplateToken], columns: int) -> TemplateLayout:
     """Lay out ``columns`` commands on every row but the last.
 
     ``GOTO N`` is then row ``(N - 1) // columns``, column ``(N - 1) %
-    columns``.  A pair at the row end carries the newline in its fill.
+    columns``.
     """
     cell = _cell(tokens)
     parts: list[TemplateToken] = []
-    at = pad = 0
-    for token in tokens:
+    for at, token in enumerate(tokens):
         if at:
-            parts.append(" " * pad if at % columns else "\n")
-        if _is_pair(token):
-            split = at % columns == columns - 1
-            size = _SPLIT_PAIR if split else cell + 7
-            parts.append(InputSlot(size, _cell_pair(size)))
-            at += 2
-            pad = cell - 5
-        else:
-            parts.append(token)
-            at += 1
-            pad = cell + 1 - len(token)
+            gap = cell + 1 - len(tokens[at - 1])
+            parts.append(" " * gap if at % columns else "\n")
+        parts += _parts(token)
     return layout_fragments(parts)
+
+
+def _commands(layout: TemplateLayout) -> list[TemplateToken]:
+    """Return a layout's commands, a slot the last digit of the ``GOTO`` before it."""
+    tokens: list[TemplateToken] = []
+    for fragment in layout.fragments():
+        if isinstance(fragment, InputSlot):
+            stem = ""
+            if isinstance(tokens[-1], str) and tokens[-1].isdigit():
+                stem = tokens.pop()  # type: ignore[assignment]
+            assert tokens.pop() == "GOTO"
+            tokens.append(Jump(fragment.width, fragment.pair or PAIR, stem))
+        else:
+            tokens += fragment.split()
+    return _bitdeque_tokens(tokens)
 
 
 def _bitdeque_tokens(program: Iterable[TemplateToken]) -> list[TemplateToken]:
@@ -363,14 +313,13 @@ def bitdeque_balance_request(request: BalanceRequest) -> TemplateLayout:
     """Return the squarest grid of any route, its rows holding equal commands."""
     # The shortest may have the most commands: side 120 of 327 characters,
     # where another route's is 31.
-    routes = [request.template_source(), *_routes(request.table, short=False)]
+    routes = [_commands(request.template_source()), *_routes(request.table)]
     return min(map(_squarest, routes), key=lambda grid: balance_score(grid.source))
 
 
-def _squarest(layout: TemplateLayout) -> TemplateLayout:
-    tokens = _bitdeque_tokens(layout.tokens())
+def _squarest(tokens: Sequence[TemplateToken]) -> TemplateLayout:
     stride = _cell(tokens) + 1
-    size = len(tokens) + sum(map(_is_pair, tokens))
+    size = len(tokens)
     root = isqrt(CELL_ASPECT * size // stride)
 
     def rank(columns: int) -> tuple[int, int]:

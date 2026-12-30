@@ -4,8 +4,9 @@ A blind reader's copy (2026-12-10), written from the page alone.  One of our
 documented readings is built in: a second ``$`` is refused (our Errors; the
 copy started at the first and ran the others as no-ops).  The page says only
 "``$`` = Program starts here".  The copy's printout, the two cells under the
-memory pointers, already matches our Decision; only its framing is adapted
-(each cell ends with a newline).
+memory pointers, matched our Decision then; the Decision now prints both
+memory spaces whole (2026-12-29), so the copy's printout at ``@`` is
+rewritten to that format: its state and steps are the blind reader's.
 """
 
 # ruff: noqa: C901 -- the blind copy keeps its one loop.
@@ -51,9 +52,17 @@ def run(source, stdin, max_steps):  # noqa: ARG001 -- the page has no input
         steps += 1
         ch = grid[r][c]
         if ch == "@":
-            a = mem[0].get(ptr[0], (0, 0))
-            b = mem[1].get(ptr[1], (0, 0))
-            return ("ok", f"{a[0]} {a[1]}\n{b[0]} {b[1]}\n")
+            out = ""
+            for i in (0, 1):
+                cells = {p for p, v in mem[i].items() if v != (0, 0)} | {ptr[i]}
+                shown = []
+                for p in sorted(cells, key=lambda p: (-p[1], p[0])):
+                    v = mem[i].get(p, (0, 0))
+                    cell = f"({p[0]},{p[1]})=({v[0]},{v[1]})"
+                    shown.append(f"[{cell}]" if p == ptr[i] else cell)
+                out += f"Memory {i + 1}: " + " ".join(shown) + "\n"
+            out += f"Direction: {d}\n"
+            return ("ok", out)
         if ch == "/":
             d = slash[d]
         elif ch == "\\":

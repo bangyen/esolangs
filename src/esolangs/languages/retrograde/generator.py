@@ -1,24 +1,36 @@
-"""Retrograde Boolean generator: a native reversible conditional tree.
+r"""Retrograde Boolean generator: a reversible circuit on fixed cells, run and run back.
 
-Input setters visit cells 0..n-1 once; zero is a forward-inert half-toggle
-and one a toggle. The tree preserves these bits, toggles answer cell n for
-one, then ends there.  Each conditional restores the pointer and entry
-direction; entered on a zero, it leaves its input bit complemented.
+Input setters visit cells 0..n-1 once; zero is ``\``, a backward half-toggle,
+and one ``/``, a forward one.  Every route below then computes on cells whose
+places the code fixes: each conditional restores the pointer, so the answer
+lands on a fixed cell whatever the input.  Three routes race on length:
 
-A dense table instead stores two entries a cell and walks to the indexed
-cell (:func:`lookup_layout`).  Where a signed sum of the inputs decides the
-table, the program walks to one of the outputs by sum (:func:`_stepped`):
-n=12 majority 200 chars.
+* the tree (:func:`_tree_parts`): a conditional an input, a leaf of a 1
+  toggling the answer cell n;
+* the lookup (:func:`_lookup_parts`): the first inputs branch in code, each
+  leaf writing its block's algebraic normal form, and the last ``m`` fold it
+  (:func:`_fold`), so the block's first cell ends the answer;
+* the sum (:func:`_summed_parts`): a one-hot count, moved its weight for each
+  input that counts, then the outputs by count XORed onto the answer cell.
+
+Bennett's trick cleans up (:func:`_cleaned`): ``{`` before the setters, then at
+the answer cell a reflector (:data:`_REFLECT`, :data:`_REFLECT_WEST`) copies the
+answer to the fresh cell beside it and turns the run back.  The route runs in
+reverse, undoing itself, the answer cell only ever toggled, so it ends 1; each
+setter undone leaves its cell 1; ``{`` on cell 0's 1 jumps past its ``}``, and
+the program walks to the copy.  The tape ends ``1 ... 1 1 [a]`` (tree, sum) or
+``1 ... 1 [a] 1`` (lookup), the direction forward, whatever the input.
 
 Size:
-    at most T+12*2^b+2*2^m+5(m+c)+6b+4 for the lookup of n inputs from n=2
-    (b = max(1, (n-3)//2), m = n-b-1, c of the m walks conditional, 1 without
-    an ignored input); n=10 random 1847: 1,160 chars.
+    the tree, 7 more and n+2 for the walk; the lookup at most
+    T + |ANF| + 13*2^b + (2m+9)*2^m + n^2 for ``b = n - m`` branching inputs;
+    n=10 random 1847: 2,995 chars.
 
 Decisions:
-    A symmetric table counts in unary, by position: nesting the literal
-    idiom ``*{ }*`` computes the XNOR of its controls, not their AND, so a
-    binary counter's carries need the branch idiom, a tree per counter bit.
+    A walk to the answer cannot clean up: its copy lands where the walk ends,
+    which the input decides.  So the lookup folds the table to a fixed cell
+    instead of walking to its row, and the sum moves a one-hot count instead
+    of the pointer (two final dumps, docs/limitations.md).
 """
 
 from esolangs.generation.helpers import constant_span_test
@@ -36,7 +48,7 @@ from esolangs.languages.retrograde.descriptor import PAIR
 _INPUT = InputSlot(1, PAIR)
 
 
-def _test(one: str, zero: str) -> str:
+def _test(one: str, zero: str = "") -> str:
     """Run ``one`` on a one and ``zero`` on a zero, keeping the pointer.
 
     The leading ``*`` that kept the bit is gone: the input's cell ends
@@ -46,13 +58,40 @@ def _test(one: str, zero: str) -> str:
     return one if one == zero else f"{{{{*{zero}}}{{*{one}}}}}"
 
 
-def _tree(truth_table: str) -> TemplateLayout:
-    """Test the inputs in order; each leaf of a 1 toggles the cell past them."""
+def _branch(zero: str, one: str) -> str:
+    """Run ``zero`` or ``one``, both ending one cell short of a fresh cell, onto it.
+
+    The zero-arm marks the fresh cell 1, the only cell its closing braces test,
+    so the arms need not come back.  Equal arms ignore the input.
+    """
+    return zero + ">" if zero == one else f"{{{{*{zero}>*}}{{*{one}>}}}}"
+
+
+def _move(here: int, there: int) -> str:
+    return (">" if there > here else "<") * abs(there - here)
+
+
+def _xor(far: int) -> str:
+    """Toggle the cell ``far`` away (west if negative) if the cell here is 1.
+
+    The page's conditional: the braces only ever read the cell here.
+    """
+    go, back = (">", "<") if far > 0 else ("<", ">")
+    return f"*{{{{*{go * abs(far)}*{back * abs(far)}}}{{*}}}}"
+
+
+def _prefix(n: int) -> list[str | InputSlot]:
+    """The setters on cells 0..n-1, from left to right."""
+    return [*(_INPUT, ">") * (n - 1), _INPUT]
+
+
+def _tree_parts(truth_table: str) -> list[str | InputSlot]:
+    """The tree's setters and code; it ends on its answer cell, n."""
     n = len(truth_table).bit_length() - 1
     constant = constant_span_test(truth_table)
-    prefix = (*(_INPUT, ">") * (n - 1), _INPUT)
+    prefix = _prefix(n)
     if constant(0, 1 << n):
-        return layout_fragments((*prefix, ">" + "*" * int(truth_table[0])))
+        return [*prefix, ">" + "*" * int(truth_table[0])]
 
     def tree(depth: int, start: int) -> str:
         size = 1 << n - depth
@@ -65,132 +104,124 @@ def _tree(truth_table: str) -> TemplateLayout:
         )
         return _test(one, zero)
 
-    return layout_fragments((*prefix, "<" * (n - 1) + tree(0, 0) + ">" * n))
+    return [*prefix, "<" * (n - 1) + tree(0, 0) + ">" * n]
 
 
-#: On a 1 the walked cell moves ``k`` right and marks its fresh landing
-#: cell 1; on a 0 it stays and the cell ends 0.  The branch idiom with a
-#: one-arm that moves: its closing braces test only the landing cell.
-_MOVE = "*{{*", "*}{*}}"
-
-#: What leaves a cell's two rows: the first after a pass forward, the second after
-#: a pass back and a third forward, where ``/`` toggles only forward and ``\`` only
-#: backward.
-_ROWS = {"00": "", "11": "*", "10": "/", "01": "\\"}
+def _tree(truth_table: str) -> TemplateLayout:
+    """The bare tree, before the cleanup wraps it."""
+    return layout_fragments(_tree_parts(truth_table))
 
 
-def _walk_offsets(m: int, c: int) -> tuple[list[int], int]:
-    r"""Return where each of ``2^m`` rows ends, from ``-S``, and ``S``.
+def _anf(block: str) -> list[int]:
+    """The block's algebraic normal form: bit ``S`` of the XOR of ANDs over ``S``.
 
-    A walked input's walk bit is its slot's bit XOR the cell it lands on.  The
-    first ``m - c`` walk signed, ``{\>^k\}``: ``k = 2^(place-1)`` right on a
-    0 and left on a 1, the landing cell the walk bit.  The last ``c`` move
-    ``2^place`` right on a 0 only and land on the walk bit's complement.  Rows
-    fill ``-S .. S + 2^c - 1`` once each; ``c`` covers every walked input after
-    the last ignored one, so an ignored slot's ``<$>`` toggles a dead cell.
+    Bit ``j`` of a row's place in the block is input ``m - 1 - j`` of the block's.
     """
-    gap = (1 << (m - 1)) - (1 << (c - 1)) if m > c else 0
-    offsets = []
-    for row in range(1 << m):
-        mark = offset = 0
-        for place in range(m - 1, -1, -1):
-            bit = (row >> place & 1) ^ mark
-            if place >= c:
-                offset += (1 << (place - 1)) * (1 - 2 * bit)
-                mark = bit
-            else:
-                offset += (1 << place) * (1 - bit)
-                mark = 1 - bit
-        offsets.append(offset)
-    if sorted(offsets) != list(range(-gap, gap + (1 << c))):
-        raise AssertionError(f"walk of {m} inputs, {c} conditional, misses a row")
-    return offsets, gap
+    form = [int(bit) for bit in block]
+    for j in range(len(form).bit_length() - 1):
+        for at in range(len(form)):
+            if at >> j & 1:
+                form[at] ^= form[at ^ (1 << j)]
+    return form
 
 
-def lookup_layout(truth_table: str) -> TemplateLayout:
-    r"""Store two rows a cell and walk to the cell the inputs index.
+def _fold(blocks: list[list[int]], n: int, cells: list[int], start: int) -> str:
+    """Fold the block on cells n+1.. to its first cell, from cell ``start``.
 
-    The first ``b = max(1, (k-3)//2)`` of the k essential inputs, two or more, sit
-    in prefix cells and branch in code, entered on a zero; each arm writes only
-    its block of ``2^m`` cells (``m = k - b - 1``) and ends one fresh cell on,
-    marked 1 on the zero-arm, which is all its closing braces test.  The next
-    input's slot sets the cell after, ``S`` on.  On a 1 ``{\}`` turns back there,
-    over the blocks a second time to the ``{\}`` before the prefix, which bounces
-    it forward over them a third time to the slot's cell again, 0 either way.
-    Each remaining input's slot then sets the cell under the pointer and walks
-    (:func:`_walk_offsets`); an ignored input's sets the cell behind it.  The
-    program steps back over the block to the entry.  ``b`` is where ``13*2^b``,
-    the branches, and ``2*2^m``, the steps, are near equal.
+    For bit ``j`` (the input on ``cells[-1 - j]``), if its input is 1, cell
+    ``k`` (a multiple of ``2^(j+1)``) takes the XOR of cell ``k + 2^j``: the
+    first cell ends the XOR of the form's bits over the inputs' subsets, the
+    table's row.  A step is left out where no block has a bit under it.  Ends
+    on the first cell.
+    """
+    region, size = n + 1, len(blocks[0])
+    here, code = start, []
+    for j, cell in enumerate(reversed(cells)):
+        step = 1 << j
+        reads = [
+            k
+            for k in range(step, size, 2 * step)
+            if any(any(block[k : k + step]) for block in blocks)
+        ]
+        if not reads:
+            continue
+        arm, at = [_move(cell, region)], region
+        for k in reads:
+            arm += _move(at, region + k), _xor(-step)
+            at = region + k
+        arm.append(_move(at, cell))
+        code.append(_move(here, cell) + _test("".join(arm)))
+        here = cell
+    return "".join(code) + _move(here, region)
+
+
+def _lookup_parts(truth_table: str, m: int) -> list[str | InputSlot]:
+    """The table's blocks of ``2^m`` rows, picked in code and folded on cells n+1...
+
+    The table is read at its essential inputs only.  The first ``b`` of them
+    branch (:func:`_branch`); a leaf writes its block's form (:func:`_anf`) a
+    cell a bit from cell n+1, and the arms end on fresh cells past it, one a
+    level.  The last ``m`` fold the block (:func:`_fold`); cell n stays zero
+    for the copy.
     """
     n = len(truth_table).bit_length() - 1
     kept = essential_inputs(truth_table, n)
-    entries = read_at(truth_table, kept, n)
-    k = len(kept)
-    split = max(1, (k - 3) // 2)
-    turn = kept[split]
-    # Cell 0 is the turn's, so input i is at i + 1 and the blocks after them.
-    first = turn + 1
-    m = k - split - 1
-    after = range(turn + 1, n)
-    ignored = [i for i in after if i not in kept]
-    # The last walked input moves conditionally, and every one after an ignored one.
-    late = sum(i in kept and i > ignored[-1] for i in after) if ignored else 1
-    conditional = min(m, max(1, late))
-    offsets, gap = _walk_offsets(m, conditional)
+    table = read_at(truth_table, kept, n)
+    m = min(m, len(kept))
+    b, size = len(kept) - m, 1 << m
+    blocks = [_anf(table[p * size : (p + 1) * size]) for p in range(1 << b)]
+    region = n + 1
 
-    def cells(block: str) -> list[str]:
-        half = len(block) // 2
-        out = [""] * half
-        for row, offset in enumerate(offsets):
-            out[offset + gap] = _ROWS[block[row] + block[half + row]]
-        return out
+    def node(depth: int, p: int, here: int) -> str:
+        if depth == b:
+            return _move(here, region) + "".join("*" * bit + ">" for bit in blocks[p])
+        cell = kept[depth]
+        zero, one = (node(depth + 1, 2 * p + c, cell) for c in (0, 1))
+        return _move(here, cell) + _branch(zero, one)
 
-    def arm(block: str, depth: int, here: int) -> str:
-        if depth == split:
-            return ">" * (first - here) + ">".join(cells(block))
-        half = len(block) // 2
-        cell = kept[depth] + 1
-        one = arm(block[half:], depth + 1, cell)
-        zero = arm(block[:half], depth + 1, cell)
-        return ">" * (cell - here) + "{{*" + zero + ">*}{*" + one + ">}}"
-
-    # The blocks' cells, a mark a branch, and the slot's.
-    back = (1 << m) + split
-    parts: list[str | InputSlot] = [">", _INPUT] * turn
-    parts += ["<" * turn + "{\\}" + arm(entries, 0, 0) + ">" * (1 + gap), _INPUT]
-    parts.append("{\\}")
-    for i in range(turn + 1, n):
-        if i in kept:
-            place = k - 1 - kept.index(i)
-            if place >= conditional:
-                step = "{\\" + ">" * (1 << place - 1) + "\\}"
-            else:
-                step = "{{*" + ">" * (1 << place) + "*}{*}}"
-            parts += [_INPUT, step]
-        else:
-            parts += ["<", _INPUT, ">"]
-    parts.append("<" * back)
-    return layout_fragments(parts)
+    fold = _fold(blocks, n, kept[b:], region + size + b)
+    return [*_prefix(n), "<" * (n - 1) + node(0, 0, 0) + fold]
 
 
-def _stepped(lookup: SignedSum) -> TemplateLayout:
-    """Walk to the output for a signed sum of the inputs.
+def _summed_parts(n: int, summed: SignedSum) -> list[str | InputSlot]:
+    """A one-hot count on cells n+2.., moved for each input, read onto cell n.
 
-    The outputs by sum sit in the first cells.  Each slot then sets a fresh
-    cell and :data:`_MOVE` steps its weight on a 1, or for a negative weight on
-    a 0, its slot not toggled first; a further step leaves its mark, so the
-    next slot is fresh too.  An ignored input's slot only steps on.
+    An input of weight ``w`` moves the count ``|w|`` up on a 1 (a 0 if ``w``
+    is negative): each cell it may be on, from the top, XORs onto the cell
+    ``|w|`` up and back, that cell zero until then.  Then each count whose
+    output is 1 XORs onto cell n, which ends the answer; n+1 stays zero.
     """
-    weights, _, outputs = lookup
-    parts: list[str | InputSlot] = [
-        ">".join("*" * (bit == "1") for bit in outputs) + ">"
-    ]
-    for weight in weights:
-        test = _MOVE[0] if weight > 0 else _MOVE[0][1:]
-        step = test + ">" * abs(weight) + _MOVE[1] + ">"
-        parts += [_INPUT, step if weight else ">"]
-    parts.append("<" * (len(weights) + len(outputs)))
-    return layout_fragments(parts)
+    count = n + 2
+    code, here = [_move(0, count) + "*"], count
+    reach = [0]
+    for i, weight in enumerate(summed.weights):
+        if not weight:
+            continue
+        far = abs(weight)
+        arm, at = [_move(i, count)], count
+        for c in reversed(reach):
+            arm += _move(at, count + c), _xor(far), ">" * far, _xor(-far)
+            at = count + c + far
+        arm.append(_move(at, i))
+        moved = "".join(arm)
+        code.append(_move(here, i) + (_test(moved) if weight > 0 else _test("", moved)))
+        here = i
+        reach = sorted({*reach, *(c + far for c in reach)})
+    for c in reach:
+        if summed.outputs[c] == "1":
+            code.append(_move(here, count + c) + _xor(n - count - c))
+            here = count + c
+    return [*_prefix(n), "<" * (n - 1) + "".join(code) + _move(here, n)]
+
+
+def _summed_floor(summed: SignedSum) -> int:
+    """At most what :func:`_summed_parts` writes: 5|w| + 18 a reachable count."""
+    floor, reach = 0, {0}
+    for weight in summed.weights:
+        if weight:
+            floor += len(reach) * (5 * abs(weight) + 18)
+            reach |= {c + abs(weight) for c in reach}
+    return floor
 
 
 def retrograde(truth_table: str) -> str:
@@ -198,11 +229,51 @@ def retrograde(truth_table: str) -> str:
     return retrograde_request(GenerationRequest(truth_table)).source
 
 
+#: Entered forward on the answer cell a, the cell past it zero: turns the run
+#: back with that cell a and the answer cell 1 XOR a, then closes the ``{`` on
+#: cell 0.  The shortest reflector that keeps a: no string of the seven commands
+#: to five long does, and of six only this and ``{>\<*}``.
+_REFLECT = "{*>\\<}}"
+#: :data:`_REFLECT` mirrored: the copy goes to the cell before the answer's.
+_REFLECT_WEST = "{*<\\>}}"
+
+
+def _cleaned(
+    parts: list[str | InputSlot], copy: int, *, west: bool = False
+) -> TemplateLayout:
+    r"""Run ``parts``, copy its answer on, run it back, and walk to the copy.
+
+    ``{`` opens on cell 0, still zero.  The route run in reverse undoes its
+    tests and toggles, so the answer cell ends 1, and each setter undone turns
+    its cell to 1: ``\`` toggles backward and ``/`` only forward.  ``{`` then
+    reads cell 0's 1 and jumps past its ``}``, forward, to the walk to the copy
+    on cell ``copy``.
+    """
+    reflect = _REFLECT_WEST if west else _REFLECT
+    return layout_fragments(("{", *parts, reflect + ">" * copy))
+
+
+def _splits(n: int) -> range:
+    """The lookup's folded inputs ``m`` raced, n/2 - 2 to n/2 + 1.
+
+    The shortest of every split, n=4..12 over the 12 benchmark tables, lies in
+    this band; outside it the blocks or the branches double.
+    """
+    return range(max(0, n // 2 - 2), min(n, n // 2 + 1) + 1)
+
+
 def retrograde_request(request: GenerationRequest) -> TemplateLayout:
-    """Emit the shortest of the tree, the lookup and the sums."""
+    """Emit the shortest of the tree, the lookup at each split and the sums."""
     table = request.table
     n = len(table).bit_length() - 1
-    layouts = [_tree(table), *map(_stepped, signed_sums(input_weights(table, n)))]
-    if len(essential_inputs(table, n)) > 1:
-        layouts.append(lookup_layout(table))
+    layouts = [_cleaned(_tree_parts(table), n + 1)]
+    if len(set(table)) > 1:
+        layouts += [_cleaned(_lookup_parts(table, m), n, west=True) for m in _splits(n)]
+        best = min(len(layout.source) for layout in layouts)
+        # A sum that cannot be the shortest is not written.
+        layouts += [
+            _cleaned(_summed_parts(n, summed), n + 1)
+            for summed in signed_sums(input_weights(table, n))
+            if _summed_floor(summed) < best
+        ]
     return min(layouts, key=lambda layout: len(layout.source))

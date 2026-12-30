@@ -1,26 +1,26 @@
-"""Emblema shared route: one register holds a code for the current subtable.
+"""Emblema shared route: both registers hold a code for the current subtable.
 
-A level has one line.  The input's slot adds 0 or 2 to the code
-(``!!`` or ``++``), and ``!*`` zeroes the other register and counts it up
-through the points code + 0 and code + 2, a label after each, jumping where
-the registers are equal.  The child at the largest point needs no test: it
-is the line's end label.  Codes send no point two ways, and are taken from 0 up,
-so subtables share points that agree.  A child met at one point whose
-code can be that point is the next line itself, as both registers hold it
-(at the end label only the code does, so ``!`` goes back to it).  Any other
-has a line that sets its code, ``*+...+``.  An input that the table
-ignores is added to the other register: ``!``, slot, ``!``.  At the last
-level the labels are the halt lines, which leave both registers at the
-answer.  A line may start with either register current, so the program
-answers alike under both readings of ``!``, and with ``a`` current at each
-line's start.
+A level has one line, broken after its input.  The input is read as in
+generator.py, while both registers hold the code: ``!`` (0) or ``+`` (1)
+then ``!+`` leaves both at code + bit.  ``*`` then zeroes one and counts it
+up through the points code + 0 and code + 1, a label after each, jumping
+where the registers are equal, so both hold the point.  The child at the
+largest point needs no test: it is the line's end label, and ``+`` runs lift
+the count to it.  Codes send no point two ways, and are taken from 0 up, so
+subtables share points that agree.  A child met at one point whose code can
+be that point is the next line itself.  Any other has a line that sets both
+registers to its code, ``*+..+!*+..+!`` or ``*!*+..+{!+!}!``.  A table that
+ignores an input reads it as one that counts: the route takes every input.
+At the last level the labels are the halt lines, which leave both registers
+at the answer.  Every level and setter line keeps the current register's
+parity, so every row halts with the same one current.
 
 A line can stand anywhere, so two numbers' bits come in step with the slots
 still in input order.
 
 Size:
     at most two tests a subtable, counts to a level's largest point and a
-    line a child; poly n on narrow tables (narrow_automaton(16, 4, 1): 580
+    line a child; poly n on narrow tables (narrow_automaton(16, 4, 1): 802
     chars).
 """
 
@@ -29,6 +29,7 @@ from __future__ import annotations
 import string
 from collections import Counter, defaultdict
 from collections.abc import Iterator, Sequence
+from functools import cache
 from itertools import count, product
 
 from esolangs._bindings import TEMPLATE_CHAR
@@ -42,7 +43,7 @@ from esolangs.generation.template import (
 )
 from esolangs.languages.emblema.descriptor import PAIR
 
-_SLOT = InputSlot(2, PAIR)
+_SLOT = InputSlot(1, PAIR)
 _HALT = {0: "zr*!*zr", 1: "on*+!*+on"}
 _NAME = {0: "zr", 1: "on"}
 
@@ -77,7 +78,7 @@ def _line(parts: Sequence[TemplateToken]) -> list[TemplateToken]:
 
 def _sent(points: dict[int, int], code: int) -> tuple[int | None, int | None]:
     """Return the children that the two points of ``code`` have, None for a free one."""
-    return points.get(code), points.get(code + 2)
+    return points.get(code), points.get(code + 1)
 
 
 def _single(points: dict[int, int]) -> dict[int, int]:
@@ -98,7 +99,7 @@ def _coded(pairs: _Pairs, wanted: dict[int, int]) -> dict[int, int]:
 
     def place(node: int, code: int) -> None:
         codes[node] = code
-        points[code], points[code + 2] = pairs[node]
+        points[code], points[code + 1] = pairs[node]
 
     for node, code in wanted.items():
         both = zip(_sent(points, code), pairs[node], strict=True)
@@ -128,12 +129,26 @@ def _coded(pairs: _Pairs, wanted: dict[int, int]) -> dict[int, int]:
     return codes
 
 
+@cache
 def number(value: int) -> str:
-    """Raise the current register from 0, by ``+`` or by doubling."""
-    if not value:
-        return ""
-    doubled = "+" + "".join("{+}" + "+" * int(bit) for bit in f"{value:b}"[1:])
+    """Raise the current register from 0, by ``+`` runs and doubling blocks.
+
+    ``{+}`` doubles the register; the shorter of the run and the doubled half
+    wins, the run on a tie.
+    """
+    if value < 2:
+        return "+" * value
+    doubled = f"{number(value // 2)}{{+}}{'+' * (value % 2)}"
     return min("+" * value, doubled, key=len)
+
+
+def _setter(code: int, follow: str) -> list[str]:
+    """Set both registers to ``code`` and go on, keeping the current one."""
+    twice = ["*", number(code), "!", "*", number(code), "!"]
+    if code:
+        copied = ["*!*", number(code), "{!+!}", "!"]
+        twice = min(twice, copied, key=lambda parts: sum(map(len, parts)))
+    return [*twice, follow]
 
 
 def shared_emblema(
@@ -145,10 +160,11 @@ def shared_emblema(
 ) -> TemplateLayout | None:
     """The shared-route template; None for a constant or from ``beat`` chars.
 
-    ``halves`` takes the inputs' halves in step, None unless all count.
+    It takes every input, so None too where ``essential`` leaves one out.
+    ``halves`` takes the inputs' halves in step, None for an odd ``n``.
     """
     n = _validate_truth_table(truth_table)
-    if not essential or (halves and (n % 2 or len(essential) < n)):
+    if not essential or len(essential) < n or (halves and n % 2):
         return None
     if halves:
         _, essential, *_ = named_orders(range(n))
@@ -164,7 +180,7 @@ def shared_emblema(
         points = {
             codes[node] + add: answers[child] if last else child
             for node, pair in enumerate(level)
-            for add, child in zip((0, 2), pair, strict=True)
+            for add, child in zip((0, 1), pair, strict=True)
         }
         end = points[max(points)]
         follow, setters, target = "", [], _NAME
@@ -176,22 +192,21 @@ def shared_emblema(
             setters = [child for child in met if single.get(child) != codes[child]]
             target = dict.fromkeys(met, follow)
             target |= {child: next(labels) for child in setters}
-        before = essential[depth - 1] + 1 if depth else 0
-        ignored = 0 if halves else essential[depth] - before
-        line: list[TemplateToken] = [name]
-        line += ["!", _SLOT, "!"] * ignored
-        line += [_SLOT, "!"]
-        if last:
-            line += [_SLOT] * (n - 1 - essential[depth])
-        line.append("*")
+        read = next(labels)
+        line: list[TemplateToken] = [read, "*"]
         at = 0
         for point in sorted(points):
             if points[point] != end:
                 line += ["+" * (point - at), target[points[point]]]
                 at = point
-        line += ["!"] * (not last and end not in setters)
-        lines = [[*line, target[end]]]
-        lines += [[target[to], "*", number(codes[to]), follow] for to in setters]
+        if not last and end not in setters:
+            # Past every test the other register holds the end's one point.
+            line.append("+" * (max(points) - at))
+        lines: list[list[TemplateToken]] = [
+            [name, _SLOT, read, "!+", read],
+            [*line, target[end]],
+        ]
+        lines += [[target[to], *_setter(codes[to], follow)] for to in setters]
         levelled.append(list(map(_line, lines)))
         name = follow
         size += sum(len(part) for line in lines for part in line)
@@ -219,7 +234,7 @@ def shared_bounds(template: str) -> tuple[int, int]:
     from esolangs.languages.emblema.interpreter import _advance, _parse, _State
 
     def render(bit: int) -> str:
-        return template.replace(TEMPLATE_CHAR * 2, PAIR[bit])
+        return template.replace(TEMPLATE_CHAR, PAIR[bit])
 
     variants = (_parse(render(0)), _parse(render(1)))
 
@@ -230,11 +245,12 @@ def shared_bounds(template: str) -> tuple[int, int]:
 
     def parts(state: _State) -> Peaks:
         line, pos, (a, b), cur, r = state
-        # A program without a block never writes ``r``, which then costs nothing.
-        block = 0 if r is None else bits(r)
+        # ``r`` at 0 costs nothing, so a program without a block pays no bit
+        # for it; a count it keeps after a block was already paid on entry.
+        block = bits(r) if r else 0
         return bits(line), bits(pos), bits(a) + bits(b), bits(cur), block
 
-    start: _State = (0, 0, (0, 0), 0, None)
+    start: _State = (0, 0, (0, 0), 0, 0)
     # A key also carries the variant of the slot a row is halfway through.
     front: dict[tuple[_State, int | None], set[Peaks]] = {(start, None): {parts(start)}}
     steps = worst = widest = 0

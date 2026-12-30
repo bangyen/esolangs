@@ -20,16 +20,30 @@ Syntax and execution:
         ``$`` ``.`` space  nothing
 
 Input/output:
-    No input.  At halt the cells under memory pointers 1 and 2 are printed,
-    one per line, as ``horizontal vertical``.
+    No input.  At halt both memory spaces are printed, one line each,
+    ``Memory 1:`` then ``Memory 2:``, each listing its cells
+    space-separated as ``(x,y)=(horizontal,vertical)``, the cell under that
+    space's pointer bracketed: ``Memory 1: (0,0)=(1,0) [(1,0)=(0,1)]``.
+    Listed are every non-zero cell and the pointer's cell, north to south,
+    then west to east (y grows north); every cell not listed is (0,0).
+    A last line gives the program pointer's direction, ``Direction: E``
+    (one of N, S, E, W).
 
 Errors:
     ProgramError: a character that is not a command, or no ``$`` or more
         than one.
 
 Decisions:
-    * The page has no I/O, so the cells under the two memory pointers at
-      halt are this package's output.
+    * The page has no I/O, so the whole memory state at halt is this
+      package's output: both memory spaces, every non-zero cell with its
+      position, and each pointer's cell bracketed (listed even when zero).
+      The labels are the page's head noun ("There are 2 memory-spaces")
+      with its index, as it numbers the "first" and "second memory
+      pointer": ``Memory 1``, ``Memory 2``, the shortest unambiguous term;
+      values are written as its pairs are, "(0,0) W = (-1,0)".
+      The program pointer's direction comes last, as the page writes it, "a
+      direction (N, S, E, W)"; the program pointer is on the ``@`` it
+      halted at.
     * ``@`` halts when the pointer reaches it: the page's examples end
       there ("Move memory pointer right" is ``$1@``).
     * Rows are padded with spaces to the longest; the pointer wraps at the
@@ -137,8 +151,17 @@ def _advance(
 
 
 def _dump(memories: tuple[dict[_Cell, _Cell], ...], state: _State) -> str:
-    cells = (memories[0].get(state[3], _ZERO), memories[1].get(state[4], _ZERO))
-    return "".join(f"{h} {v}\n" for h, v in cells)
+    """Both memory spaces (each pointer's cell bracketed), then the direction."""
+    lines = []
+    for k, (memory, pointer) in enumerate(zip(memories, state[3:5], strict=True)):
+        cells = []
+        for x, y in sorted({*memory, pointer}, key=lambda cell: (-cell[1], cell[0])):
+            h, v = memory.get((x, y), _ZERO)
+            cell = f"({x},{y})=({h},{v})"
+            cells.append(f"[{cell}]" if (x, y) == pointer else cell)
+        lines.append(f"Memory {k + 1}: " + " ".join(cells))
+    lines.append(f"Direction: {'ENWS'[state[2]]}")
+    return "".join(line + "\n" for line in lines)
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -203,7 +226,7 @@ class _Machine:
         return (*boundary, accepted) if accepted else boundary
 
     def step(self) -> None:
-        """Run one command; at ``@`` print the cells under the memory pointers."""
+        """Run one command; at ``@`` print both memory spaces."""
         if self.halted:
             return
         if self.state[5]:
@@ -225,12 +248,12 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 
 def _execute(code: str | _Image, io: IO) -> CompletionReport:
-    """Run the program and print the cells under the memory pointers."""
+    """Run the program and print both memory spaces at halt."""
     return drive(_Machine(code, io), policy=CAPABILITIES.completion)
 
 
 def run(code: str, io: IO) -> None:
-    """Run the program and print the cells under the memory pointers."""
+    """Run the program and print both memory spaces at halt."""
     _execute(code, io)
 
 

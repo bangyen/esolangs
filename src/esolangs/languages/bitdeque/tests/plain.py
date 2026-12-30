@@ -1,6 +1,9 @@
 """The simplest Bitdeque generator: a full decision tree of jumps.
 
-The inputs go on the deque in order and come off its other end, one a level.
+The register is set to 1 and a 1 kept at the tail; each input's setter, the last
+digit of a ``GOTO``, lands on an ``INVERT`` (0) or the ``INJECT`` after it (1),
+and a ``POP`` and ``PUSH`` of the kept 1 set the register back: the inputs go on
+the deque's head in order and come off its tail, one a level.
 The first leaf of each answer empties the deque, pushes it and jumps to a last
 INVERT, which runs off the end; the others jump to it.
 """
@@ -8,16 +11,23 @@ INVERT, which runs off the end; the others jump to it.
 from collections.abc import Mapping
 
 from esolangs.generation.decision import DecisionLayers
+from esolangs.generation.template import TemplateToken
+from esolangs.languages.bitdeque.frame import Jump, loaded
 
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    flipped = sum(1 << (n - 1 - i) for i in range(1, n, 2))
+    tokens: list[TemplateToken] = ["INVERT", "PUSH"]
+    for i in range(n):
+        tokens += loaded(1 + len(tokens), restore=i < n - 1, kept=True)
+    tokens.append("POP")
+    load = [f"GOTO {t.stem}$" if isinstance(t, Jump) else str(t) for t in tokens]
+    base = len(load)
     commands: list[str] = []
     leaves: dict[str, int] = {}
 
     def draw(entries: str) -> None:
-        here = 2 * n + len(commands) + 1
+        here = base + len(commands) + 1
         if len(entries) == 1 and entries in leaves:
             commands.extend(["INVERT", f"GOTO {leaves[entries]}"])
         elif len(entries) == 1:
@@ -29,16 +39,16 @@ def plain(table: str) -> str:
             commands.append("GOTO {end}")
         else:
             half = len(entries) // 2
-            commands.append("EJECT")
+            commands.append("POP")
             branch = len(commands)
             commands.append("")
             draw(entries[:half])
             one = leaves.get(entries[half:])
-            commands[branch] = f"GOTO {one or 2 * n + len(commands) + 1}"
+            commands[branch] = f"GOTO {one or base + len(commands) + 1}"
             if one is None:
                 draw(entries[half:])
 
-    draw("".join(table[row ^ flipped] for row in range(len(table))))
+    draw(table)
     if commands[-1] == "GOTO {end}":
         # The last leaf runs off the end by itself.
         commands.pop()
@@ -48,8 +58,8 @@ def plain(table: str) -> str:
         # The jumps come with a 1 and land on a last INVERT, so the program
         # runs off its end.
         commands.append("INVERT")
-    end = 2 * n + len(commands)
-    return " ".join(["$" * 11] * n + commands).format(end=end)
+    end = base + len(commands)
+    return " ".join(load + commands).format(end=end)
 
 
 def _unshared(table: str) -> DecisionLayers:

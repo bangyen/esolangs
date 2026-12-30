@@ -125,6 +125,12 @@ audited = 2026-12-24
 construction = "esolangs.languages.flipscript.generator:flipscript_request"
 notes = "One even jump selects 512 answers; threshold flags telescope 48-bit word differences, and a power-of-two divisor extracts the answer. Projection drains unused bits. Across 12 seeds, the saving is 86.20% at 21 inputs and 84.36% at 22. The three-input corpus retains 42084 characters and 16104 commands. On all 1024 rows of the ten-input seed, source drops from 6547 to 1176, worst commands rise from 23 to 67 and workspace from 110 to 1956 bits. The diagram retains short constant and shared tables. Above 57 retained inputs, local decay counters carry one bit between passes so all jumps remain exact. Indexed replay of the old 63-input counterexample now prints zero on row 1024. Looping the reads later took it from 1,176 to 1,104, flags of a line each to 864, a word a line to 799, one loop reading every input to 741 (2026-12-27), and the power-of-two clock to 669 (2026-12-28)."
 
+[deep_arities]
+# The dense table changes route at 12 inputs (4,597 written bits at 11, 1,850
+# at 12), so the default ceiling of 12 leaves no rungs past it; read to 16, the
+# workspace reads 1,850 to 1,854 bits (x1.0005 a rung, 1.4 s).
+workspace = 16
+
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.flipscript.generator:flipscript_request"

@@ -18,6 +18,20 @@ from esolangs.results import ExecutionResult
 from esolangs.runtime._validate import _has_backing_type, check_bits
 
 
+def _check_widths(name: str, values: tuple[str, str]) -> None:
+    """Refuse answer tokens of unequal width, as ``check_setters`` does setters.
+
+    Unequal tokens would let the output's shape carry the bit
+    (docs/limitations.md).  Without a pattern each is one character already.
+    """
+    zero, one = values
+    if len(zero) != len(one):
+        raise ProgramError(
+            f"{name}'s answer values differ in width ({len(zero)} against "
+            f"{len(one)}), so the output's shape would carry the bit"
+        )
+
+
 def _answer_codec(
     name: str, contract: BooleanContract
 ) -> tuple[tuple[str, str], re.Pattern[str] | None]:
@@ -34,6 +48,7 @@ def _answer_codec(
         return values, None
     source: object = contract.answer_pattern
     if _has_backing_type(source, re.Pattern) and _has_backing_type(source.pattern, str):
+        _check_widths(name, values)
         return values, source
     if not _has_backing_type(source, str):
         raise ProgramError(f"{name} has an invalid answer pattern; expected text")
@@ -45,6 +60,7 @@ def _answer_codec(
                 "Use one non-whitespace character per answer or set answer_pattern."
             )
         return values, None
+    _check_widths(name, values)
     try:
         return values, re.compile(source)
     except (re.error, OverflowError, RecursionError) as error:
@@ -157,6 +173,20 @@ def read_answer(language: str, output: str, *, catalog: "Catalog | None" = None)
     return _read_output_answer(name, output, values, pattern, contract.note)
 
 
+def _answer_token(output: str, pattern: re.Pattern[str] | None) -> str | None:
+    """Return the token ``pattern`` captures in ``output``, or the last character.
+
+    It is one of the language's two ``answer_values`` for every input and every
+    arity (docs/limitations.md): one fixed pair, whatever else the dump holds.
+    """
+    if pattern is None:
+        return output.strip()[-1:] or None
+    raw = None
+    for match in pattern.finditer(output):
+        raw = match[1 if match.re.groups else 0]
+    return raw
+
+
 def _read_output_answer(
     name: str,
     output: str,
@@ -165,12 +195,7 @@ def _read_output_answer(
     note: str,
 ) -> str:
     """Read output using validated encodings and the compiled pattern, if any."""
-    if pattern is not None:
-        raw = None
-        for match in pattern.finditer(output):
-            raw = match[1 if match.re.groups else 0]
-    else:
-        raw = output.strip()[-1:] or None
+    raw = _answer_token(output, pattern)
     zero, one = values
     if raw == one:
         return "1"

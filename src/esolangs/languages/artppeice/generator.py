@@ -25,12 +25,12 @@ random tables from n=11), or two entries, one input picking, with no renames
 random tables at n=8, 0.861 of the four-entry words on 12 at n=10, 2026-12-26).
 A table a small state machine answers may
 instead read one input a pass (:mod:`.walk`): at n=12, "11 occurs" takes 1,089
-against 4,341.
+against 4,221.
 
 Size:
     2 characters per entry, per two or per four, about 60 per input: O(T) characters;
-    n=4 parity: 686 chars, n=10 random 1847: 2,681 chars,
-    n=12 random 1847: 4,949 chars
+    n=4 parity: 686 chars, n=10 random 1847: 2,621 chars,
+    n=12 random 1847: 4,769 chars
 
 Decisions:
     The screening probe's gate tree, with no executed back-edge, emitted
@@ -129,7 +129,9 @@ def _packed(weights: Sequence[int], table: str) -> str | None:
     A queue ``a`` holds its own name, ``a``: ``<a> 0 a`` turns that into a ``0``
     for the pattern to follow, and ``<a> a`` puts the name back or, behind an
     ``M``, drops the ``0`` left over.  An input's queue is a word's too, with a
-    ``0`` between passes for its read to take, and ``E`` feeds it its name.
+    ``0`` between passes for its read to take.  Its read leaves it empty, so it
+    holds the hit's ``M`` alone or nothing, and ``E`` feeds it ``0`` and its name
+    after the hit, in place of ``<a> 0 a``.
 
     The first ``k`` inputs offset ``T``, named ``1`` while they are read, as the
     counter is from then on.  Each word of the last two is an ``M`` in the counter:
@@ -162,13 +164,16 @@ def _packed(weights: Sequence[int], table: str) -> str | None:
     words = [" ".join("0" * (1 << i)) for i in reversed(range(k))]
     words += [" ".join("0" * (1 << i)) for i in reversed(range(m - 2 - k))]
     read = dict(zip(inputs, [*words, "M M", "M"], strict=True))
-    fed = " ".join(inputs)
+    # An input's queue that expands a word is fed after the hit: its read left
+    # it empty, or the hit's ``M`` alone, so ``E``'s ``0`` and name follow that.
+    late = [queue for queue in queues.values() if queue in read]
+    fed = [name for name in inputs if name not in late]
     lines = [
         "-!- 0 has joined. ()",
         "-!- 1 has joined. ()",
         "-!- C has joined. ()",
         "-!- M has joined. ()",
-        f"-!- E has joined. ({fed} T 1 E)",
+        f"-!- E has joined. ({' '.join([*fed, 'T', '1', *late])} E)",
         "-!- D has joined. (D)",
         *[f"-!- {q} has joined. ({q})" for q in queues.values() if q not in read],
     ]
@@ -179,8 +184,9 @@ def _packed(weights: Sequence[int], table: str) -> str | None:
             lines += turn
         lines.append(f"-!- {name} has joined.")
         if weight:
-            feed = name if name in queues.values() else "0"
-            lines += [f"<{name}> {read[name]}", f"<E> {feed}"]
+            lines.append(f"<{name}> {read[name]}")
+            if name not in late:
+                lines.append("<E> 0")
     lines += [
         f"<E> {' '.join(map(queues.__getitem__, stream))}",
         "<E> P",
@@ -191,9 +197,10 @@ def _packed(weights: Sequence[int], table: str) -> str | None:
     ]
     for pattern, queue in queues.items():
         expand = f"<{queue}> {_digits(pattern[::-1])}"
-        lines += [f"<{queue}> 0 {queue}", expand, f"<{queue}> {queue}"]
         if queue in read:
-            lines.append(f"<{queue}> 0")
+            lines += [f"<E> 0 {queue}", expand, f"<{queue}> {queue}", f"<{queue}> 0"]
+        else:
+            lines += [f"<{queue}> 0 {queue}", expand, f"<{queue}> {queue}"]
     lines += [
         *["<M>"] * 3,
         "<M> 0",
@@ -204,7 +211,7 @@ def _packed(weights: Sequence[int], table: str) -> str | None:
         "<D> D",
         "<P>",
         "-!- P has quit.",
-        f"<E> {fed} 0 0 E",
+        f"<E> {' '.join([*fed, '0', '0', *late])} E",
         "-!- 1 has changed nick to C.",
         "-!- T has changed nick to 1.",
         "-!- 0 has quit. ()",
@@ -217,12 +224,13 @@ def _paired(weights: Sequence[int], table: str) -> str | None:
 
     As :func:`_packed`, but one input picks the entry, so a word names one of
     four queues.  The queues keep their names: ``0`` is the counter, ``1`` the
-    words and ``Z`` the sink.  The counter and the picking input count their 0
-    bits, so each offset block of the table is stored reversed.  The first ``k``
-    inputs offset the words on a 1 and, on a 0, add as many passes to the
-    counter; the words are appended after them, so the 1 bits read later land
-    behind the words.  Group ``g``'s word ``r`` is then the one at counter
-    count ``g - r`` and offset ``2^k - 1 - r``.
+    words and ``Z`` the sink, which an input's queue gets after the hit.  The
+    counter and the picking input count their 0 bits, so each offset block of
+    the table is stored reversed.  The first ``k`` inputs offset the words on a
+    1 and, on a 0, add as many passes to the counter; the words are appended
+    after them, so the 1 bits read later land behind the words.  Group ``g``'s
+    word ``r`` is then the one at counter count ``g - r`` and offset
+    ``2^k - 1 - r``.
     """
     m = len(table).bit_length() - 1
     if m < 3:
@@ -250,7 +258,10 @@ def _paired(weights: Sequence[int], table: str) -> str | None:
     words = [" ".join("Z" * (1 << i)) for i in reversed(range(k))]
     words += [" ".join("Z" * (1 << i)) for i in reversed(range(m - 1 - k))]
     read = dict(zip(inputs, [*words, "M"], strict=True))
-    order = [*inputs[:k], "1", *inputs[k:], "0"]
+    # An input's queue that expands a word is fed after the hit, as in _packed.
+    late = [queue for queue in queues.values() if queue in read]
+    order = [*(x for x in inputs[:k] if x not in late), "1"]
+    order += [*(x for x in inputs[k:] if x not in late), "0", *late]
     lines = [
         "-!- 0 has joined. ()",
         "-!- 1 has joined. ()",
@@ -266,14 +277,17 @@ def _paired(weights: Sequence[int], table: str) -> str | None:
             lines.append(f"<E> {' '.join(map(queues.__getitem__, stream))}")
         lines.append(f"-!- {name} has joined.")
         if weight:
-            feed = name if name in queues.values() else "Z"
-            lines += [f"<{name}> {read[name]}", f"<E> {feed}"]
+            lines.append(f"<{name}> {read[name]}")
+            if name not in late:
+                lines.append("<E> Z")
     lines += ["<E> P", "-!- P has joined. ()", "<0> Z", *["<1>"] * (unit - 1), "<1> M"]
     for pattern, queue in queues.items():
         expand = f"<{queue}> {_digits(pattern[::-1], 'Z')}"
-        lines += [f"<{queue}> Z {queue}", expand, f"<{queue}> {queue}"]
         if queue in read:
-            lines.append(f"<{queue}> Z")
+            # Empty since its read, or holding the hit's ``M``.
+            lines += [f"<E> Z {queue}", expand, f"<{queue}> {queue}", f"<{queue}> Z"]
+        else:
+            lines += [f"<{queue}> Z {queue}", expand, f"<{queue}> {queue}"]
     refill = " ".join("Z" if queue in "01" else queue for queue in order)
     lines += [
         "<M>",

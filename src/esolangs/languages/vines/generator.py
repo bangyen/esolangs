@@ -1,4 +1,4 @@
-"""Vines Boolean program generator: a memory table and a hex-addressed read.
+r"""Vines Boolean program generator: a memory table and a hex-addressed read.
 
 Writer vines climb the table: ``b`` or ``d`` steps to the next cell and ``@``
 writes the vine's value.  A pair of columns goes up from the first cell and down
@@ -9,20 +9,56 @@ vine of the flipped value beside it feeding every ``^``, and parts into one colu
 up and one down; the pairs share the table so that all end about level.  Memory
 stems size the plane.
 
+A feeder beside a pair branches into each ``^`` it feeds: the seed is duplicated
+(page line 134) and the copy at the ``^`` vanishes (line 283); no vine goes on
+through a ``^`` unbranched.  So a pair's ``\`` down, which stands in the next
+pair's feeder column, keeps a row clear of that feeder's last ``^``.
+
+Or the writers stand in pairs on the ground beside the reader (:mod:`.ground`),
+each addressed by a feeder digit sown at once, which an ``o`` may flip between
+nudges; four spellings are raced, flips and ``b``/``d`` units each on or off.
+Against the shipped layouts with the clearance, area 0.692 on 48 random tables
+at n=8 (all shorter), 0.965 on 12 at n=10, none shorter from n=11; 0.788 over the
+12 tables at n=8, 10 and 12, 25 of 36 shorter; none longer anywhere at n=5..14.
+
 A cell holds a row, ``F`` or nothing, or three cells hold four rows
 (:func:`_thirds`): a cell can hold a value, its flip by ``o`` or nothing, and a
 read of two of them looks the answer up in 32 cells more.
 
 Each input is a seed, ``0`` or ``F``; four rows of ``<`` and ``>`` leaves turn
 it into its bit of the address, and the bits of one hex digit fold into one
-vine by merges (NOR) and ``o``.  Each digit is written to a cell, and in the next
-generation one vine of the reader reads them in turn and feeds them to the ``^``
-of another, which blooms the table's cell with ``*`` and writes the answer to the
-last cell (``q d @``).  The third generation changes nothing, so the run halts.
+vine by merges (NOR) and ``o``.  Each digit is written to a cell, and the reader
+climbs until they all are; then one vine of it reads them in turn and feeds them
+to the ``^`` of another, which blooms the table's cell with ``*`` and writes the
+answer to the last cell (``q d @``), a read ``F`` shifted to 1 on the way
+(:func:`_ones`).  A ``0`` vine left of the reader writes 0
+over every digit once the last is read, so only the answer differs between rows.
+The first generation may read the table before it is all written; the third
+changes nothing, so the run halts.
 
 Size:
     lookup: O(k) pairs of columns, O(T/k) rows, over an O(k)-square reader:
-    1.28T + O(T/k) cells for a random table; n=4 parity: 162 chars.
+    1.28T + O(T/k) cells for a random table; n=4 parity: 220 chars.
+
+Decisions:
+    Only the answer differs between rows (2026-12-29): the digit cells once
+    kept a row's address, which the next generation read.  Now the reader
+    waits until the digits are stored and a ``0`` vine left of it writes 0
+    over them after the last read (:func:`_cleared`).  Tried: clearing after
+    the reader's top, area 1.170 / 1.015 / 1.022 / 1.002 of main on random
+    tables at n=8 / 10 / 12 / 14 and 1.288 / 1.095 / 1.022 over the 12 tables
+    at n=8 / 10 / 12; after a cell-a-row reader's last digit read (shipped),
+    1.116 / 1.009 / 1.022 / 1.002 and 1.222 / 1.037 / 1.022; after the last
+    column's last read for the thirds reader too, wrong at n=11, whose other
+    vines read digits later.  The reader's own vines hold row values, so
+    none can write the 0.
+
+    The answers are 0 and 1 (2026-12-29, the pair nearest 0/1): three ``>``
+    leaves beside the reader's ``*qd`` shift a read ``F`` to 1, and a
+    constant 1 is one ``1`` vine writing the last cell.  The writers keep
+    ``F``: a pair's feeder is the flipped value and must add the digit 0 at
+    every ``^``.  Area against ``0``/``F``: 1.000 on random tables at n=8 to
+    14 and the 12 tables at n=8 to 12; chars 1.000 to 1.004.
 """
 
 from __future__ import annotations
@@ -31,12 +67,13 @@ import itertools
 from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
 
-from esolangs.generation.grid import grid_rank
+from esolangs.generation.grid import grid_area, grid_rank
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.vines.descriptor import PAIR
+from esolangs.languages.vines.ground import _climb, _Grid, ground
 
 _INPUT = InputSlot(1, PAIR)
 #: Weights of a hex digit's inputs, in input order: neighbours then never need
@@ -52,22 +89,18 @@ _DOWN = 1
 #: The first column past the ground's pair, and one clear: a vine from there
 #: would enter an ``@`` beside it.
 _CLEAR = 4
-
-type _Grid = dict[tuple[int, int], str]
+#: Whether the writers may stand in pairs on the ground instead, each addressed
+#: by a sown feeder digit (:mod:`.ground`).
+_GROUND = True
+#: Whether a ground pair's feeder may flip by ``o``, and whether its climb may
+#: take ``b`` and ``d`` units: each raced on and off.
+_FLIPS = (True, False)
+_UNITS = (True, False)
 
 
 def _put(grid: _Grid, row: int, col: int, ch: str) -> None:
     assert (row, col) not in grid
     grid[row, col] = ch
-
-
-def _climb(cells: Sequence[int], step: str) -> str:
-    """Return the climb writing ``cells``: a vine's value at 1, its flip at -1."""
-    code, sign = [], 1
-    for cell in cells:
-        code.append(step + ("o" * (cell != sign) + "@" if cell else ""))
-        sign = cell or sign
-    return "".join(code).rstrip(step)
 
 
 def _spelled(cell: int, feed: int, size: int) -> str:
@@ -78,13 +111,12 @@ def _spelled(cell: int, feed: int, size: int) -> str:
     """
     if cell < max(feed, 1):
         return "b" * cell
-    # The units past the digit, eight at most either way.
+    # The units past the digit, eight at most either way; the climb's highest
+    # cell, ``cell - units``, stays below ``cell``'s 16-step or ``size``.
     units = (cell - feed + 8) % 16 - 8
-    if 16 * ((cell - feed - units) // 16) + feed >= size:
-        units += 16
     high = (cell - feed - units) // 16
-    if high < 0:
-        return "b" * cell
+    assert high >= 0
+    assert cell - units < size
     climb = f"{_spelled(high, feed, size)}^{'b' * units or 'd' * -units}"
     return min("b" * cell, climb, key=len) if cell < 16 else climb
 
@@ -169,6 +201,17 @@ def _writers(
     begin = branch + 2
     starts = [1, *(row + 2 + begin for row, _ in over)]
     (high, _, _, low), *spans = _pack(cells, starts, feed)
+    # A pair's ``\`` stands in the next pair's feeder column, on the row of a
+    # longest climb's last ``^``: the feeder would grow into both, going on past
+    # the ``^`` unbranched.  Then all branch a row higher, clear of every ``^``.
+    if any(
+        _climb(cells[low:cell][::-1], "d") and climbs[nxt].rfind("^") + 3 == branch
+        for (low, _, cell, _), (_, nxt, _, _) in itertools.pairwise(spans)
+    ):
+        branch += 1
+        begin += 1
+        starts = [1, *(row + 2 + begin for row, _ in over)]
+        (high, _, _, low), *spans = _pack(cells, starts, feed)
     # The ground's pair starts at cell 0; the right one goes down from the last.
     up, down = _climb(cells[:low], "b"), _climb(cells[high:][::-1], "d")
     _stamp(grid, 0, 0, value, *up.removeprefix("b"))
@@ -189,8 +232,9 @@ def _writers(
             _put(grid, row + 1, col - 2, "\\")
         climb = climbs[cell]
         _stamp(grid, row + 2, col - 1, "|", *climb.ljust(branch + 1, "|"))
-        if nudges := climb.rfind("^") + 1:
-            _stamp(grid, row + 2, col, "o", *"|" * (nudges - 1))
+        nudges = climb.rfind("^") + 1
+        assert nudges, "a pair's climb sows its feeder digit"
+        _stamp(grid, row + 2, col, "o", *"|" * (nudges - 1))
         up, down = _climb(cells[cell:high], "b"), _climb(cells[low:cell][::-1], "d")
         _stamp(grid, row + 2 + begin, col - 1, *up.removeprefix("b"))
         if down:
@@ -266,18 +310,22 @@ def _appended(digits: int, base: str = "") -> tuple[str, str]:
     return f"{pointer}^{base}", feeder
 
 
-def _read(grid: _Grid, digits: int, reader: int) -> int:
-    """Grow a reader of a cell a row; return its last column.
+def _read(grid: _Grid, digits: int, reader: int, wait: int = 0) -> int:
+    """Grow a reader of a cell a row, ``wait`` rows up; return its last column.
 
-    The right vine reads the digits the last generation stored, and the left one
+    The right vine reads the digits this generation stored, and the left one
     appends each to its pointer.
     """
     pointer, feeder = _appended(digits)
     start = _kept(digits - 1) + "*"
-    return _climbs(grid, reader, "|" * len(start) + pointer + "b*qd@", start + feeder)
+    climbs = "|" * len(start) + pointer + "b*qd@", start + feeder
+    _ones(grid, reader, len(climbs[0]) + wait)
+    return _climbs(grid, reader, *("|" * wait + climb for climb in climbs))
 
 
-def _read_thirds(grid: _Grid, digits: int, first: int, reader: int) -> int:
+def _read_thirds(
+    grid: _Grid, digits: int, first: int, reader: int, wait: int = 0
+) -> int:
     """Grow a reader of three cells for four rows; return its last column.
 
     The second vine reads the half's cell and the fourth the shared one, whose
@@ -292,17 +340,36 @@ def _read_thirds(grid: _Grid, digits: int, first: int, reader: int) -> int:
     pointer, feeder = _appended(digits - 1)
     shared = "|" * (digits + 1) + pointer + "b*|"
     top = max(len(half), len(shared))
-    _put(grid, digits + 1, reader + 5, ">")
-    _put(grid, len(shared), reader + 4, ">")
-    return _climbs(
-        grid,
-        reader,
+    _put(grid, wait + digits + 1, reader + 5, ">")
+    _put(grid, wait + len(shared), reader + 4, ">")
+    climbs = (
         ("|" * (digits + 1) + "^ddd").ljust(top + 2, "|") + "^*qd@",
         half.ljust(top, "|") + "/\\",
         fed.ljust(top) + "\\",
         shared.ljust(top, "|"),
         f"{start}{feeder}",
     )
+    _ones(grid, reader, len(climbs[0]) + wait)
+    return _climbs(grid, reader, *("|" * wait + climb for climb in climbs))
+
+
+def _ones(grid: _Grid, reader: int, rows: int) -> None:
+    """Shift the answer ``F`` read at ``*`` down to 1 by the time ``@`` writes it.
+
+    The pointer's climb ends ``*qd@`` on row ``rows``: a ``>`` right of each of
+    the three before ``@`` shifts the vine's value right once after it acts,
+    ``F`` to ``7``, ``3`` and ``1``, and leaves 0 as it is.
+    """
+    for row in range(rows - 3, rows):
+        _put(grid, row, reader + 1, ">")
+
+
+def _cleared(digits: int, wait: int) -> str:
+    """Return the climb writing 0 over the ``digits`` cells from row ``wait`` on.
+
+    A ``0`` seed's vine holds 0; the digits are in cell 0 and below the answer's.
+    """
+    return "|" * wait + "@" + "dd@" * (digits > 1) + "d@" * (digits - 2)
 
 
 def _climbs(grid: _Grid, col: int, *climbs: str) -> int:
@@ -421,12 +488,19 @@ def _thirds(table: str) -> list[int]:
 
 
 def _grid(
-    truth_table: str, *, thirds: bool, over: bool
+    truth_table: str,
+    *,
+    thirds: bool,
+    over: bool,
+    spelling: tuple[bool, bool] | None = None,
+    cap: int | None = None,
 ) -> tuple[_Grid, list[int]] | None:
     """Return the characters by (row above the ground, column) and input columns.
 
     ``thirds`` keeps four rows in three cells, None below two essential inputs;
-    ``over`` stands a part of the writers over the reader.
+    ``over`` stands a part of the writers over the reader; ``spelling``, flips
+    and units, stands them in ground pairs instead, None if they cannot take
+    less area than ``cap``.
     """
     n = _validate_truth_table(truth_table)
     essential = essential_inputs(truth_table, n)
@@ -450,23 +524,50 @@ def _grid(
         _put(grid, 0, col, digit)
         _put(grid, 1, col - 1, "\\")
         col += 2
-    if thirds:
-        first = 1 << (k - 2) % 4
-        reader = _read_thirds(grid, len(digits), first, col - 1)
-    elif digits:
-        reader = _read(grid, len(digits), col - 1)
-    else:
-        # A constant's writer writes the answer.
-        reader = col - 2
+    # A vine left of the reader clears the digits once it has read them all.
+    clear = col - 1
+
+    def read(target: _Grid, wait: int) -> int:
+        if thirds:
+            first = 1 << (k - 2) % 4
+            return _read_thirds(target, len(digits), first, clear + 1, wait)
+        return _read(target, len(digits), clear + 1, wait)
+
+    if not digits:
+        # A constant's one vine writes its 1 to the last cell, the answer.
+        if table == "1":
+            _stamp(grid, 0, 1, "1", "d", "@")
+        inputs, _ = _sow(grid, [None] * n, 0, col - 2)
+        return grid, inputs
+    probe: _Grid = {}
+    reader = read(probe, 0)
     bits = [
         (d, 0 if thirds and not d else w % 4) for d, ws in enumerate(digits) for w in ws
     ]
     place = dict(zip(essential, bits, strict=True))
     inputs, columns = _sow(grid, [place.get(i) for i in range(n)], k, reader)
-    # The next generation reads the digits.
+    # The reader waits until every digit is stored, so a generation reads its
+    # own digits and the clear leaves them 0 at its end.
+    written = 0
     for left, xs in enumerate(reversed(columns)):
         x, row = _fold(grid, xs, _shifted(k) + 1)
         _stamp(grid, row, x, *_kept(left), "@")
+        written = max(written, row + len(_kept(left)))
+    if digits:
+        first_read = min(row for (row, _), ch in probe.items() if ch == "*")
+        read(grid, max(0, written + 1 - first_read))
+        # A cell a row's last column reads the digits, the last at its last ``*``;
+        # the thirds' other vines read some too, so theirs waits for the top.
+        last = max(
+            row
+            for (row, col), ch in grid.items()
+            if clear < col <= reader and (thirds or (col == reader and ch == "*"))
+        )
+        _stamp(grid, 0, clear, "0", *_cleared(len(digits), last))
+    if spelling is not None:
+        assert not thirds
+        assert not over
+        return ground(grid, inputs, cells, spelling, cap)
     _writers(grid, cells, "7" if thirds else "F", _over(grid) if over else [])
     return grid, inputs
 
@@ -481,14 +582,24 @@ def _stamp(grid: _Grid, row: int, col: int, *lines: str) -> None:
 
 def _layout(truth_table: str) -> TemplateLayout:
     """Return the table's layout of the least area."""
-    lookups = [
-        _grid(truth_table, thirds=thirds, over=over)
+    drawn = [
+        _drawn(*each)
         for thirds, over in itertools.product(_THIRDS, _OVER)
+        if (each := _grid(truth_table, thirds=thirds, over=over))
     ]
-    return min(
-        (_drawn(*each) for each in lookups if each),
-        key=lambda drawn: grid_rank(drawn.source),
-    )
+    if _GROUND:
+        # Ground pairs are drawn only where they can take less area.
+        cap = min(grid_area(each.source) for each in drawn)
+        drawn += [
+            _drawn(*each)
+            for spelling in itertools.product(_FLIPS, _UNITS)
+            if (
+                each := _grid(
+                    truth_table, thirds=False, over=False, spelling=spelling, cap=cap
+                )
+            )
+        ]
+    return min(drawn, key=lambda each: grid_rank(each.source))
 
 
 def _drawn(grid: _Grid, inputs: list[int]) -> TemplateLayout:

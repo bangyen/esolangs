@@ -2,14 +2,17 @@
 
 A set input is the string that drops the entry under the top one.  Doubled to
 its place and joined, the inputs drop as many entries as the row's number.
+The setters' frame is the generator's: it is the input contract, not a route.
 """
 
 from esolangs._bindings import TEMPLATE_CHAR
+from esolangs.languages.underload.generator import _frame
 
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    code = TEMPLATE_CHAR * (4 * n)
+    head, before, after, tail = _frame(n)
+    code = head + (before + TEMPLATE_CHAR + after) * n + tail
     for place in range(n):
         # The top string is joined to those before it once they are begun.
         code += ("~" if place else "") + ":*" * place + ("*" if place else "")

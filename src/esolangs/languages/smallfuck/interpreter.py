@@ -6,10 +6,19 @@ Syntax and execution:
 
 Input/output:
     No input.  Smallfuck does not define I/O, so this implementation prints
-    cell 2 at halt (zero when the source is too short to allocate it).
+    its whole final state at halt, the tape the page calls the data storage:
+    ``Tape:`` and every cell in order, space-separated, the cell under the
+    memory pointer in brackets, e.g. ``Tape: [0] 0 1``.
 
 Errors:
     ProgramError: Unbalanced brackets.
+
+Decisions:
+    * The dump is the tape and pointer, the state the page leaves for output
+      to be "decoded from".  A run that walks off the right end leaves the
+      pointer past the last cell, so a ``Pointer: <position>`` line follows
+      the tape; one that walks off the left end leaves the pointer on cell 0.
+      Generated programs end with the pointer on the answer.
 """
 
 from __future__ import annotations
@@ -49,6 +58,15 @@ def _pack(tape: tuple[int, ...]) -> int:
     )
 
 
+def _dump(tape: int, width: int, ptr: int) -> str:
+    """Return every cell in order with the pointer's cell bracketed."""
+    cells = format(tape, f"0{width}b")[::-1] if width else ""
+    marked = "".join(
+        f" [{cell}]" if at == ptr else f" {cell}" for at, cell in enumerate(cells)
+    )
+    return f"Tape:{marked}" if ptr < width else f"Tape:{marked}\nPointer: {ptr}"
+
+
 def _advance(
     state: _State, code: str, brackets: Mapping[int, int]
 ) -> tuple[_State, str | None]:
@@ -66,7 +84,7 @@ def _advance_bits(
     ind, ptr, tape, dumped = state
     if ind >= len(code):
         if not dumped:
-            return (ind, ptr, tape, True), str((tape >> 2) & 1)
+            return (ind, ptr, tape, True), _dump(tape, len(code), ptr)
         return state, None
     command = code[ind]
     if command == "*":
@@ -185,13 +203,13 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 
 def _execute(code: str | _SourceImage, io: IO) -> CompletionReport:
-    """Execute ``code`` and print final cell 2."""
+    """Execute ``code`` and print the final tape and pointer."""
     machine = _Machine(code, io)
     return drive(machine, policy=CAPABILITIES.completion)
 
 
 def run(code: str, io: IO) -> None:
-    """Execute ``code`` and print final cell 2."""
+    """Execute ``code`` and print the final tape and pointer."""
     _execute(code, io)
 
 

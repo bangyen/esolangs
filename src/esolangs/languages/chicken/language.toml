@@ -32,13 +32,13 @@ archive_context = { audited = "2026-10-29" }
 [ablations.input_loop_20261217]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 3374, unit = "chars" }
+source = { value = 3018, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-29
 construction = "esolangs.languages.chicken.generator:chicken_request"
-notes = "One loop reads inputs start..stop-1 with the counter stored in cell 2, which has already run: 1,933+8n chars of code against 36+p chickens a position unrolled, but rows align to T rather than T/2, up to T more padding lines; raced by characters.  n=8 parity 4,438 to 3,368, n=7 3,448 to 2,656.  Over 200 random tables a size (parent cc0cad020): 14.4/23.0/24.2% at n=6..8, 22.3/16.9/10.0/3.5% over 20 at n=9..12, never larger.  It reads input[i] == true, so a missing character stays 0 (trick_prototype_20261101_input_coercion rejected subtraction for that); 24 commands a trip against 9 unrolled."
+notes = "One loop reads inputs start..stop-1 with the counter in cell 2, which has already run: 1,573+8n chars of code (1,933+8n before the countdown, 2026-12-29) against 36+p chickens a position unrolled, but rows align to T rather than T/2, up to T more padding lines; raced by characters.  Over 200 random tables a size (parent cc0cad020, the stored up-counter): 14.4/23.0/24.2% at n=6..8, 22.3/16.9/10.0/3.5% over 20 at n=9..12, never larger.  It reads input[i] == true, so a missing character stays 0 (trick_prototype_20261101_input_coercion rejected subtraction for that); 24 commands a trip against 9 unrolled."
 
 [audits]
 trick_prototype = 2026-11-03
@@ -76,7 +76,7 @@ construction = "esolangs.languages.chicken.generator:chicken_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 7020
+size = 6644
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.chicken.generator:chicken_request"
@@ -126,14 +126,14 @@ tests = [
 kind = "replay"
 baseline_revision = "547629ddd183f43c9a61b119d7381d9662bd5fb2"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 7607, after = 7020, unit = "chars" }
+source = { before = 7607, after = 6644, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 93, 304, 512, 777, 1023]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.chicken.generator:chicken_request"
-notes = "The rows began at the first multiple of 2^m past 33 lines of code, so up to T blank lines came before them. Now the row number starts at 0 and the code adds its own length to it, 50 chickens and an addition. It is raced with the blank lines, which are shorter through n = 8. On three random tables it saved 14.9% at n = 12, which now scans its rows."
+notes = "The rows began at the first multiple of 2^m past 33 lines of code, so up to T blank lines came before them. Now the row number starts at 0 and the code adds its own length to it, 50 chickens and an addition. It is raced with the blank lines, which are shorter through n = 8. On three random tables it saved 14.9% at n = 12, which now scans its rows. After was 7,020 when audited; 6,644 with countdown_20261229."
 
 [ablations.scanned_pairs]
 kind = "replay"
@@ -147,3 +147,16 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.chicken.generator:chicken_request"
 notes = "A row was a line, 4.5 characters on a random table. A pair of lines now holds a 0, or a 1 and the row after it: 2 or 9 characters for 1.5 rows on average, 3.67 a row. The rows are the last lines, so they are the stack, and a loop pops them without an address; an entry's rows are its sum plus one, so the loop counts them without a branch. The code is some 1,100 characters longer. Off alone on three random tables: 0.890 at n = 12, 0.837 at n = 14; raced, so never longer. A row runs O(T) commands, where a lookup ran O(n)."
+
+[ablations.countdown_20261229]
+kind = "replay"
+baseline_revision = "f19273ffefec81588a68b1a91738619ced821845"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 3374, after = 3018, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 37, 128, 201, 255]
+scale = 1
+audited = 2026-12-29
+construction = "esolangs.languages.chicken.generator:chicken_request"
+notes = "A route (tests/plain.py).  The counter starts at the last input plus one and is lowered before each read, so it is itself the jump's condition (no compare with the stop), and the program's first line, stop chickens, is the counter: it runs once as a push, or as an opcode popping the pad and a blank line written past the rows (a load or a store, stop 6 or 7, keeps the stored counter); the last input read is the low bit, so the rows go in bit-reversed.  Random geomean against main (48/48/48/48/24/12/6/3/3/3 tables): 0.836/0.944/0.952/0.894/0.921/0.946 at n=5..10, 1.000 at n=11..14 (scanned); 12 tables n=8/10/12 0.948, 21 of 36 shorter; never longer at n=5..14 (random, 12 tables, guard); off makes a guard program up to 21% longer.  Raw characters (input[i] subtracted as it is, 0.964 alone at random n=8, guard-off 27%) were measured and left out: a missing character subtracts as NaN, and a short input must read 0s."

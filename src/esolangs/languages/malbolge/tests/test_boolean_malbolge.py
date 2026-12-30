@@ -140,7 +140,7 @@ def test_the_planner_reaches_its_targets() -> None:
 
 
 @pytest.mark.medium
-def test_one_input_takes_at_most_1254_commands() -> None:
+def test_one_input_takes_at_most_973_commands() -> None:
     """All eight table/row pairs at one input, as docs/proofs/index.md says."""
     language = esolangs.Language("Malbolge")
     steps = []
@@ -155,7 +155,7 @@ def test_one_input_takes_at_most_1254_commands() -> None:
                 count += 1
             assert vm.output == table[row]
             steps.append(count)
-    assert max(steps) == 1254
+    assert max(steps) == 973
 
 
 def test_seventeen_inputs_spread_over_44352_words() -> None:

@@ -12,13 +12,13 @@ _SWAP = str.maketrans("'\"", "\"'")
 def masked(size: int) -> str:
     """Return the mask of ``size`` inputs as a statement's select, ungrouped."""
     if size == 1:
-        return "'#1$#0'~'?#1$@@'"
-    mask, level = "#8~'?#3$\"@@$@@\"'", 2
+        return "'#1$#0'~'?#1$#@'"
+    mask, level = "#8~'?#3$\"#@$#@\"'", 2
     while level + 1 < size:
-        mask = f"""'"'{mask.translate(_SWAP)}'$#0"$#0'~'?#255$"@@$@@"'"""
+        mask = f"""'"'{mask.translate(_SWAP)}'$#0"$#0'~'?#255$"#@$#@"'"""
         level += 2
     if level < size:
-        change = f"?#{2**2**level - 1}$@@" if level < 4 else 'V#65534$"#1$@@"'
+        change = f"?#{2**2**level - 1}$#@" if level < 4 else 'V#65534$"#1$#@"'
         mask = f"""'"{mask}"$#0'~'{change}'"""
     return mask
 
@@ -81,7 +81,10 @@ def plain(table: str) -> str:
         text, depth, _, _ = mingled(parts)
         return f"{text}~:{number}", depth + 1, None, None
 
-    statements += [f"READ OUT {pick(table, len(sizes))[0]}", "GIVE UP"]
+    # #0$'a'$#1 is 1 or 5: I or V, one width.
+    text, depth, _, _ = pick(table, len(sizes))
+    quote = "'\""[depth % 2] if depth else ""
+    statements += [f"READ OUT #0${quote}{text}{quote}$#1", "GIVE UP"]
     # A fifth must be polite.
     polite = -(-len(statements) // 5)
     return "\n".join(

@@ -46,10 +46,11 @@ LANGUAGE = LanguageDeclaration(
     contract=BooleanContract(
         frame_stdin=True,
         answer_mode="dump",
-        answer_pattern=r"^(\[\]|\[1\])$",
-        answer_values=("[]", "[1]"),
+        answer_pattern=r"^(\[1\]|\[2\])$",
+        answer_values=("[1]", "[2]"),
         note="Caballo reads its inputs as the initial stack, the first on "
-        "top, and prints the surviving stack: [1] for one, [] for zero",
+        "top, and prints the surviving stack: [2] for one, [1] for zero, "
+        "both nonzero as the bottom zeros vanish",
     ),
-    example=Example(expected="[]"),
+    example=Example(expected="[1]"),
 )

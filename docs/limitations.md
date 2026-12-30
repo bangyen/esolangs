@@ -26,6 +26,106 @@ Unless a language says otherwise:
 - Character input consumes Unicode characters, including newlines. Integer
   input consumes whitespace-delimited signed decimal tokens.
 - Explicit frame stacks are uncapped.
+- A language with no output prints its whole final state at the halt (a
+  tape as every cell in order with the pointer marked), never one chosen
+  cell, register or pointer cell. Its `answer_pattern` locates the answer in
+  that dump. A page-defined output is not a dump: Lorry prints "the (first
+  few) final values of the depots, excluding depot 0". A result that is the
+  whole state is one: in Stisp, "When the call stack is empty, execution is
+  complete, and the result of the execution is the current expression."
+- A printed answer's two values (the whole token `answer_pattern` captures,
+  in output and dump modes) are the same width, with no exceptions, so the
+  output's shape never reveals the answer, as with the setters. The whole
+  dump need not be. Termination mode prints nothing, so it has no shape.
+- A printed answer is one fixed pair for the language: the token
+  `answer_pattern` captures is one of the same two values for every input and
+  every input count, and the pattern has no optional part around it, so
+  neither the row nor n changes how the answer is written. The whole dump
+  may vary, since it is state. Sonata writes `=` before the answer at every
+  n: at n=1 no bare answer can negate, since the input `1` would have to be
+  rewritten and yet be the answer `1` for the input `0`.
+- Two final outputs: for any one program the final output (dump or printed
+  text) takes exactly two values over its rows, one per answer. Everything
+  but the answer ends the same on every row, so a program cleans up before
+  it halts. A language that cannot records the proof in its `language.toml`
+  (`[answer_shape] final_dumps`): a reversible run is injective on states,
+  so it cannot map the 2^n inputs to two final states.
+- Minimal answers: the answer pair is the shortest equal-width pair the
+  page's output can print. A value wider than one character records why no
+  shorter pair works (`[answer_shape] answer_width`).
+- Answer tiebreak: among the pairs of that least width, the one closest to
+  0/1 -- 0/1 itself where the page's output can print it, else the smallest
+  values, the false answer the smaller (`[1]`/`[2]`, `I`/`V`), so the answer
+  reads as the bit; negate in code, never in the reading. Values that are page
+  symbols (`.`/`#`) stay as the page writes them. Any pair but 0/1 records why
+  each smaller pair fails, or for symbols which one is true and why
+  (`[answer_shape] answer_pair`).
+  `tests/api/test_answer_shape.py` runs every row of every program at
+  n <= 3 and of the twelve benchmark tables at n = 5, and requires each
+  record exactly where its rule fails.
+- A generated program reads its input and prints its answer through the
+  page's own I/O wherever that I/O can carry the characters `0` and `1`
+  within the caps; a template embed and a halt dump are only the fallback
+  when it cannot. "Can carry" means the instruction is defined on the page
+  (an extension the page only names does not count, even if the
+  interpreter implements it) and the characters `0`/`1` drive it. The I/O
+  route is never a size choice. Verdicts:
+  - INTERCAL stays a template and prints IV/VI: its page's input is
+    "WRITE IN (input, using digits spelled out as words)", its output is
+    "READ OUT (output, in butchered Roman numerals)", and "binary I/O" is
+    only named among "modern extensions".
+  - Unary reads with `,` but halts: printing `0`/`1` with `.` fits only the
+    copy tables within the caps (`,.` is 108 zeros against 56,471 today).
+    An exhaustive search of every balanced Brainfuck program with `,` and
+    `.` (n=1 up to 9 commands, n=2 up to 8; 20-cell tape, 600-step cap; the
+    positive controls `,.` and `,,.` found) printed nothing else.
+  - Caballo, Turing Code and Lorry already print through their pages'
+    output: Caballo's "randomly selected input stack is send to standard
+    output", Turing Code's "After halting, the entire tape is printed", and
+    Lorry's depot values.
+  - Globe reads its input with `?`, which "reads one byte from input".
+- The output-shape rules (equal answer width, one pair at every n, two
+  final outputs, minimal answers, the pointer on the answer, the dump
+  style) are contract: a generator that
+  breaks one is fixed whatever it costs, with per-n costs in the commit
+  message. The readability bar governs only optional layout choices.
+- A dump's format costs no program size, so readability decides it, in one
+  style: one `<name>: <value>` line per part of the state, named in the
+  page's own terms, in a fixed order: data structures first (tape, memory,
+  stack, queue, deque, dictionary, grid; several in the order the page
+  introduces them); then scalars, registers and counters numbered as the
+  page numbers them (`Register 1: 0`, `Register 2: [1]`); then mode and
+  flags (direction, `Mode:`). Labels are sentence case (`Tape:`, `Register 1:`):
+  only the first word capitalized, values exactly as the page writes them.
+  Each label is the shortest page term that is still unambiguous: a symbol
+  the page uses when it names the part (`Counter a`, `Register r`); else the
+  head noun plus the page's index (`Memory 1`); several words only where
+  the head noun alone would be ambiguous in that dump, with the reason in
+  the interpreter's Decision. Sequences are space-separated in page order, and the
+  cell under any pointer or head is marked in place with `[ ]`; a
+  `Pointer <k>: <position>` line, right after its structure, appears only
+  where brackets cannot show it (off the stored cells, or two pointers in
+  one structure). Values are in the page's notation, and nothing is printed
+  that is not state. The interpreter marks pointers and heads only, never "the
+  answer" (the generator picks that cell). The answer is read by an anchored
+  pattern on its capitalized label, and the width and one-pair rules still hold. A
+  grid stays a grid under a `Grid:` label. Where a dump has a pointer or
+  head, the program ends with it on the answer cell, so the bracketed cell
+  is the answer. Pointer-on-answer binds data pointers and
+  heads over stored state; an instruction pointer is still printed (the
+  dump is the whole state) and still marked, but its end position is not
+  bound. A format is kept when the page
+  defines what the output is and its notation:
+  - Lorry: "the (first few) final values of the depots, excluding depot 0".
+  - Turing Code: "After halting, the entire tape is printed, with leading
+    and trailing zeros (the number 0) removed."
+  - Caballo: "a randomly selected input stack is send to standard output".
+  - LaserFuck: "When the program ends, the value of all used cells are
+    printed in decimal with line breaks".
+  - Sonata: "its output is the final value of the string if the program
+    halts".
+  - FRACTRAN: "the final n becomes the output from the program".
+  - Stisp: "the result of the execution is the current expression".
 
 Exceptions and per-language notes:
 
@@ -95,14 +195,17 @@ Parameterized generators embed each input exactly once. Every emitted
 character is build work. The input text must have:
 
 - one ordered, constant-width run per input;
-- one embed with no padded spaces;
-- one uniform `(zero, one)` pair.
+- one uniform `(zero, one)` pair;
+- no blank in a setter unless no blank-free pair exists in the page's notation;
+- a minimal pair: no shorter equal-width pair in the page's notation works.
 
-A balanced layout may break the last two with whitespace alone: Bitdeque splits
-a pair over a row end so that every row holds equal commands.
+A setter with a blank, or wider than one character, records why in its
+language.toml `[setters]`, with the proof; the width is the slot's fill, not the
+span on which the two programs differ. These hold at every `width=` and under
+`balance=True`.
 
 The template constructor enforces the shape. `tests/proofs/test_conventions.py`
-checks filled programs at n=2, 3, 5.
+checks filled programs at n=2, 3, 5, and the setters over every width.
 
 Add a relaxed-width option only if it produces a smaller, executed build.
 A space option has no remaining use.
@@ -247,7 +350,7 @@ with no room for a decoder (2026-12-25).
 Reading every input inverted by swapping the embed pair breaks the uniform
 pair: the filler, not the program, does the NOT. It cut Emblema's AND
 50.0% and 2D-Reverse's 34.4% at n = 8; both shipped and were reverted
-(2026-12-22). A NOT inside the program is fine: Vines' `o`, Retrograde's `/`.
+(2026-12-22). A NOT inside the program is fine: Vines' `o`.
 Where the language branches on one bit value only, that NOT costs what the
 asymmetry saves. Minsky Swap's embed leaves a 0 input empty and a 1 as
 `++`: one `~` jumps on a 0, a 1 needs two, so OR and threshold-2 pay a `~`
@@ -261,6 +364,9 @@ guarded by 0..47, so any table answering 0 there pays it.
 Byte-packed readers (Boolfuck, Monotonic Boolfuck, Nandypants) still read
 the last input's seven padding bits: skipping them saves about 7 characters
 a program but leaves an input byte half-consumed (ruled 2026-12-22).
+Sonata's bare answers (f5794fe4c: 232 against 238 chars at n = 8, random
+seed 1847) printed `=` at n=1 alone, two pairs; they went for the one-pair
+rule (2026-12-29).
 
 See the archived measurements for the other trials.
 
@@ -455,11 +561,11 @@ The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
 the sparse suite executes packed programs.
 
-Of the 77 non-`poly n` workspace rows in the
+Of the 76 non-`poly n` workspace rows in the
 [generator ledger](proofs/index.md#generator-ledger) (`2D-Reverse`,
 `B-tapemark`, `Bruijndejx`, `cheeseburger`, `Globe`, `Line`, `Markont`, `SendStuff` and
 `Tubes` `T log T`, `A Painter Ant` `sqrt T`,
-67 `linear`), 42 are forced by mutable
+66 `linear`), 42 are forced by mutable
 program/tape/grid state or string/term/queue rewriting (`///`,
 `1-866-025-4037`, `2D-Reverse`, `A Painter Ant`, `artppeice`, `B-tapemark`,
 `Backstroke`, `Bitwise Cyclic Tag`, `bit~`, `Bleh`, `brainfuck`, `Chicken`,
@@ -467,13 +573,13 @@ program/tape/grid state or string/term/queue rewriting (`///`,
 `EGL`, `Globe`, `Hot`, `im a queue`, `Inject`, `Kiss`, `LaserFuck`,
 `moar cheese :3`, `oBrainfuck`, `Piet`, `ROTfuck`, `S*bleq`, `Smallfuck`,
 `Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`,
-`Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang` and `Vines`), and the remaining 35 (`1 + i`, `3x`, `6-5`,
+`Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang` and `Vines`), and the remaining 34 (`1 + i`, `3x`, `6-5`,
 `Back`, `BFStack`, `Bifunge`, `Bitdeque`,
 `Blindfolded Arithmetic`, `Boolfuck`, `Bruijndejx`, `Caballo`,
 `cheeseburger`, `Collatz Multiverse`, `Container`, `CreativeScript v2`,
 `Decleq`, `Eval`, `FALSE`, `Forbin`, `FRACTRAN`,
 `IRC trench`, `Jumpless Language`, `Line`, `Markont`, `Monotonic Boolfuck`,
-`Pilas`, `Quassaunt`, `Retrograde`, `SendStuff`, `Shakespeare`,
+`Pilas`, `Quassaunt`, `SendStuff`, `Shakespeare`,
 `SLOW ACV MAMMALIAN`, `StackFlow`, `Stisp`, `Unsquare`,
 `Whitespace`) ship packed lookups or
 shared routes over a larger `poly n` tree.
@@ -904,12 +1010,17 @@ is silent or contradictory.
 - **Thue.** The language is nondeterministic by specification. Both the rule
   and the position are drawn at random through the shared `randomness` hook.
   A fixed tie-break would change overlapping-rule programs. Use `--seed` for
-  repeatable draws. A generated program may
-  offer several rewrites at once, but no two ever overlap and one line at most
-  waits to be read, so [every order gives the same
-  answer](proofs/thue-order.md). `test_boolean_thue.py` asserts that on every
-  state of a run for every table to three inputs and sampled larger ones, tries
-  every order on every table to two, and rejects rules that do overlap.
+  repeatable draws. A generated program may offer several rewrites at once.
+  Its rewrites overlap only where [the order proof](proofs/thue-order.md)
+  shows every order of that construction confluent, as for a table that
+  depends only on how many inputs are 1; elsewhere no two overlap and one
+  line at most waits to be read, so every order gives the same answer. No
+  rewrite ever waits on more than one line. `test_boolean_thue.py` runs every
+  table to three inputs and sampled larger ones, and checks the answer in
+  every order directly for any program whose rewrites overlap, whatever built
+  it: every order of every row to four inputs (every four-input table weekly),
+  and past four every rewrite possible at every state of a seeded run, each
+  finished; two rules racing on one digit fail it.
 - **Unlambda.** The `@` command reads a Unicode character, including
   newlines. At EOF, it hands its argument `v` and clears the current
   character; `?x` and `|` then take their no-character branch.

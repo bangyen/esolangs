@@ -164,7 +164,12 @@ def test_wrapping_only_breaks_between_tokens(name: str) -> None:
             assert wrapped.split() == plain.split()
         else:
             assert wrapped.replace("\n", "") == plain.replace("\n", "")
-        assert _run(name, wrapped) == _run(name, plain)
+        outputs = _run(name, wrapped), _run(name, plain)
+        if esolangs.describe(name).answer_mode == "dump":
+            # A dump is the whole state, which a layout may resize (Smallfuck
+            # has a tape cell a source character); the answer must survive.
+            outputs = tuple(esolangs.read_answer(name, out) for out in outputs)
+        assert outputs[0] == outputs[1]
         return
     plain = example.build(width=None).source
     wrapped = example.build(width).source
@@ -301,6 +306,14 @@ def _laid_out(
     return example._layout(program, width).source
 
 
+def _back_cells(dump: str) -> set[str]:
+    """Back's tape cells, from its ``Tape:`` line and ``Direction:`` line."""
+    tape, direction = dump.splitlines()
+    assert tape.startswith("Tape: ")
+    assert direction.startswith("Direction: ")
+    return {cell.removeprefix("[").removesuffix("]") for cell in tape[6:].split()}
+
+
 @pytest.mark.parametrize("name", WIDTH_HONOURING)
 def test_width_honouring_layout_meets_any_width_it_can(name: str) -> None:
     """The layout fits the width whenever the generator can build it that narrow."""
@@ -338,6 +351,7 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
     language = next(lang for lang in LANGUAGES.values() if lang.id == name)
     example = replace(EXAMPLE_BY_ID[language.id], scale=1)
     relaid = 0
+    dump = esolangs.describe(language.name).answer_mode == "dump"
     tables = _HONOUR_TABLES
     if name == "circuit_diagram":
         # Parity now fits every tested width; keep a non-affine banding probe.
@@ -367,8 +381,12 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
             compact = _laid_out(example, emitted[None], bits, None)
             expected = _behaviour(language.name, compact, stdin)
             if name == "back":
-                # Its contract is the last cell; the others are scratch.
-                assert set(expected.split()) <= {"0", "1"}
+                # Its contract is the head's cell; the others are scratch.
+                assert _back_cells(expected) <= {"0", "1"}
+                expected = esolangs.read_answer(language.name, expected)
+                assert expected == table[combo]
+            elif dump:
+                # The whole state, which a layout may resize: compare answers.
                 expected = esolangs.read_answer(language.name, expected)
                 assert expected == table[combo]
             if name == "befunge":
@@ -380,7 +398,9 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
                 relaid += folded != compact
                 actual = _behaviour(language.name, folded, stdin)
                 if name == "back":
-                    assert set(actual.split()) <= {"0", "1"}
+                    assert _back_cells(actual) <= {"0", "1"}
+                    actual = esolangs.read_answer(language.name, actual)
+                elif dump:
                     actual = esolangs.read_answer(language.name, actual)
                 if name == "befunge":
                     actual = actual.removesuffix(" ")

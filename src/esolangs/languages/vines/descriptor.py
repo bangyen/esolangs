@@ -55,10 +55,11 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"([0F])\Z",
-        answer_values=("0", "F"),
+        answer_pattern=r"(?m)^Memory:(?: [0-9A-F])* ([01])\Z",
+        answer_values=("0", "1"),
         note="Vines reports only through its memory plane, printed at the "
-        "halt one hex digit a cell; the answer is the last cell",
+        "halt on the Memory: line one hex digit a cell; the answer is the "
+        "last cell",
     ),
-    example=Example(expected="2000F0"),
+    example=Example(expected="Memory: 0 0 0 0 F 0"),
 )

@@ -28,9 +28,11 @@ def test_flip_move_loop_and_final_tape(source, memory) -> None:
     assert machine.memory == memory
 
 
-@pytest.mark.parametrize("source", ["<*", ">>"])
-def test_crossing_a_tape_end_halts(source: str) -> None:
-    assert _run(source) == "0"
+@pytest.mark.parametrize(
+    ("source", "dump"), [("<*", "Tape: [0] 0"), (">>", "Tape: 0 0\nPointer: 2")]
+)
+def test_crossing_a_tape_end_halts(source: str, dump: str) -> None:
+    assert _run(source) == dump
 
 
 def test_halted_step_dumps_once(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -44,22 +46,22 @@ def test_halted_step_dumps_once(monkeypatch: pytest.MonkeyPatch) -> None:
     assert machine.snapshot() == before[0]
     assert machine.workspace_snapshot().parts == (*before[1].parts[:3], True)
     assert before[1].parts[-1] is False
-    assert io.getvalue() == "1"
+    assert io.getvalue() == "Tape: 0 0 [1]"
     check_image_reuse(
         "Smallfuck",
         ">>*[*]",
         native,
         "_prepare_source",
         monkeypatch,
-        cases=(("", "0"),) * 3,
+        cases=(("", "Tape: 0 0 [0] 0 0 0"),) * 3,
     )
     machine.step()
-    assert io.getvalue() == "1"
+    assert io.getvalue() == "Tape: 0 0 [1]"
     assert_rejected_output_retry(
         "Smallfuck",
         ">>*",
-        "1",
-        "1",
+        "Tape: 0 0 [1]",
+        "Tape: 0 0 [1]",
         prefix=3,
         monkeypatch=monkeypatch,
         unchanged_if_unwritten=True,
@@ -98,7 +100,14 @@ def test_bounded_programs_match_the_oracle(stdin) -> None:
 
 @pytest.mark.parametrize(
     ("code", "output"),
-    [("[", None), ("]", None), ("][", None), (">>*", "1"), ("<", "0"), (">", "0")],
+    [
+        ("[", None),
+        ("]", None),
+        ("][", None),
+        (">>*", "Tape: 0 0 [1]"),
+        ("<", "Tape: [0]"),
+        (">", "Tape: 0\nPointer: 1"),
+    ],
 )
 def test_oracle_controls(code, output) -> None:
     result = agrees(_Machine, oracle, code, "\x81", dump=True)
@@ -128,5 +137,5 @@ def test_transition_preserves_its_state_and_reports_output() -> None:
     halted = (3, 2, (0, 0, 1), False)
     assert _advance(halted, machine.code, machine.brackets) == (
         (3, 2, (0, 0, 1), True),
-        "1",
+        "Tape: 0 0 [1]",
     )

@@ -15,7 +15,8 @@ on random tables, which most tables look like and one in 12 is, at the best of
 n=8, 10, 12 and 14, the last built only where the others miss. A
 route that fails both but makes no program longer is timed too, and stays if it
 saves as much in steps to halt. A route under both stays too if switching it off
-alone makes a ``guard`` program over 5% longer. Routes that cover for each other
+alone makes a ``guard`` program over 5% longer, and the guard set's geomean, on
+over off, is below 1. Routes that cover for each other
 all read 0, so drop one and price the rest again.
 """
 
@@ -438,12 +439,19 @@ def faster(by_route: Mapping[str, Sizes | str], route: str) -> bool:
 
 
 def guards(by_route: Mapping[str, Sizes | str], route: str) -> bool:
-    """Say whether switching ``route`` off loses or lengthens a ``guard`` program."""
+    """Say whether ``route`` stays for the ``guard`` programs.
+
+    Switching it off loses or lengthens one over 5%, and over the programs
+    built both ways the geomean, on over off, is below 1: a route that hurts
+    the guard set more than it helps it goes.
+    """
     on, off = by_route.get(GUARDED), by_route.get(GUARDED + route)
-    return (
-        isinstance(on, dict)
-        and isinstance(off, dict)
-        and any(key not in off or off[key] > LONGER * on[key] for key in on)
+    if not isinstance(on, dict) or not isinstance(off, dict):
+        return False
+    both = on.keys() & off.keys()
+    net = sum(math.log(on[key] / off[key]) for key in both)
+    return any(key not in off or off[key] > LONGER * on[key] for key in on) and (
+        len(both) < len(on) or net < 0
     )
 
 

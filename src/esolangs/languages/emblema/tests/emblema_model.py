@@ -14,8 +14,11 @@ label.  Two more of our Decisions are built in:
 * A block ends only when ``r`` "becomes zero": one that ``r`` drives below
   zero keeps running (the copy ended it at ``r <= 0``).
 
-The registers print as ``a b`` at the halt, our Decision for a page with no
-I/O; ``stdin`` is unread.  Framing: a line's end jump counts a step, as the
+The counters print as ``Counter a: ...`` and ``Counter b: ...`` lines at
+the halt, the current one bracketed, then ``Register r: ...``, our Decision
+for a page with no I/O; ``r`` keeps its count from line to line (the copy
+reset it on each line, unobservable before ``r`` was printed).  ``stdin`` is
+unread.  Framing: a line's end jump counts a step, as the
 copy counted only tokens and so never capped a loop of bare-label lines.
 """
 
@@ -100,13 +103,13 @@ def run(source, stdin, max_steps, *, swap_values=False, reset_current=False):
     cur = 0
     steps = 0
     pc = 0
+    r = 0
     while True:
         name, body, end = lines[pc]
         if reset_current:
             cur = 0
         i = 0
         jump = None
-        r = 0
         loop_start = None
         n = len(body)
         while i < n:
@@ -145,7 +148,11 @@ def run(source, stdin, max_steps, *, swap_values=False, reset_current=False):
             i += 1
         if jump is None:
             if name == end:
-                return "ok", f"{regs[0]} {regs[1]}"
+                shown = [str(v) for v in regs]
+                shown[cur] = f"[{shown[cur]}]"
+                return "ok", (
+                    f"Counter a: {shown[0]}\nCounter b: {shown[1]}\nRegister r: {r}"
+                )
             jump = end
             # Framing: the end jump counts a step, or a line of labels alone
             # would loop without reaching the cap.

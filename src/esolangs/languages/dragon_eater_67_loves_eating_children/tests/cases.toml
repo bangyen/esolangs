@@ -8,7 +8,7 @@ source = """
 !v!^!.v!!
 ^[v,^.v!^.],
 """
-expected = "[[[][][]]]"
+expected = "Queue: [[[][][]]]\nPointer: 0\n"
 
 [[spec_triggers]]
 program = "]"
@@ -20,7 +20,7 @@ claim = "an unmatched bracket is rejected"
 program = "!x?v!"
 stdin = ""
 expect = "output"
-output = "[[[]]]"
+output = "Queue: [[[]]]\nPointer: 1\n"
 claim = "unknown commands are no-ops"
 
 [[spec_triggers]]
@@ -33,5 +33,5 @@ claim = "dequeuing from an empty queue results in an error"
 program = "!v!^!;"
 stdin = ""
 expect = "output"
-output = "[[][[]]]"
+output = "Queue: [[][[]]]\nPointer: 0\n"
 claim = "; enqueues the two dequeued queues in reverse order; the start queue is dumped at halt"

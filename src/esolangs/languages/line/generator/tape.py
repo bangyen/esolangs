@@ -18,6 +18,12 @@ run's last weight a pass: at n=12 with two rows a cell, three runs of 64 moves
 drawn instead of 1,984 moves.  It is raced beside the moves
 ([ablations.doubled_address]).
 
+A lookup by place value may instead write the table's zero runs (:func:`gaps`), a
+cell the zeros before each one: a unit a row.  The inputs are read after it into one
+count, the row plus one, which a walk takes down a unit a row and carries a cell
+right past each one, so its steps grow as the square of the rows
+([ablations.gap_table]).
+
 A place value an input is the plain lookup.  Weights whose sum decides the
 table leave only the outputs by sum (n=12 majority 9,199,868 -> 175,272
 pixels); a start that many cells left makes room for the negative ones.
@@ -85,6 +91,8 @@ class Tape(NamedTuple):
     paired: bool = False
     #: A run of the address inputs is counted by doubling (:func:`_doubled`).
     doubled: bool = False
+    #: The cells are the table's zero runs, walked by the whole count (:func:`gaps`).
+    gaps: bool = False
 
 
 def one_row(lookup: WeightedLookup) -> Tape:
@@ -112,6 +120,39 @@ def doubling(lookup: Tape) -> Tape | None:
     return lookup._replace(doubled=True)
 
 
+#: Most steps the walk of :func:`gaps` may take on a row: about two seconds.
+_STEPS = 4_000_000
+
+
+def _walked(table: str) -> int:
+    """Steps the walk of :func:`gaps` takes on the last row, the longest.
+
+    A zero costs seven; a one six, and six more for each unit of the count it carries.
+    """
+    steps, left = 0, len(table)
+    for bit in table:
+        left -= 1
+        steps += 7 if bit == "0" else 6 + 6 * left
+    return steps
+
+
+def gaps(lookup: WeightedLookup) -> Tape | None:
+    """The table as the zeros before each one and after the last, a cell each.
+
+    The inputs are read into one count, the row plus one, past the far end; a walk
+    takes it down a unit a zero or a one and carries it a cell right past each one,
+    so the cells cost a unit a row (n=8 random: 257 units, not 396).  None where the
+    walk would take more than ``_STEPS`` steps: they grow as the square of the rows.
+    """
+    weights, table = lookup
+    if _walked(table) > _STEPS:
+        return None
+    runs = [len(run) for run in table.split("1")]
+    if not runs[-1]:
+        runs.pop()
+    return Tape(weights, tuple(runs), gaps=True)
+
+
 def _gap(unit: int) -> int:
     """Columns from one stroke's ink to the next."""
     return _GAP if unit >= _UNIT else _CLEAR
@@ -122,12 +163,17 @@ def _straight(unit: int) -> int:
     return 3 * unit // 4 + 1
 
 
-def least_height(unit: int, *, paired: bool = False, doubled: bool = False) -> int:
+def least_height(
+    unit: int, *, paired: bool = False, doubled: bool = False, gaps: bool = False
+) -> int:
     """Rows between the two lines that the scan needs, and a doubled count's hop.
 
     The hop's carry is a loop in a loop, each a line and a corner in from the last.
+    The walk of :func:`gaps` holds ``>`` and the leaf ``+o`` over the path under it.
     """
     straight = _straight(unit)
+    if gaps:
+        return 6 * straight + 4 * unit - _CLEAR + 1
     if paired:
         return 9 * straight + 7 * unit + 2
     least = max(3 * straight + 3 * unit, 4 * straight + 2 * unit + 2)
@@ -427,7 +473,9 @@ class Band:
 
     def table(self, cells: str, *, down: bool) -> None:
         """Draw ``cells``, only ``<`` and ``+``, in strands that stand close."""
-        limit = inf if self.limit is None else self.limit - self.column
+        # The walk of zero runs draws the table first.
+        start = 0 if self.end is None else self.end[1]
+        limit = inf if self.limit is None else self.limit - start
         strands = _packed(cells, self.height, self.unit, down=down, limit=limit)
         for ops, late in strands:
             self.strand(_tokens(ops), 0, self.height, down=down, late=late)
@@ -536,6 +584,62 @@ class Band:
             finish("-o", min(row - straight, height - rows))
         self.reach(strokes, height)
 
+    def walk(self) -> None:
+        """Draw the walk of :func:`gaps` from the path's end on the lower line.
+
+        A rising stem moves right and tests the run.  Nonzero turns left, where
+        ``-<-`` takes a unit off the run and the count: a zero count prints 0 from a
+        leaf rising beside it, else it rejoins the stem.  Zero turns right: ``<-``,
+        the count carried a cell right and ``>``; a zero count prints 1, else a path
+        under the lower line rejoins the stem from the right.
+        """
+        unit, straight, height = self.unit, self.straight, self.height
+        arm = unit + _CLEAR
+        column = self.column
+        # Left: the run's unit off, then the test of the count.
+        body = _draw(_tokens("-<-"), (0, 0), _DOWN, unit)
+        fork = body[-1]
+        top, lefts, _ = _extents([body])
+        # The leaf rises a unit either side of its column, clear of the body.
+        reach = min(lefts[fork[0] - 2 * straight - 2 * unit - top :])
+        leaf_x = min(fork[1] - arm, reach - _gap(unit) - unit)
+        leaf = [fork, *_draw(_tokens("o"), (fork[0], leaf_x), _UP, unit)]
+        self.end = None
+        first = self.place([body, leaf])
+        fork = fork[0], fork[1] + first
+        # The stem: up from the lower line, ``>`` just under the test.
+        kink = _draw([_RIGHT], (2 * straight + unit, 0), _UP, unit)
+        stem = self.place([[(height, 0), *kink]], max(fork[1], column))
+        self.ink([(height, column), (height, stem)])
+        self.ink([fork, (fork[0], stem)])
+        self.ink([(0, first), (0, stem)])
+        # Right: a pocket the rejoining path rises in, then ``<-``.
+        rise = stem + straight + unit
+        self.ink([(0, stem), (0, rise + _CLEAR)])
+        self.end = 0, rise + _CLEAR - straight
+        self.flow("<-", down=True, end_down=True)
+        self.loop("->+<", 0)
+        test = _draw([_RIGHT], (0, 0), _DOWN, unit)
+        low, at = test[-1]
+        answer = [(low, at), *_draw(_tokens("+o"), (low, at - arm), _DOWN, unit)]
+        shift = self.reach([test, answer], 0)
+        at += shift
+        under = height + _CLEAR
+        back = height - 2 * straight
+        assert answer[-1][0] + straight < under
+        assert abs(back - fork[0]) > _CLEAR
+        # Under the lower line, past the rows the band keeps.
+        self.strokes.append(
+            [
+                (low, at),
+                (low, at + arm),
+                (under, at + arm),
+                (under, rise),
+                (back, rise),
+                (back, stem),
+            ]
+        )
+
     def plan(self) -> CanvasPlan:
         """Plan the canvas of the strokes."""
         rows = [y for stroke in self.strokes for y, _ in stroke]
@@ -619,6 +723,39 @@ def _after(lookup: Tape, projection: InputProjection) -> tuple[str, str, str]:
     return mark, "i" * (n - 1 - kept[-1]), cells
 
 
+def _gap_reads(projection: InputProjection) -> Iterator[str]:
+    """What runs before each doubling loop of :func:`gaps`, then before the walk.
+
+    The table ends a cell right of the count.  The first input is read that many
+    cells further left; each later one into the cell right of the count, which a
+    loop moves there doubled, the last plus one.
+    """
+    n, kept, _ = projection
+    times = list(reads(kept))
+    before = "<" * (len(kept) - 1) + "i" * times[0] + ">"
+    for at, read in enumerate(times[1:], 1):
+        plus = "+" if at == len(kept) - 1 else ""
+        yield before + "i" * read + plus + "<"
+        before = ">>"
+    # The trailing ignored inputs land on the emptied cell left of the count.
+    yield "i" * (n - 1 - kept[-1]) + ">"
+
+
+def _gap_cells(lookup: Tape) -> str:
+    return "".join("+" * cell + "<" for cell in reversed(lookup.cells))
+
+
+def _gap_plan(lookup: Tape, projection: InputProjection, band: Band) -> None:
+    band.table(_gap_cells(lookup), down=True)
+    *loops, walk = _gap_reads(projection)
+    for before in loops:
+        assert band.end is not None
+        band.flow(before, down=band.end[0] == 0, end_down=True)
+        band.loop("->++<", 0)
+    band.flow(walk, down=True, end_down=True)
+    band.walk()
+
+
 def tape_plan(
     lookup: Tape,
     projection: InputProjection,
@@ -631,6 +768,9 @@ def tape_plan(
     One wider than it is tall and than ``limit`` is given up part drawn.
     """
     band = Band(height, unit, limit)
+    if lookup.gaps:
+        _gap_plan(lookup, projection, band)
+        return band.plan()
     for before, body, carry in _loops(lookup, projection.kept):
         band.flow(before, down=True, end_down=True)
         band.loop(body, carry)
@@ -650,14 +790,20 @@ def tall(lookup: Tape, unit: int) -> int:
     5 to 8 at 1,000 and 12 at 3,000.  More would not keep the area linear: strands
     of ones and of zeros in turn do not nest, and take 3,491 pixels a row at 15
     inputs, 2,283 with the bound (docs/proofs/line-sharing.md).  Two rows a cell
-    are best near the least.  Each height leaves a full strand two fifths of a unit
-    over: strands drawn down and up then have their sideways legs on different rows
-    (n=12 random 1847: 4,502,132 pixels, 4,573,170 with nothing over, 2026-12-26).
+    are best near the least, and the walk of zero runs a unit over it (random n=8:
+    0.93 of the area at the least, 0.95 of a unit more).  Each height leaves a full
+    strand two fifths of a unit over: strands drawn down and up then have their
+    sideways legs on different rows (n=12 random 1847: 4,502,132 pixels, 4,573,170
+    with nothing over, 2026-12-26).
     """
-    least = least_height(unit, paired=lookup.paired, doubled=lookup.doubled)
+    least = least_height(
+        unit, paired=lookup.paired, doubled=lookup.doubled, gaps=lookup.gaps
+    )
     least += (2 * unit // 5 + 2 * _straight(unit) - least) % unit
     if lookup.paired:
         return least
+    if lookup.gaps:
+        return least + unit
     return least + min(12, isqrt(len(lookup.cells)) // 5) * unit
 
 
@@ -665,7 +811,9 @@ def squarer(
     lookup: Tape, projection: InputProjection, unit: int, square: int
 ) -> Iterator[CanvasPlan]:
     """Plan at growing heights until one is taller than wide, or than ``square``."""
-    least = least_height(unit, paired=lookup.paired, doubled=lookup.doubled)
+    least = least_height(
+        unit, paired=lookup.paired, doubled=lookup.doubled, gaps=lookup.gaps
+    )
     for half in count():
         height = isqrt(least * least << half)
         if height > square:
@@ -703,8 +851,26 @@ def _scan(then: Node, tests: int) -> Node:
     return then
 
 
+def _gap_graph(lookup: Tape, projection: InputProjection) -> Node:
+    """The nodes of :func:`gaps`: the table, the reads and the walk."""
+    walk = Node(">")
+    again = Node("?")
+    walk.next = again
+    counted = Node("?", zero=chain("o"), nonzero=Node("", goto=walk))
+    carried = Node("?", zero=chain("+", "o"), nonzero=Node("", goto=walk))
+    again.nonzero = follow("-<-", counted)
+    again.zero = follow("<-", _loop(Node(">", next=carried), "->+<"))
+    *loops, entry = _gap_reads(projection)
+    rest = follow(entry, walk)
+    for before in reversed(loops):
+        rest = follow(before, _loop(rest, "->++<"))
+    return follow(_gap_cells(lookup), rest)
+
+
 def tape_graph(lookup: Tape, projection: InputProjection) -> Node:
     """The drawn program's nodes."""
+    if lookup.gaps:
+        return _gap_graph(lookup, projection)
     if lookup.paired:
         zero, one, more = (chain(*ops) for ops in _PRINTS)
         then = Node("?", zero=one, nonzero=more)

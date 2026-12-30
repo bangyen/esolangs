@@ -12,7 +12,11 @@ Syntax:
     ``\`` toggle only backward
 
 Input/output:
-    No stdin is read. On halt the current tape bit is dumped as 0 or 1.
+    No stdin is read. On halt the whole state is dumped, a line each: the
+    tape, every cell from the leftmost to the rightmost of the origin, the
+    pointer and each set cell, space-separated, the current bit in brackets,
+    then the direction of execution: ``Tape: 0 1 [1] 0`` and
+    ``Direction: forward`` (or ``reverse``).
 
 Errors:
     ProgramError: an unknown non-whitespace character or unmatched brace.
@@ -24,7 +28,14 @@ Decisions:
       entry at the first instruction.
     * Whitespace is ignored, matching the spaced code examples. Other
       characters are rejected; braces must pair even when never visited.
-    * Final-current-bit output is an adapter dump, not a new instruction.
+    * The final dump is an adapter, not a new instruction.  It is the tape
+      and pointer, the whole data state, and the direction; the cells past
+      the span are zero.  Labels are the page's head nouns: "a tape of 1-bit
+      memory cells", the data pointer's "current bit" bracketed, and "the
+      direction of execution", named as its "Forward Behavior" and "Reverse
+      Behavior" columns.  The instruction pointer is not printed: the halt
+      is its leaving the source, past the end the direction heads to.
+      Generated programs answer in the current cell.
 """
 
 from __future__ import annotations
@@ -131,7 +142,7 @@ class _Machine:
 
     @property
     def halted(self) -> bool:
-        """Whether execution has left the source and dumped its final bit."""
+        """Whether execution has left the source and dumped its final tape."""
         return self.printed
 
     @property
@@ -154,6 +165,14 @@ class _Machine:
             (self.state.right >> p if p >= 0 else self.state.left >> (-p - 1)) & 1
             for p in range(low, high + 1)
         ]
+
+    def _dump(self) -> str:
+        """Return the memory span, the current cell bracketed, and the direction."""
+        cells = list(map(str, self.memory))
+        i = self.ptr - min(0, self.ptr, -self.state.left.bit_length())
+        cells[i] = f"[{cells[i]}]"
+        direction = "forward" if self.state.direction == 1 else "reverse"
+        return f"Tape: {' '.join(cells)}\nDirection: {direction}"
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
@@ -179,11 +198,11 @@ class _Machine:
         return (*boundary, accepted) if accepted else boundary
 
     def step(self) -> None:
-        """Execute a command, or dump the final bit after source exit."""
+        """Execute a command, or dump the final tape after source exit."""
         if self.halted:
             return
         if not 0 <= self.state.cursor < len(self.code):
-            self._writer.write(self.io, str(_bit(self.state)))
+            self._writer.write(self.io, self._dump())
             self.printed = True
         else:
             self.state = _advance(self.state, self.code, self.pairs)
@@ -198,12 +217,12 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 
 def _execute(code: str | _Image, io: IO) -> CompletionReport:
-    """Run Retrograde and dump its final current bit."""
+    """Run Retrograde and dump its final tape and pointer."""
     return drive(_Machine(code, io), policy=CAPABILITIES.completion)
 
 
 def run(code: str, io: IO) -> None:
-    """Run Retrograde and dump its final current bit."""
+    """Run Retrograde and dump its final tape and pointer."""
     _execute(code, io)
 
 

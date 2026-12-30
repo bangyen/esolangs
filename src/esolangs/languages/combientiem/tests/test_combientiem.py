@@ -1,5 +1,7 @@
 """Tests for the Combientièm interpreter: one test per stated rule."""
 
+import json
+import re
 from pathlib import Path
 
 import pytest
@@ -12,6 +14,22 @@ from tests.interpreters.oracle_support import broken_copy, generated, match_mode
 
 
 def _out(code: str) -> str:
+    """The current definition, read from the state printed at exit."""
+    io = ScriptedIO()
+    run(code, io)
+    found = _CURRENT.findall(io.getvalue())
+    assert len(found) == 1
+    return json.loads(found[0])
+
+
+#: The bracketed entry on the dictionary line: the current definition.
+_STRING = r'"(?:[^"\\]|\\.)*"'
+_CURRENT = re.compile(
+    rf"^Dictionary:.* \[\({_STRING}, \w+\) = ({_STRING})\]", re.MULTILINE
+)
+
+
+def _dump(code: str) -> str:
     io = ScriptedIO()
     run(code, io)
     return io.getvalue()
@@ -51,6 +69,18 @@ def test_whitespace_is_appended_like_any_character() -> None:
 
 def test_the_initial_pointer_is_an_empty_entry() -> None:
     assert _out("abc") == ""
+    assert _dump("abc") == (
+        'Dictionary: [("猫", Interp) = ""]\nContinuation: ""\nMode: Interp\n'
+    )
+
+
+def test_the_whole_state_is_printed_at_exit() -> None:
+    """Every non-empty entry, by code point, Interp before Comp, then the mode."""
+    # x's entry is "\"\n": the quote and the newline are escaped on its line.
+    assert _dump('MyZDNxL"\nDR') == (
+        'Dictionary: [("x", Interp) = "\\"\\n"] ("y", Comp) = "Z"\n'
+        'Continuation: ""\nMode: Comp\n'
+    )
 
 
 @pytest.mark.parametrize("code", ["N", "NxL", "M"])

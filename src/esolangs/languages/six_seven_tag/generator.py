@@ -4,7 +4,7 @@ The starting queue is ``6 x1 .. xn``.  Instruction 0 is ``/``: every pass
 skips by the queue's front item.  Once a pass has dequeued every item it
 started with, ``v /`` (enqueue v, dequeue it) is a forward jump of v.
 
-- 1..6, ``J 0 /`` and ``J 3 /``: the answer regions.  ``[0]`` and ``[3]``
+- 1..6, ``J 0 /`` and ``J 1 /``: the answer regions.  ``[0]`` and ``[1]``
   dispatch to their own, re-enqueue the answer and jump to the end: a fixed
   point, the same pair for every table.
 - Pass 1 (token 6): ``tau t2``, then ``/ S_i`` an input, so 0 becomes
@@ -17,7 +17,7 @@ started with, ``v /`` (enqueue v, dequeue it) is a forward jump of v.
   every level.  The queue is empty after a leaf's read, and a ``/`` follows
   every leaf, so a leaf is one literal: a hop to the next leaf of its answer,
   which enqueues and dequeues its own hop, or from the last to the root's
-  ``/ J 0 / J 3 /``.
+  ``/ J 0 / J 1 /``.
 - Shared table (k >= 1): the tree reads the first n-k inputs only, and
   pass 1 turns each of the last k into the odd skip 2**(k-i+1) - 1 (after
   the sentinel).  A tree leaf enqueues an even L, and the tree alternates
@@ -57,7 +57,7 @@ from esolangs.languages.six_seven_tag.descriptor import PAIR
 
 _INPUT = InputSlot(1, PAIR)
 _SLASH = -1
-_FALSE, _TRUE = 0, 3
+_FALSE, _TRUE = 0, 1
 #: A leaf hops to the next leaf of its answer, else to the root's exit (see
 #: Decisions).
 _CHAIN = True
@@ -66,7 +66,7 @@ _SHARED = True
 
 
 def six_seven_tag(truth_table: str) -> str:
-    """Build a 67tag template whose repeated queue is 0 or 3 by the row."""
+    """Build a 67tag template whose repeated queue is 0 or 1 by the row."""
     return _layout(truth_table).source
 
 

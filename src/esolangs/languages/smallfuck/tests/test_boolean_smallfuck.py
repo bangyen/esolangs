@@ -1,6 +1,7 @@
 """Executed tests for the Smallfuck pointer walk, its branches and the state walk."""
 
 import random
+import re
 from itertools import pairwise
 
 import pytest
@@ -28,7 +29,8 @@ def test_first_eight_tables_through_three_inputs(n: int) -> None:
 
 
 def _filled(template: str, row: int, n: int) -> str:
-    return run_filled(run, template, [("x", "*")] * n, row, n)
+    output = run_filled(run, template, [("x", "*")] * n, row, n)
+    return esolangs.read_answer("Smallfuck", output)
 
 
 def test_setters_are_equal_width_and_embedded_once() -> None:
@@ -52,15 +54,15 @@ def test_narrow_smallfuck_preserves_fitting_and_large_execution() -> None:
         for row in (0, 1, 2, 3, 2**n - 1):
             bits = [int(bit) for bit in format(row, f"0{n}b")]
             template = esolangs.generate("Smallfuck", table, width=1)
-            assert (
+            output = (
                 execute(
                     "Smallfuck",
                     esolangs.Language("Smallfuck").instantiate(template, bits),
                 )
                 .unwrap()
                 .output
-                == table[row]
             )
+            assert esolangs.read_answer("Smallfuck", output) == table[row]
 
 
 @pytest.mark.parametrize(
@@ -69,14 +71,16 @@ def test_narrow_smallfuck_preserves_fitting_and_large_execution() -> None:
         (
             "0000000111111",
             (),
-            ">>>$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]<<<<<<<<*<*<*<*<*<*",
+            ">$[*>]$[*>]$[*>]$[*>]$[*>]$[*>]$[*>]$[*>]$[*>]$[*>]$[*>]$[*>]"
+            "<<<<<<<<*<*>*<<*>*<<*>*<<*>*<<*>*<",
         ),
         (
             "0101010101",
             (0, 5, 11),
-            "$>>>$[>]$[>]$[>]$[>]$>$[>]$[>]$[>]$[>]$[>]$><<<<*<<*<<*<<*<<*",
+            "*>$[*]$[*>]$[*>]$[*>]$[*>]$[*]$[*>]$[*>]$[*>]$[*>]$[*>]$[*]"
+            "<[*]<<[*]<<[*]<<[*]<<[*]<",
         ),
-        ("1", tuple(range(12)), "$$$$$$$$$$$$>>*"),
+        ("1", tuple(range(12)), "$$$$$$$$$$$$[*]*"),
     ],
     ids=["majority", "parity-ignoring-three", "one"],
 )
@@ -93,8 +97,8 @@ def test_symmetric_tables_count_ones_with_the_pointer(
     assert template == source
     for row in range(0, 1 << n, 13):
         assert _filled(template, row, n) == table[row]
-    # A dropped mark answers the wrong count.
-    broken = template.replace("*", "", 1)
+    # A dropped mark, the first ``*`` outside a clear, answers the wrong count.
+    broken = re.sub(r"(?<!\[)\*", "", template, count=1)
     assert any(_filled(broken, row, n) != table[row] for row in range(1 << n))
 
 
@@ -109,11 +113,11 @@ def test_interchangeable_inputs_share_one_weight() -> None:
         for row in range(1 << n)
     )
     template = smallfuck(table)
-    assert template.count("[>]") == template.count("[>>>>>>]") == 5
-    assert len(template) == 125
+    assert template.count("[*>]") == template.count("[*>>>>>>]") == 5
+    assert len(template) == 158
     for row in range(1 << n):
         assert _filled(template, row, n) == table[row]
-    broken = template.replace("[>>>>>>]", "[>>>>>]", 1)
+    broken = template.replace("[*>>>>>>]", "[*>>>>>]", 1)
     assert any(_filled(broken, row, n) != table[row] for row in range(1 << n))
 
 
@@ -143,11 +147,13 @@ def _check_constants() -> None:
                 template = esolangs.generate("Smallfuck", bit * (1 << n), **options)
                 for bits in ([0] * n, [1] * n):
                     program = esolangs.Language("Smallfuck").instantiate(template, bits)
-                    assert "[" not in program.source
-                    assert "]" not in program.source
+                    # One loop clears the slots' cell; no answer is read.
+                    flat = program.source.replace("\n", "")
+                    assert flat.count("[") <= 1
+                    assert "[*]" in flat or "[" not in flat
                     io = ScriptedIO("7")
                     run(program.source, io)
-                    assert io.getvalue() == bit
+                    assert esolangs.read_answer("Smallfuck", io.getvalue()) == bit
                     assert io.reads == 0
                     assert io.input_char() == ord("7")
 
@@ -161,7 +167,7 @@ def test_exhaustive_four_input_source_size(prefix: int) -> None:
     maximum = max(
         len(smallfuck(f"{word:016b}")) for word in range(start, start + 32768)
     )
-    assert maximum == 50
+    assert maximum == 69
 
 
 @pytest.mark.parametrize("dropped", [(), (0, 6), (3, 7), (6, 7)])

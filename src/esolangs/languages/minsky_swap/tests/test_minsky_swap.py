@@ -20,17 +20,28 @@ from tests.support.vm_support import assert_rejected_output_retry
 def _capture(code: str) -> str:
     with redirect_stdout(io.StringIO()) as f:
         run(code, io=IO())
-    return f.getvalue().strip()
+    return f.getvalue()
+
+
+def _regs(first: int, second: int, selected: int = 0) -> str:
+    """The dump: both registers, the selected one bracketed."""
+    values = [str(first), str(second)]
+    values[selected] = f"[{values[selected]}]"
+    return f"Register 1: {values[0]}\nRegister 2: {values[1]}\n"
 
 
 class TestMinskySwapBasicCommands:
     @pytest.mark.parametrize(
         ("code", "expected", "code2", "expected2"),
         [
-            pytest.param("+", "1 0", "++", "2 0", id="increment_command"),
-            pytest.param("*+", "0 1", "+*+", "1 1", id="swap_command"),
+            pytest.param("+", _regs(1, 0), "++", _regs(2, 0), id="increment_command"),
+            pytest.param(
+                "*+", _regs(0, 1, 1), "+*+", _regs(1, 1, 1), id="swap_command"
+            ),
             # ~ jumps to command 2 (the +) since the register is zero
-            pytest.param("+~\n1", "0 0", "~+\n2", "1 0", id="decrement_jump_command"),
+            pytest.param(
+                "+~\n1", _regs(0, 0), "~+\n2", _regs(1, 0), id="decrement_jump_command"
+            ),
         ],
     )
     def test_command_pairs(self, code, expected, code2, expected2) -> None:
@@ -42,13 +53,13 @@ class TestMinskySwapBasicCommands:
         from esolangs.languages.minsky_swap.tests.oracle_checks import check_raw_minsky
 
         check_raw_minsky()
-        assert _capture("~+~\n2 1") == "0 0"
+        assert _capture("~+~\n2 1") == _regs(0, 0)
         # The page's ``~Y * ~X`` from a counter of n: Y adds 1, X swaps back.
-        for n, left in enumerate(("1 0", "0 0", "1 0")):
+        for n, left in enumerate((_regs(1, 0, 1), _regs(0, 0), _regs(1, 0))):
             code = "+" * n + "~*~" + "+*~" + "*"
             assert _capture(f"{code}\n{n + 4} {n + 7} {n + 8}") == left
         # Padding is removed, rather than replaced with something inert.
-        assert _capture(" ~++\n3") == "1 0"
+        assert _capture(" ~++\n3") == _regs(1, 0)
 
         from esolangs.languages.minsky_swap import interpreter
         from tests.support.prepared_support import check_image_reuse
@@ -59,19 +70,19 @@ class TestMinskySwapBasicCommands:
             interpreter,
             "_prepare_source",
             monkeypatch,
-            cases=(("", "1 0"),) * 3,
+            cases=(("", _regs(1, 0)),) * 3,
         )
 
         from tests.support.execution import assert_digit_cap_independent
 
         target = "9" * 641
         for program in (f"~+\n{target}", f"decnz({target});\ninc();"):
-            assert_digit_cap_independent("Minsky Swap", program, "", "0 0")
+            assert_digit_cap_independent("Minsky Swap", program, "", _regs(0, 0))
 
 
 class TestMinskySwapReadableNotation:
     def test_swap_command_readable(self) -> None:
-        assert run_printing(run, "swap();\ninc();").strip() == "0 1"
+        assert run_printing(run, "swap();\ninc();") == _regs(0, 1, 1)
 
     @pytest.mark.parametrize(
         "code",
@@ -90,7 +101,7 @@ class TestMinskySwapReadableNotation:
 
     def test_readable_commands_and_blank_lines(self) -> None:
         # Each ``inc()``/``swap()`` becomes one command, not a run of them.
-        assert _capture("decnz(5);\ninc();\nswap();\ninc();\ninc();") == "1 0"
+        assert _capture("decnz(5);\ninc();\nswap();\ninc();\ninc();") == _regs(1, 0)
         # Blank lines between readable commands are skipped.
         assert run_printing(run, "inc();\ninc();") == run_printing(
             run, "inc();\n\n  \ninc();"
@@ -98,7 +109,7 @@ class TestMinskySwapReadableNotation:
 
     def test_rmsn_text_inside_a_code_line_is_ignored(self) -> None:
         """Only a first line starting ``inc(`` and the like is RMSN."""
-        assert _capture("+ comment inc( here\n") == "1 0"
+        assert _capture("+ comment inc( here\n") == _regs(1, 0)
 
     def test_a_bare_decnz_jumps_to_the_first_line(self) -> None:
         """``decnz();`` with no argument targets line 1."""
@@ -110,12 +121,12 @@ class TestMinskySwapReadableNotation:
 
 class TestMinskySwapProgramFlowAndEdges:
     def test_simple_loop_and_conditional_jump(self) -> None:
-        assert _capture("+++~\n1") == "2 0"
-        assert _capture("++~+~\n2 1") == "1 0"
+        assert _capture("+++~\n1") == _regs(2, 0)
+        assert _capture("++~+~\n2 1") == _regs(1, 0)
 
     def test_empty_line_and_out_of_range_jump(self) -> None:
-        assert _capture("+\n") == "1 0"
-        assert run_printing(run, "~\n999").strip() == "0 0"
+        assert _capture("+\n") == _regs(1, 0)
+        assert run_printing(run, "~\n999") == _regs(0, 0)
 
     def test_jump_numbers_are_ascii_digits(self) -> None:
         with raises_message(ValueError, "unmatched '~' with no jump target"):
@@ -137,13 +148,13 @@ class TestStepMachine:
                 machine.step()
             machine.step()  # the dump
             machine.step()  # once halted and dumped, a no-op
-        assert buffer.getvalue().strip() == "1 0"
+        assert buffer.getvalue() == _regs(1, 0)
 
         assert_rejected_output_retry(
             "Minsky Swap",
             "+",
-            "1 0",
-            "1 0",
+            _regs(1, 0),
+            _regs(1, 0),
             prefix=1,
             monkeypatch=monkeypatch,
             unchanged_if_unwritten=True,

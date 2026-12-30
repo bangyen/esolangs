@@ -39,7 +39,7 @@ construction = "esolangs.languages.artppeice.generator:artppeice_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2681
+size = 2621
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
@@ -48,7 +48,7 @@ construction = "esolangs.languages.artppeice.generator:artppeice_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 4949
+size = 4769
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
@@ -75,7 +75,7 @@ notes = "A skip counter beside the table: 996 chars; the screening probe's loop-
 kind = "replay"
 baseline_revision = "e768cf0a5dff1d71ed6d5dee822ad88fc3b14a3e"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 1755, after = 1575, unit = "chars" }
+source = { before = 1755, after = 1515, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -88,7 +88,7 @@ notes = "A word holds two entries and one input picks it, so four queues expand 
 kind = "replay"
 baseline_revision = "5aaf6ab4d7ffa9c74e9634462fca4159f5bbb089"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 5521, after = 4949, unit = "chars" }
+source = { before = 5521, after = 4769, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -96,6 +96,19 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
 notes = "The 16 queues that expand a word of four entries each joined, quit and were named in both of E's refills. Each now holds its own name and puts it back in three lines, inputs' queues serve as word queues, and the last two inputs count in M, whose words are passes and fillers at once. 0.867 on three random tables at n=10, 0.896 at n=12, 0.955 at n=14, 0.988 at n=16, 0.975 over the 36 benchmark tables, none longer. An n=12 run takes 6,953 commands on average, 4,468 before. The witness moved from n=10 (3,593 to 3,115) to n=12 on 2026-12-26, when words of two entries took over n=10."
+
+[ablations.late_feed_20261229]
+kind = "replay"
+baseline_revision = "f19273ffefec81588a68b1a91738619ced821845"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 4949, after = 4769, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-29
+construction = "esolangs.languages.artppeice.generator:artppeice_request"
+notes = "An input's queue that also expands a word got its name from E at its read and then `<a> Z a` after the hit. Its read leaves it empty, so it holds the hit's M or nothing, and E's line for it now follows the hit, enqueuing the sink and its name: one line fewer a queue, 15 chars, in words of two entries and of four. Random n=8 / 10 / 12 / 14 0.962 / 0.978 / 0.964 / 0.982, 0 of 423 programs longer at n=5..14 (random, the 12 tables, guard); the 12 tables 0.983 / 0.984 / 0.981 at n=8 / 10 / 12, the rest taking other routes. A base change: no route (notes/size-round-30/artppeice/work/cmp.py)."
 
 [resource_evidence]
 version = 3

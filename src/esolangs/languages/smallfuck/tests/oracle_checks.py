@@ -33,7 +33,12 @@ def _model(code, _stdin, cap=200):
             pc += 1
         trace.append(view())
     if pc == len(code):
-        dumped, output = True, str(tape[2] if len(tape) > 2 else 0)
+        cells = ["01"[bit] for bit in tape]
+        if pointer < len(cells):
+            cells[pointer] = f"[{cells[pointer]}]"
+        lines = [" ".join(["Tape:", *cells])]
+        lines += [f"Pointer: {pointer}"] * (pointer == len(tape))
+        dumped, output = True, "\n".join(lines)
         trace.extend([view()] * 3)
     return trace
 

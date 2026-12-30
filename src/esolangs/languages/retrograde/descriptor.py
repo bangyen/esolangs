@@ -5,11 +5,12 @@ from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import (
     BackendDefinition,
     DeferredBackend,
+    Example,
     LanguageDeclaration,
 )
 from esolangs.runtime._definition import RuntimeSpec
 
-PAIR = ("\\", "*")
+PAIR = ("\\", "/")
 
 
 def _backend() -> BackendDefinition:
@@ -50,7 +51,10 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        note="Inputs are ordered one-instruction setters; the final current "
-        "tape bit is the whole answer dump.",
+        answer_pattern=r"(?m)^Tape: .*\[([01])\]",
+        note="Inputs are ordered one-instruction setters; the final tape is "
+        "dumped with the current cell in brackets, and that cell is the "
+        "answer; the direction of execution follows it.",
     ),
+    example=Example(expected="Tape: 1 1 1 [0]\nDirection: forward"),
 )

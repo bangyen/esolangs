@@ -97,6 +97,7 @@ def _shifts(table: str) -> None:
         value >>= 1
 
 
+@pytest.mark.medium
 def test_the_count_separates_linear_from_quadratic_work() -> None:
     assert _growth(lambda table: [bit == "1" for bit in table], 10) < _MAX_RATIO
     assert _growth(_copies, 10) > 12

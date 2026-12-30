@@ -37,13 +37,23 @@ def test_a_skip_onto_the_end_ends_the_pass() -> None:
 
 def test_run_prints_the_queue_at_a_repeated_boundary() -> None:
     # [1] -> [1]: the fixed point prints.
-    assert _answer("1 | 1 / 7") == "1"
+    assert _answer("1 | 1 / 7") == "Queue: 1\nPointer: 0\nSkip: 0\n"
     # [] stays []: nothing enqueued, nothing printed.
-    assert _answer(" | 0 /") == ""
+    assert _answer(" | 0 /") == "Queue:\nPointer: 0\nSkip: 0\n"
     # No | is an empty queue; an empty program repeats at once.
-    assert _answer("0 /") == ""
-    assert _answer("1 2 |") == "1 2"
-    assert _answer("") == ""
+    assert _answer("0 /") == "Queue:\nPointer: 0\nSkip: 0\n"
+    assert _answer("1 2 |") == "Queue: 1 2\nPointer: 0\nSkip: 0\n"
+    assert _answer("") == "Queue:\nPointer: 0\nSkip: 0\n"
+
+
+def test_a_stop_mid_pass_prints_the_pointer_and_the_skip() -> None:
+    # / dequeues the 1 and leaves one instruction to skip at position 1.
+    io = ScriptedIO()
+    machine = _Machine("1 | / 7 8", io)
+    machine.step()
+    machine.interrupt()
+    machine.step()
+    assert io.getvalue() == "Queue:\nPointer: 1\nSkip: 1\n"
 
 
 @pytest.mark.parametrize(
@@ -70,7 +80,10 @@ def test_every_table_through_three_inputs() -> None:
             for row in range(1 << n):
                 inputs = [int(c) for c in f"{row:0{n}b}"]
                 code = fill_runs(template, TEMPLATE_CHAR, (("0", "1"),) * n, inputs)
-                assert _answer(code) == "03"[int(table[row])], (table, row)
+                assert _answer(code) == f"Queue: {table[row]}\nPointer: 0\nSkip: 0\n", (
+                    table,
+                    row,
+                )
 
 
 def test_the_clean_room_model_agrees_pass_by_pass() -> None:

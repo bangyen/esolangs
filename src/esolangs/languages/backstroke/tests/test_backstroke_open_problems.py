@@ -8,7 +8,7 @@ from itertools import permutations
 import pytest
 
 from esolangs.languages.backstroke.interpreter import run
-from esolangs.languages.backstroke.tests.block_writer import BLANK, TRUE
+from esolangs.languages.backstroke.tests.block_writer import BLANK, TRUE, printed_cells
 from esolangs.languages.backstroke.tests.universal import (
     ACT,
     COUNTERS,
@@ -134,8 +134,7 @@ def test_the_interpreter_runs_the_block() -> None:
     tokens = [turn, *[frozenset[int]()] * (HALT - 1), up, turn]
     start = (1, 1, 1, [1, 0, 2, *[0] * (COUNTERS - 3)])
     tokens[1] = up
-    final = native_runner(run)(" ".join(load(tokens, start, code))).strip()
-    cells = [f"[{cell}]" for cell in final[1:-1].split("] [")]
+    cells = printed_cells(native_runner(run)(" ".join(load(tokens, start, code))))
     assert unload(cells, code) == simulate(tokens, start, 99)
 
 

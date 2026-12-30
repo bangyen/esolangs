@@ -10,7 +10,7 @@ import pytest
 import esolangs
 from esolangs.generation.projection import InputProjection, WeightedLookup
 from esolangs.generation.requests import TruthTable, project_inputs
-from esolangs.languages.line.generator import line, tape, tape_lookups
+from esolangs.languages.line.generator import _smallest, line, tape, tape_lookups
 from esolangs.languages.line.generator.layout import Node, chain
 from esolangs.languages.line.generator.render import CanvasPlan
 from esolangs.languages.line.generator.tape import (
@@ -112,7 +112,7 @@ def test_every_drawing_reads_past_ignored_inputs(kept: tuple[int, ...]) -> None:
     root = tree_graph(projection)
     _check(tree_plan(root, 20), root, table)
     for lookup in tape_lookups(projection):
-        plan = tape_plan(lookup, projection, least_height(20), 20)
+        plan = tape_plan(lookup, projection, least_height(20, gaps=lookup.gaps), 20)
         _check(plan, tape_graph(lookup, projection), table)
     if kept:
         for tall in (0, 5):
@@ -151,6 +151,42 @@ def test_a_dense_lookup_answers_every_row() -> None:
     assert any(
         _answer(tuple(broken), f"{row:08b}") != right for row, right in enumerate(table)
     )
+
+
+def test_zero_runs_are_walked_by_one_count() -> None:
+    table = _random(7, 6)
+    projection = project_inputs(TruthTable(table))
+    lookup = next(lookup for lookup in tape_lookups(projection) if lookup.gaps)
+    # A unit a row, and one for the end.
+    assert sum(lookup.cells) + len(lookup.cells) <= len(table) + 1
+    height = tape.tall(lookup, 20)
+    _check(
+        tape_plan(lookup, projection, height, 20), tape_graph(lookup, projection), table
+    )
+    # Positive control: the runs written first to last, a wrong row.
+    forward = "".join("+" * cell + "<" for cell in lookup.cells)
+    with patch.object(tape, "_gap_cells", lambda _: forward):
+        frames = _read(tape_plan(lookup, projection, height, 20), 20)
+    assert any(_answer(frames, f"{row:06b}") != bit for row, bit in enumerate(table))
+    # The walk's steps grow as the square of the rows: past the cap, no lookup.
+    assert tape.gaps(WeightedLookup((1,), "01" * 2048)) is None
+
+
+def test_the_step_gate_keeps_a_long_walk_out_of_the_race() -> None:
+    """Past ``_STEPS`` the zero runs are neither raced nor picked."""
+    # Eleven inputs, a one every third row up to 1,600: the walk takes 4,010,792 steps.
+    table = "".join("1" if row % 3 == 0 and row < 1600 else "0" for row in range(2048))
+    projection = project_inputs(TruthTable(table))
+    assert len(projection.kept) == 11
+    assert tape._walked(table) > tape._STEPS
+    assert not any(lookup.gaps for lookup in tape_lookups(projection))
+    assert not getattr(_smallest(projection, 20)[1], "gaps", False)
+    # Positive controls: the gate lifted, the same table offers its zero runs ...
+    with patch.object(tape, "_STEPS", tape._walked(table)):
+        assert any(lookup.gaps for lookup in tape_lookups(projection))
+    # ... and random n=8 1847, under it, is drawn as them.
+    random_8 = project_inputs(TruthTable(_random(1847, 8)))
+    assert getattr(_smallest(random_8, 20)[1], "gaps", False)
 
 
 @pytest.mark.parametrize("unit", [8, 20])

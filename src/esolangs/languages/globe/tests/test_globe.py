@@ -133,6 +133,7 @@ def test_large_projected_layout() -> None:
 
 
 def _check_large_projected_layout() -> None:
+    """Sixteen inputs, eight of them ignored, which the reader still reads."""
     from random import Random
 
     import esolangs
@@ -141,38 +142,36 @@ def _check_large_projected_layout() -> None:
     rows = f"{Random(1847).getrandbits(256):0256b}"
     table = rows * 256
     for balance in (False, True):
-        template = language.generate(table, balance=balance)
-        assert isinstance(template.source, str)
+        program = language.generate(table, balance=balance)
+        assert isinstance(program.source, str)
         if not balance:
-            assert len(template.source) == 279
+            assert len(program.source) == 12785
         for row in (0, 1, 42, 127, 128, 255, 65535):
-            native = language.instantiate(template, list(map(int, f"{row:016b}")))
-            assert esolangs.read_answer("Globe", _output(native.source)) == table[row]
+            bits = list(map(int, f"{row:016b}"))
+            assert program.evaluate(bits).answer == table[row]
 
 
-def test_balance_may_leave_the_counted_route(monkeypatch) -> None:
-    """The sum of the inputs can ship shorter but less square than the blocks.
+def test_balance_seeds_the_table_through_rules() -> None:
+    """The balanced program is no less square than the greedy one, and right.
 
-    Without the prefix parity route, which takes this table squarer still.
+    A random table at n=9 takes the table out of the header into rules.
     """
+    from random import Random
+
     import esolangs
     from esolangs.generation.wrap import balance_score
     from esolangs.languages.globe import generator
 
-    monkeypatch.setattr(generator, "_MIXED", False)
-    table = "0" * 31 + "1"
-    counted, blocks = (
-        generator._layout(table).source,
-        generator._layout(table, 0).source,
-    )
-    assert len(counted) < len(blocks)
-    assert balance_score(blocks)[0] < balance_score(counted)[0]
     language = esolangs.Language("Globe")
-    balanced = language.generate(table, balance=True)
-    assert balance_score(balanced.source)[0] <= balance_score(blocks)[0]
-    for row, expected in enumerate(table):
-        native = language.instantiate(balanced, list(map(int, f"{row:05b}"))).source
-        assert esolangs.read_answer("Globe", _output(native)) == expected
+    for table in ("0" * 31 + "1", f"{Random(0).getrandbits(512):0512b}"):
+        greedy = generator._layout(table)
+        balanced = language.generate(table, balance=True)
+        assert balance_score(balanced.source) <= balance_score(greedy)
+        n = len(table).bit_length() - 1
+        for row in {*range(32), len(table) // 2, len(table) - 1} & {*range(len(table))}:
+            bits = list(map(int, f"{row:0{n}b}"))
+            assert balanced.evaluate(bits).answer == table[row]
+    assert "\nG0A" in balanced.source
 
 
 @pytest.mark.medium

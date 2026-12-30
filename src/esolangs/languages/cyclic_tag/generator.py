@@ -18,18 +18,20 @@ negative ones: the productions are a cycle, so ``-w`` is the period less w.
 :func:`_modular_blocks` races them: the a high inputs pick one of D = 2^a
 blocks, the low ones delay its read by Z, and a ``1`` every B phases meets
 block Y's payload bit (c - Y - Z) mod B, which holds row Z; no block pads.
-The split, a lag and the residue c are a fixed list.  The pointer
-passes one production a row, so none folds a constant or repeated span.
+A payload ends one 0 after its last 1, and an all-zero block is empty where
+the marker's zeros pass it.  The split, a lag under three and the residue c
+are a fixed list.  The pointer passes one production a row, so none folds a constant or
+repeated span.
 
 Size:
     3T + 2n + 1 chars at most by the row.  Blocks take at most
     T + 6D + 6B + 2n + 20 chars, D near sqrt(T), in at most
-    n + 2D + 3B + 14 steps; n=10 random 1847: 1,277 chars.
+    n + 2D + 3B + 14 steps; n=10 random 1847: 1,252 chars.
     Symmetric tables count set bits: n=8 parity: 41 chars,
     n=8 and: 44 chars, n=16 and: 84 chars.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from functools import partial
 
 from esolangs.generation.helpers import _validate_truth_table
@@ -91,147 +93,226 @@ def _summed(
 def _modular_blocks(n: int, used: list[int], table: str) -> TemplateLayout | None:
     """Return the shortest modular blocks over a fixed list; ``None`` under two inputs.
 
-    Bitwise Cyclic Tag's construction: the a high inputs pick block Y of D =
-    2^a, the low ones delay its payload by Z, and a ``1`` every B phases meets
-    only the payload bit at (c - Y - Z) mod B, which holds row Z.  The split,
-    the lag and the residue c are raced in a fixed order; the first shortest
-    wins.
+    The a high inputs pick block Y of D = 2^a, the low ones delay its payload
+    by Z, and a ``1`` every B phases meets only the payload bit at (c - Y - Z)
+    mod B, which holds row Z.  The split, the lag and the residue c are raced
+    in that order; the first shortest wins.  Lag 0 traces no early row, so
+    every split has a plan.
     """
     m = len(used)
     if m < 2:
         return None
-    best: tuple[int, int, int, int, list[bool], int] | None = None
+    best: tuple[int, ...] | None = None
+    shape: _Shape | None = None
     for a in sorted({(m - 1) // 2, m // 2, (m + 1) // 2} - {0, m}):
-        for lag in range(min(3, 1 << a)):
-            for c in range(1 << m - a):
-                if (shape := _geometry(n, m, table, a, lag, c)) is None:
-                    continue
-                cost = _cost(n, m, a, lag, c, *shape)
-                if best is None or cost < best[0]:
-                    best = (cost, a, lag, c, *shape)
-    if best is None:
-        return None
-    _, a, lag, c, trail, last = best
-    return _written(*_modular(n, used, table, a, lag, c, trail, last))
+        candidate = _Shape(n, a, m - a, table)
+        # Ties keep the earlier split, then the least (lag, c).
+        bound = None if best is None else best[0]
+        if (found := candidate.cheapest(bound)) is not None:
+            best, shape = found, candidate
+    assert best is not None
+    assert shape is not None
+    _, lag, c, last = best
+    return _written(*_modular(shape, used, lag, c, last))
 
 
-def _payload(table: str, w: int, y: int, c: int) -> str:
-    """Block Y's payload: index i holds row (c - Y - i) mod B."""
-    block, r = table[y * w : (y + 1) * w], (c - y) % w
-    return block[r::-1] + block[:r:-1]
+def _lags(d: int) -> range:
+    """Return the marker's lags to race, each below D: its zeros pass the blocks."""
+    return range(min(d, 3))
 
 
-def _geometry(
-    n: int, m: int, table: str, a: int, lag: int, c: int
-) -> tuple[list[bool], int] | None:
-    """Return which blocks end in a 0 and the last phase that reads a 1.
+class _Shape:
+    """One split of the blocks; plans are priced from each block's 1s.
 
     Block Y's payload bit i is read at phase s0 + Y + Z + i, s0 = n + 1 + D -
-    lag, and the fires sit at phases f = s0 + c (mod B).  Payload index i is
-    row (r - i) mod B, r = (c - Y) mod B, so its last bit is row r + 1 and its
-    last 1 the row's first 1 past r, found without building it.  Only rows
-    with Y + Z below the lag, three at most, read a payload bit before the run:
-    their early 1s append blocks D - lag + Y + Z + i instead, traced by
-    :func:`_early`.  ``None`` where such a row's answer comes out wrong.
+    lag, and the fires sit at phases f = s0 + c (mod B).  Payload index i holds
+    row (c - Y - i) mod B, cut one 0 after its last 1; an all-zero block is
+    empty where the marker's D - 1 - lag zeros pass it.
     """
-    d, w = 1 << a, 1 << m - a
-    s0 = n + 1 + d - lag
-    trail = [table[y * w + (c - y + 1) % w] == "1" for y in range(d)]
-    last = n + 1 + d
-    for y in range(d):
-        low, high, r = y * w, (y + 1) * w, (c - y) % w
-        # Rows from z0 on read every payload bit in the run.
-        if (z0 := max(0, lag - y)) >= w:
-            pass
-        elif (one := table.find("1", low + r + 1, high)) >= 0 or (
-            one := table.find("1", low, low + r + 1)
-        ) >= 0:
-            last = max(last, s0 + y + w - 1 + (r + low - one) % w)
-            # A row's 1 is read after the payload; on a fire it appends another.
-            row = table.rfind("1", low + z0, high)
-            if row >= 0:
-                p1 = s0 + y + row - low + w + trail[y]
-                last = max(last, p1 + ((p1 - s0 - c) % w == 0))
-        for z in range(min(z0, w)):
-            got = _early(n, table, (a, w, c), lag - y - z, (y, z), trail)
-            if got[0] != table[low + z]:
-                return None
-            last = max(last, got[1])
-    return trail, last
+
+    def __init__(self, n: int, a: int, b: int, table: str) -> None:
+        self.n, self.a, self.d, self.w, self.table = n, a, 1 << a, 1 << b, table
+        w = self.w
+        self.blocks = [table[y * w : (y + 1) * w] for y in range(self.d)]
+        self.tops = [block.rfind("1") for block in self.blocks]
+        # ones[y][j]: block Y's first row at or after j, cyclically, holding a 1.
+        self.ones = [_cyclic_next(block) for block in self.blocks]
+
+    def last_one(self, y: int, c: int) -> int:
+        """Return the last payload index holding a 1, -1 for none."""
+        r = (c - y) % self.w
+        j = self.ones[y][(r + 1) % self.w]
+        return -1 if j < 0 else (r - j) % self.w
+
+    def payload(self, y: int, c: int, lag: int) -> str:
+        """Return block Y's production."""
+        block, r = self.blocks[y], (c - y) % self.w
+        bits = block[r::-1] + block[:r:-1]
+        k = self.last_one(y, c)
+        size = 0 if k < 0 and self.d - 1 - lag >= 1 else k + 2
+        return (bits + "0")[:size]
+
+    def cheapest(self, bound: int | None) -> tuple[int, ...] | None:
+        """Return the least (chars, lag, c, last phase reading a 1).
+
+        Only one under ``bound`` chars, if given; ``None`` if none is.
+        """
+        best: tuple[int, ...] | None = None
+        for c in range(self.w):
+            for plan in self._plans(c):
+                # Tracing only lengthens a plan, so its lower bound prunes.
+                if bound is not None and plan[0] >= bound:
+                    continue
+                if best is not None and plan[:3] >= best[:3]:
+                    continue
+                if (traced := self._traced(plan)) is None:
+                    continue
+                if bound is not None and traced[0] >= bound:
+                    continue
+                if best is None or traced[:3] < best[:3]:
+                    best = traced
+        return best
+
+    def _plans(self, c: int) -> Iterator[tuple[int, ...]]:
+        """Yield each lag's (chars, lag, c, last) before the early rows.
+
+        Rows from Y + Z = lag on read their whole payload in the run, and the
+        row's bit is the only one on a fire (index B is a 0).  A 1 there
+        appends a 1, read after the block and on a fire once more; else the
+        block's final 0, or for an empty block the marker's last zero, is the
+        last deleted.  The early rows can only raise the last phase, so the
+        chars are a lower bound until :meth:`_traced`.
+        """
+        n, d, w = self.n, self.d, self.w
+        marks = [self.last_one(y, c) for y in range(d)]
+        empty = marks.count(-1)
+        total = sum(marks) + empty + (d - empty) * 2
+        # From row y0 on: the latest payload 1 (y + k) and appended 1 (p1 - s0).
+        reach, fired = [-1] * (d + 1), [-1] * (d + 1)
+        for y in range(d - 1, -1, -1):
+            k, top = marks[y], self.tops[y]
+            reach[y] = max(reach[y + 1], y + k if k >= 0 else -1)
+            ones = -1
+            if top >= 0:
+                ones = y + top + k + 2
+                ones += (ones - c) % w == 0
+            fired[y] = max(fired[y + 1], ones)
+        start = n + 1 + d
+        for lag in _lags(d):
+            s0 = start - lag
+            y0 = max(0, lag - w + 1)
+            last = max(start, s0 + w - 1 + reach[y0] if reach[y0] >= 0 else start)
+            ones = fired[min(lag, d)]
+            for y in range(y0, min(lag, d)):
+                top, k = self.tops[y], marks[y]
+                if top >= lag - y:
+                    p1 = y + top + k + 2
+                    ones = max(ones, p1 + ((p1 - c) % w == 0))
+            if ones >= 0:
+                last = max(last, s0 + ones)
+            size = total + (empty if d - 1 - lag < 1 else 0)
+            fixed = 2 * d + w - lag + size + n
+            yield fixed + _fires(start, last, s0 + c, w) + last, lag, c, last
+
+    def _traced(self, plan: tuple[int, ...]) -> tuple[int, ...] | None:
+        """Return the plan with its early rows traced; ``None`` if one is wrong.
+
+        The rows below the lag meet blocks' productions first (:func:`_early`).
+        """
+        chars, lag, c, last = plan
+        if not lag:
+            return plan
+        n, d, w = self.n, self.d, self.w
+        f = n + 1 + d - lag + c
+        productions = _Productions(self, c, lag)
+        for y in range(min(lag, d)):
+            for z in range(min(lag - y, w)):
+                answer, read = _early(productions, f, (y, z), lag)
+                if answer != self.table[y * w + z]:
+                    return None
+                last = max(last, read)
+        chars += _fires(n + 1 + d, last, f, w) - _fires(n + 1 + d, plan[3], f, w)
+        return chars + last - plan[3], lag, c, last
+
+
+class _Productions:
+    """Block productions of one plan, built when the early rows' trace meets them."""
+
+    def __init__(self, shape: _Shape, c: int, lag: int) -> None:
+        self.shape, self.c, self.lag = shape, c, lag
+        self.built: dict[int, str] = {}
+
+    def __getitem__(self, y: int) -> str:
+        if y not in self.built:
+            self.built[y] = self.shape.payload(y, self.c, self.lag)
+        return self.built[y]
+
+
+def _cyclic_next(block: str) -> list[int]:
+    """Return each row j's first row at or after it holding a 1, cyclically."""
+    out = [-1] * len(block)
+    following = block.find("1")
+    for j in range(len(block) - 1, -1, -1):
+        if block[j] == "1":
+            following = j
+        out[j] = following
+    return out
+
+
+def _fires(start: int, last: int, f: int, w: int) -> int:
+    """Return the fires in phases start..last: those congruent to f modulo B."""
+    first = start + (f - start) % w
+    return 0 if first > last else (last - first) // w + 1
 
 
 def _early(
-    n: int,
-    table: str,
-    shape: tuple[int, int, int],
-    early: int,
-    at: tuple[int, int],
-    trail: list[bool],
+    productions: _Productions, f: int, at: tuple[int, int], lag: int
 ) -> tuple[str, int]:
     """Return row Z of block Y's answer and the last phase reading a 1.
 
-    Its first ``early`` payload bits meet blocks' productions, the rest the
-    run's.  The blocks a 1 appends are read after the payload, a 1 there on a
-    fire appends a 1, and so does the row's own bit (index (c - Y - Z) mod B)
-    if it is late.  The appended 1s are read last, each on a fire appending
-    another.
+    Its first lag - Y - Z phases meet blocks' productions: a 1 read at phase p
+    appends block p - n - 1, and a payload shorter than those phases lets the
+    appended blocks' own bits meet them too, so these few phases are stepped.
+    The rest of the queue is read in the run, where a 1 on a fire appends a
+    1, read last and on a fire appending another.  An empty block's row is the
+    marker's last zero.
     """
-    a, w, c = shape
-    (y, z), d = at, 1 << a
-    base = n + 1 + d - early
-    f = base - y - z + c
-    payload = _payload(table, w, y, c)
-    appended = "".join(
-        _payload(table, w, d - early + i, c) + "0" * trail[d - early + i]
-        for i in range(early)
-        if payload[i] == "1"
-    )
-    own = (c - y - z) % w
-    ones = int(own >= early and payload[own] == "1")
-    last = base + payload.rfind("1")
-    phase = base + w + trail[y]
-    if (top := appended.rfind("1")) >= 0:
+    shape = productions.shape
+    n, d, w = shape.n, shape.d, shape.w
+    y, z = at
+    start = n + 1 + d
+    phase, last = start - (lag - y - z), -1
+    queue, answer = productions[y], "0"
+    while queue and phase < start:
+        answer, queue = queue[0], queue[1:]
+        if answer == "1":
+            last = phase
+            queue += productions[phase - n - 1]
+        phase += 1
+    if not queue:
+        return answer, last
+    if (top := queue.rfind("1")) >= 0:
         last = max(last, phase + top)
-        ones += appended[(f - phase) % w :: w].count("1")
-    phase += len(appended)
-    answer = "1" if ones else (appended or payload + "0" * trail[y])[-1]
-    while ones:
+    fires = queue[(f - phase) % w :: w].count("1")
+    phase += len(queue)
+    answer = "1" if fires else queue[-1]
+    while fires:
         last = phase
-        ones -= (phase - f) % w != 0
+        fires -= (phase - f) % w != 0
         phase += 1
     return answer, last
 
 
-def _cost(
-    n: int, m: int, a: int, lag: int, c: int, trail: list[bool], last: int
-) -> int:
-    """Return the layout's length in chars: productions, separators, queue."""
-    d, w = 1 << a, 1 << m - a
-    start, f = n + 1 + d, n + 1 + d - lag + c
-    # Fires in start..last: phases congruent to f modulo w.
-    first = start + (f - start) % w
-    fires = 0 if first > last else (last - first) // w + 1
-    inputs = (d - 1) + (w - 1) + 1 + (d - 1 - lag)
-    return inputs + d * w + sum(trail) + fires + last + 1 + n + 1
-
-
 def _modular(
-    n: int,
-    used: list[int],
-    table: str,
-    a: int,
-    lag: int,
-    c: int,
-    trail: list[bool],
-    last: int,
+    shape: _Shape, used: list[int], lag: int, c: int, last: int
 ) -> tuple[list[str], list[str | InputSlot]]:
     """Return the productions and queue of the blocks read modulo B.
 
     The marker's rule appends its copy and D - 1 - lag zeros, so payloads pass
-    the blocks; a block ends in a 0 only where its last bit is 1.
+    the blocks.
     """
+    n, a, d, w = shape.n, shape.a, shape.d, shape.w
     m = len(used)
-    d, w = 1 << a, 1 << m - a
     rank = {i: k for k, i in enumerate(used)}
     rules: list[str] = []
     queue: list[str | InputSlot] = []
@@ -245,7 +326,7 @@ def _modular(
         if k == a - 1:
             rules.append("1" + "0" * (d - 1 - lag))
             queue.append("1")
-    rules.extend(_payload(table, w, y, c) + "0" * trail[y] for y in range(d))
+    rules.extend(shape.payload(y, c, lag) for y in range(d))
     f = n + 1 + d - lag + c
     rules.extend("1" if (p - f) % w == 0 else "" for p in range(n + 1 + d, last + 1))
     return rules, queue

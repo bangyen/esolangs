@@ -1,23 +1,31 @@
 """Underload Boolean generator: drop lists, a marked list and a state walk.
 
-Drop list.  One four-character slot per input holds ``(~~)`` for 0 or
-``(~!)`` for 1.  Over the essential inputs, each selector is swapped up,
-doubled by ``:*`` once per place and appended, so the row index ``r``
-becomes ``r`` copies of ``~!`` among no-op ``~~``.  The table's entries are
-pushed last-first, a repeat as ``:``, under a dummy ``()``; running them
-with the drops appended removes ``r`` entries from under the dummy, and
-``!S`` prints entry ``r``.  ``0110`` (exclusive or) on inputs 1, 0 runs as
+Setters.  One command an input, ``!`` for 0 or ``*`` for 1, after a
+``()(~!)`` its frame pushes: ``!`` drops the ``~!`` and leaves the empty
+string, ``*`` joins them into ``~!``.  Up to three inputs each frame writes
+``()(~!)``; from four, ``(()(~!))`` is pushed once and each input runs a
+copy, ``:^`` before the setter and ``~`` after, and ``!`` drops it behind
+the last; from 17, a string that pushes itself and then ``()(~!)`` is run
+instead, ``^`` before ([ablations.setter_frames]).
 
-    (~!)(~~)~:**((0)(1):(0)())~*^!S
+Drop list.  Over the essential inputs, each selector the setters leave is
+swapped up, doubled by ``:*`` once per place and appended, so the row index
+``r`` becomes ``r`` copies of ``~!`` among empty strings.  The table's
+entries are pushed last-first, a repeat as ``:``, under a dummy ``()``;
+running them with the drops appended removes ``r`` entries from under the
+dummy, and ``!S`` prints entry ``r``.  ``0110`` (exclusive or) on inputs
+1, 0 runs as
+
+    ()(~!)*()(~!)!~:**((0)(1):(0)())~*^!S
 
 and prints 1.
 
 Inputs the table cannot tell apart share a weight, their selectors repeated
 that often, over the outputs by sum ([ablations.class_weights]).  A negative
 weight's selector is turned over first.  Threshold-2 on four inputs is the
-selectors and
+setters and
 
-    ~*~*~*((1)::(0):())~*^!S
+    ~!~*~*~*((1)::(0):())~*^!S
 
 Coded entries ([ablations.coded_entries]).  From three essential inputs an
 entry may instead hold a program of at most three commands; between
@@ -32,25 +40,24 @@ State walk (:mod:`.walk`).  A table that a machine of at most 127 states
 answers, reading the inputs from the last, races one step's string repeated an
 input ([ablations.state_machine]).
 
-Every table embeds the same pair (docs/limitations.md "Parameterized
-generators").  Its four characters do not fit a width under 5, where the pair
-is ``!``/``*`` after ``()(~!)``: a 0 drops the ``~!`` and a 1 joins it to the
-empty string, which keeps an entry as ``~~`` does.  The rest is the same.
+Every table embeds the same pair at every width (docs/limitations.md
+"Parameterized generators").
 A constant pushes and drops its selectors, then prints.
 
 Size:
-    A marked list is at most T+10n+90 chars, the worst case from n=8.
-    A list over the count of ones is 7n+10 chars and 2 a change of output.
-    n=10 parity: 113 chars, n=10 and: 82 chars, n=10 random 1847:
-    959 chars.
-    Constants push/drop each selector: 5n+4 chars, 2n+2 commands;
-    written workspace 16n+bl(5n+4) bits.
+    A marked list is at most T+10n+99 chars, the worst case from n=8.
+    A list over the count of ones is 7n+19 chars from four inputs and 2 a
+    change of output.
+    n=10 parity: 122 chars, n=10 and: 91 chars, n=10 random 1847:
+    968 chars.
+    Constants from four inputs push/drop each selector: 5n+13 chars,
+    7n+4 commands; written workspace 40n+205 bits, 56n+189 with every
+    input set.
 """
 
 import re
 from collections.abc import Iterable, Sequence
 
-from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.helpers import _validate_truth_table, copy_chain
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
@@ -64,12 +71,19 @@ from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragm
 from esolangs.generation.wrap import TokenWrapper
 from esolangs.languages.underload.walk import walked
 
-#: Drop-list selectors: under a dummy top, ``~!`` drops the entry beneath it
-#: and ``~~`` keeps it.
-LIST_PAIR = ("(~~)", "(~!)")
-#: The pair below width 5, after :data:`_NARROW`.
-_BIT_PAIR = ("!", "*")
-_NARROW = "()(~!)"
+#: The setters, one command after the frame's ``()(~!)``: ``!`` drops the
+#: ``~!`` and leaves the empty string, which keeps an entry; ``*`` joins them
+#: into ``~!``, which drops it.
+SETTERS = ("!", "*")
+#: The frame around each setter, from the fewest characters in all: the fixed
+#: string ahead of the setters, the one before and after each, and the fixed
+#: string behind.  The second pushes ``()(~!)`` once and runs a copy an input;
+#: the third pushes a string that pushes itself and then ``()(~!)``.
+_FRAMES = (
+    ("", "()(~!)", "", ""),
+    ("(()(~!))", ":^", "~", "!"),
+    ("((:a~*()(~!)):a~*()(~!))", "^", "~", "!"),
+)
 #: ``_CODES[v]`` run between these leaves the four bits of ``v`` on the stack,
 #: the first on top.
 _PREPARE = "(()^(0):~):!:(1)()^a:(0)a"
@@ -180,13 +194,17 @@ def underload(truth_table: str, width: int | None = None) -> str:
 
 
 def _layout(truth_table: str, width: int | None) -> TemplateLayout:
-    """Put the selectors ahead of the shortest body."""
+    """Put the setters, framed, ahead of the shortest body."""
     n = _validate_truth_table(truth_table)
-    slot: tuple[str | InputSlot, ...] = (InputSlot(len(LIST_PAIR[0]), LIST_PAIR),)
-    if width is not None and width < 5:
-        slot = (_NARROW, InputSlot(1, _BIT_PAIR))
-    layout = layout_fragments((*slot * n, _body(truth_table, n)))
+    head, before, after, tail = _frame(n)
+    slot = (before, InputSlot(1, SETTERS), after)
+    layout = layout_fragments((head, *slot * n, tail + _body(truth_table, n)))
     return layout if width is None else _WRAPPER.wrap_template(layout, width)
+
+
+def _frame(n: int) -> tuple[str, str, str, str]:
+    """Return the frame shortest over ``n`` inputs, the first on a tie."""
+    return min(_FRAMES, key=lambda f: len(f[0] + f[3]) + n * len(f[1] + f[2]))
 
 
 def _body(truth_table: str, n: int) -> str:
@@ -207,14 +225,14 @@ def _body(truth_table: str, n: int) -> str:
     return min(bodies, key=len)
 
 
-def underload_setters(template: str, n: int) -> tuple[tuple[str, str], ...]:
-    """Return the selector pair, the wide one where a slot comes first."""
-    return (LIST_PAIR if template.startswith(TEMPLATE_CHAR) else _BIT_PAIR,) * n
+def underload_setters(_template: str, n: int) -> tuple[tuple[str, str], ...]:
+    """Return the setter pair, the same for every input and width."""
+    return (SETTERS,) * n
 
 
 def _underload_layout_tokens(template: str) -> list[str]:
     """Ignore layout LF while retaining whole output literals as atoms."""
-    return re.findall(r"\${3,4}|\([01]\)|[^\n]", template)
+    return re.findall(r"\([01]\)|[^\n]", template)
 
 
 def _same_layout(template: str, plain: str, _layout: object) -> bool:
@@ -228,5 +246,5 @@ def underload_request(request: GenerationRequest) -> TemplateLayout:
 
 
 def underload_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """Balance the default selector layout at its whole-token fit."""
-    return _WRAPPER.fit_template(request.template_source(), minimum=5)
+    """Balance the default layout at its whole-token fit."""
+    return _WRAPPER.fit_template(request.template_source())

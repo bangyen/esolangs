@@ -9,10 +9,11 @@ The base is the first multiple of ``2**(m-1)`` past the program, with blank line
 filling the gap; where that takes over some 420 of them it is 0, and the code adds its
 own length to the row number (:func:`_placed`).
 
-Consecutive inputs may instead be read by one loop (:func:`_loop`), its counter stored
-in the program's spent first line.  It costs a fixed 1,933+8n characters against about
-300 a position unrolled, but aligns the base to ``2**m``
-([ablations.input_loop_20261217]).
+Consecutive inputs may instead be read by one loop (:func:`_loop`), counting down to
+the first, the counter the jump's condition; the program's first line is the counter.
+It costs a fixed 1,573+8n characters against about 300 a position unrolled, but aligns
+the base to ``2**m`` ([ablations.input_loop_20261217],
+[ablations.countdown_20261229]).
 
 From ten inputs the rows may instead lie at the very end, packed (:func:`_packed`)
 and popped off the stack two cells at a time (:func:`_scan`), 3.67 characters a row
@@ -26,7 +27,7 @@ Size:
     O(T+n^2) characters for m essential inputs and T=2**m rows: eight per stored
     one-line, one per blank, and at most some 420 to line the rows up; 11 a row read as
     1 and the row after it, two a 0, when scanned.
-    n=4 parity: 1,677 chars; n=8 parity: 2,567 chars; n=10 random 1847: 7,020 chars.
+    n=4 parity: 1,677 chars; n=8 parity: 2,567 chars; n=10 random 1847: 6,644 chars.
     n=12 random 1847: 18,594 chars, and a row takes O(T) commands.
     Constants: 1/24 chars, 1/2 commands and
     8n+5/8n+9 written bits for zero/one, including the halt latch.
@@ -54,10 +55,15 @@ def _push(value: int) -> str:
 
 #: Turn a position into ``input[position] == true``.
 _BIT = [_line(op) for op in (_LOAD, 1, _CHICKEN, _CHICKEN, _CMP, _CMP)]
+#: Route switch (``tests/plain.py``): count the loop down to its first input, the
+#: counter the jump's condition.
+COUNTDOWN = True
 #: Load the cell the stack's top names.
 _CELL = [_line(_LOAD), "\n"]
 #: Cell 2, the program's first line, has run once a loop keeps its count there.
 _COUNT = [_push(2), *_CELL]
+#: Push ``true``, which adds and subtracts as 1.
+_TRUE = [_line(_CHICKEN), _line(_CHICKEN), _line(_CMP)]
 
 
 def chicken(truth_table: str) -> str:
@@ -87,14 +93,58 @@ def _loop(rows: str, used: list[int]) -> str | None:
     """Read the inputs by one loop, or None unless they are consecutive.
 
     Each trip doubles the row number, adds ``input[i] == true`` and jumps back
-    while the bumped counter is short of the last.
+    while the bumped counter is short of the last; or (:func:`_countdown`) the
+    counter starts past the last, lowered before each read.
     """
     stop = used[0] + len(used)
     if used[-1] >= stop:
         return None
+    if COUNTDOWN:
+        return _countdown(rows, used[0], stop)
     body = [_push(2), _line(_MUL), *_COUNT, *_BIT, _line(_ADD), *_next(stop)]
     setup = [_push(used[0]), _push(2), _line(_STORE)]
     return _placed(setup, [*body, *_back(len(body))], len(rows), rows)
+
+
+def _reversed(rows: str, m: int) -> str:
+    """Return ``rows`` ordered by their numbers read with the ``m`` bits reversed."""
+    return "".join(rows[int(f"{at:0{m}b}"[::-1], 2)] for at in range(len(rows)))
+
+
+#: Opcodes a first line may run as, by the cells it pops: the pad, then a sacrificial
+#: last line.  A load (6) would eat the next line and a store (7) write cell 0.
+_SEED_POPS = {1: 0, 2: 2, 3: 2, 4: 2, 5: 2, 8: 2, 9: 1}
+#: Lower the counter by one.
+_DOWN = [*_COUNT, *_TRUE, _line(_SUB), _push(2), _line(_STORE)]
+
+
+def _seed(stop: int) -> tuple[list[str], str]:
+    """Return the lines putting ``stop`` in cell 2, and what the program ends with.
+
+    The first line is cell 2, so a line of ``stop`` chickens is the counter, and runs
+    once as junk: a push from ten, else an opcode popping the pad, or the pad and a
+    blank line written past the rows for it.
+    """
+    pops = 0 if stop >= _PUSH else _SEED_POPS.get(stop)
+    if pops is None:
+        return [_push(stop), _push(2), _line(_STORE)], ""
+    # The program's closing newline is stripped, and with it a last blank row the pad
+    # stands for: one more keeps that row a line, a second is the line popped.
+    return [_line(stop)], "\n" * pops
+
+
+def _countdown(rows: str, start: int, stop: int) -> str:
+    """Read ``input[stop-1]`` down to ``input[start]``, the counter the condition.
+
+    The last input read is the low bit, so row ``i`` sits where ``i`` reversed over
+    its ``m`` bits would.
+    """
+    m = stop - start
+    cond = [*_COUNT, *([_push(start), _line(_SUB)] if start else [])]
+    body = [_push(2), _line(_MUL), *_DOWN, *_COUNT, *_BIT, _line(_ADD), *cond]
+    ordered = _reversed(rows, m)
+    setup, tail = _seed(stop)
+    return _placed(setup, [*body, *_back(len(body))], len(rows), ordered) + tail
 
 
 def _next(stop: int) -> list[str]:
@@ -134,8 +184,6 @@ def _added(setup: list[str], body: list[str]) -> str:
 
 #: Cell 1, the input until it is read, then holds the rows still to pass.
 _LEFT = [_push(1), *_CELL]
-#: Push ``true``, which adds and subtracts as 1.
-_TRUE = [_line(_CHICKEN), _line(_CHICKEN), _line(_CMP)]
 
 
 def _packed(rows: str) -> list[int]:
@@ -169,7 +217,7 @@ def _scan(rows: str, used: list[int]) -> str | None:
     m = len(used)
     if m < _PUSH or used != list(range(m)):
         return None
-    ordered = "".join(rows[int(f"{at:0{m}b}"[::-1], 2)] for at in range(len(rows)))
+    ordered = _reversed(rows, m)
     trip = [_push(2), _line(_MUL), *_COUNT, *_TRUE, _line(_SUB), _push(2)]
     trip += [_line(_STORE), *_COUNT, *_BIT, _line(_SUB), *_COUNT]
     program = [_line(m), _line(_MUL), *trip, *_back(len(trip))]

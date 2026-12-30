@@ -215,7 +215,9 @@ Other size optimizations must meet all these rules:
   both fail: drop one and price the other again. One that fails all three stays
   if switching it off alone makes a program over 5% longer at any n from 5 to
   12 among the 12 tables, both constants and four ignored-input tables
-  (`guard` in `scripts/plain_audit.py`). Formatting for readability is not an
+  (`guard` in `scripts/plain_audit.py`), and the guard set's geomean, on over
+  off, is below 1: a route that hurts the guard set more than it helps goes.
+  Formatting for readability is not an
   optimization.
 - **No exceptions by name:** no optimization or language is let off by a
   ruling. A rule that gives a wrong verdict is changed for every language.

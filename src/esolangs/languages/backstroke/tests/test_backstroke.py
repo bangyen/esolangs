@@ -41,14 +41,21 @@ def _swim(x: str, steps: int) -> str:
     return _dump(state, image).strip()
 
 
+def _listed(*texts: str, at: int) -> str:
+    """The dump of ``texts`` with the pointer on ``texts[at]``."""
+    marked = [f"[{t}]" if k == at else t for k, t in enumerate(texts)]
+    return "Instructions: " + " ".join(marked)
+
+
 def test_page_swimmer_steps_past_a_false() -> None:
     # "9 F 1 A 2 C D E A B B 3": four applications; leading nops not printed.
-    assert _swim(_F, 4) == " ".join([_A, _F, _C, _D, _E, _A, _B, _B])
+    # The pointer is back on the slot.
+    assert _swim(_F, 4) == _listed(_A, _F, _C, _D, _E, _A, _B, _B, at=1)
 
 
 def test_page_swimmer_pushes_a_true_and_turns() -> None:
     # "9 B 2 C D E B A A 1 T 3": eight applications.
-    assert _swim(_T, 8) == " ".join([_B, _F, _C, _D, _E, _B, _A, _A, _F, _T])
+    assert _swim(_T, 8) == _listed(_B, _F, _C, _D, _E, _B, _A, _A, _F, _T, at=1)
 
 
 def test_page_infinite_loop_keeps_an_instruction_ahead() -> None:
@@ -62,14 +69,18 @@ def test_page_infinite_loop_keeps_an_instruction_ahead() -> None:
 
 def test_an_instruction_moving_itself_carries_the_pointer() -> None:
     # [(2) 0 1] moves itself two left; the pointer follows, so [1 (0)] runs a
-    # second time and ends one further right.
-    assert _out("[1 (0)] [(0) 1] [(2) 0 1]") == "[(2) 0 1] [(0) 1] [(0)] [1 (0)]\n"
+    # second time and ends one further right, the pointer on the nop after it.
+    assert _out("[1 (0)] [(0) 1] [(2) 0 1]") == (
+        _listed("[(2) 0 1]", "[(0) 1]", _F, _E, _F, at=4) + "\n"
+    )
 
 
 def test_halts_at_the_trailing_nops() -> None:
     # The swap puts [1 (0)] next; it steps right onto the last cell and the
-    # nops beyond end the run.
-    assert _out("[(0) 2 1] [(0) 1] [1 (0)]") == "[(0) 2 1] [(0) 1] [1 (0)]\n"
+    # nops beyond end the run; the pointer's nop is printed.
+    assert _out("[(0) 2 1] [(0) 1] [1 (0)]") == (
+        _listed(_C, "[(0) 1]", _E, _F, at=3) + "\n"
+    )
 
 
 @pytest.mark.parametrize(

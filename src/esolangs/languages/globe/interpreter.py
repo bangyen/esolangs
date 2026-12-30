@@ -49,6 +49,9 @@ Decisions:
       on ASCII.
     * Blank lines are skipped like comments; the first other line is the
       header.  A rule line's surrounding spaces are dropped.
+    * Generated programs read their inputs with ``?``, which "reads one byte
+      from input": a ``0`` or ``1`` line each, the page's own input rather
+      than a template embed.
 """
 
 from __future__ import annotations

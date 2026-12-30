@@ -44,7 +44,11 @@ LANGUAGE = LanguageDeclaration(
         frame_stdin=True,
         input_shape="char_stream",
         answer_mode="dump",
-        answer_pattern="=([01])",
+        # The whole final string is the answer, = and the bit at every n: a
+        # bare bit cannot be one at n=1, where negation would have to rewrite
+        # the input 1, the answer 1 itself.  Reading the last character read
+        # an underfed run's untouched input as an answer (CI 52586622332).
+        answer_pattern=r"\A=([01])\Z",
         note="Sonata's input is its initial string and its output the final "
         "one, = and the answer",
     ),

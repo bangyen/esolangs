@@ -12,6 +12,7 @@ from esolangs import run
 from esolangs.generation.decision import reduced_diagram
 from esolangs.languages.refractran import generator
 from esolangs.languages.refractran.interpreter import _Machine
+from esolangs.languages.refractran.tests.oracle_checks import dump_integer
 from esolangs.runtime.io import ScriptedIO
 from tests.support.generator_support import (
     evaluate_generated,
@@ -84,7 +85,7 @@ def test_tables_and_reference() -> None:
                 value *= int(base) ** int(exponent or "1")
             answer = _rational_run(value, fractions)
             output = run("REFRACTRAN", program).unwrap().output
-            assert int(output, 2) == answer
+            assert dump_integer(output) == answer
             assert esolangs.read_answer("REFRACTRAN", output) == table[row]
 
 
@@ -129,7 +130,7 @@ def _check_marked_paths() -> None:
                 assert machine.state.value == _rational_run(
                     initial, program.source.split()[1:]
                 )
-                assert io.getvalue()[-1] == table[row]
+                assert io.getvalue().startswith(f"Registers: 2^{table[row]}")
                 assert io.reads == 0
                 assert io.input_char() == ord("Q")
                 assert (
@@ -162,6 +163,29 @@ def _answers(source: str, n: int) -> tuple[str, int, int]:
         program = "".join(next(values) if c == "$" else c for c in source)
         machine = _Machine(program, ScriptedIO(""))
         steps, measured = measure_run(machine, limit=4 * len(source))
-        answers += str(machine.state.value & 1)
+        answers += str(1 - (machine.state.value & 1))
         longest, widest = max(longest, steps), max(widest, measured.bits)
     return answers, longest, widest
+
+
+def test_every_input_is_an_exponent_of_the_initial_integer() -> None:
+    """The final_dumps record's condition: no setter lies in a fraction.
+
+    Distinct rows are then distinct initial integers, which the reversible
+    search keeps apart; a setter inside a fraction would void the record.
+    """
+    import itertools
+    import random
+    import re
+
+    rng = random.Random(1847)
+    tables = [
+        "".join(bits) for n in (1, 2) for bits in itertools.product("01", repeat=1 << n)
+    ]
+    tables += [f"{rng.getrandbits(1 << n):0{1 << n}b}" for n in (3, 4, 5, 6, 8)]
+    for table in tables:
+        for options in ({}, {"width": 1}, {"width": 12}, {"balance": True}):
+            template = esolangs.generate("REFRACTRAN", table, **options)
+            first = re.search(r"\s", template.source)
+            end = first.start() if first else len(template.source)
+            assert all(stop <= end for _, stop in template.spans), (table, options)

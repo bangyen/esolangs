@@ -1,4 +1,4 @@
-"""Interpreter for Combientièm.
+r"""Interpreter for Combientièm.
 
 The program is a sequence of Unicode characters, every one significant.  The
 state is a mode (Interp or Comp), a dictionary from (character, mode) pairs to
@@ -19,14 +19,27 @@ Syntax:
     character does nothing in Interp mode and is appended in Comp mode.
 
 Input/output:
-    No input.  At exit the current definition is printed.
+    No input.  At exit the whole state prints, a line each: ``Dictionary:``,
+    its entries space-separated as ``("x", Interp) = "definition"`` (or
+    ``Comp``), the current definition pointer's entry in brackets
+    (``[("!", Comp) = "0"]``); then ``Continuation: ""``; then ``Mode:
+    Interp`` or ``Mode: Comp``.  Listed are every non-empty entry and the
+    pointer's entry, by character code point, Interp before Comp; every
+    entry not listed is empty.  Characters, definitions and the
+    continuation are JSON strings (``"`` and ``\`` escaped, control
+    characters as ``\n`` or ``\uXXXX``, the rest as they are), so each
+    part is one line.
 
 Errors:
     HaltError: ``N``, ``M`` or ``L`` with no character left to remove.
 
 Decisions:
-    * The page has no I/O, so the final current definition is this package's
-      output.
+    * The page has no I/O, so the whole state at exit is this package's
+      output, its four "pieces of state": "the dictionary", the "current
+      definition pointer", marked in place on its entry (listed even when
+      empty), so it needs no line or label of its own, "the continuation"
+      (empty at exit) and the "mode flag", last, as ``Mode``.  An entry is
+      written as the page writes a pair, ``(x, Comp)``, x quoted.
     * Whitespace is a character like any other: the page's program "consists
       of a sequence of Unicode characters".
     * ``N``, ``M`` or ``L`` on an empty continuation raises ``HaltError``:
@@ -37,6 +50,7 @@ Decisions:
 from __future__ import annotations
 
 from collections.abc import Mapping
+from json.encoder import encode_basestring
 from typing import Any
 
 from esolangs.exceptions import HaltError
@@ -62,6 +76,10 @@ type _State = tuple[int, int, persistent.Chunked[_Def], _Cont]
 type _Index = Mapping[str, int]
 
 _INTERP, _COMP = 0, 1
+_MODES = ("Interp", "Comp")
+_KEYS = (", Interp) = ", ", Comp) = ")
+#: A JSON string with only ``"``, ``\\`` and control characters escaped.
+_quote = encode_basestring
 _START = "猫"
 
 
@@ -124,8 +142,22 @@ def _advance(state: _State, index: _Index) -> _State:
     return (mode, ptr, persistent.put(dictionary, ptr, current), cont)
 
 
-def _definition(state: _State) -> str:
-    return "".join(persistent.flatten(persistent.get(state[2], state[1])))
+def _dump(state: _State, index: _Index) -> str:
+    """The dictionary, the pointer's entry bracketed, the continuation, the mode."""
+    mode, ptr, dictionary, cont = state
+    entries = persistent.flatten(dictionary)
+    chars = tuple(index)
+    shown = sorted(
+        (chars[at >> 1], at) for at, e in enumerate(entries) if e or at == ptr
+    )
+    out = ["Dictionary:"]
+    for c, at in shown:
+        definition = _quote("".join(persistent.flatten(entries[at])))
+        entry = f"({_quote(c)}{_KEYS[at & 1]}{definition}"
+        out.append(f" [{entry}]" if at == ptr else f" {entry}")
+    rest = _quote("".join(_frames(cont)))
+    out += ["\nContinuation: ", rest, "\nMode: ", _MODES[mode], "\n"]
+    return "".join(out)
 
 
 def _frames(cont: _Cont) -> tuple[str, ...]:
@@ -154,7 +186,7 @@ class _Machine:
 
     @property
     def halted(self) -> bool:
-        """Whether the continuation is empty and the definition printed."""
+        """Whether the continuation is empty and the state printed."""
         return self.printed
 
     def _view(self) -> tuple[int, int, tuple[tuple[str, ...], ...], tuple[str, ...]]:
@@ -188,11 +220,11 @@ class _Machine:
         return (*boundary, accepted) if accepted else boundary
 
     def step(self) -> None:
-        """Execute one character, or print the current definition at exit."""
+        """Execute one character, or print the whole state at exit."""
         if self.halted:
             return
         if self.state[3] is None:
-            self._writer.write(self.io, _definition(self.state))
+            self._writer.write(self.io, _dump(self.state, self.index))
             self.printed = True
         else:
             self.state = _advance(self.state, self.index)
@@ -206,12 +238,12 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 
 def _execute(code: str | tuple[str, _Index], io: IO) -> CompletionReport:
-    """Run the program and print its final current definition."""
+    """Run the program and print its whole state at exit."""
     return drive(_Machine(code, io), policy=CAPABILITIES.completion)
 
 
 def run(code: str, io: IO) -> None:
-    """Run the program and print its final current definition."""
+    """Run the program and print its whole state at exit."""
     _execute(code, io)
 
 

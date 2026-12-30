@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import re
+
 from esolangs.languages.combientiem.interpreter import run
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
@@ -78,9 +81,16 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
 
 
 def _run(code: str) -> str:
-    output = native_runner(run)(code)
+    """The current definition, read off its bracketed entry in the state at exit."""
+    (definition,) = _CURRENT.findall(native_runner(run)(code))
+    output = json.loads(definition)
     assert output.endswith("0")
     return output[:-1]
+
+
+_CURRENT = re.compile(
+    r'^Dictionary:.* \[\("(?:[^"\\]|\\.)*", \w+\) = ("(?:[^"\\]|\\.)*")\]', re.MULTILINE
+)
 
 
 def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:

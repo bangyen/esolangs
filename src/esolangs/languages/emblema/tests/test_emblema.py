@@ -7,13 +7,11 @@ import pytest
 
 from esolangs import ExecutionLimits, Language
 from esolangs.exceptions import HaltError
-from esolangs.generation.wrap import balance_score
 from esolangs.languages.emblema.descriptor import PAIR
 from esolangs.languages.emblema.generator import (
     _broken,
     _held_lookup,
     _lookups,
-    _Ruler,
     _self_halted,
 )
 from esolangs.languages.emblema.interpreter import _advance, _parse, run
@@ -41,27 +39,52 @@ def _out(code: str) -> str:
 
 
 def test_increment_zero_and_swap_act_on_the_current_register() -> None:
-    assert _out("st + + ! + hh\nhh hh") == "2 1"
-    assert _out("st + + * ! + hh\nhh hh") == "0 1"
+    assert _out("st + + ! + hh\nhh hh") == "Counter a: 2\nCounter b: [1]\nRegister r: 0"
+    assert (
+        _out("st + + * ! + hh\nhh hh") == "Counter a: 0\nCounter b: [1]\nRegister r: 0"
+    )
 
 
 def test_a_line_jumps_to_its_end_label_and_halts_on_its_own() -> None:
-    assert _out("aa + bb\ncc + + cc\nbb ! + cc") == "1 3"
+    assert (
+        _out("aa + bb\ncc + + cc\nbb ! + cc")
+        == "Counter a: 1\nCounter b: [3]\nRegister r: 0"
+    )
 
 
 def test_a_block_repeats_the_current_register_times() -> None:
     # The page's doubling snippet moves 2a into b.
-    assert _out("st + + + { ! + + ! } hh\nhh hh") == "3 6"
+    assert (
+        _out("st + + + { ! + + ! } hh\nhh hh")
+        == "Counter a: [3]\nCounter b: 6\nRegister r: 0"
+    )
 
 
 def test_r_shortens_the_block() -> None:
     # Six passes of r less one each: divide by three.
-    assert _out("st + + + + + + { ! + r r ! } hh\nhh hh") == "6 2"
+    assert (
+        _out("st + + + + + + { ! + r r ! } hh\nhh hh")
+        == "Counter a: [6]\nCounter b: 2\nRegister r: 0"
+    )
 
 
 def test_a_mid_line_label_jumps_when_the_registers_are_equal() -> None:
-    assert _out("st ! + ! no + no yy\nno no\nyy yy") == "1 1"
-    assert _out("st ! + ! no yy\nno no\nyy * yy") == "0 1"
+    assert (
+        _out("st ! + ! no + no yy\nno no\nyy yy")
+        == "Counter a: [1]\nCounter b: 1\nRegister r: 0"
+    )
+    assert (
+        _out("st ! + ! no yy\nno no\nyy * yy")
+        == "Counter a: [0]\nCounter b: 1\nRegister r: 0"
+    )
+
+
+def test_r_keeps_its_count_when_a_label_leaves_the_block() -> None:
+    # a = 2: the first pass leaves b = 1, r = 1; the second makes a = b and
+    # eq jumps out mid-pass, before } could bring r to zero.
+    assert _out("st + + { ! + ! eq } hh\neq eq\nhh hh") == (
+        "Counter a: [2]\nCounter b: 2\nRegister r: 1"
+    )
 
 
 def test_a_block_over_zero_is_an_error() -> None:
@@ -117,7 +140,7 @@ def test_generated_programs_answer_alike_under_both_readings_of_swap() -> None:
         for layout, row in itertools.product(layouts, range(64)):
             source = layout.source
             for k in reversed(range(6)):
-                source = source.replace("$$", PAIR[row >> k & 1], 1)
+                source = source.replace("$", PAIR[row >> k & 1], 1)
             for swap_values in (False, True):
                 bit = int(table[row])
                 assert _final(source, swap_values=swap_values) == (bit, bit)
@@ -146,15 +169,21 @@ def test_malformed_programs_are_refused(code: str, match: str) -> None:
         run(code, ScriptedIO())
 
 
-def test_the_ruler_measures_what_is_laid_out() -> None:
+def test_a_layout_broken_at_any_width_answers_alike() -> None:
+    """A width breaks the first line on fresh labels; the answers stay."""
     rng = random.Random(20261224)
-    for n in (1, 3, 5, 7):
+    for n in (1, 3, 5):
         table = f"{rng.randrange(1, (1 << (1 << n)) - 1):0{1 << n}b}"
         for lookup in _lookups(table):
-            ruler = _Ruler(lookup)
-            for width in (1, 9, 10, 11, 23, 60, 5000):
-                laid = balance_score(_broken(lookup, width).source)
-                assert ruler.score(width) == laid
+            assert _broken(lookup, 0) == _broken(lookup)
+            for width in (1, 9, 23, 60):
+                layout = _broken(lookup, width)
+                assert len(layout.spans) == n
+                for row in range(1 << n):
+                    source = layout.source
+                    for k in reversed(range(n)):
+                        source = source.replace("$", PAIR[row >> k & 1], 1)
+                    assert _final(source, swap_values=False) == (int(table[row]),) * 2
 
 
 @pytest.mark.parametrize("held", [2, 3])
@@ -169,7 +198,7 @@ def test_every_cell_of_held_answers_is_reached(held: int) -> None:
     for row in range(0, 1 << n, 1 if held == 2 else 37):
         source = layout.source
         for k in reversed(range(n)):
-            source = source.replace("$$", PAIR[row >> k & 1], 1)
+            source = source.replace("$", PAIR[row >> k & 1], 1)
         assert _final(source, swap_values=False) == (int(table[row]),) * 2
 
 

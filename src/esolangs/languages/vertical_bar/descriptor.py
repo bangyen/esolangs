@@ -55,10 +55,11 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"\[([01])\]",
+        answer_pattern=r"(?m)^Tape: (?:[01] )*\[([01])\]",
         answer_values=("0", "1"),
         note="| has no output and no halt: at a repeated configuration the "
-        "tape prints, and the answer is the bracketed cell under the pointer",
+        "tape prints on its Tape: line, and the answer is the bracketed cell "
+        "under the pointer",
     ),
-    example=Example(expected="1[0]"),
+    example=Example(expected="Tape: 1 [0]"),
 )
