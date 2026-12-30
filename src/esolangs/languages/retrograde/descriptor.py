@@ -10,7 +10,7 @@ from esolangs.registry._language import (
 )
 from esolangs.runtime._definition import RuntimeSpec
 
-PAIR = ("\\", "*")
+PAIR = ("\\", "/")
 
 
 def _backend() -> BackendDefinition:
@@ -56,5 +56,5 @@ LANGUAGE = LanguageDeclaration(
         "dumped with the current cell in brackets, and that cell is the "
         "answer; the direction of execution follows it.",
     ),
-    example=Example(expected="Tape: 1 1 [0]\nDirection: forward"),
+    example=Example(expected="Tape: 1 1 1 [0]\nDirection: forward"),
 )

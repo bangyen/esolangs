@@ -89,7 +89,7 @@ don't edit by hand.
 | `qrain/qrain.txt` | Qrain | `0001` | `01` | 01 | '0' |
 | `quassaunt/quassaunt.txt` | Quassaunt | `0001` | `01` | 01 | '0' |
 | `refractran/refractran.txt` | REFRACTRAN | `0001` | `01` | embedded 01 | not the answer -- see note |
-| `retrograde/retrograde.txt` | Retrograde | `0001` | `01` | embedded 01 | 'Tape: 1 1 [0]\nDirection: forward' |
+| `retrograde/retrograde.txt` | Retrograde | `0001` | `01` | embedded 01 | 'Tape: 1 1 1 [0]\nDirection: forward' |
 | `rotfuck/rotfuck.txt` | ROTfuck | `0001` | `01` | 01 | '0' |
 | `s_bleq/s-bleq.txt` | S*bleq | `0001` | `01` | 01 | '0' |
 | `sendstuff/sendstuff.txt` | SendStuff | `0001` | `01` | 01 | '0' |

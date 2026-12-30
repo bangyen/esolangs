@@ -1,8 +1,9 @@
-"""The simplest Retrograde generator: a tree of conditionals over the inputs.
+r"""The simplest Retrograde generator: a tree of conditionals over the inputs.
 
 The inputs sit in the first cells.  ``{{*B}{*A}}`` runs ``A`` on a one and ``B``
 on a zero and leaves the cell as it was; a leaf of a 1 toggles the cell past the
-inputs, where the pointer ends.
+inputs.  ``{`` before the setters and ``{*>\<}}`` there copy the answer one cell
+on and run the tree back, every input cell ending 1; the walk ends on the copy.
 """
 
 
@@ -17,12 +18,13 @@ def plain(table: str) -> str:
         one, zero = (f">{arm}<" if arm else "" for arm in arms)
         return f"{{{{*{zero}}}{{*{one}}}}}"
 
-    return ">".join("$" * n) + "<" * (n - 1) + tree(0, table) + ">" * n
+    body = ">".join("$" * n) + "<" * (n - 1) + tree(0, table) + ">" * n
+    return "{" + body + "{*>\\<}}" + ">" * (n + 1)
 
 
 ROUTES = {
     "constants": ("constant_span_test", lambda _table: lambda *_span: False),
-    "ignored inputs": ("_test", lambda one, zero: f"{{{{*{zero}}}{{*{one}}}}}"),
-    "lookup": ("lookup_layout", ...),
+    "ignored inputs": ("_test", lambda one, zero="": f"{{{{*{zero}}}{{*{one}}}}}"),
+    "lookup": ("_lookup_parts", ...),
     "signed weights": ("signed_sums", ()),
 }

@@ -4,7 +4,7 @@ admitted = 2026-11-01T17:12:11-05:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "a tree of conditionals over the inputs, set in order; each restores the pointer and the direction and complements its input bit, and the cell past the inputs carries the answer; a stored lookup walks to its entry; a table read by a signed sum of the inputs walks its weight a set input to the output"
+qualification = "a reversible circuit on fixed cells, the shortest of three: a tree of conditionals over the inputs; a lookup whose first inputs pick in code a block of the table written as its algebraic normal form, which the last inputs fold onto the block's first cell; a one-hot count moved by each input and read onto one cell. Each conditional restores the pointer, so the answer lands on a fixed cell; a reflector copies it beside that cell and runs the circuit back, each setter undone leaving its cell 1, and the program walks to the copy"
 
 [ablations]
 archive_refs = [
@@ -24,23 +24,23 @@ archive_context = { audited = "2026-11-01", n3_source_units = 16081, n3_commands
 kind = "replay"
 baseline_revision = "9391d3a87cb89ff4dcc0a5377e68e30c43da9127"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 85, after = 62, unit = "chars" }
+source = { before = 85, after = 154, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
-notes = "The counted walk stepped one cell a set input, on a table symmetric in its essential inputs only. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup): a 1 steps that many cells, every cell ahead still fresh, over the outputs by a count a class. A step cut to one cell reads 1101000101000101 row 2 wrong."
+notes = "The counted walk stepped one cell a set input, on a table symmetric in its essential inputs only. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup): a 1 steps that many cells, every cell ahead still fresh, over the outputs by a count a class. A step cut to one cell reads 1101000101000101 row 2 wrong. Since 2026-12-29 (two final dumps) only the cleaned-up tree ships: 154 chars; since 2026-12-30 the one-hot sum races it, and the tree still wins here: 154."
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 23, "5" = 23, "6" = 30, "7" = 33 }, source_units = 41 }
-"00001100" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 54, "3" = 54, "4" = 26, "5" = 26, "6" = 54, "7" = 54 }, source_units = 31 }
-"00110110" = { commands_by_row = { "0" = 35, "1" = 33, "2" = 69, "3" = 67, "4" = 34, "5" = 32, "6" = 66, "7" = 64 }, source_units = 45 }
-"0110" = { commands_by_row = { "0" = 24, "1" = 54, "2" = 23, "3" = 51 }, source_units = 29 }
-"01101001" = { commands_by_row = { "0" = 35, "1" = 33, "2" = 69, "3" = 67, "4" = 34, "5" = 32, "6" = 66, "7" = 64 }, source_units = 45 }
-"0110100110010110" = { commands_by_row = { "0" = 48, "1" = 46, "2" = 46, "3" = 48, "4" = 92, "5" = 90, "6" = 90, "7" = 92, "8" = 47, "9" = 45, "10" = 45, "11" = 47, "12" = 89, "13" = 87, "14" = 87, "15" = 89 }, source_units = 62 }
-"1101001101101101" = { commands_by_row = { "0" = 48, "1" = 46, "2" = 46, "3" = 48, "4" = 92, "5" = 90, "6" = 90, "7" = 92, "8" = 47, "9" = 45, "10" = 45, "11" = 47, "12" = 89, "13" = 87, "14" = 87, "15" = 89 }, source_units = 62 }
-"11111110" = { commands_by_row = { "0" = 35, "1" = 33, "2" = 69, "3" = 67, "4" = 34, "5" = 32, "6" = 66, "7" = 64 }, source_units = 45 }
+"00000001" = { commands_by_row = { "0" = 43, "1" = 43, "2" = 43, "3" = 43, "4" = 57, "5" = 57, "6" = 71, "7" = 77 }, source_units = 53 }
+"00001100" = { commands_by_row = { "0" = 43, "1" = 43, "2" = 43, "3" = 43, "4" = 67, "5" = 67, "6" = 57, "7" = 57 }, source_units = 45 }
+"00110110" = { commands_by_row = { "0" = 57, "1" = 57, "2" = 67, "3" = 67, "4" = 71, "5" = 77, "6" = 77, "7" = 71 }, source_units = 81 }
+"0110" = { commands_by_row = { "0" = 48, "1" = 54, "2" = 54, "3" = 48 }, source_units = 51 }
+"01101001" = { commands_by_row = { "0" = 71, "1" = 77, "2" = 77, "3" = 71, "4" = 77, "5" = 71, "6" = 71, "7" = 77 }, source_units = 102 }
+"0110100110010110" = { commands_by_row = { "0" = 127, "1" = 157, "2" = 169, "3" = 199, "4" = 127, "5" = 157, "6" = 169, "7" = 199, "8" = 127, "9" = 157, "10" = 169, "11" = 199, "12" = 123, "13" = 153, "14" = 165, "15" = 195 }, source_units = 169 }
+"1101001101101101" = { commands_by_row = { "0" = 90, "1" = 90, "2" = 94, "3" = 100, "4" = 80, "5" = 80, "6" = 90, "7" = 90, "8" = 94, "9" = 100, "10" = 100, "11" = 94, "12" = 90, "13" = 90, "14" = 94, "15" = 100 }, source_units = 162 }
+"11111110" = { commands_by_row = { "0" = 57, "1" = 57, "2" = 57, "3" = 57, "4" = 67, "5" = 67, "6" = 77, "7" = 71 }, source_units = 65 }
 
 [audits]
 plain_rewrite = 2026-11-27
@@ -51,40 +51,40 @@ blind_reimplementation = 2026-11-01
 kind = "replay"
 baseline_revision = "c7e6a0885bb525892c9db8da0d3f05fb0ae9562d"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 6794, after = 1160, unit = "chars" }
+source = { before = 6794, after = 2995, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-17
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
-notes = "A stored lookup races the tree and the signed sums: the first essential inputs branch in code from prefix cells, each arm writing only its block and ending on a fresh cell marked 1 on the one-arm, the only cell its closing braces test; the rest walk 2^place cells with a move idiom that on a 1 moves and marks its fresh landing cell, so walk bits are prefix XORs of the inputs and the block is stored in Gray order. Storing the block unpermuted fails 53/100 rows. Its cells hold two rows each since [ablations.two_rows_a_cell_20261225]; its walk is signed since [ablations.signed_walk_20261228]."
+notes = "A stored lookup races the tree and the signed sums: the first essential inputs branch in code from prefix cells, each arm writing only its block and ending on a fresh cell marked 1 on the one-arm, the only cell its closing braces test; the rest walk 2^place cells with a move idiom that on a 1 moves and marks its fresh landing cell, so walk bits are prefix XORs of the inputs and the block is stored in Gray order. Storing the block unpermuted fails 53/100 rows. Its cells hold two rows each since [ablations.two_rows_a_cell_20261225]; its walk is signed since [ablations.signed_walk_20261228]. Retired 2026-12-29 by the two-final-dumps rule: its walk ends where the input says, so no copy of the answer lands on a fixed cell, and its half-toggles do not run back to an inverse; the cleaned-up tree ships, 7,961 chars. Since 2026-12-30 a lookup that cleans up races again: no walk, the first inputs pick a block in code (arms ending on a fresh mark, the only cell their closing braces test), its algebraic normal form written a cell a bit, and each last input on a 1 XORs cell k+2^j onto cell k (k a multiple of 2^(j+1)), so the block's first cell ends the row; splits n/2-2..n/2+1 race: 2,995 chars. Writing the block plain instead of its form: no XOR fold selects a row. Pricing, not a proof: a carrier track bringing the copy back along the walk also needs a complement flag a walked slot (each setter run back leaves a 1 on its walk cell): two bits a step, ~8*2^m chars, about the fold's own cost; not built, since the fold restores the lookup."
 
 [ablations.two_rows_a_cell_20261225]
 kind = "replay"
 baseline_revision = "bb1ea50faa9941a9cad7cbff2a3e57267381a974"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1938, after = 1160, unit = "chars" }
+source = { before = 1938, after = 2995, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
-notes = "The lookup stored a row a cell. An input now turns the program back over the blocks on a 1, so a cell written with nothing, *, / or \\ holds one row after one pass and another after two. 0.662 on three random tables at n=10, 0.621 at n=12, 0.602 at n=14, 0.592 at n=16, 0.841 over the 12 benchmark tables, none longer; every n=3 table 12,925 -> 13,072 chars. An n=12 run takes 994 steps, 567 before. Since 2026-12-27 a {\\} before the blocks bounces the turned pass forward over them a third time to the slot, so no walk back: / now toggles a cell's first row and \\ its second; random 0.897 / 0.938 / 0.966 / 0.984 at n=8 / 10 / 12 / 14, 0.968 over the 36 benchmark programs, none longer; every n=3 table 13,072 -> 11,209 chars."
+notes = "The lookup stored a row a cell. An input now turns the program back over the blocks on a 1, so a cell written with nothing, *, / or \\ holds one row after one pass and another after two. 0.662 on three random tables at n=10, 0.621 at n=12, 0.602 at n=14, 0.592 at n=16, 0.841 over the 12 benchmark tables, none longer; every n=3 table 12,925 -> 13,072 chars. An n=12 run takes 994 steps, 567 before. Since 2026-12-27 a {\\} before the blocks bounces the turned pass forward over them a third time to the slot, so no walk back: / now toggles a cell's first row and \\ its second; random 0.897 / 0.938 / 0.966 / 0.984 at n=8 / 10 / 12 / 14, 0.968 over the 36 benchmark programs, none longer; every n=3 table 13,072 -> 11,209 chars. Retired 2026-12-29 with the lookup (two final dumps): 7,961 chars; the folded lookup (2026-12-30) stores a bit a cell, since / and \\ do not run back to an inverse: 2,995."
 
 [ablations.signed_walk_20261228]
 kind = "replay"
 baseline_revision = "49de7cc938111be00f2e036961c046cd04f6d518"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1198, after = 1160, unit = "chars" }
+source = { before = 1198, after = 2995, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
-notes = "Each walked input moved 2^place right on a 1. Now all but the last c, those after the last ignored input (at least one), walk {\\>^k\\}: k = 2^(place-1) right on a 0 and left on a 1, so the block's rows spread from -S to S + 2^c - 1 and the entry steps S further on; the conditional moves and the branch nodes enter on a zero, {{*0-arm>*}{*1-arm>}}, and so does the tree's test. Random 0.930 / 0.968 / 0.988 / 0.995 at n=8 / 10 / 12 / 14, 0.976 over the 36 benchmark programs (19 shorter), none longer at n=5..14 nor at n<=4; every n=3 table 11,209 -> 10,735 chars. Flipping the signed step's direction reads 7,190 of 15,104 changed n=8 rows wrong."
+notes = "Each walked input moved 2^place right on a 1. Now all but the last c, those after the last ignored input (at least one), walk {\\>^k\\}: k = 2^(place-1) right on a 0 and left on a 1, so the block's rows spread from -S to S + 2^c - 1 and the entry steps S further on; the conditional moves and the branch nodes enter on a zero, {{*0-arm>*}{*1-arm>}}, and so does the tree's test. Random 0.930 / 0.968 / 0.988 / 0.995 at n=8 / 10 / 12 / 14, 0.976 over the 36 benchmark programs (19 shorter), none longer at n=5..14 nor at n<=4; every n=3 table 11,209 -> 10,735 chars. Flipping the signed step's direction reads 7,190 of 15,104 changed n=8 rows wrong. Retired 2026-12-29 with the lookup (two final dumps): 7,961 chars; the folded lookup (2026-12-30) has no walk: 2,995."
 
 [interpreter_ablations]
 archive_refs = [
@@ -103,7 +103,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1160
+size = 2995
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
@@ -113,16 +113,23 @@ version = 3
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
 
 [resource_evidence.execution]
-# A lookup runs 8 commands a branch, its leaf of at most 2^(M+1) commands twice,
-# at most 9+2^k a walked input and a gap under 2^M, with M about n/2: O(sqrt T).
-# Since the signed walk (2026-12-28) a row's most commands over 2^(n/2): 25.1,
-# 22.9, 20.8, 19.2, 18.2, 17.6, 17.1 at n=6..18 (one random table, 32 rows).
-growth = "sqrt T"
+# The code has no loop but the run back: each command runs at most three times
+# (forward, back, forward), so a row runs at most 3x the source's commands.
+# Linear is the bound over every route: the sum route's one-hot moves can
+# reach the source's length.  The lookup rows alone run nearer sqrt T log T:
+# the most commands of 16 rows of one random table a n, 428, 433, 786, 739,
+# 1260, 1627, 3068, 2847, 5504, 5753, 11434 at n=6..16, are 31 to 54 times
+# sqrt T (the lookup's split is about n/2, its fold m 2^m); that measures the
+# lookup on random tables, not the bound.
+growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Only cells 0..n write in the tree; a lookup's right mask ends below
-# 2^(M+1)+2B+3.
+# Cells 0..n+1, the lookup's block of 2^m (m at most n/2+1) and its marks, or
+# the sum's count, one cell a reachable sum (fewer than the rows): at most the
+# source's length, the bound over every route.  Measured on the same lookup
+# rows, the highest cell: 18 to 281 at n=6..16, 0.84 to 2.25 times sqrt T; that
+# measures the lookup on random tables, not the bound.
 growth = "linear"
 unit = "bits"
 
@@ -137,6 +144,3 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/retrograde/tests/oracle_checks.py::check_raw_retrograde",
 ]
-
-[answer_shape]
-owed_final_dumps = "job G5b: a carrier track or per-halt cleanups, or the G5 commits (scratch/g5-hold) as they stand"
