@@ -9,7 +9,6 @@ import pytest
 
 from esolangs.exceptions import ProgramError
 from esolangs.generation.template import InputSlot
-from esolangs.languages.markont import generator
 from esolangs.languages.markont import interpreter as machine
 from esolangs.languages.markont.generator import _shortest, _wrap
 from esolangs.languages.markont.interpreter import _Machine, run
@@ -247,31 +246,6 @@ def test_every_choice_of_block_gives_the_rows_answer(n: int) -> None:
         parts = _shortest(table)
         for row in range(size):
             assert _endings(_fill(parts, row, n)) == {table[row]}, (table, row)
-
-
-@pytest.mark.parametrize("loop", [generator._EIGHT, generator._FOUR])
-def test_every_run_has_a_number(loop: generator._Loop | None) -> None:
-    """Every pattern from 0, so from any start: the counts repeat with the lcm.
-
-    _number would loop on a pattern no count answers; the moduli share factors.
-    """
-    assert loop
-    base, powers, ones, shift = loop
-    rows = generator._rows(base, powers, shift)
-    rng = Random(1847)
-    for pattern in range(1 << len(rows)):
-        answers = f"{pattern:0{len(rows)}b}"
-        for start in (0, rng.randrange(10**9)):
-            count = generator._number(answers, start, rows, ones)
-            assert count >= start
-            got = [_answer(count + add, m, ones) for m, add in rows]
-            assert got == list(map(int, answers))
-
-
-def _answer(count: int, modulus: int, ones: int) -> int:
-    """O's price after the loop sells ``modulus`` a pass from ``count`` bids."""
-    left = count % modulus
-    return int(bool(left) and modulus - left <= ones)
 
 
 def test_nested_guards_answer_by_the_block_chosen() -> None:

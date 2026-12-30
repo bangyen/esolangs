@@ -14,5 +14,5 @@ def order(side: str, symbol: str, price: int, count: int = 1) -> str:
 
 
 def unread(count: int) -> list[str | InputSlot]:
-    """Spend ignored inputs as the digits of one price no block looks at."""
-    return ["BUY1N LIMIT", *[INPUT] * count] if count else []
+    """Spend ignored inputs as the price of no copies of an order: nothing rests."""
+    return ["BUY0O LIMIT", *[INPUT] * count] if count else []

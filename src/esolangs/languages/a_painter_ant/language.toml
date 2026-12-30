@@ -166,4 +166,4 @@ tests = [
 
 [answer_shape]
 answer_pair = "Page symbols, not numbers: \"Each cell in the grid holds a color, either black or white. All cells start with the color black.\" The dump writes black as . and white as #; true is white (#), the color a program paints, so an unpainted cell reads false (.)."
-owed_final_dumps = "group 3"
+owed_final_dumps = "job APA: a return walk per route; the page's p erases, so no proof"
