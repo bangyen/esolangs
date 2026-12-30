@@ -9,7 +9,7 @@ source = '''
   |b chosen by the hivemind
 \ || guaranteed to be random
  134'''
-expected = "34"
+expected = "Memory: 3 4"
 
 [[examples]]
 id = "xkcd-random-number-function"
@@ -18,7 +18,7 @@ source = '''
   @ chosen by the hivemind
 \ | guaranteed to be random
  14'''
-expected = "40"
+expected = "Memory: 4 0"
 
 [[examples]]
 id = "generations"
@@ -28,7 +28,7 @@ source = '''
 |   * gets value at cell #0, retrieves the default $0
 |   |    \  dummy memory size
 8   0     1'''
-expected = "80"
+expected = "Memory: 8 0"
 
 [[examples]]
 id = "flowers"
@@ -39,7 +39,7 @@ source = '''
 * gets value at cell #0  b move to cell #1                   /
 |                        |                                   |         \  dummy memory size
 0                        5                                   0          1'''
-expected = "05"
+expected = "Memory: 0 5"
 
 [[spec_triggers]]
 program = "|\n5x"

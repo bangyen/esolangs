@@ -98,13 +98,13 @@ def test_a_nudge_appends_a_hex_digit_to_the_pointer() -> None:
 
 
 def test_flowers_read_and_write_and_generations_keep_memory() -> None:
-    assert _out(FLOWERS) == "05"
-    assert _out(XKCD) == "34"
-    assert _out(XKCD_FUNCTION) == "40"
+    assert _out(FLOWERS) == "Memory: 0 5"
+    assert _out(XKCD) == "Memory: 3 4"
+    assert _out(XKCD_FUNCTION) == "Memory: 4 0"
     # Generation 1 reads the default 0; the second reads the 8 written above.
     assert _ends(GEN1)[0][4] == "0"
     assert _ends(GEN1, [8, 0])[0][4] == "8"
-    assert _out(GEN1) == "80"
+    assert _out(GEN1) == "Memory: 8 0"
 
 
 @pytest.mark.parametrize("value", range(16))
@@ -128,10 +128,10 @@ def test_the_half_adder_sets_a_carry_of_one() -> None:
 
 
 def test_a_run_halts_on_an_unchanged_generation() -> None:
-    assert _out("|\n@\n|  \\\n|   1\n5") == ""
-    assert _out("@\n|  \\\n5   1") == "50"
+    assert _out("|\n@\n|  \\\n|   1\n5") == "Memory:"
+    assert _out("@\n|  \\\n5   1") == "Memory: 5 0"
     # Two writes a generation, 7 then 3, end every plane alike.
-    assert _out("@\n@>\n|  \\\n7   1") == "30"
+    assert _out("@\n@>\n|  \\\n7   1") == "Memory: 3 0"
 
 
 def test_random_gardens_match_the_reference_model() -> None:
@@ -149,13 +149,13 @@ def test_random_gardens_match_the_reference_model() -> None:
 
 def test_the_right_vine_wins_a_shared_flower() -> None:
     # F goes straight into the @; 7 slants into it from the right.
-    assert _out(" @\n |\\\n | | \\\n F 7  1") == "70"
+    assert _out(" @\n |\\\n | | \\\n F 7  1") == "Memory: 7 0"
 
 
 def test_a_box_character_off_the_path_is_a_comment() -> None:
     # "any characters that are not on the vine path, even if they are path
     # characters themselves, will be ignored and treated as comments".
-    assert _out("         │ c\n @\n |\\\n | | \\\n F 7  1") == "70"
+    assert _out("         │ c\n @\n |\\\n | | \\\n F 7  1") == "Memory: 7 0"
     with pytest.raises(ValueError, match="box-drawing"):
         _out("@\n│\n5")
 

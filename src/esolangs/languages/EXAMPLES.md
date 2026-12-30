@@ -115,7 +115,7 @@ don't edit by hand.
 | `unsquare/unsquare.txt` | Unsquare | `0001` | `01` | 01 | '0' |
 | `vertical_bar/vertical-bar.txt` | Vertical bar | `0001` | `01` | embedded 01 | 'Tape: 1 [0]' |
 | `very_logical_esolang/very-logical-esolang.txt` | Very logical esolang | `0001` | `01` | 01 | '0' |
-| `vines/vines.txt` | Vines | `0001` | `01` | embedded 01 | '2000F0' |
+| `vines/vines.txt` | Vines | `0001` | `01` | embedded 01 | 'Memory: 2 0 0 0 F 0' |
 | `whitespace/whitespace.txt` | Whitespace | `0001` | `01` | 0 1 | '0' |
 
 ## Notes
@@ -164,4 +164,4 @@ don't edit by hand.
 - **turing-code** -- Inputs are tape cells 1 or 2; the halted tape prints [4] for one, [3] for zero: both nonzero, as the printed tape drops blank ends, and one width, as the inputs are
 - **unary** -- Halt means 0, a fixed cycle means 1.
 - **vertical-bar** -- | has no output and no halt: at a repeated configuration the tape prints on its Tape: line, and the answer is the bracketed cell under the pointer
-- **vines** -- Vines reports only through its memory plane, printed at the halt one hex digit a cell; the answer is the last cell
+- **vines** -- Vines reports only through its memory plane, printed at the halt on the Memory: line one hex digit a cell; the answer is the last cell
