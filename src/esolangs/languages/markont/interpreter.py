@@ -18,10 +18,10 @@ Execution:
     crosses nothing rests in the book.
 
 Input/output:
-    No input.  At exit the whole state prints: each symbol's last trade
-    price as a ``SYMBOL PRICE`` line, symbols in order of first appearance,
-    then the order book, one ``BUY|SELL count SYMBOL LIMIT price`` or
-    ``... MARKET`` line per resting price level.
+    No input.  At exit the whole state prints: the order book on one line,
+    ``Book: BUY count SYMBOL LIMIT price, ...`` (or ``... MARKET``), one
+    order a resting price level, then each symbol's last trade price as a
+    ``Price SYMBOL: price`` line, symbols in order of first appearance.
 
 Errors:
     ProgramError: a program outside the page's grammar.
@@ -29,13 +29,14 @@ Errors:
 Decisions:
     * The page has no I/O, so the whole final state is this package's
       output: the page's state is "the order book" and "the last trade
-      price" of each symbol.  The prices come first, a ``SYMBOL PRICE``
-      line each; then the book in the page's own order syntax, as its
-      example lists it ("BUY 1 A LIMIT 3, SELL 3 A LIMIT 4, ..."): symbols
-      in order of first appearance, BUYs before SELLs, LIMIT levels by
-      ascending price with their count, then that side's resting MARKET
-      orders.  A price line has two tokens and a book line four or five,
-      so the two never read alike.  Which block runs and where in it is
+      price" of each symbol.  The book, a structure, comes first, as
+      ``Book:`` (the head noun of "order book"), in the page's own order
+      syntax and its own list, as its example writes it ("BUY 1 A LIMIT 3,
+      SELL 3 A LIMIT 4, ..."): symbols in order of first appearance, BUYs
+      before SELLs, LIMIT levels by ascending price with their count, then
+      that side's resting MARKET orders.  Then a ``Price A:`` line a symbol:
+      the head noun of "last trade price" and the page's index, its symbol,
+      which no other label starts with.  Which block runs and where in it is
       control, not the page's state, and is not printed.
     * The page leaves the active block to choose arbitrary; this package
       takes the first in program order.
@@ -298,17 +299,19 @@ def _advance_block(state: _State, image: _Image) -> _State:
 
 
 def _dump(state: _State, image: _Image) -> str:
-    """Return the whole state: each last trade price, then the order book."""
+    """Return the whole state: the order book, then each last trade price."""
     prices = persistent.flatten(state[0])
-    lines = [f"{s} {p}\n" for s, p in zip(image.symbols, prices, strict=True)]
+    orders: list[str] = []
     for s, book in zip(image.symbols, persistent.flatten(state[1]), strict=True):
         bids, asks, market_bids, market_asks = book
         for side, levels, market in (
             ("BUY", bids, market_bids),
             ("SELL", asks, market_asks),
         ):
-            lines += [f"{side} {c} {s} LIMIT {p}\n" for p, c in levels]
-            lines += [f"{side} {market} {s} MARKET\n"] * bool(market)
+            orders += [f"{side} {c} {s} LIMIT {p}" for p, c in levels]
+            orders += [f"{side} {market} {s} MARKET"] * bool(market)
+    lines = [f"Book:{' ' * bool(orders)}{', '.join(orders)}\n"]
+    lines += [f"Price {s}: {p}\n" for s, p in zip(image.symbols, prices, strict=True)]
     return "".join(lines)
 
 

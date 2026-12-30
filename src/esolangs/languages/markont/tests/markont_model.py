@@ -5,9 +5,10 @@ Decisions are built in, both given to the copy by its brief: the final last
 trade prices are the output, a ``SYMBOL PRICE`` line each (the brief asked
 for no final newline; one is added here, framing only), and the active
 block chosen is the first in program order.  The order book was added to
-the output on 2026-12-29, when no-output dumps became the whole state: a
-``BUY|SELL count SYMBOL LIMIT price`` or ``... MARKET`` line a level after
-the prices.  Its tokens, runs of letters, digits and ``_``, already need
+the output on 2026-12-29, when no-output dumps became the whole state; the
+dump style then put it first, ``Book: BUY|SELL count SYMBOL LIMIT
+price, ...`` (or ``... MARKET``), and the prices after it, ``Price SYMBOL:
+price``.  Its tokens, runs of letters, digits and ``_``, already need
 whitespace between two words or numbers and none around punctuation, as
 our third Decision reads.
 """
@@ -124,14 +125,18 @@ def run(source, stdin, max_steps):
     steps = 0
 
     def fmt():
-        out = "".join(f"{s} {last[s]}\n" for s in order)  # framing: a line each
+        listed = []
         for s in order:  # the order book, as the page's example lists it
             for side, orders in zip(("BUY", "SELL"), book[s], strict=True):
-                for price in sorted(p for p in orders if p is not None):
-                    out += f"{side} {orders[price]} {s} LIMIT {price}\n"
+                listed += [
+                    f"{side} {orders[price]} {s} LIMIT {price}"
+                    for price in sorted(p for p in orders if p is not None)
+                ]
                 if orders.get(None):
-                    out += f"{side} {orders[None]} {s} MARKET\n"
-        return out
+                    listed.append(f"{side} {orders[None]} {s} MARKET")
+        out = "Book: " + ", ".join(listed) if listed else "Book:"
+        # framing: the book's line, then a price line a symbol
+        return out + "\n" + "".join(f"Price {s}: {last[s]}\n" for s in order)
 
     def active(b):
         s, op, k, _ = b

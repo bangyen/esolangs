@@ -40,9 +40,18 @@ when ( A > 6 ) {
 
 
 def _out(code: str) -> str:
+    """The state at exit, a ``SYMBOL PRICE`` line each, then a line an order.
+
+    The rules below pin prices and orders; the line format is pinned once, by
+    the page example.
+    """
     io = ScriptedIO()
     run(code, io)
-    return io.getvalue()
+    book, *prices = io.getvalue().splitlines()
+    orders = book.removeprefix("Book:").strip()
+    lines = [" ".join(line.removeprefix("Price ").split(": ")) for line in prices]
+    lines += orders.split(", ") if orders else []
+    return "".join(line + "\n" for line in lines)
 
 
 def test_page_example_ends_at_four() -> None:
@@ -51,6 +60,11 @@ def test_page_example_ends_at_four() -> None:
     # order's price or first-in-first-out would not reach them.
     book = "BUY 1 A LIMIT 3\nSELL 3 A LIMIT 4\nSELL 4 A LIMIT 6\n"
     assert _out(_PAGE) == "A 4\n" + book
+    io = ScriptedIO()
+    run(_PAGE, io)
+    assert io.getvalue() == (
+        "Book: BUY 1 A LIMIT 3, SELL 3 A LIMIT 4, SELL 4 A LIMIT 6\nPrice A: 4\n"
+    )
 
 
 def test_a_trade_is_at_the_resting_orders_price() -> None:

@@ -24,7 +24,7 @@ when ( A > 6 ) {
 }
 '''
 stdin = ""
-expected = "A 4\nBUY 1 A LIMIT 3\nSELL 3 A LIMIT 4\nSELL 4 A LIMIT 6\n"
+expected = "Book: BUY 1 A LIMIT 3, SELL 3 A LIMIT 4, SELL 4 A LIMIT 6\nPrice A: 4\n"
 
 [[spec_triggers]]
 program = "when(A<1){BUY1A}"
