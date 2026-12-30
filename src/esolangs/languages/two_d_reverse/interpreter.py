@@ -20,12 +20,14 @@ Syntax and execution:
         ``$`` ``.`` space  nothing
 
 Input/output:
-    No input.  At halt both memory spaces are printed, each as the line
-    ``memory 1`` or ``memory 2`` and then one line per cell,
-    ``(x, y) = (horizontal, vertical)``, with `` <- pointer 1`` (or 2) after
-    the cell under that space's pointer.  Listed are every non-zero cell and
-    the pointer's cell, north to south, then west to east (y grows north);
-    every cell not listed is (0, 0).
+    No input.  At halt both memory spaces are printed, one line each,
+    ``Memory 1:`` then ``Memory 2:``, each listing its cells
+    space-separated as ``(x,y)=(horizontal,vertical)``, the cell under that
+    space's pointer bracketed: ``Memory 1: (0,0)=(1,0) [(1,0)=(0,1)]``.
+    Listed are every non-zero cell and the pointer's cell, north to south,
+    then west to east (y grows north); every cell not listed is (0,0).
+    A last line gives the program pointer's direction, ``Direction: E``
+    (one of N, S, E, W).
 
 Errors:
     ProgramError: a character that is not a command, or no ``$`` or more
@@ -34,8 +36,14 @@ Errors:
 Decisions:
     * The page has no I/O, so the whole memory state at halt is this
       package's output: both memory spaces, every non-zero cell with its
-      position, and each pointer marked on its cell (listed even when zero).
-      The program pointer is on the ``@`` it halted at.
+      position, and each pointer's cell bracketed (listed even when zero).
+      The labels are the page's head noun ("There are 2 memory-spaces")
+      with its index, as it numbers the "first" and "second memory
+      pointer": ``Memory 1``, ``Memory 2``, the shortest unambiguous term;
+      values are written as its pairs are, "(0,0) W = (-1,0)".
+      The program pointer's direction comes last, as the page writes it, "a
+      direction (N, S, E, W)"; the program pointer is on the ``@`` it
+      halted at.
     * ``@`` halts when the pointer reaches it: the page's examples end
       there ("Move memory pointer right" is ``$1@``).
     * Rows are padded with spaces to the longest; the pointer wraps at the
@@ -143,14 +151,16 @@ def _advance(
 
 
 def _dump(memories: tuple[dict[_Cell, _Cell], ...], state: _State) -> str:
-    """Both memory spaces, every non-zero cell, each pointer marked on its cell."""
+    """Both memory spaces (each pointer's cell bracketed), then the direction."""
     lines = []
     for k, (memory, pointer) in enumerate(zip(memories, state[3:5], strict=True)):
-        lines.append(f"memory {k + 1}")
+        cells = []
         for x, y in sorted({*memory, pointer}, key=lambda cell: (-cell[1], cell[0])):
             h, v = memory.get((x, y), _ZERO)
-            mark = f" <- pointer {k + 1}" if (x, y) == pointer else ""
-            lines.append(f"({x}, {y}) = ({h}, {v}){mark}")
+            cell = f"({x},{y})=({h},{v})"
+            cells.append(f"[{cell}]" if (x, y) == pointer else cell)
+        lines.append(f"Memory {k + 1}: " + " ".join(cells))
+    lines.append(f"Direction: {'ENWS'[state[2]]}")
     return "".join(line + "\n" for line in lines)
 
 

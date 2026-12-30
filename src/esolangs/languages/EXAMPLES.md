@@ -20,7 +20,7 @@ don't edit by hand.
 | --- | --- | --- | --- | --- | --- |
 | `dragon_eater_67_loves_eating_children/!dragon!eater!67!loves!eating!children!.txt` | !dragon!eater!67!loves!eating!children! | `0001` | `01` | embedded 01 | 'Queue: [[[]][]]\nPointer: 1\n' |
 | `one_866_025_4037/1-866-025-4037.txt` | 1-866-025-4037 | `0001` | `01` | 01 | '0' |
-| `two_d_reverse/2d-reverse.txt` | 2D-Reverse | `0001` | `01` | embedded 01 | 'memory 1\n(0, 0) = (0, 0) <- pointer 1\nmemory 2\n(0, 0) = (1, 0)\n(1, 0) = (0, 1) <- pointer 2\n' |
+| `two_d_reverse/2d-reverse.txt` | 2D-Reverse | `0001` | `01` | embedded 01 | 'Memory 1: [(0,0)=(0,0)]\nMemory 2: (0,0)=(1,0) [(1,0)=(0,1)]\nDirection: E\n' |
 | `three_x/3x.txt` | 3x | `0001` | `01` | 0 1 | '0' |
 | `six_five/6-5.txt` | 6-5 | `0001` | `01` | 01 | '0' |
 | `six_seven_tag/67tag.txt` | 67tag | `0001` | `01` | embedded 01 | 'Queue: 0\nPointer: 0\nSkip: 0\n' |
@@ -121,7 +121,7 @@ don't edit by hand.
 ## Notes
 
 - **!dragon!eater!67!loves!eating!children!** -- The page has no I/O; at halt the outermost queue prints on the Queue: line, and its front queue is empty ([[]...) for one, non-empty ([[[...) for zero; programs end on it, Pointer: 1
-- **2d-reverse** -- The page has no I/O; at halt both memory spaces are printed, every non-zero cell with each pointer marked, and the horizontal value of the cell under memory pointer 1 is the answer
+- **2d-reverse** -- The page has no I/O; at halt both memory spaces are printed, every non-zero cell with each pointer's cell bracketed, and the horizontal value of the bracketed cell of memory 1 is the answer; the program pointer's direction comes last
 - **67tag** -- 67tag has no I/O: inputs fill the starting queue and the answer is the queue at a repeated pass boundary, on the Queue: line, 0 (false) or 1 (true)
 - **a-painter-ant** -- A Painter Ant has no output: it paints a grid and the answer is the colour of the cell the ant rests on, bracketed in the grid: '[.]' (black, a zero) or '[#]' (white, a one)
 - **back** -- Back has no output instruction and dumps its tape at halt, the cell under the tape head bracketed; the program ends with the head on the answer, the last cell; the others are input storage or scratch

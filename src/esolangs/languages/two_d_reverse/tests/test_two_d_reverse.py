@@ -36,20 +36,18 @@ def _halted(code: str) -> _Machine:
     return machine
 
 
-def _dumped(m1: str, m2: str) -> str:
+def _dumped(m1: str, m2: str, direction: str = "E") -> str:
     """Both memories as printed, each a pointer cell at the origin."""
-    return (
-        f"memory 1\n(0, 0) = {m1} <- pointer 1\nmemory 2\n(0, 0) = {m2} <- pointer 2\n"
-    )
+    return f"Memory 1: [(0,0)={m1}]\nMemory 2: [(0,0)={m2}]\nDirection: {direction}\n"
 
 
 def test_page_switch_turns_zero_into_one() -> None:
-    assert _out(_SWITCH) == _dumped("(1, 0)", "(0, 0)")
+    assert _out(_SWITCH) == _dumped("(1,0)", "(0,0)")
 
 
 def test_page_switch_turns_one_into_zero() -> None:
     # Start one cell west, through a `+` heading east: (1, 0) on arrival.
-    assert _out(_SWITCH.replace(" $X", "$+X")) == _dumped("(0, 0)", "(0, 0)")
+    assert _out(_SWITCH.replace(" $X", "$+X")) == _dumped("(0,0)", "(0,0)")
 
 
 def test_page_move_right_and_left() -> None:
@@ -65,15 +63,14 @@ def test_page_loop_halts() -> None:
 @pytest.mark.parametrize(
     ("code", "out"),
     [
-        ("$+C@", _dumped("(0, -1)", "(0, 0)")),  # east: (1, 0) times -i
-        ("$\\\n +\n @", _dumped("(0, -1)", "(0, 0)")),  # heading south lowers it
+        ("$+C@", _dumped("(0,-1)", "(0,0)")),  # east: (1, 0) times -i
+        ("$\\\n +\n @", _dumped("(0,-1)", "(0,0)", "S")),  # heading south lowers it
         # (1, 0) ^= 1 after the swap moved it; (0, 0) in memory 1 is zero again.
         (
             "$+s1+=@",
-            "memory 1\n(1, 0) = (0, 0) <- pointer 1\n"
-            "memory 2\n(0, 0) = (1, 0) <- pointer 2\n",
+            "Memory 1: [(1,0)=(0,0)]\nMemory 2: [(0,0)=(1,0)]\nDirection: E\n",
         ),
-        ("$;+;+@", _dumped("(1, 0)", "(0, 0)")),  # the first + is jumped over
+        ("$;+;+@", _dumped("(1,0)", "(0,0)")),  # the first + is jumped over
     ],
 )
 def test_commands(code: str, out: str) -> None:
@@ -86,8 +83,9 @@ def test_the_dump_lists_every_cell_north_to_south_and_west_to_east() -> None:
     # then walks three cells south, onto a zero cell.
     code = "$+1\\\n   +\n   1\n   1\n   1\n   @"
     assert _out(code) == (
-        "memory 1\n(0, 0) = (1, 0)\n(1, 0) = (0, -1)\n(1, -3) = (0, 0) <- pointer 1\n"
-        "memory 2\n(0, 0) = (0, 0) <- pointer 2\n"
+        "Memory 1: (0,0)=(1,0) (1,0)=(0,-1) [(1,-3)=(0,0)]\n"
+        "Memory 2: [(0,0)=(0,0)]\n"
+        "Direction: S\n"
     )
 
 

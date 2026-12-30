@@ -54,12 +54,14 @@ def run(source, stdin, max_steps):  # noqa: ARG001 -- the page has no input
         if ch == "@":
             out = ""
             for i in (0, 1):
-                out += f"memory {i + 1}\n"
                 cells = {p for p, v in mem[i].items() if v != (0, 0)} | {ptr[i]}
+                shown = []
                 for p in sorted(cells, key=lambda p: (-p[1], p[0])):
                     v = mem[i].get(p, (0, 0))
-                    mark = f" <- pointer {i + 1}" if p == ptr[i] else ""
-                    out += f"({p[0]}, {p[1]}) = ({v[0]}, {v[1]}){mark}\n"
+                    cell = f"({p[0]},{p[1]})=({v[0]},{v[1]})"
+                    shown.append(f"[{cell}]" if p == ptr[i] else cell)
+                out += f"Memory {i + 1}: " + " ".join(shown) + "\n"
+            out += f"Direction: {d}\n"
             return ("ok", out)
         if ch == "/":
             d = slash[d]
