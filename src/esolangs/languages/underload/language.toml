@@ -9,14 +9,14 @@ labels = ["parameterized tree"]
 qualification = "equal-width input programs leave one selector apiece; a drop list's selectors are repeated their weight over into r drops over the essential inputs, an entry holding one answer or the code of four; a marked list runs a command for two rows over empty strings, the inputs placing the marker one command meets; inputs the table cannot tell apart share a weight, and the answers are listed by sum; a table few states answer walks them from the last input, a state being its number of drops and one step's string repeated an input"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 33 }
-"00001100" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 25, "5" = 25, "6" = 25, "7" = 25 }, source_units = 36 }
-"00110110" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42 }, source_units = 49 }
-"0110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23 }, source_units = 31 }
-"01101001" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42 }, source_units = 51 }
-"0110100110010110" = { commands_by_row = { "0" = 54, "1" = 54, "2" = 52, "3" = 52, "4" = 54, "5" = 54, "6" = 52, "7" = 52, "8" = 52, "9" = 52, "10" = 50, "11" = 50, "12" = 52, "13" = 52, "14" = 50, "15" = 50 }, source_units = 80 }
-"1101001101101101" = { commands_by_row = { "0" = 47, "1" = 47, "2" = 47, "3" = 47, "4" = 45, "5" = 45, "6" = 45, "7" = 45, "8" = 47, "9" = 47, "10" = 47, "11" = 47, "12" = 45, "13" = 45, "14" = 45, "15" = 45 }, source_units = 66 }
-"11111110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 33 }
+"00000001" = { commands_by_row = { "0" = 24, "1" = 26, "2" = 26, "3" = 28, "4" = 26, "5" = 28, "6" = 28, "7" = 30 }, source_units = 42 }
+"00001100" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 27, "3" = 27, "4" = 29, "5" = 29, "6" = 31, "7" = 31 }, source_units = 45 }
+"00110110" = { commands_by_row = { "0" = 34, "1" = 36, "2" = 38, "3" = 40, "4" = 42, "5" = 44, "6" = 46, "7" = 48 }, source_units = 58 }
+"0110" = { commands_by_row = { "0" = 21, "1" = 23, "2" = 25, "3" = 27 }, source_units = 37 }
+"01101001" = { commands_by_row = { "0" = 34, "1" = 36, "2" = 38, "3" = 40, "4" = 42, "5" = 44, "6" = 46, "7" = 48 }, source_units = 60 }
+"0110100110010110" = { commands_by_row = { "0" = 68, "1" = 70, "2" = 68, "3" = 70, "4" = 70, "5" = 72, "6" = 70, "7" = 72, "8" = 68, "9" = 70, "10" = 68, "11" = 70, "12" = 70, "13" = 72, "14" = 70, "15" = 72 }, source_units = 89 }
+"1101001101101101" = { commands_by_row = { "0" = 59, "1" = 63, "2" = 61, "3" = 65, "4" = 59, "5" = 63, "6" = 61, "7" = 65, "8" = 61, "9" = 65, "10" = 63, "11" = 67, "12" = 61, "13" = 65, "14" = 63, "15" = 67 }, source_units = 75 }
+"11111110" = { commands_by_row = { "0" = 24, "1" = 26, "2" = 26, "3" = 28, "4" = 26, "5" = 28, "6" = 28, "7" = 30 }, source_units = 42 }
 
 [catalogue]
 folding_constant = "the drops remove a prefix of a list with an entry a row, so no branch skips a span; a constant run only repeats its entry as a copy: at n=8 a constant table is 44 chars and one with a constant half 292, against 373 for random"
@@ -44,7 +44,7 @@ plain_rewrite = 2026-10-29
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 959, unit = "chars" }
+source = { value = 968, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -56,7 +56,7 @@ notes = "A table at most 15 states answer, the inputs read from the last, walks 
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 75, after = 47, unit = "chars" }
+source = { before = 75, after = 56, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -68,7 +68,7 @@ notes = "Selectors were doubled up to binary places, or left single on a symmetr
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2233, after = 959, unit = "chars" }
+source = { before = 2233, after = 968, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -80,7 +80,7 @@ notes = "An entry held one answer, (0), (1) or : for a repeat, two chars on aver
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 3964, after = 3271, unit = "chars" }
+source = { before = 3964, after = 3280, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
@@ -93,7 +93,7 @@ notes = "A coded entry spends two of its 3.8 chars on parentheses and holds four
 kind = "replay"
 baseline_revision = "590a68dc999c5e6ee1c8ab64907793a3a081ef45"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 6118, after = 959, unit = "chars" }
+source = { before = 6118, after = 968, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -117,7 +117,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 113
+size = 122
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.underload.generator:underload_request"
@@ -125,7 +125,7 @@ construction = "esolangs.languages.underload.generator:underload_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 82
+size = 91
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.underload.generator:underload_request"
@@ -134,7 +134,7 @@ construction = "esolangs.languages.underload.generator:underload_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 959
+size = 968
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.underload.generator:underload_request"
@@ -171,17 +171,17 @@ tests = [
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 36 }
+source = { unit = "chars", value = 45 }
 scale = 1
 budget = 10
 band = "fast"
 construction = "esolangs.languages.underload.generator:underload_request"
-notes = "Below width 5 one-character !/* setters stand after ()(~!): a 0 drops the ~! and a 1 joins it to the empty string, which keeps an entry as ~~ does, so the wide pair's lists and walk run unchanged; 2,094 rows of each list and walk at n=1..7 right. The promise tree they replace took 40,592 chars over the 256 three-input tables at width 1, against 24,936, and 5.7 times as much on the 24 benchmark tables at n=8 and 10."
+notes = "Below width 5 one-character !/* setters stood after ()(~!), and since 2026-12-29 they do at every width ([ablations.setter_frames]): a 0 drops the ~! and a 1 joins it to the empty string, which keeps an entry as ~~ did, so the wide pair's lists and walk run unchanged; 2,094 rows of each list and walk at n=1..7 right. The promise tree they replace took 40,592 chars over the 256 three-input tables at width 1, against 24,936, and 5.7 times as much on the 24 benchmark tables at n=8 and 10."
 
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 959, unit = "chars" }
+source = { value = 968, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -189,6 +189,13 @@ audited = 2026-12-25
 construction = "esolangs.languages.underload.generator:underload_request"
 notes = "On the 12 benchmark tables at n=8, 10 and 12 a drop list by place is the base; each kept route switched off alone: repeated entries 0.887 (7 tables shorter), signed weights 0.772 (5), coded entries 0.978 (3) and 0.847 of the steps, the marked list 0.967 (4) and 0.829 on three random tables at n=12, the state walk 0.778 (4). Gone, priced beside those: the count of ones by class 0.987, the walk over two numbers in step 0.986, splits into lists in turn 0.997, the list tree 1.000, together 0.971."
 
-[setters]
-# tests/proofs/test_conventions.py holds a strict xfail while this is open.
-open = "job B switches (~~)/(~!) to a shorter pair"
+[ablations.setter_frames]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 968, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-29
+construction = "esolangs.languages.underload.generator:underload_request"
+notes = "The setters are one command, ! for 0 and * for 1, at every width, so minimal (no fill is narrower than one character) and owed no [setters] record; (~~)/(~!) took four. Each needs ()(~!) under it, and the frame that puts it there came from a fixed list, chars in all for n inputs: ()(~!) before each 7n; (~!) pushed once, :()~ before each and ~ after, ! behind 6n+5; (()(~!)) pushed once, :^ before each and ~ after, ! behind 4n+9; a string that pushes itself and then ()(~!), ^ before each and ~ after, ! behind 3n+25. The shortest for n is used, the first on a tie: the first to n=3, the third to n=16, the fourth from 17; the second never wins. Each frame forced on every table: 10,576 rows at n=1..12, 0 wrong. Against (~~)/(~!), the 12 benchmark tables: n=2 1.232 (worst 1.429), n=3 1.217 (1.281), n=8 1.053 (1.132), n=10 1.039 (1.110), n=12 1.031 (1.094), every one 3n or 9 chars longer; random 48/12/3/3 at n=8/10/12/14: 1.025, 1.009, 1.003, 1.001. Shipped, through the public API at default, width 3, width 9 and balanced: every row of each table at n<=3 and the 14 tables at n=4..8, 128 or more sampled at n=9..12 and 56 at n=13, 14, 31,366 runs, 0 wrong; n=17 parity and and, 8 rows each, 0 wrong. Each input negated, as by swapping the pair: AND at n=2 2/4 rows wrong, random n=4 10/16, random n=8 122/256 (parity at n=8 0/256, as negating all eight inputs keeps it)."

@@ -12,14 +12,14 @@ from esolangs import serialization
 from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.languages.underload import interpreter
 from esolangs.languages.underload.generator import (
-    _BIT_PAIR,
     _CODES,
     _COMMANDS,
     _MARKERS,
     _PREPARE,
     _SHOW,
     _UNPACK,
-    LIST_PAIR,
+    SETTERS,
+    _frame,
     underload,
     underload_setters,
 )
@@ -34,6 +34,9 @@ from tests.support.generator_support import (
     run_filled,
 )
 from tests.support.witness_tables import witnesses
+
+#: What a setter leaves on the stack: the empty string keeps an entry.
+_SELECTORS = ("", "~!")
 
 
 def _check_rows(template: str, table: str, rows: Iterable[int]) -> None:
@@ -52,8 +55,7 @@ def test_wrapped_templates_execute_every_three_input_table(
             for table in witnesses(3):
                 template = underload(table, width)
                 assert max(map(len, template.split("\n"))) <= max(7, width)
-                if width >= 5:
-                    assert template.replace("\n", "") == underload(table)
+                assert template.replace("\n", "") == underload(table)
                 _check_rows(template, table, range(8))
 
 
@@ -63,18 +65,21 @@ def test_wrapped_public_templates_preserve_input_slots() -> None:
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
                 template = esolangs.generate("Underload", bit * (1 << n), **options)
-                pair = _BIT_PAIR if options.get("width") == 1 else LIST_PAIR
-                if pair == LIST_PAIR:
-                    assert len(template.source.replace("\n", "")) == 5 * n + 4
-                assert underload_setters(template.source, n) == (pair,) * n
+                size = 5 * n + 13 if n >= 4 else 8 * n + 4
+                assert len(template.source.replace("\n", "")) == size
+                assert underload_setters(template.source, n) == (SETTERS,) * n
                 for row in (0, 1, (1 << n) - 1):
                     bits = list(map(int, f"{row:0{n}b}"))
                     vm = make_vm("Underload", template.fill(bits))
                     steps, state = measure_run(vm)
                     assert vm.output == bit
                     if not options:
-                        assert steps == 2 * n + 2
-                        assert state.bits == 16 * n + (5 * n + 4).bit_length()
+                        assert steps == (7 * n + 4 if n >= 4 else 4 * n + 2)
+                        if n >= 4:
+                            every = row == (1 << n) - 1
+                            assert state.bits == (56 if every else 40) * n + (
+                                189 if every else 205
+                            )
     table = "0110100110010110"
     for width in (1, 7, 13, 40):
         template = esolangs.generate("Underload", table, width=width)
@@ -96,13 +101,15 @@ def test_first_eight_tables_through_three_inputs(n: int) -> None:
 
 def test_setters_are_equal_width_and_embedded_once() -> None:
     assert_analysis_complement("Underload", "input_weights")
-    assert len(LIST_PAIR[0]) == len(LIST_PAIR[1]) == 4
+    assert len(SETTERS[0]) == len(SETTERS[1]) == 1
     for n in range(1, 8):
+        head, before, after, _ = _frame(n)
+        frames = head + (before + TEMPLATE_CHAR + after) * n
         for table in ("01" * (1 << (n - 1)), "0" * ((1 << n) - 1) + "1"):
             template = underload(table)
-            width = len(underload_setters(template, n)[0][0])
-            assert template.count(TEMPLATE_CHAR) == width * n
-            assert template.startswith(TEMPLATE_CHAR * width * n)
+            assert underload_setters(template, n) == (SETTERS,) * n
+            assert template.count(TEMPLATE_CHAR) == n
+            assert template.startswith(frames)
 
 
 def test_short_selectors_keep_public_provenance_and_uniform_width(monkeypatch) -> None:
@@ -118,8 +125,7 @@ def test_short_selectors_keep_public_provenance_and_uniform_width(monkeypatch) -
         assert all(
             not char.isspace() for pair in setters for value in pair for char in value
         )
-        if width < 5:
-            assert setters == (("!", "*"),) * 2
+        assert setters == (("!", "*"),) * 2
         for row, expected in enumerate(table):
             filled = esolangs.Language("Underload").instantiate(
                 template, [row // 2, row % 2], truth_table=table
@@ -260,7 +266,7 @@ def test_each_entry_code_leaves_its_four_answers() -> None:
 @pytest.mark.parametrize("row", [0, 1])
 def test_a_marker_tells_its_row_under_any_commands(row: int) -> None:
     """The first command decides the digit, whatever runs after it."""
-    place = "()" * 6 + _MARKERS + LIST_PAIR[row][1:-1] + "!^^"
+    place = "()" * 6 + _MARKERS + _SELECTORS[row] + "!^^"
     for pair, command in _COMMANDS.items():
         for length in range(4):
             for rest in product(_COMMANDS.values(), repeat=length):
@@ -272,8 +278,8 @@ def test_a_marker_tells_its_row_under_any_commands(row: int) -> None:
 def test_a_state_walk_repeats_its_step() -> None:
     """One step's string is repeated an input; ignored ones split the runs."""
     for rule, sizes in (
-        (lambda row: row & row >> 1 > 0, (126, 144)),
-        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (233, 251)),
+        (lambda row: row & row >> 1 > 0, (135, 153)),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (242, 260)),
     ):
         for n, size in zip((8, 12), sizes, strict=True):
             table = "".join(str(int(rule(row))) for row in range(1 << n))
@@ -289,6 +295,6 @@ def test_a_state_walk_repeats_its_step() -> None:
             assert body is not None
             for row in range(1 << n):
                 bits = f"{row:0{n}b}"
-                slots = "".join(LIST_PAIR[int(bit)] for bit in bits)
+                slots = "".join("()(~!)" + SETTERS[int(bit)] for bit in bits)
                 answer = core[int("".join(bits[i] for i in kept), 2)]
                 assert execute("Underload", slots + body).unwrap().output == answer
