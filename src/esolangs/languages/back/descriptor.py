@@ -55,8 +55,8 @@ LANGUAGE = LanguageDeclaration(
         answer_values=("0", "1"),
         note="Back has no output instruction and dumps its tape at halt, the "
         "cell under the tape head bracketed; the program ends with the head "
-        "on the answer, the last cell; the others are input storage or "
-        "scratch",
+        "on the answer and clears every other cell, so its dump takes two "
+        "values",
     ),
     example=Example(expected="Tape: 0 0 [0]\nDirection: left"),
 )

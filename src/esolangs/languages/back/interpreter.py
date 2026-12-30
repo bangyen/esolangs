@@ -42,7 +42,7 @@ Decisions:
       ``up`` is its "vice versa").  The cells print as ``0``/``1``, no
       trailing newline.  The program counter's position is not printed: it
       is on the ``*`` it halted at.  Generated programs end with the head
-      on the answer, the last cell.
+      on the answer and every other cell 0.
     * Short rows are padded with spaces to a rectangle before the beam wraps,
       so ``>\`` above ``*`` never reaches the ``*`` and never halts.
     * Characters other than ``\/<>-+*`` do nothing.

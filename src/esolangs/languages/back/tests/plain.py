@@ -3,8 +3,9 @@ r"""The simplest Back generator: a decision tree with a halt a leaf.
 The first row writes each input to its own cell, the last one's being the answer
 cell ``n``: ``-`` and then the input's ``-`` or ``+`` leave a 0 or a 1.  It turns
 down into the tree, which grows west, so no line starts with blanks for it.  A
-test runs on for a cleared cell and drops to its own row for a set one, and a leaf
-leaves, flips, clears or sets the last input.
+test runs on for a cleared cell and drops to its own row for a set one, which it
+clears, and a leaf leaves, flips, clears or sets the last input: every other cell
+ends 0.
 """
 
 from itertools import count
@@ -19,15 +20,16 @@ def plain(table: str) -> str:
     def draw(row: int, column: int, entries: str) -> None:
         if len(entries) == 2:
             leaf = {"01": "*", "10": "-*", "00": "+-*", "11": "+--*"}[entries]
-            code = ">" * ((3 * n - column + 1) // 3) + leaf
+            code = ">" * (n - (column - 1) // 4) + leaf
             grid.update({(row, column + at): char for at, char in enumerate(code)})
             return
         half = len(entries) // 2
-        grid.update({(row, column + at): char for at, char in enumerate("+/>")})
-        draw(row, column + 3, entries[:half])
+        test = ((0, "+"), (1, "/"), (3, ">"))
+        grid.update({(row, column + at): char for at, char in test})
+        draw(row, column + 4, entries[:half])
         down = next(rows)
-        grid.update({(down, column + 1): "/", (down, column + 2): ">"})
-        draw(down, column + 3, entries[half:])
+        grid.update({(down, column + 1 + at): char for at, char in enumerate("/->")})
+        draw(down, column + 4, entries[half:])
 
     draw(0, 1, table)
     wide = max(len(load), *(column for _, column in grid))

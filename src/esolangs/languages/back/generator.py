@@ -3,21 +3,23 @@ r"""Back Boolean program generator: a decision tree over a loaded tape.
 The first row embeds each input once, a primer and its run, and turns down into
 the tree, which grows west.
 The last tested input is held in answer cell ``n``; earlier tested cells feed
-``+\>`` branches. Equal halves advance without a test. Pair leaves then
-preserve, complement, clear or set the held bit. The last cell
-of the halt's dump is the answer; earlier cells are input storage or scratch,
-not a preserved input copy.
+``+\->`` branches, which clear a 1 as they take it, so levels lie four columns
+apart. Equal halves advance without a test and clear their cell with ``+-``,
+as does a leaf for each input it skips. Pair leaves then preserve, complement,
+clear or set the held bit. The halt's dump is 0 but for the answer, the last
+cell, under the head.
 Width requests retain the descending layout or one-column full parity reader.
 A chunk route races the tree: a top tree writes each leaf's ``2^m`` table bits,
 two a cell, and the inputs left, read only then, slide the pointer to the row's
-bit (:func:`_packed_back`).
+bit, which each answer carries back to a fixed cell, clearing the slide's
+marks and the chunk (:func:`_packed_back`).
 A table that at most 40 states answer races a walk whose state is a row
 of the grid (:mod:`.walk`; two adjacent ones at n=12: 144 cells).
 
 Size:
-    O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 635 chars,
-    n=10 random 1847: 1,873 chars; n=12 random 1847: 6,370 chars.
-    Area, rows x longest row: the comb is at most (T/2+1)(4n+1).
+    O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 1,003 chars,
+    n=10 random 1847: 2,452 chars; n=12 random 1847: 7,318 chars.
+    Area, rows x longest row: the comb is at most (T/2+1)(4n+2).
 
 Decisions:
     A node whose one-subtree equals the zero-subtree of the next node on its
@@ -32,6 +34,22 @@ Decisions:
     of the walk were retired 2026-12-24, and a balanced fold and the walk with its
     ends paired 2026-12-25: beside the routes kept, none saved 10% on two of the 12
     benchmark tables.
+    Every cell but the answer ends 0, so a program's halt dumps two values (the
+    two-dump rule, a contract, 2026-12-30).  The tree clears what it reads: a
+    one-branch's ``-``, a shared one-edge's ``-`` under its mirror in the fall (a
+    share whose zero side is one row tall has no room for it and is dropped), and
+    ``+-`` on cells passed untested.  The chunk route's dump held the chunk, the
+    slide's 1s and a row's own pointer; its clean-up was drawn from a fixed list:
+    undoing the slide step by step, each step's 1 read at its own offset (counted,
+    not built: two copies of about 2^m commands, a gap of 2^(m-1) zeros so no
+    offset reads the chunk, and the chunk's first input undone apart, some 13 * 2^m
+    commands against the seek's 6 * 2^m); or :data:`_SEEK`, a loop that walks
+    back over the slide's 1s, which lie two apart, to the pair the load set past
+    the chunk, the same cell for either value of the chunk's first input, then one
+    shared sweep of the chunk.  The seek shipped (by area against the uncleaned
+    route: random n=8, 10, 12, 14 1.64, 1.35, 1.19, 1.10; the 12 tables at n=8,
+    10, 12 1.30, 1.20, 1.10).  The walk's tape already ended the same for every
+    row.
 """
 
 from collections.abc import Sequence
@@ -149,6 +167,31 @@ def _back_parity(truth_table: str, n: int) -> TemplateLayout | None:
     return layout_tokens([*rows, "*"], 1)
 
 
+#: A loop that walks the pointer left to a cell of 1 beside another and stops on
+#: the right one's neighbour, clearing the 1s it passes, which lie two apart at
+#: least.  Its body row 0 is entered heading east on a 0 at column 0; a 1 drops to
+#: row 1, which clears it and tests the next cell; the stop leaves west on row -1.
+_SEEK = {
+    (-1, 2): "\\",
+    (-1, 3): "/",
+    (-1, 7): "\\",
+    (0, 0): "+",
+    (0, 1): "/",
+    (0, 2): "+",
+    (0, 3): "\\",
+    (0, 4): "<",
+    (0, 5): "+",
+    (0, 6): "\\",
+    (0, 7): "/",
+    (1, 1): "\\",
+    (1, 2): "\\",
+    (1, 3): "+",
+    (1, 4): "<",
+    (1, 5): "-",
+    (1, 6): "/",
+}
+
+
 def _packed_back(
     table: str,
     weights: Sequence[int],
@@ -161,12 +204,15 @@ def _packed_back(
     The tape is the tree's inputs, the first of the last ``m`` and 1s in every
     other cell.  A leaf moves the pointer on by that input, so each cell it then
     passes holds the input or its inverse, by turns, and becomes the answers for
-    both its bits: ``2^(m-1)`` cells a chunk (:data:`_PAIRS`).
+    both its bits: ``2^(m-1)`` cells a chunk (:data:`_PAIRS`).  The tree clears
+    each input it reads or skips.
 
-    Every leaf leaves the pointer past them on a 0; there each of the other inputs
-    is read, and a 1 moves the pointer on by its place in the chunk.  A chunk's
-    length back is the row's bit.  A 0 halts at once, on a tape that ends in the 0
-    the pointer slid to; a 1 returns there and sets it.
+    Every leaf leaves the pointer past them on a 0; five cells on, each of the
+    other inputs is read, and a 1 moves the pointer on by its place in the chunk,
+    leaving that 1 behind.  A fixed length back is the row's bit, and each answer
+    walks back and runs :data:`_SEEK` to the two 1s the load set past the chunk:
+    a 0 clears the left one, a 1 keeps it, and the chunk's cells are cleared on
+    the way to it.  The tape then holds only that bit, under the pointer.
     """
     n = len(weights)
     essential = [i for i, weight in enumerate(weights) if weight]
@@ -178,7 +224,10 @@ def _packed_back(
     first = essential[top] + 1
     # An ignored input borrows the next cell loaded, or the chunk's first.
     cells = [essential.index(i) if weights[i] else top for i in range(first)]
-    units: list[TemplateToken] = [*"-<<" * (size // 2), *"<" * (top - 1)]
+    # The start cell is the farthest the slide reaches; the two 1s the seek stops
+    # at lie two cells past the chunk's last place, cell ``top + size + 2``.
+    units: list[TemplateToken] = [*"<" * (size + 2), *"-<-<<<"]
+    units += [*"-<<" * (size // 2), *"<" * (top - 1)]
     units += _back_load(list(range(first)), cells, weights, top, 0)
 
     tree = subtree_ids(table) if ids is None else ids
@@ -192,25 +241,26 @@ def _packed_back(
     def emit_top(level: int, lo: int, row: int, col: int) -> None:
         nonlocal next_row
         if level == top or tree[level][lo >> (u - level)] < 2:
-            # A leaf or a constant subtree spans at least 2^m entries.
+            # A leaf or a constant subtree spans at least 2^m entries; the inputs
+            # it skips are cleared.
             zeros, ones = table[lo : lo + size], table[lo + size : lo + 2 * size]
             pairs = zip(zeros, ones, strict=True)
             chunk = (_PAIRS[k % 2][a + b] for k, (a, b) in enumerate(pairs))
-            code = ">" * (top - level) + "+>" + "".join(chunk)
+            code = "+->" * (top - level) + "+>" + "".join(chunk)
             put(row, col, code)
             ends.append((row, col + len(code)))
             return
         block = lo >> (u - level)
         if tree[level + 1][2 * block] == tree[level + 1][2 * block + 1]:
-            put(row, col, ">")
+            put(row, col, "+->")
             emit_top(level + 1, lo, row, col + 3)
             return
         put(row, col, "+\\>")
         emit_top(level + 1, lo, row, col + 3)
         below = next_row
         next_row += 1
-        put(below, col + 1, "\\>")
-        emit_top(level + 1, lo + (1 << (u - level - 1)), below, col + 3)
+        put(below, col + 1, "\\->")
+        emit_top(level + 1, lo + (1 << (u - level - 1)), below, col + 4)
 
     emit_top(0, 0, 0, 1)
 
@@ -242,11 +292,83 @@ def _packed_back(
     grid = _under_load(grid, units)
     # The first leaf's exit is skipped from the load's row.
     grid[0, 0] = grid.get((0, 0), "+")
-    # Both exits turn east, the outer one skipping the inner's mirror.
+    tail = _packed_tail(slide, lower, size, _extent(grid)[1])
     row = next_row + 1
-    put(row, 0, ["\\", "+", "\\", *slide, " ", *"<" * size, "+", "\\", "*"])
-    put(row + 1, 3, lower + "*-" + ">" * size + "/")
+    grid.update({(row + r, c): char for (r, c), char in tail.items()})
     return _render(_rows({at: char for at, char in grid.items() if char != " "}))
+
+
+def _packed_tail(
+    slide: Sequence[TemplateToken], lower: str, size: int, width: int
+) -> dict[tuple[int, int], TemplateToken]:
+    """Draw the slide, the read, both answers' seeks and the shared clean-up.
+
+    Row 0 runs east: both exits turn onto it, the outer one skipping the inner's
+    mirror; five cells on, the slide, and the walk back to the row's bit starts,
+    finishing west on row 2.  A 1 turns down at column ``j`` and a 0 at ``j - 1``
+    to row 4, where the 1 walks back east and the 0 west, each to its seek on rows
+    3 to 5.  The seeks leave on row 3 towards each other, down to row 6, where the
+    0's ``+``, on a cleared cell, skips the mirror that brings the 1 in, and the
+    clean-up runs east, then to and fro across ``width`` columns.
+    """
+    cells: dict[tuple[int, int], TemplateToken] = {}
+
+    def put(row: int, col: int, code: Sequence[TemplateToken], step: int = 1) -> None:
+        for k, char in enumerate(code):
+            at = (row, col + step * k)
+            assert at not in cells, at
+            if char != " ":
+                cells[at] = char
+
+    def seek(row: int, col: int, *, west: bool) -> None:
+        """Draw :data:`_SEEK` entered at ``col``, turned to head west if asked."""
+        for (r, c), char in _SEEK.items():
+            at = (row + r, col - c if west else col + c)
+            assert at not in cells, at
+            cells[at] = _MIRROR.get(char, char) if west else char
+
+    head = ["\\", "+", "\\", *">" * 5, *slide]
+    back = size + 5
+    # The 0's seek ends at column 0: j - size - 15.
+    east = min(back, max(0, -(-(2 * size + 22 - len(head)) // 2)))
+    put(0, 0, [*head, *"<" * east, "\\"])
+    put(1, 8, lower)
+    turn = len(head) + east
+    put(2, turn, ["/", *"<" * (back - east), "+", "/", "/"], -1)
+    j = turn - back + east - 2
+    walk = ">" * back
+    put(4, j, ["\\", " ", *walk])
+    seek(4, j + size + 7, west=False)
+    put(4, j - 1, ["/", " ", *walk], -1)
+    seek(4, j - size - 8, west=True)
+    put(3, j - size - 9, "-")
+    put(3, j + 1, "/")
+    put(3, j - 2, "\\")
+    put(6, j - 2, "\\ +\\")
+    # The clean-up: from the stop past the chunk's last place, clear it to its
+    # first, and back.
+    code = ["<", "<", "+", "-", *"<+-" * size, *">" * (size + 2), "*"]
+    width = max(width, j + size + 15)
+    row, col, step = 6, j + 2, 1
+    while code:
+        end = width - 2 if step == 1 else 1
+        room = (end - col) * step + 1
+        # A skip must not pass the turn at the row's end.
+        room -= room < len(code) and code[room - 1] == "+"
+        put(row, col, code[:room], step)
+        code = code[room:]
+        if code:
+            # Turn round at the edge onto the next row.
+            edge = col + step * room
+            cells[row, edge] = "\\" if step == 1 else "/"
+            cells[row + 1, edge] = "/" if step == 1 else "\\"
+            row, col, step = row + 1, edge - step, -step
+    return cells
+
+
+def _leaf_code(levels: int, level: int, n: int, pair: str) -> str:
+    """Clear the loaded cells a leaf at ``level`` skips, walk to ``n`` and finish."""
+    return "+->" * (levels - level) + ">" * (n - levels) + _PAIR_FINISHERS[pair]
 
 
 def back(truth_table: str, width: int | None = None) -> str:
@@ -359,11 +481,16 @@ class _BackContext:
     grid: _Grid = field(default_factory=dict)
     where: dict[_Node, tuple[int, int]] = field(default_factory=dict)
     next_row: int = 1
+    #: Shared nodes drawn with no row under the mirror for the fall's clear, and
+    #: those a previous draw found so, which the plan leaves unshared.
+    cramped: set[_Node] = field(default_factory=set)
+    cramped_before: frozenset[_Node] = frozenset()
 
     def leaf(self, level: int, value: str, row: int, col: int) -> None:
         """Emit a leaf finisher at ``(row, col)``."""
-        # Walk to the held input; the pair finisher computes its unary function.
-        code = ">" * (self.n - level) + _PAIR_FINISHERS[value]
+        # Clear the inputs this leaf skips untested, walk to the held input; the
+        # pair finisher computes its unary function.
+        code = _leaf_code(self.levels, level, self.n, value)
         if self.vertical:
             # Reserved DFS rows turn leaf finishers down without widening the tree.
             self.grid[(row, col)] = "\\"
@@ -383,21 +510,30 @@ class _BackContext:
         block = lo // (hi - lo)
         # Canonical equal halves do not test or draw a one-edge.
         if self.ids[level + 1][2 * block] == self.ids[level + 1][2 * block + 1]:
-            self.grid[row, col] = ">"
-            self.emit(level + 1, lo, mid, row, col + 3)
+            # The untested cell is cleared: ``+`` skips the ``-`` on a 0.
+            for k, char in enumerate("+->"):
+                self.grid[row, col + k] = char
+            self.emit(level + 1, lo, mid, row, col + 4)
             return
         self.grid[(row, col)] = "+"
         self.grid[(row, col + 1)] = "\\"
-        self.grid[(row, col + 2)] = ">"
+        self.grid[(row, col + 3)] = ">"
         self.where[level, block] = (row, col + 1)
-        self.emit(level + 1, lo, mid, row, col + 3)  # zero (bit=0) straight
+        self.emit(level + 1, lo, mid, row, col + 4)  # zero (bit=0) straight
         if (level, block) in self.shared:
+            # The fall clears the tested 1 on the row under the mirror, which a
+            # zero subtree one row tall leaves to the next node's mirror.
+            if self.next_row == row + 1:
+                self.cramped.add((level, block))
+            else:
+                self.grid[(row + 1, col + 1)] = "-"
             return
         nrow = self.next_row
         self.next_row += 1
         self.grid[(nrow, col + 1)] = "\\"
-        self.grid[(nrow, col + 2)] = ">"
-        self.emit(level + 1, mid, hi, nrow, col + 3)  # one (bit=1) child
+        self.grid[(nrow, col + 2)] = "-"
+        self.grid[(nrow, col + 3)] = ">"
+        self.emit(level + 1, mid, hi, nrow, col + 4)  # one (bit=1) child, cleared
 
     def draw(self) -> tuple[_Grid, dict[_Node, tuple[int, int]]]:
         """Draw the tree; return its cells and each node's cell by (level, block).
@@ -414,11 +550,12 @@ class _BackContext:
     def level_events(
         self, events: list[int | None], level: int, block: int, k: int
     ) -> None:
-        """Append what column ``3k + 2`` meets, in text order, to ``events``.
+        """Append what column ``4k + 2`` meets, in text order, to ``events``.
 
         A level-``k`` node is its block number; ``None`` is a horizontal leaf
-        shallower than ``k`` whose finisher runs through the column (it ends
-        at column ``2 * level + n + len(finisher)``).  One-subtrees of ``shared``
+        shallower than ``k`` whose code runs through the column (it ends at
+        column ``4 * level + len(code)``) or an untested level-``k`` node,
+        whose clear stands in it.  One-subtrees of ``shared``
         nodes are cut, and nothing deeper than ``k`` reaches the column.
         Rows are numbered in this order, so a beam falling down the column
         meets the events in it.
@@ -426,17 +563,18 @@ class _BackContext:
         size = 2 ** (self.levels + 1 - level)
         low = block * size
         if level == self.levels or self.ids[level][block] < 2:
-            if not self.vertical and (
-                2 * level
-                + self.n
-                + len(_PAIR_FINISHERS[self.truth_table[low : low + 2]])
-                >= 3 * k + 2
-            ):
+            code = _leaf_code(
+                self.levels, level, self.n, self.truth_table[low : low + 2]
+            )
+            if not self.vertical and 4 * level + len(code) >= 4 * k + 2:
                 events.append(None)
             return
         if self.ids[level + 1][2 * block] == self.ids[level + 1][2 * block + 1]:
             if level < k:
                 self.level_events(events, level + 1, 2 * block, k)
+            elif level == k:
+                # Its clear's ``-`` stands in the column.
+                events.append(None)
             return
         if level == k:
             events.append(block)
@@ -450,7 +588,7 @@ class _BackContext:
 
         Level by level: a node qualifies when the next node on its level (in
         text order) has an equal zero subtree and its beam, falling down
-        column ``3k + 2``, meets that node's mirror before anything else.
+        column ``4k + 2``, meets that node's mirror before anything else.
         That is decided from the walk's order alone (``level_events``), not
         by drawing.
         """
@@ -465,6 +603,7 @@ class _BackContext:
                 for a, b in follower.items()
                 if self.ids[k + 1][2 * a + 1] == self.ids[k + 1][2 * b]
                 and landing[a] == b
+                and (k, a) not in self.cramped_before
             )
         return self.shared
 
@@ -504,16 +643,26 @@ def _back_ordered(
     tree = subtree_ids(truth_table) if ids is None else ids
 
     def build(*, vertical: bool) -> _Grid:
-        """Plan then draw one layout, both phases sharing one context."""
-        context = _BackContext(
-            truth_table=truth_table,
-            levels=levels - 1,
-            n=n,
-            vertical=vertical,
-            ids=tree,
-        )
-        context.plan()
-        return context.draw()[0]
+        """Plan then draw one layout, both phases sharing one context.
+
+        A share whose fall finds no row for its clear is dropped and the plan
+        redone, until none is cramped.
+        """
+        cramped: frozenset[_Node] = frozenset()
+        while True:
+            context = _BackContext(
+                truth_table=truth_table,
+                levels=levels - 1,
+                n=n,
+                vertical=vertical,
+                ids=tree,
+                cramped_before=cramped,
+            )
+            context.plan()
+            grid = context.draw()[0]
+            if not context.cramped:
+                return grid
+            cramped |= context.cramped
 
     grid = build(vertical=False)
     units = _back_load(list(range(n)), cells, weights, levels - 1, n)

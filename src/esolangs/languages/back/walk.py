@@ -15,7 +15,7 @@ from itertools import product
 from math import isqrt
 
 from esolangs.generation.machine import Machine, copied, machine
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at, readings
 from esolangs.generation.template import InputSlot, TemplateToken
 
 type _Cell = tuple[int, int]
@@ -38,14 +38,16 @@ def grid_walks(
     """
     # No drawing of s states took less than 1.08 s^2 cells (234 machines).
     states = min(_STATES, isqrt(area))
-    used = essential_inputs(table, n)
-    if not used:
-        return
-    order = used[::-1]
-    found = machine(read_at(table, order, n), states)
-    if found is not None:
-        grid, wide, height = _states(_numbered(found))
-        yield _drawn(grid, wide, height, _load(order, n, slot))
+    # Each reading (projection.readings): a walk of every input can be the
+    # smaller one, so one is drawn of each.
+    for used in readings(table, n):
+        if not used:
+            return
+        order = used[::-1]
+        found = machine(read_at(table, order, n), states)
+        if found is not None:
+            grid, wide, height = _states(_numbered(found))
+            yield _drawn(grid, wide, height, _load(order, n, slot))
 
 
 def _numbered(found: Machine) -> Machine:
