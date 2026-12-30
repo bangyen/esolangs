@@ -7,17 +7,17 @@ admitted = 2020-07-25T21:13:52-04:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "uniform ++/** runs; stages add a weighted sum of the inputs, few sums or the row number, and a cascade jumps to a leaf for each, or for every four or eight rows into a ladder that leaves the place of their answers in one shared sequence, to which the first two or three inputs, whose stages run last, add their row (the first's run straight onto it; a constant text of those rows jumps to its leaf instead), and the last two pick one of four such cascades; a symmetric table with every input used adds each bit twice and takes one cascade over the doubled count; the shared decision diagram, its node in the second register, races it"
+qualification = "one-command inputs (* a 0, + a 1) with the pointer on a count and the other register 0; stages add a weighted sum of the inputs, few sums or the row number, and a cascade jumps to a leaf for each, or for every four or eight rows into a ladder that leaves the place of their answers in one shared sequence, to which the first two or three inputs, whose stages run last, add their row (a constant text of those rows jumps to its leaf instead), and the last two pick one of four such cascades; a symmetric table with every input used takes one cascade over the count; the shared decision diagram, its node in the second register, races it; RMSN (any width) is the diagram with each input a jump to line 5 or 6"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 12, "1" = 14, "2" = 14, "3" = 16, "4" = 14, "5" = 16, "6" = 16, "7" = 19 }, source_units = 38 }
-"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 14, "5" = 14, "6" = 15, "7" = 15 }, source_units = 36 }
-"00110110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 14, "3" = 14, "4" = 18, "5" = 21, "6" = 23, "7" = 24 }, source_units = 56 }
-"0110" = { commands_by_row = { "0" = 10, "1" = 13, "2" = 13, "3" = 14 }, source_units = 30 }
-"01101001" = { commands_by_row = { "0" = 12, "1" = 15, "2" = 15, "3" = 16, "4" = 15, "5" = 16, "6" = 16, "7" = 19 }, source_units = 38 }
-"0110100110010110" = { commands_by_row = { "0" = 14, "1" = 17, "2" = 17, "3" = 18, "4" = 17, "5" = 18, "6" = 18, "7" = 21, "8" = 17, "9" = 18, "10" = 18, "11" = 21, "12" = 18, "13" = 21, "14" = 21, "15" = 22 }, source_units = 46 }
-"1101001101101101" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 19, "3" = 22, "4" = 18, "5" = 18, "6" = 21, "7" = 21, "8" = 29, "9" = 32, "10" = 34, "11" = 35, "12" = 21, "13" = 21, "14" = 25, "15" = 28 }, source_units = 88 }
-"11111110" = { commands_by_row = { "0" = 13, "1" = 15, "2" = 15, "3" = 17, "4" = 15, "5" = 17, "6" = 17, "7" = 18 }, source_units = 38 }
+"00000001" = { commands_by_row = { "0" = 21, "1" = 20, "2" = 20, "3" = 19, "4" = 20, "5" = 19, "6" = 19, "7" = 19 }, source_units = 40 }
+"00001100" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 13, "5" = 13, "6" = 11, "7" = 11 }, source_units = 36 }
+"00110110" = { commands_by_row = { "0" = 25, "1" = 24, "2" = 22, "3" = 21, "4" = 24, "5" = 24, "6" = 21, "7" = 19 }, source_units = 52 }
+"0110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 14 }, source_units = 31 }
+"01101001" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 19, "4" = 21, "5" = 19, "6" = 19, "7" = 19 }, source_units = 40 }
+"0110100110010110" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 24, "4" = 26, "5" = 24, "6" = 24, "7" = 24, "8" = 26, "9" = 24, "10" = 24, "11" = 24, "12" = 24, "13" = 24, "14" = 24, "15" = 22 }, source_units = 49 }
+"1101001101101101" = { commands_by_row = { "0" = 33, "1" = 32, "2" = 28, "3" = 28, "4" = 37, "5" = 36, "6" = 34, "7" = 33, "8" = 28, "9" = 28, "10" = 25, "11" = 23, "12" = 34, "13" = 33, "14" = 29, "15" = 29 }, source_units = 80 }
+"11111110" = { commands_by_row = { "0" = 22, "1" = 21, "2" = 21, "3" = 20, "4" = 21, "5" = 20, "6" = 20, "7" = 18 }, source_units = 40 }
 
 [audits]
 trick_prototype = 2026-11-02
@@ -60,7 +60,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 398
+size = 397
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
@@ -69,7 +69,7 @@ construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1166
+size = 1161
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
@@ -78,7 +78,7 @@ construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 3693
+size = 3663
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
@@ -86,7 +86,7 @@ construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 [ablations.held_inputs]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 3693, unit = "chars" }
+source = { value = 3663, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -98,7 +98,7 @@ notes = "A replay until 2026-12-29, against 5,294 chars at dddeaac10fc7e7762ff04
 [ablations.first_inputs_held_20261225]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 3693, unit = "chars" }
+source = { value = 3663, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -110,7 +110,7 @@ notes = "A replay until 2026-12-29, against 4,316 chars at 4cc2ad7eaae3359638a82
 [ablations.stacked_held_20261228]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 398, unit = "chars" }
+source = { value = 397, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -122,19 +122,31 @@ notes = "A replay until 2026-12-29, against 458 chars at b81f3a5f9590d7e9d5ef642
 [ablations.doubled_sum_20261228]
 kind = "measurement"
 witness = { arity = 12, rule = "majority" }
-source = { value = 110, unit = "chars" }
+source = { value = 121, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
-notes = "A replay until 2026-12-29, against 211 chars at b81f3a5f9590d7e9d5ef64207620705bef898239; that revision leaves the register pointer on register 1, which the pointer-on-answer rule (docs/limitations.md) refuses, so the figure stands measured. A symmetric table with every input used races a route of its own (_doubled): n bare runs on the second register, each adding its bit twice, then one ~ cascade over twice the count, its odd sums (never reached) on the one leaf. Route alone (all else on): the 12 tables n=8,10,12 0.895, 6 shorter (parity and majority at each n, about half each), none longer; the random tables 1.000. Witness 211 -> 109 includes the ~+*~ header of stacked_held_20261228."
+notes = "Since one_command_setters_20261229 each input adds its bit once (+ S ~), so the route is _counted, one cascade over the count, not twice it; the witness went 110 -> 121. A replay until 2026-12-29, against 211 chars at b81f3a5f9590d7e9d5ef64207620705bef898239; that revision leaves the register pointer on register 1, which the pointer-on-answer rule (docs/limitations.md) refuses, so the figure stands measured. A symmetric table with every input used races a route of its own (_doubled): n bare runs on the second register, each adding its bit twice, then one ~ cascade over twice the count, its odd sums (never reached) on the one leaf. Route alone (all else on): the 12 tables n=8,10,12 0.895, 6 shorter (parity and majority at each n, about half each), none longer; the random tables 1.000. Witness 211 -> 109 includes the ~+*~ header of stacked_held_20261228."
+
+[ablations.one_command_setters_20261229]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 397, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-29
+construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
+notes = "Minimal setters: an input is one command, * (0) or + (1), in place of ** / ++, with the pointer on the count C and the other register Z at 0 (the page: 'The other register will be kept at 0 and only used for control flow'). Frames from a fixed list, every P S Q over +*~ with |P|+|Q| <= 5 (at most two ~; six with one ~ for weight 2), each ~ to any command of the frame or one past it, spec C = c + f(b), Z = 0, pointer on C, c in 0..3 (notes/jobd/frames.py): weight 1 S~+** (5 chars, 1 jump, the brief's start) -> +S~ (3, 1; the ~ jumps back to S, which swaps a 0 back, and the ~ takes the + off); weight 0 S~** or *~S* (4, 1); weight 2 S~++** or +S*~** (6, 1); weight 3 S~+++** (7, 1), so weight w >= 2 is S~+..+** (w + 4); weight -1 +S~~** (6, 2); weight -2 none at six, S~*~*++** (9, 2). Old stage ++~~*+..+* was w + 6 with 2 jumps. The diagram takes an input bare: on a 0 the swap makes its cascade's first ~ jump to * and a cascade over the node, so node values are dense and ladders half as long. The pair of _stacked stores the first's bit in Z (S~*+*) and jumps three ways off it with the index two up (++S~*~~), or with split adds the index length and takes the diagram's two cascades; raced. Compact against a4045fda8: 12 tables n=8 0.956 geomean (median 0.980, worst 1.113, 5 of 12 longer), n=10 0.962 (0.994, 1.096, 5), n=12 0.971 (0.992, 1.100, 4); random n=8 x48 0.984 (0.985, 1.008, 3 longer), n=10 x12 1.003 (1.004, 1.015, 8), n=12 x3 0.997 (0.996, 0.999, 0), n=14 x3 0.995 (0.996, 0.998, 0). RMSN (any width): the only blank-free equal-width pair is decnz(a); / decnz(b); (inc(); 6, swap(); 7, decnz(); 8 are one text each; nine wide with one digit), which on a nonzero register both just decrement, so the register is 0 at every input and the jump is to one of two fixed lines: decnz(5); / decnz(6);, the diagram's node in the second register picking the way back (_rmsn). Against the padded decnz(); / inc();  pair: 12 tables n=8 1.829, n=10 2.138, n=12 2.368 (all longer, worst 5.262); random n=8 2.264, n=10 2.607, n=12 2.712. Rows: every route alone on every row of 6 random and the 12 tables at n=4..8 (53,856 runs), and the chosen program, compact and RMSN, every row n=1..6 and 30-40 sampled at n=8 and 10: 0 wrong; the swapped pair fails every table whose answers change under complementing all inputs."
 
 [ablations.shared_subtables]
 kind = "measurement"
 witness = { arity = 5, rule = "random", seed = 1847 }
-source = { value = 139, unit = "chars" }
+source = { value = 128, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -171,5 +183,8 @@ tests = [
 ]
 
 [setters]
-# tests/proofs/test_conventions.py holds a strict xfail while this is open.
-open = "job D switches **/++ and the padded RMSN pair decnz();/inc();  "
+# tests/proofs/test_conventions.py: a setter wider than one character says why
+# it is minimal.
+zero = "decnz(5);"
+one = "decnz(6);"
+minimal = "RMSN (any width) only; compact is * / +. RMSN's commands are inc(); (6), swap(); (7), decnz(); (8) and decnz(N); (9 with one digit), one per line, so widths 6, 7 and 8 each hold one text and no pair; nine is the narrowest width with two, decnz(a); and decnz(b);. Those two differ only on a register at 0 (elsewhere both decrement), so every input sits on a 0 and jumps to one of two fixed lines, 5 and 6 (one_command_setters_20261229)."

@@ -130,11 +130,11 @@ class TestParameterizedMinskySwap:
 
     @pytest.mark.medium
     def test_tables_with_ignored_inputs_execute(self) -> None:
-        """An ignored input's stage is a run plus two ``~`` and adds nothing.
+        """An ignored input's stage is ``S~**`` and adds nothing.
 
         Its target count must still advance by exactly the text it
-        emits: every later stage's skip target is counted from it, so
-        a drift of one lands each later skip a command too far.
+        emits: every later stage's target is counted from it, so a
+        drift of one lands each later jump a command too far.
         """
         with patch.object(boolean, "signed_sum", return_value=None):
             assert_analysis_complement("Minsky Swap", "subtree_ids")
@@ -173,15 +173,22 @@ def test_ignored_inputs_between_the_held_and_choosing_ones_answer() -> None:
             assert artifact.evaluate(bits).answer == table[row]
 
 
-def test_doubled_sum_and_stacked_held_routes_answer() -> None:
-    """A symmetric table takes the doubled sum, a random one the stacked held route."""
+def test_counted_sum_and_stacked_held_routes_answer() -> None:
+    """A symmetric table takes the count, a random one the stacked held route."""
     majority = "".join(str(int(row.bit_count() >= 5)) for row in range(256))
     word = 0x9E3779B97F4A7C15
     noise = "".join(str(word >> row % 61 & 1 ^ row % 7 % 2) for row in range(256))
     used = list(range(8))
     for table, routes in (
-        (majority, [boolean._doubled(majority, 8)]),
-        (noise, [boolean._stacked(noise, 8, used, low) for low in (2, 3)]),
+        (majority, [boolean._counted(majority, 8)]),
+        (
+            noise,
+            [
+                boolean._stacked(noise, 8, used, low, split=split)
+                for low in (2, 3)
+                for split in (False, True)
+            ],
+        ),
     ):
         artifact = esolangs.generate("Minsky Swap", table)
         assert artifact.source in {_swapped(route) for route in routes}
@@ -226,17 +233,17 @@ def _check_constant_templates() -> None:
                     assert esolangs.read_answer("Minsky Swap", io.getvalue()) == bit
                     assert (
                         written.bits
-                        == (2 * n + 2 + 3 * int(bit)).bit_length() + 2 * int(bit) + 2
+                        == (n + 2 + 3 * int(bit)).bit_length() + 2 * int(bit) + 2
                     )
                 assert len(sizes) == 1
-    assert three_input_corpus_size("Minsky Swap") == 12956  # 12,700 + a swap each
+    assert three_input_corpus_size("Minsky Swap") == 12911  # one-command inputs
 
 
 def _check_negative_weights() -> None:
     """a < b takes b's bits off a's, an ignored input before and between."""
     table = "".join(str(int((row >> 3 & 3) < (row & 3))) for row in range(64))
     tokens, _jumps = boolean._summed(table, 6)
-    assert "~~~*" in "".join(token for token in tokens if isinstance(token, str))
+    assert "~~**" in "".join(token for token in tokens if isinstance(token, str))
     route = boolean._summed(table, 6)
     for width in (None, 1):
         with patch.object(boolean, "_diagram", return_value=route):
