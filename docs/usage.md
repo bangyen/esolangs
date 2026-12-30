@@ -254,7 +254,7 @@ Languages give their answer in one of three ways (`answer_mode`):
 | Mode | The answer is | How to read it |
 | --- | --- | --- |
 | printed (most languages) | the output | `read_answer` |
-| `"dump"` | the final state | `read_answer` |
+| `"dump"` | the state printed at the halt: the repo's whole-state dump, or the output a page defines at the halt (Caballo's stack, Turing Code's tape, FRACTRAN's final n) | `read_answer` |
 | `"termination"` (a few) | halt for 0, loop forever for 1 | run with `max_steps` and treat a halt as 0; `read_answer` refuses these |
 
 A timeout on a termination language remains undecided. Their
