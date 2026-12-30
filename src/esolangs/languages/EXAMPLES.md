@@ -50,7 +50,7 @@ don't edit by hand.
 | `clockwise/clockwise.txt` | Clockwise | `0001` | `01` | 01 | '0' |
 | `cod/cod.txt` | COD | `0001` | `01` | 0 1 | '0' |
 | `collatz_multiverse/collatz-multiverse.txt` | Collatz Multiverse | `0001` | `01` | 0 1 | '0' |
-| `combientiem/combientièm.txt` | Combientièm | `0001` | `01` | embedded 01 | 'Dictionary: [("!", Comp) = "0"] ("\\"", Interp) = "Mb\\"DMa#DM!1" ("#", Interp) = "Mb#DMa#DM!0" ("R", Comp) = "0" ("a", Comp) = "#" ("b", Comp) = "#"\nContinuation: ""\nMode: Comp\n' |
+| `combientiem/combientièm.txt` | Combientièm | `0001` | `01` | embedded 01 | 'Dictionary: ("!", Interp) = "Mb0DMa0" ("\\"", Interp) = "Mb1DMa1" ("#", Interp) = "Mb%DMa!" ("%", Interp) = "Mb\\"DMa!" ("R", Comp) = "0" [("a", Comp) = "0"] ("b", Comp) = "0"\nContinuation: ""\nMode: Comp\n' |
 | `container/container.txt` | Container | `0001` | `01` | 01 | '0' |
 | `creativescript_v2/creativescript-v2.txt` | CreativeScript v2 | `0001` | `01` | 0 1 | '0' |
 | `cyclic_tag/cyclic-tag.txt` | Cyclic tag | `0001` | `01` | embedded 01 | '0' |

@@ -12,14 +12,19 @@ constant table is ``R<bit>D`` and the inputs.
 
 A table that few states answer (:mod:`esolangs.generation.machine`) takes a node a
 state, which the inputs revisit (:func:`_walked`): divisibility by 5 at n=12 is
-94 chars.  Others race a symbol a block of two or four answers, counted past by
+109 chars.  Others race a symbol a block of two or four answers, counted past by
 the first inputs (:func:`_stored`).  What definitions repeat
 gets a name (:func:`_named`).
 
+Every route ends on one dictionary an answer: the last thing run is a leaf,
+which leaves the pointer on a's entry, its bit, and b's entry the bit or empty
+(:func:`_leaves`).  The machine's states write a leaf's name, not the bit, and
+a held entry fires it after the inputs, so whatever they bound is rebound.
+
 Size:
     Diagram: 8 chars a node or leaf bit used, plus n + 17.
-    Table: T/4 + 15n + 170 at most.
-    n=4 parity: 41 chars; n=10 random 1847: 576 chars.
+    Table: T/4 + 15n + 178 at most.
+    n=4 parity: 62 chars; n=10 random 1847: 584 chars.
 """
 
 import unicodedata
@@ -47,10 +52,8 @@ _HELD = (1, 2)
 _PARTS = {"~": "NRLDMb", "^": "LDMa"}
 #: The stored table's pieces (:func:`_stored`): a symbol one Comp entry that
 #: binds, then ticks; a digit's state in its own Comp entry, one helper a digit;
-#: the last inputs bound to answers written at 0's Comp entry.
 _ONE_ENTRY = True
 _DIGIT_HELPERS = True
-_BINDERS = True
 
 #: Node names found so far, in code-point order, and the next code point.
 _POOL: list[str] = []
@@ -148,22 +151,33 @@ def _walked(truth_table: str, n: int) -> list[Unit] | None:
     """One node a state of a machine that answers the table, or None.
 
     A node binds ``b`` and ``a`` to the next states, then points at a third
-    entry and writes its answer there, the one printed at exit.  Every
-    symmetric table has a machine of a state a count.
+    entry, ``held``, and writes its answer's leaf there.  After the inputs,
+    ``held`` fires in Comp mode and runs that leaf, which empties b's entry and
+    writes the answer in a's, the pointer's, so the last state's bindings go.
+    Every symmetric table has a machine of a state a count.
     """
     found = machine(truth_table, max(STATES, n + 1))
     if found is None:
         return None
-    held, *name = _names(len(found.answers) + 1)
+    held, *name = _names(len(found.answers) + 3)
+    used = "".join(sorted({str(int(a)) for a in found.answers if a is not None}))
+    leaves, leaf = _leaves(name[len(found.answers) :], used)
     units = []
     for state, (*moves, answer) in enumerate(
         zip(*found.moves, found.answers, strict=True)
     ):
         # A move no row makes binds any name.
         zero, one = (name[state if to is None else to] for to in moves)
-        last = "" if answer is None else f"LDM{held}{int(answer)}"
+        last = "" if answer is None else f"LDM{held}{leaf[str(int(answer))]}"
         units.append(_node(name[state], zero, one, last=last))
-    return [*units, ["MR0D"], [name[0], *[_INPUT] * n]]
+    # The held leaf runs last, so a's entry is the answer, under the pointer.
+    return [*leaves, *units, ["MR0D"], [name[0], *[_INPUT] * n, held]]
+
+
+def _leaves(names: list[str], bits: str) -> tuple[list[Unit], dict[str, str]]:
+    """A leaf a bit: it empties b's entry and writes the bit in a's, the pointer's."""
+    leaf = dict(zip(bits, names, strict=False))
+    return [_node(name, bit, "") for bit, name in leaf.items()], leaf
 
 
 def _stored(truth_table: str, n: int, held: int) -> list[Unit] | None:
@@ -173,7 +187,7 @@ def _stored(truth_table: str, n: int, held: int) -> list[Unit] | None:
 
     The program runs the table in Comp mode, each symbol ticking a counter the
     first inputs set, until the count runs out and leaves the next symbol to bind
-    the last inputs.  Three pieces, each a switch (``tests/plain.py``):
+    the last inputs.  Two pieces, each a switch (``tests/plain.py``):
 
     :data:`_ONE_ENTRY`: a symbol has one Comp entry, "bind, then tick".  The
     digit past the last gives ``R`` the Interp entry ``0``, the overflow flag:
@@ -193,13 +207,11 @@ def _stored(truth_table: str, n: int, held: int) -> list[Unit] | None:
     entry names its state, one (rewrites it to zero) or zero (to one, then fires
     digit ``j + 1``), set by ``<input>cO``.
 
-    :data:`_BINDERS`: the last inputs' Comp entries are ``M0x``: a fired input
-    points at 0's empty Comp entry and writes its answer there, the definition
-    printed at exit.  One helper c writes them (Interp ``MbM0``, Comp ``MaM0``),
-    and for two inputs a node a half and a second helper (``Mb``, ``Ma``).  Off:
-    leaves bind both inputs to their bit, as the diagram's do.  Writing ``M``
-    and a character into that character's own Comp entry fires it at once, so no
-    entry here points at itself.
+    The last inputs bind to leaves, as the diagram's do, so the last one fired
+    binds both inputs to its answer, a's entry under the pointer.  Writing their
+    answer at 0's Comp entry (``M0x``, by two helpers) saved 2 characters at
+    n=10 but left the last bindings, a row's, in a's and b's entries; it went
+    with the two final dumps (2026-12-29).
 
     Page rules these lean on, verbatim: "if the dictionary entry for (x, Interp)
     is a non-empty string, then x's interpretation semantics consist of
@@ -227,7 +239,7 @@ def _stored(truth_table: str, n: int, held: int) -> list[Unit] | None:
     size = 1 << held
     blocks = [rows[at : at + size] for at in range(0, len(rows), size)]
     names = iter(_names(8 + 3 * k + 16 + 4 + 16))
-    units, bind, helpers = _binding(blocks, held, names)
+    units, bind = _binding(held, names)
     pre, digits, place, tick, count = _counter(high, n - held, names)
     symbol = {block: next(names) for block in dict.fromkeys(blocks)}
     if _ONE_ENTRY:
@@ -238,7 +250,7 @@ def _stored(truth_table: str, n: int, held: int) -> list[Unit] | None:
         units += [[f"N{s}NRLD{bind(block)}D"] for block, s in symbol.items()]
         ticks = f"R{tick}" if _DIGIT_HELPERS else tick
         units += [[f"M{s}{ticks}D"] for s in symbol.values()]
-    units = [*pre, *units, *helpers, *digits]
+    units = [*pre, *units, *digits]
     units += [["MR0D"], ["NbMD"]] if _DIGIT_HELPERS else [["NbND"], ["MR0D"]]
     units += [[_INPUT, setting] for setting in place]
     # Tick t (from 1) runs the count out when count + t is 2**k.
@@ -257,32 +269,16 @@ def _stored(truth_table: str, n: int, held: int) -> list[Unit] | None:
 
 
 def _binding(
-    blocks: list[str], held: int, names: Iterator[str]
-) -> tuple[list[Unit], Callable[[str], str], list[Unit]]:
-    """Return what a symbol runs to bind the last inputs, and its definitions.
-
-    The first definitions come before the symbols, the last after them.
-    """
-    if not _BINDERS:
-        zero, one, rise, fall = (next(names) for _ in range(4))
-        leaf = {"0": zero, "1": one, "00": zero, "11": one, "01": rise, "10": fall}
-        units = [_node(zero, "0", "0"), _node(one, "1", "1")]
-        if held == 2:
-            units += [_node(rise, zero, one), _node(fall, one, zero)]
-        half = 1 << held - 1
-        return units, lambda b: f"Mb{leaf[b[half:]]}LDMa{leaf[b[:half]]}", []
-    # The symbols name the helpers before they are defined, so they stay text.
-    bound = next(names)
-    helpers: list[Unit] = [[f"N{bound}MbM0D"], [f"M{bound}MaM0D"]]
-    if held == 1:
-        return [], lambda b: f"{bound}{b[1]}{bound}{b[0]}", helpers
-    pair = next(names)
-    halves = {
-        h: next(names) for h in dict.fromkeys(h for b in blocks for h in (b[:2], b[2:]))
-    }
-    units = [[f"N{name}{bound}{h[1]}{bound}{h[0]}D"] for h, name in halves.items()]
-    helpers += [[f"N{pair}MbD"], [f"M{pair}MaD"]]
-    return units, lambda b: f"{pair}{halves[b[2:]]}{pair}{halves[b[:2]]}", helpers
+    held: int, names: Iterator[str]
+) -> tuple[list[Unit], Callable[[str], str]]:
+    """Return the leaves' definitions and what a symbol runs to bind the last inputs."""
+    zero, one, rise, fall = (next(names) for _ in range(4))
+    leaf = {"0": zero, "1": one, "00": zero, "11": one, "01": rise, "10": fall}
+    units = [_node(zero, "0", "0"), _node(one, "1", "1")]
+    if held == 2:
+        units += [_node(rise, zero, one), _node(fall, one, zero)]
+    half = 1 << held - 1
+    return units, lambda b: f"Mb{leaf[b[half:]]}LDMa{leaf[b[:half]]}"
 
 
 def _counter(

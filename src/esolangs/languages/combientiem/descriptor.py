@@ -10,11 +10,12 @@ from esolangs.registry._language import (
 )
 from esolangs.runtime._definition import RuntimeSpec
 
-#: The committed example's state at exit; ``!``'s Comp entry is the answer.
+#: The committed example's state at exit; a's Comp entry, the pointer's, is the
+#: answer.
 EXAMPLE = (
-    'Dictionary: [("!", Comp) = "0"] ("\\"", Interp) = "Mb\\"DMa#DM!1" '
-    '("#", Interp) = "Mb#DMa#DM!0" ("R", Comp) = "0" ("a", Comp) = "#" '
-    '("b", Comp) = "#"\n'
+    'Dictionary: ("!", Interp) = "Mb0DMa0" ("\\"", Interp) = "Mb1DMa1" '
+    '("#", Interp) = "Mb%DMa!" ("%", Interp) = "Mb\\"DMa!" ("R", Comp) = "0" '
+    '[("a", Comp) = "0"] ("b", Comp) = "0"\n'
     'Continuation: ""\n'
     "Mode: Comp\n"
 )
