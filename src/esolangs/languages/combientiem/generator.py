@@ -6,25 +6,26 @@ entries of ``b`` and ``a`` to its two children and leaves Comp mode on, so each 
 fires the binding.  ``R``, queued after every fired entry, gets the Comp entry ``0``:
 it does nothing and the ``R`` queued after it resumes Comp.  The program defines every
 node, then names the root, then lists the inputs, ``a`` for 0 and ``b`` for 1.  A
-constant subtable below the root is a leaf binding both inputs to its bit: the pointer
-rests on a's entry, printed at exit, and a later input runs the bit, a no-op.  A
+constant subtable below the root is a leaf binding a to its bit and b to ``0``: the
+pointer rests on a's entry, printed at exit, and a later input runs a digit, a no-op.  A
 constant table is ``R<bit>D`` and the inputs.
 
 A table that few states answer (:mod:`esolangs.generation.machine`) takes a node a
 state, which the inputs revisit (:func:`_walked`): divisibility by 5 at n=12 is
-109 chars.  Others race a symbol a block of two or four answers, counted past by
+117 chars.  Others race a symbol a block of two or four answers, counted past by
 the first inputs (:func:`_stored`).  What definitions repeat
 gets a name (:func:`_named`).
 
 Every route ends on one dictionary an answer: the last thing run is a leaf,
-which leaves the pointer on a's entry, its bit, and b's entry the bit or empty
-(:func:`_leaves`).  The machine's states write a leaf's name, not the bit, and
-a held entry fires it after the inputs, so whatever they bound is rebound.
+which leaves the pointer on a's entry, its bit, and b's entry ``0`` or empty
+(:func:`_leaves`), so only the answer differs between rows.  The machine's
+states write a leaf's name, not the bit, and a held entry fires it after the
+inputs, so whatever they bound is rebound.
 
 Size:
     Diagram: 8 chars a node or leaf bit used, plus n + 17.
     Table: T/4 + 15n + 178 at most.
-    n=4 parity: 62 chars; n=10 random 1847: 584 chars.
+    n=4 parity: 70 chars; n=10 random 1847: 584 chars.
 """
 
 import unicodedata
@@ -139,7 +140,7 @@ def _diagram(
     units = [
         _node(name[key], *(ref(key[0] + 1, child) for child in nodes[key]))
         if key in nodes
-        else _node(name[key], str(key[1]), str(key[1]))
+        else _node(name[key], str(key[1]), "0")
         for key in keys
     ]
     # The root and the inputs run in Comp mode, where a newline would be
@@ -152,8 +153,9 @@ def _walked(truth_table: str, n: int) -> list[Unit] | None:
 
     A node binds ``b`` and ``a`` to the next states, then points at a third
     entry, ``held``, and writes its answer's leaf there.  After the inputs,
-    ``held`` fires in Comp mode and runs that leaf, which empties b's entry and
-    writes the answer in a's, the pointer's, so the last state's bindings go.
+    ``held`` fires in Comp mode and runs that leaf, which empties held's and
+    b's entries and writes the answer in a's, the pointer's, so the last
+    state's bindings go.
     Every symmetric table has a machine of a state a count.
     """
     found = machine(truth_table, max(STATES, n + 1))
@@ -161,7 +163,7 @@ def _walked(truth_table: str, n: int) -> list[Unit] | None:
         return None
     held, *name = _names(len(found.answers) + 3)
     used = "".join(sorted({str(int(a)) for a in found.answers if a is not None}))
-    leaves, leaf = _leaves(name[len(found.answers) :], used)
+    leaves, leaf = _leaves(name[len(found.answers) :], used, held)
     units = []
     for state, (*moves, answer) in enumerate(
         zip(*found.moves, found.answers, strict=True)
@@ -174,10 +176,17 @@ def _walked(truth_table: str, n: int) -> list[Unit] | None:
     return [*leaves, *units, ["MR0D"], [name[0], *[_INPUT] * n, held]]
 
 
-def _leaves(names: list[str], bits: str) -> tuple[list[Unit], dict[str, str]]:
-    """A leaf a bit: it empties b's entry and writes the bit in a's, the pointer's."""
+def _leaves(
+    names: list[str], bits: str, held: str
+) -> tuple[list[Unit], dict[str, str]]:
+    """Return a leaf a bit, which empties held's and b's entries.
+
+    It writes the bit in a's, the pointer's, so only the answer differs between
+    rows.
+    """
     leaf = dict(zip(bits, names, strict=False))
-    return [_node(name, bit, "") for bit, name in leaf.items()], leaf
+    first = f"M{held}LD"
+    return [_node(name, bit, "", first=first) for bit, name in leaf.items()], leaf
 
 
 def _stored(truth_table: str, n: int, held: int) -> list[Unit] | None:
@@ -208,7 +217,7 @@ def _stored(truth_table: str, n: int, held: int) -> list[Unit] | None:
     digit ``j + 1``), set by ``<input>cO``.
 
     The last inputs bind to leaves, as the diagram's do, so the last one fired
-    binds both inputs to its answer, a's entry under the pointer.  Writing their
+    binds a to its answer, under the pointer, and b to ``0``.  Writing their
     answer at 0's Comp entry (``M0x``, by two helpers) saved 2 characters at
     n=10 but left the last bindings, a row's, in a's and b's entries; it went
     with the two final dumps (2026-12-29).
@@ -274,7 +283,7 @@ def _binding(
     """Return the leaves' definitions and what a symbol runs to bind the last inputs."""
     zero, one, rise, fall = (next(names) for _ in range(4))
     leaf = {"0": zero, "1": one, "00": zero, "11": one, "01": rise, "10": fall}
-    units = [_node(zero, "0", "0"), _node(one, "1", "1")]
+    units = [_node(zero, "0", "0"), _node(one, "1", "0")]
     if held == 2:
         units += [_node(rise, zero, one), _node(fall, one, zero)]
     half = 1 << held - 1

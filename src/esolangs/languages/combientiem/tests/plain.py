@@ -1,8 +1,8 @@
 """The simplest Combientièm generator: a decision tree of named nodes.
 
 A node's name rebinds ``b`` and ``a`` to its two children's names, so the next input
-runs the one it picks.  A leaf binds both to its answer, which a's entry holds when the
-program ends and prints it.
+runs the one it picks.  A leaf binds a to its answer and b to ``0``; a's entry holds
+the answer when the program ends and prints it.
 """
 
 import unicodedata
@@ -33,7 +33,7 @@ def plain(table: str) -> str:
     # Node k's children are 2k + 1 and 2k + 2, the rows after the last node.
     below = nodes + [leaves[bits.index(row)] for row in table]
     return (
-        "".join(f"N{c}Mb{bit}LDMa{bit}D" for c, bit in zip(leaves, bits, strict=True))
+        "".join(f"N{c}Mb0LDMa{bit}D" for c, bit in zip(leaves, bits, strict=True))
         + "".join(
             f"N{c}Mb{below[2 * k + 2]}LDMa{below[2 * k + 1]}D"
             for k, c in enumerate(nodes)

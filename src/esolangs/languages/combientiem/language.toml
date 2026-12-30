@@ -96,7 +96,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 62
+size = 70
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
@@ -126,7 +126,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "each input is a or b; interpreting a node's name rebinds a and b to its children's names, so the next input runs the child it selects, and a leaf binds both to its bit, printed at exit; a stored table holds one symbol a block of two or four answers, whose one Comp entry binds the last inputs and then ticks a counter the first inputs set; when the count runs out, R's Interp entry keeps Interp mode on, so the rest of the table does nothing, and each last input runs a leaf, which binds both inputs to its bit, a's entry under the pointer; the machine's states write their answer's leaf in a held entry, fired after the inputs, whose leaf empties b's entry and writes the answer in a's; so every row with one answer ends on one dictionary; every N and L has a character after it, so no run removes from an empty continuation"
+qualification = "each input is a or b; interpreting a node's name rebinds a and b to its children's names, so the next input runs the child it selects, and a leaf binds a to its bit, printed at exit, and b to 0; a stored table holds one symbol a block of two or four answers, whose one Comp entry binds the last inputs and then ticks a counter the first inputs set; when the count runs out, R's Interp entry keeps Interp mode on, so the rest of the table does nothing, and each last input runs a leaf, which binds a to its bit, under the pointer, and b to 0; the machine's states write their answer's leaf in a held entry, fired after the inputs, whose leaf empties held's and b's entries and writes the answer in a's; so every row ends on one dictionary but a's entry; every N and L has a character after it, so no run removes from an empty continuation"
 
 [resource_evidence]
 version = 3
@@ -153,7 +153,7 @@ unit = "characters"
 "00001100" = { commands_by_row = { "0" = 62, "1" = 62, "2" = 62, "3" = 62, "4" = 69, "5" = 69, "6" = 69, "7" = 69 }, source_units = 52 }
 "00110110" = { commands_by_row = { "0" = 132, "1" = 132, "2" = 132, "3" = 132, "4" = 139, "5" = 139, "6" = 139, "7" = 139 }, source_units = 76 }
 "0110" = { commands_by_row = { "0" = 103, "1" = 103, "2" = 103, "3" = 103 }, source_units = 59 }
-"01101001" = { commands_by_row = { "0" = 103, "1" = 103, "2" = 103, "3" = 103, "4" = 103, "5" = 103, "6" = 103, "7" = 103 }, source_units = 61 }
-"0110100110010110" = { commands_by_row = { "0" = 116, "1" = 116, "2" = 116, "3" = 116, "4" = 116, "5" = 116, "6" = 116, "7" = 116, "8" = 116, "9" = 116, "10" = 116, "11" = 116, "12" = 116, "13" = 116, "14" = 116, "15" = 116 }, source_units = 62 }
+"01101001" = { commands_by_row = { "0" = 111, "1" = 111, "2" = 111, "3" = 111, "4" = 111, "5" = 111, "6" = 111, "7" = 111 }, source_units = 69 }
+"0110100110010110" = { commands_by_row = { "0" = 124, "1" = 124, "2" = 124, "3" = 124, "4" = 124, "5" = 124, "6" = 124, "7" = 124, "8" = 124, "9" = 124, "10" = 124, "11" = 124, "12" = 124, "13" = 124, "14" = 124, "15" = 124 }, source_units = 70 }
 "1101001101101101" = { commands_by_row = { "0" = 181, "1" = 181, "2" = 188, "3" = 188, "4" = 181, "5" = 181, "6" = 181, "7" = 181, "8" = 188, "9" = 188, "10" = 188, "11" = 188, "12" = 181, "13" = 181, "14" = 188, "15" = 188 }, source_units = 101 }
 "11111110" = { commands_by_row = { "0" = 99, "1" = 99, "2" = 99, "3" = 99, "4" = 106, "5" = 106, "6" = 113, "7" = 113 }, source_units = 60 }
