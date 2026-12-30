@@ -217,11 +217,14 @@ character is build work. The input text must have:
 - one ordered, constant-width run per input;
 - one uniform `(zero, one)` pair;
 - no blank in a setter unless no blank-free pair exists in the page's notation;
-- a minimal pair: no shorter equal-width pair in the page's notation works.
+- a minimal pair: no shorter equal-width pair in the page's notation works;
+- among minimal pairs, the one closest to 0/1 where the slot is a number or a
+  literal; command pairs are unranked. Never swap a pair: negate in code.
 
 A setter with a blank, or wider than one character, records why in its
 language.toml `[setters]`, with the proof; the width is the slot's fill, not the
-span on which the two programs differ. These hold at every `width=` and under
+span on which the two programs differ. A numeric pair other than 0/1 records
+why in `[setters] closest` (Trill Gag, Minsky Swap's RMSN). These hold at every `width=` and under
 `balance=True`.
 
 The template constructor enforces the shape. `tests/proofs/test_conventions.py`

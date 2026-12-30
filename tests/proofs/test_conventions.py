@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import itertools
 import random
+import re
 import tomllib
 from pathlib import Path
 from unittest.mock import patch
@@ -200,6 +201,19 @@ def _grid_setters(name: str) -> set[tuple[str, str]]:
     return pairs
 
 
+def _off_the_bits(pairs: set[tuple[str, str]]) -> set[tuple[str, str]]:
+    """Return the pairs whose fills differ only in numbers, those not 0 and 1."""
+    off = set()
+    for zero, one in pairs:
+        if re.sub(r"\d+", "#", zero) != re.sub(r"\d+", "#", one):
+            continue
+        numbers = zip(re.findall(r"\d+", zero), re.findall(r"\d+", one), strict=True)
+        differ = [(a, b) for a, b in numbers if a != b]
+        if differ and differ != [("0", "1")]:
+            off.add((zero, one))
+    return off
+
+
 @pytest.mark.parametrize(
     "name",
     [
@@ -214,20 +228,22 @@ def _grid_setters(name: str) -> set[tuple[str, str]]:
 def test_a_wide_or_blank_setter_records_why(name: str) -> None:
     """A setter has no blank unless forced, and is minimal; a wide one says why.
 
+    A pair that differs only in numbers, not 0 and 1, says why in ``closest``.
+
     Any setter with a blank or wider than one character -- the slot's fill, not
     the span on which the programs differ (a pair may differ in one character
     and fill four) -- is the one its language.toml
     ``[setters]`` records, with the proof that no shorter equal-width pair in the
     page's notation works, and, for a blank, that no blank-free pair exists.
     """
-    wide = {
-        pair
-        for pair in _grid_setters(name)
-        if " " in "".join(pair) or max(map(len, pair)) > 1
-    }
+    pairs = _grid_setters(name)
+    wide = {pair for pair in pairs if " " in "".join(pair) or max(map(len, pair)) > 1}
     record = _setters_record(name)
     recorded = {(record["zero"], record["one"])} if "zero" in record else set()
     assert wide == recorded, f"{name}: fills {sorted(wide)}, records {recorded}"
+    # The tiebreak: a number slot takes the pair closest to 0/1, or says why.
+    off = _off_the_bits(pairs)
+    assert bool(off) == bool(record.get("closest")), f"{name}: numbers {off}"
     if wide:
         assert record.get("minimal"), name
         if " " in record["zero"] + record["one"]:
