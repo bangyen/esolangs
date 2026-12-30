@@ -62,7 +62,9 @@ Unless a language says otherwise:
   0/1 -- 0/1 itself where the page's output can print it, else the smallest
   values, the false answer the smaller (`[1]`/`[2]`, `I`/`V`), so the answer
   reads as the bit; negate in code, never in the reading. Values that are page
-  symbols (`.`/`#`) stay as the page writes them. Any pair but 0/1 records why
+  symbols (Backstroke's instructions `[(0) 1]`/`[0 (1)]`) stay as the page
+  writes them; a page that draws a value only in an image has no symbol for
+  it, and the value prints as stored (A Painter Ant's cells, `0`/`1`). Any pair but 0/1 records why
   each smaller pair fails, or for symbols which one is true and why
   (`[answer_shape] answer_pair`).
   `tests/api/test_answer_shape.py` runs every row of every program at

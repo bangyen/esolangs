@@ -24,7 +24,7 @@ don't edit by hand.
 | `three_x/3x.txt` | 3x | `0001` | `01` | 0 1 | '0' |
 | `six_five/6-5.txt` | 6-5 | `0001` | `01` | 01 | '0' |
 | `six_seven_tag/67tag.txt` | 67tag | `0001` | `01` | embedded 01 | 'Queue: 0\nPointer: 0\nSkip: 0\n' |
-| `a_painter_ant/a-painter-ant.txt` | A Painter Ant | `0001` | `01` | embedded 01 | 'Grid:\n . . . #\n # # # .\n . . #[.]\n . . . #' |
+| `a_painter_ant/a-painter-ant.txt` | A Painter Ant | `0001` | `01` | embedded 01 | 'Grid:\n 0 0 0 1\n 1 1 1 0\n 0 0 1[0]\n 0 0 0 1\nPointer: 0' |
 | `artppeice/artppeice.txt` | artppeice | `0001` | `01` | 0 1 | '0' |
 | `at_slash_quote/at-slash-quote.txt` | _@/" | `0001` | `01` | 01 | '0' |
 | `b_tapemark/b-tapemark.txt` | B-tapemark | `0001` | `01` | 01 | '0' |
@@ -123,7 +123,7 @@ don't edit by hand.
 - **!dragon!eater!67!loves!eating!children!** -- The page has no I/O; at halt the outermost queue prints on the Queue: line, holding one queue, empty ([[]]) for one and holding an empty queue ([[[]]]) for zero; the answer is the character after [[, and programs end in that queue, Pointer: 1
 - **2d-reverse** -- The page has no I/O; at halt both memory spaces are printed, every non-zero cell with each pointer's cell bracketed, and the horizontal value of the bracketed cell of memory 1 is the answer; the program pointer's direction comes last
 - **67tag** -- 67tag has no I/O: inputs fill the starting queue and the answer is the queue at a repeated pass boundary, on the Queue: line, 0 (false) or 1 (true)
-- **a-painter-ant** -- A Painter Ant has no output: it paints a grid and the answer is the colour of the cell the ant rests on, bracketed in the grid: '[.]' (black, a zero) or '[#]' (white, a one)
+- **a-painter-ant** -- A Painter Ant has no output: it paints a grid and the answer is the colour of the cell the ant rests on, bracketed in the grid: '[0]' (black) or '[1]' (white)
 - **back** -- Back has no output instruction and dumps its tape at halt, the cell under the tape head bracketed; the program ends with the head on the answer and clears every other cell, so its dump takes two values
 - **backstroke** -- The page has no I/O; at exit the instructions print on the Instructions: line, the pointer's one bracketed; a last [1 (0)] takes the pointer past the end, and the first of the run of [(0) 1] and [0 (1)] entries before it is the answer
 - **bitdeque** -- Bitdeque has no output instruction and dumps its deque and register at halt; the generator leaves exactly one bit on the deque, and that bit is the answer

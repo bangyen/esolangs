@@ -163,6 +163,3 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/a_painter_ant/tests/oracle_checks.py::check_raw_a_painter_ant",
 ]
-
-[answer_shape]
-answer_pair = "Page symbols, not numbers: \"Each cell in the grid holds a color, either black or white. All cells start with the color black.\" The dump writes black as . and white as #; true is white (#), the color a program paints, so an unpainted cell reads false (.)."
