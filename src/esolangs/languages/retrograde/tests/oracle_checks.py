@@ -41,7 +41,8 @@ def _model(source):
             low, high = min(ones | {0, pointer}), max(ones | {0, pointer})
             cells = ["01"[i in ones] for i in range(low, high + 1)]
             cells[pointer - low] = f"[{cells[pointer - low]}]"
-            printed, output = True, "".join(cells)
+            way = "forward" if direction == 1 else "reverse"
+            printed, output = True, f"Tape: {' '.join(cells)}\nDirection: {way}"
         else:
             command = program[pc]
             if (
@@ -123,8 +124,8 @@ def check_raw_retrograde():
     results = [_agrees(_Machine, source) for source in corpus]
     assert {error for error, _ in results} == {None, "syntax"}
     assert any(not trace[-1][1] for error, trace in results if error is None)
-    assert _model("*")[1][-1][2] == "[1]"
-    assert _model("<*>>*<")[1][-1][2] == "1[0]1"
+    assert _model("*")[1][-1][2] == "Tape: [1]\nDirection: forward"
+    assert _model("<*>>*<")[1][-1][2] == "Tape: 1 [0] 1\nDirection: forward"
     assert _model("<**")[1][-1][0][3] == (0, 0)
     controls = {
         "toggle": "*",

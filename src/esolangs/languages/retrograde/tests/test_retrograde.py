@@ -57,13 +57,13 @@ def check_instruction_semantics(monkeypatch: pytest.MonkeyPatch) -> None:
     assert vm.halted
     assert vm.memory == [1, 1]
     assert vm.ptr == 0
-    assert vm.io.getvalue() == "1[1]"
+    assert vm.io.getvalue() == "Tape: 1 [1]\nDirection: forward"
 
     assert_rejected_output_retry(
         "Retrograde",
         "*",
-        "[1]",
-        "[1]",
+        "Tape: [1]\nDirection: forward",
+        "Tape: [1]\nDirection: forward",
         prefix=1,
         monkeypatch=monkeypatch,
         unchanged_if_unwritten=True,
@@ -75,7 +75,7 @@ def check_instruction_semantics(monkeypatch: pytest.MonkeyPatch) -> None:
         native,
         "_parse",
         monkeypatch,
-        cases=(("", "1[1]"),) * 3,
+        cases=(("", "Tape: 1 [1]\nDirection: forward"),) * 3,
     )
 
 

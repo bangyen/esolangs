@@ -12,9 +12,11 @@ Syntax:
     ``\`` toggle only backward
 
 Input/output:
-    No stdin is read. On halt the whole tape is dumped: every cell from the
-    leftmost to the rightmost of the origin, the pointer and each set cell,
-    in order, with the current cell in brackets, e.g. ``01[1]0``.
+    No stdin is read. On halt the whole state is dumped, a line each: the
+    tape, every cell from the leftmost to the rightmost of the origin, the
+    pointer and each set cell, space-separated, the current bit in brackets,
+    then the direction of execution: ``Tape: 0 1 [1] 0`` and
+    ``Direction: forward`` (or ``reverse``).
 
 Errors:
     ProgramError: an unknown non-whitespace character or unmatched brace.
@@ -27,7 +29,12 @@ Decisions:
     * Whitespace is ignored, matching the spaced code examples. Other
       characters are rejected; braces must pair even when never visited.
     * The final dump is an adapter, not a new instruction.  It is the tape
-      and pointer, the whole data state; the cells past the span are zero.
+      and pointer, the whole data state, and the direction; the cells past
+      the span are zero.  Labels are the page's head nouns: "a tape of 1-bit
+      memory cells", the data pointer's "current bit" bracketed, and "the
+      direction of execution", named as its "Forward Behavior" and "Reverse
+      Behavior" columns.  The instruction pointer is not printed: the halt
+      is its leaving the source, past the end the direction heads to.
       Generated programs answer in the current cell.
 """
 
@@ -160,10 +167,12 @@ class _Machine:
         ]
 
     def _dump(self) -> str:
-        """Return the memory span with the current cell bracketed."""
-        cells = "".join(map(str, self.memory))
+        """Return the memory span, the current cell bracketed, and the direction."""
+        cells = list(map(str, self.memory))
         i = self.ptr - min(0, self.ptr, -self.state.left.bit_length())
-        return f"{cells[:i]}[{cells[i]}]{cells[i + 1 :]}"
+        cells[i] = f"[{cells[i]}]"
+        direction = "forward" if self.state.direction == 1 else "reverse"
+        return f"Tape: {' '.join(cells)}\nDirection: {direction}"
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""

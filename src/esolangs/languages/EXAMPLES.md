@@ -89,7 +89,7 @@ don't edit by hand.
 | `qrain/qrain.txt` | Qrain | `0001` | `01` | 01 | '0' |
 | `quassaunt/quassaunt.txt` | Quassaunt | `0001` | `01` | 01 | '0' |
 | `refractran/refractran.txt` | REFRACTRAN | `0001` | `01` | embedded 01 | not the answer -- see note |
-| `retrograde/retrograde.txt` | Retrograde | `0001` | `01` | embedded 01 | '11[0]' |
+| `retrograde/retrograde.txt` | Retrograde | `0001` | `01` | embedded 01 | 'Tape: 1 1 [0]\nDirection: forward' |
 | `rotfuck/rotfuck.txt` | ROTfuck | `0001` | `01` | 01 | '0' |
 | `s_bleq/s-bleq.txt` | S*bleq | `0001` | `01` | 01 | '0' |
 | `sendstuff/sendstuff.txt` | SendStuff | `0001` | `01` | 01 | '0' |
@@ -151,7 +151,7 @@ don't edit by hand.
 - **moar-cheese-3** -- Inputs are embedded as n or y; the final queue is the answer.
 - **piet** -- the committed example is drawn at 80 pixels per codel; generate draws 1 unless --scale says otherwise
 - **refractran** -- Inputs are ordered prime exponents in the initial integer; the final integer prints as registers p^k, and register 2 holds 0 for true and 1 for false
-- **retrograde** -- Inputs are ordered one-instruction setters; the final tape is dumped with the current cell in brackets, and that cell is the answer.
+- **retrograde** -- Inputs are ordered one-instruction setters; the final tape is dumped with the current cell in brackets, and that cell is the answer; the direction of execution follows it.
 - **sendstuff** -- InputNumber reads the whole record as one decimal number
 - **slashes** -- Inputs fill the binary row index before unary selection; constant tables parse the input letters as a nonmatching rule pattern.
 - **smallfuck** -- Smallfuck defines no I/O; this implementation prints the final tape with the pointer's cell in brackets, and the answer is cell 2
