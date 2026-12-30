@@ -18,8 +18,8 @@ from tests.support.generator_support import (
 def _run(table: str, row: int) -> str:
     n = len(table).bit_length() - 1
     output = run_filled(run, intercal(table), [PAIR] * n, row, n, TEMPLATE_CHAR)
-    assert output in {"IV\n", "VI\n"}
-    return "1" if output == "VI\n" else "0"
+    assert output in {"I\n", "V\n"}
+    return "1" if output == "V\n" else "0"
 
 
 def test_setters_are_equal_width_and_embedded_once() -> None:

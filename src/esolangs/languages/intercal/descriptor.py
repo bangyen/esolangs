@@ -61,9 +61,9 @@ LANGUAGE = LanguageDeclaration(
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
-        answer_pattern=r"^(IV|VI)\n$",
-        answer_values=("IV", "VI"),
-        note="INTERCAL READ OUT prints the answer mingled with #2: IV for 0, VI for 1",
+        answer_pattern=r"^(I|V)\n$",
+        answer_values=("I", "V"),
+        note="INTERCAL READ OUT prints #0$'a'$#1, 1 or 5: I for 0, V for 1",
     ),
-    example=Example(expected="IV\n"),
+    example=Example(expected="I\n"),
 )

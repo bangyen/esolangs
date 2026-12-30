@@ -10,14 +10,14 @@ qualification = "sixteen-row words, two mingled, of which a mask that five input
 evidence = "docs/proofs/intercal-size.md"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 70 }
-"00001100" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 71 }
-"00110110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 79 }
-"0110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3 }, source_units = 61 }
-"01101001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 71 }
-"0110100110010110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3, "8" = 3, "9" = 3, "10" = 3, "11" = 3, "12" = 3, "13" = 3, "14" = 3, "15" = 3 }, source_units = 76 }
-"1101001101101101" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3, "8" = 3, "9" = 3, "10" = 3, "11" = 3, "12" = 3, "13" = 3, "14" = 3, "15" = 3 }, source_units = 93 }
-"11111110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 70 }
+"00000001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 73 }
+"00001100" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 74 }
+"00110110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 82 }
+"0110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3 }, source_units = 64 }
+"01101001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 74 }
+"0110100110010110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3, "8" = 3, "9" = 3, "10" = 3, "11" = 3, "12" = 3, "13" = 3, "14" = 3, "15" = 3 }, source_units = 79 }
+"1101001101101101" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3, "8" = 3, "9" = 3, "10" = 3, "11" = 3, "12" = 3, "13" = 3, "14" = 3, "15" = 3 }, source_units = 96 }
+"11111110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 73 }
 
 [catalogue]
 folding_constant_local = "constant_output"  # a constant half is still words
@@ -47,7 +47,7 @@ seed = 1847
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 903 }
+source = { unit = "chars", value = 906 }
 scale = 1
 budget = 30
 band = "fast"
@@ -58,21 +58,21 @@ notes = "One 16-bit literal stores sixteen answers. A mask with one bit set, whi
 seed = 1847
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 322 }
+source = { unit = "chars", value = 325 }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.intercal.generator:intercal_request"
-notes = "A replay against 3dca83978 (370 -> 317 chars) until the answers became IV/VI, which that revision's _ and I do not read as; 322 since. Three changes to the masks. Two inputs a select: in #3$'a$b' the pair sits at bits 2 and 0 under ones, so ?(#3$'a$b') clears 2a+b of the places below 3 and #8 selected by it is a one-hot of four; '(mask$#0)'$#0 moves the bit to 4i+3 and #255 takes the next pair; the places are those of one input a select, so the words are laid out as before. A statement's select is not grouped (2 chars a mask statement). Both never lengthen a words form, so they are the base (the plain program pairs too); an ignored input inside five inputs splits the mask's statement there, and only the two inputs it parts do not pair. Raced (_INLINE): masks of five from the first, the last mask, of the last inputs, read in READ OUT, one statement fewer (three statements have one polite, the page's 1/3). Random tables against 3dca83978: n=8 0.861 (48), n=10 0.940, n=12 0.976, n=14 0.993; 12 benchmark tables 0.871, 27 of 36 shorter, none longer; n=5..12 guard worst 1.000. Per piece: pairs alone 0.891 against the stack without them (random n=8), and without them 309 of 381 guard and random programs at n=5..12 grow over 5%; without the inline race 40 of 381 grow over 5% (n=12 prime 1.51). Every row at n=5..8 of the changed programs and 128 sampled at n=10, 12 and 14 answer; controls: first pair #8 -> #4 got 141/134/135/127 of 256 rows wrong on random n=8 #0..#3, middle pair #255 -> #127 32/30/33/30. Scripts: notes/size-round-25/intercal/."
+notes = "A replay against 3dca83978 (370 -> 317 chars) until the answers became IV/VI, which that revision's _ and I do not read as; 322 then, 325 since the answers became I/V. Three changes to the masks. Two inputs a select: in #3$'a$b' the pair sits at bits 2 and 0 under ones, so ?(#3$'a$b') clears 2a+b of the places below 3 and #8 selected by it is a one-hot of four; '(mask$#0)'$#0 moves the bit to 4i+3 and #255 takes the next pair; the places are those of one input a select, so the words are laid out as before. A statement's select is not grouped (2 chars a mask statement). Both never lengthen a words form, so they are the base (the plain program pairs too); an ignored input inside five inputs splits the mask's statement there, and only the two inputs it parts do not pair. Raced (_INLINE): masks of five from the first, the last mask, of the last inputs, read in READ OUT, one statement fewer (three statements have one polite, the page's 1/3). Random tables against 3dca83978: n=8 0.861 (48), n=10 0.940, n=12 0.976, n=14 0.993; 12 benchmark tables 0.871, 27 of 36 shorter, none longer; n=5..12 guard worst 1.000. Per piece: pairs alone 0.891 against the stack without them (random n=8), and without them 309 of 381 guard and random programs at n=5..12 grow over 5%; without the inline race 40 of 381 grow over 5% (n=12 prime 1.51). Every row at n=5..8 of the changed programs and 128 sampled at n=10, 12 and 14 answer; controls: first pair #8 -> #4 got 141/134/135/127 of 256 rows wrong on random n=8 #0..#3, middle pair #255 -> #127 32/30/33/30. Scripts: notes/size-round-25/intercal/."
 
 [ablations.literal_folding_20261227]
 seed = 1847
 kind = "measurement"
 audited = 2026-12-27
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 3118 }
+source = { unit = "chars", value = 3121 }
 scale = 1
 rows = [0, 1365, 2730, 4095]
 budget = 30
@@ -98,7 +98,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 107
+size = 110
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.intercal.generator:intercal_request"
@@ -107,7 +107,7 @@ construction = "esolangs.languages.intercal.generator:intercal_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 903
+size = 906
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.intercal.generator:intercal_request"
@@ -153,5 +153,3 @@ tests = [
     "src/esolangs/languages/intercal/tests/test_intercal.py::test_manual_unary_examples",
 ]
 
-[answer_shape]
-owed_answer_width = "group 4"

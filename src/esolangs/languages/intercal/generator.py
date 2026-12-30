@@ -15,14 +15,19 @@ holds the moves (:func:`_walked`).
 
 Size:
     O(T) for dense tables;
-    n=8 zero: 129 chars; n=10 parity: 107 chars,
-    n=10 random 1847: 903 chars.
+    n=8 zero: 129 chars; n=10 parity: 110 chars,
+    n=10 random 1847: 906 chars.
 
 Decisions:
     Inputs remain in physical order.
-    READ OUT shows the answer mingled with ``#2``: ``IV`` for 0 and ``VI`` for
-    1, one width, where ``_`` and ``I`` were not; a constant writes ``#4`` or
-    ``#6``, the rest pay 3 to 5 characters.
+    READ OUT shows the answer ``a`` as ``#0$'a'$#1``, 1 or 5: ``I`` for 0 and
+    ``V`` for 1, one character each, the shortest READ OUT prints; a constant
+    writes ``#1`` or ``#5``, the rest pay 6 (already grouped) to 8 characters.
+    An ungrouped chain reduces from the right, so ``#0$`` needs no group of its
+    own.  Of a fixed list (one mingle or select with a literal to #9999; two,
+    right-reduced, literals to #999; a unary operator on the answer and one
+    more), none prints I/V shorter; the only cheaper one-character pair is V/X
+    by ``#34~#7$a``, one character less.
     Three statements have one polite, the least of the page's 1/3 to 1/5.
     ``balance=True`` packs short statements into shared rows
     ([ablations.balance_packed_rows]).
@@ -51,9 +56,11 @@ from esolangs.languages.intercal import descriptor
 _MESH = "#"
 _WIDE = (_MESH + descriptor.PAIR[0], _MESH + descriptor.PAIR[1])
 _INPUT = InputSlot(2, _WIDE)
-#: The answer ``a`` is shown as ``a$#2``, 4 or 6: ``IV`` and ``VI`` are one width,
-#: so the output's shape does not reveal it.  A constant table writes it whole.
-_SHOWN = {"0": 4, "1": 6}
+#: The answer ``a`` is shown as ``#0$'a'$#1``: ``'a'$#1`` is 1 or 3, and mingled
+#: under ``#0`` its bits go to the even places, 1 or 5, ``I`` and ``V``: one
+#: width, so the output's shape does not reveal it.  A constant table writes it whole.
+_SHOWN = {"0": 1, "1": 5}
+_BEFORE, _AFTER = "#0$", "$#1"
 type _Statement = str | tuple[TemplateToken, ...]
 
 
@@ -140,7 +147,7 @@ def _words(
     groups = [kept[max(0, end - 5) : end] for end in range(len(kept), 0, -5)]
     statements, _ = _masked(n, groups, inline=False)
     defined, text, quote = _read(table, n, kept, groups, shared=shared)
-    shown = f"READ OUT {quote}{text}{quote}$#2"
+    shown = f"READ OUT {_BEFORE}{quote}{text}{quote}{_AFTER}"
     return _polite([*statements, *defined, shown, "GIVE UP"])
 
 
@@ -164,7 +171,13 @@ def _inlined(
     if not text.endswith(tail):
         return None
     mask = _operand(masks[-1], quote)
-    shown = ("READ OUT ", quote, text.removesuffix(tail), "~", *mask, quote, "$#2")
+    shown = (
+        f"READ OUT {_BEFORE}{quote}",
+        text.removesuffix(tail),
+        "~",
+        *mask,
+        quote + _AFTER,
+    )
     return _polite([*statements, *defined, shown, "GIVE UP"])
 
 
@@ -462,7 +475,8 @@ def _walked(found: Machine, n: int, kept: Sequence[int]) -> TemplateLayout:
     ]
     step = ('.1<-,1SUB".1$', _INPUT, '"')
     statements += [step if i in kept else (".2<-", _INPUT) for i in range(n)]
-    return _polite([*statements, 'READ OUT ".1~#1"$#2', "GIVE UP"])
+    shown = f'READ OUT {_BEFORE}".1~#1"{_AFTER}'
+    return _polite([*statements, shown, "GIVE UP"])
 
 
 def _mingled(
@@ -514,7 +528,7 @@ def _counted(table: str, n: int, kept: Sequence[int]) -> TemplateLayout | None:
     return _polite(
         [
             (".1 <- ", *word),
-            f'READ OUT "#{int(answers[::-1], 2)}~\'?".1~.1"\'"$#2',
+            f'READ OUT {_BEFORE}"#{int(answers[::-1], 2)}~\'?".1~.1"\'"{_AFTER}',
             "GIVE UP",
         ]
     )

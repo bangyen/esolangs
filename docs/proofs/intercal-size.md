@@ -45,8 +45,9 @@ of 32 such results, mingled in a tree: one bit each at the leaves, sixteen in ea
 half of the root. The first mask may have fewer inputs, and with $m\le4$ a
 literal is not mingled.
 
-`READ OUT` shows the answer $a$ grouped and mingled with two, $2a+4$: `IV` or
-`VI`, one width, so the output's shape does not tell the answer.
+`READ OUT` shows the answer $a$ as `#0$'a'$#1`: $a\mathbin{\$}1$ is 1 or 3, and
+under `#0` its bits move to the even places, 1 or 5: `I` or `V`, one character
+each, so the output's shape does not tell the answer.
 
 INTERCAL permits scalar names 1 through 65,535, so the masks fit up to 327,675
 inputs. An ignored input goes to one spare scalar, and a mask's assignment is split
@@ -61,7 +62,7 @@ $W_{j}=2^{r}(W_{j-1}+5)-1+d(j)$, with $r=5$ but for the last. The first pair of 
 mask takes 18 characters, the second 28 and the fifth input 25, so a statement of
 five inputs takes exactly $74+d(j)$ and one of fewer less; the one-level masks'
 $97+d(j)$ is now only an upper bound.
-With $S=\lceil m/5\rceil+2$ statements, the bodies add 20 for the two last, and DO,
+With $S=\lceil m/5\rceil+2$ statements, the bodies add 23 for the two last, and DO,
 PLEASE and newlines $4S-1+4\lceil S/5\rceil$, one statement fewer when the last
 mask is read in `READ OUT`. Each ignored input parts at most one pair, adds at
 most two short statements and halves the table. Each level divides the results by 32, so both

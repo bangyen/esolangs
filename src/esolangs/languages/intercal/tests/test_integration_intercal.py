@@ -14,7 +14,7 @@ def test_describe_shows_the_equal_width_answers(
 ) -> None:
     """The answers are one width; the old zero ``"_\\n"`` once split its line."""
     out = call_main(["describe", "INTERCAL"], capsys)
-    assert "answer: printed output (IV for 0, VI for 1)" in out
+    assert "answer: printed output (I for 0, V for 1)" in out
 
 
 @pytest.mark.medium

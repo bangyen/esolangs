@@ -34,7 +34,7 @@ def test_words_execute_every_row(n: int, kept: tuple[int, ...]) -> None:
         index = int("".join(f"{row:0{n}b}"[slot] for slot in kept), 2)
         assert run_filled(
             run, _narrow(program).source, [PAIR] * n, row, n, TEMPLATE_CHAR
-        ) == ("VI\n" if table[index] == "1" else "IV\n")
+        ) == ("V\n" if table[index] == "1" else "I\n")
 
 
 @pytest.mark.medium
@@ -49,7 +49,7 @@ def test_shared_words_execute_every_row() -> None:
     for row in range(1 << n):
         assert run_filled(
             run, _narrow(program).source, [PAIR] * n, row, n, TEMPLATE_CHAR
-        ) == ("VI\n" if table[row] == "1" else "IV\n")
+        ) == ("V\n" if table[row] == "1" else "I\n")
 
 
 @pytest.mark.medium
@@ -75,7 +75,7 @@ def test_inlined_words_execute_every_row(n: int, kept: tuple[int, ...]) -> None:
         index = int("".join(f"{row:0{n}b}"[slot] for slot in kept), 2)
         assert run_filled(
             run, _narrow(program).source, [PAIR] * n, row, n, TEMPLATE_CHAR
-        ) == ("VI\n" if table[index] == "1" else "IV\n")
+        ) == ("V\n" if table[index] == "1" else "I\n")
 
 
 def test_inlined_words_need_two_masks_and_no_input_ignored_late() -> None:
