@@ -13,7 +13,12 @@ horizontal value counts the laps, so ``x`` tells the way in from the lap.
 
 The program writes the answers by sum into memory 2, counts each run of inputs
 of one size of weight on a cell of memory 1, steps pointer 2 west by every
-count, a ring a cell, and swaps the answer in.
+count, a ring a cell, and swaps the answer onto a fresh cell east of the
+counts.  There ``x`` tells the answer, each side swaps it back and marks the
+cell by a loop, (2, 0) for 0 and (1, 0) for 1, and turns the run back: run
+backward, every command undoes itself, so the run returns to ``$`` with both
+memories zero but the mark.  West of ``$`` the pointer wraps to the bottom
+row, which walks pointer 1 to the mark, negates it and adds 2.
 """
 
 from collections.abc import Sequence
@@ -52,9 +57,34 @@ def summed_rows(weights: Sequence[int], answers: str) -> list[str]:
         rows[-1] = rows[-1].ljust(width) + "\\"
         rows += ["/" + back.ljust(width - 1) + "/", *_ring(size)]
         here = column
-    rows[-1] += TEMPLATE_CHAR * (len(weights) - last) + "s@"
+    rows[-1] += TEMPLATE_CHAR * (len(weights) - last)
+    rows += _cleanup(rows, len(runs) - here, len(runs))
     step = max(map(len, rows)) - 1
     return ["\\" + row[at : at + step] for at in range(0, len(row), step)] + rows
+
+
+def _cleanup(rows: list[str], east: int, fresh: int) -> list[str]:
+    """End the last row on a fresh cell and draw the loops under it; return the rows.
+
+    ``east`` cells take pointer 1 past the counts to cell ``fresh``, where ``s``
+    brings the answer in and a mirror turns south onto ``X``: a 0 goes west, a
+    1 east, each through an ``s`` that zeroes the cell again and down onto a
+    loop that marks it (2, 0) or (1, 0).  The last row walks to the mark from
+    column 0, negates it and adds 2.
+    """
+    rows[-1] += "1" * east + "s\\"
+    e = len(rows[-1]) - 1
+    below = [
+        " " * (e - 2) + "/sXs\\",
+        " " * (e - 3) + "/X \\/X\\",
+        " " * (e - 3) + "\\++/\\+/",
+    ]
+    final = "/" + "1" * fresh + "CC++@"
+    if len(final) <= e - 3:
+        below[-1] = final + below[-1][len(final) :]
+    else:
+        below.append(final)
+    return below
 
 
 def _ring(size: int) -> tuple[str, str]:

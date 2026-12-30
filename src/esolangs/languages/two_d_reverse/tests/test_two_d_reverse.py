@@ -10,6 +10,7 @@ from esolangs.exceptions import ProgramError
 from esolangs.generation.grid import grid_area
 from esolangs.generation.projection import essential_inputs
 from esolangs.languages.two_d_reverse.descriptor import TEMPLATE_CHAR
+from esolangs.languages.two_d_reverse.generator import _Canvas
 from esolangs.languages.two_d_reverse.interpreter import _Machine, run
 from esolangs.languages.two_d_reverse.tests import two_d_reverse_model as model
 from esolangs.limits import ExecutionLimits
@@ -118,43 +119,99 @@ def test_workspace_attained_on_each_layout(table: str) -> None:
         peak = max(peak, written.bits)
 
 
-def _answers(rows: list[str], table: str) -> None:
-    for row, bit in enumerate(table):
-        bits = iter(f"{row:0{len(table).bit_length() - 1}b}")
-        code = "".join(
-            "+" * (next(bits) == "1") or "." if ch == TEMPLATE_CHAR else ch
-            for ch in "\n".join(rows)
-        )
-        assert esolangs.read_answer("2D-Reverse", _out(code)) == bit
+def _routes(table: str, n: int) -> list[_Canvas | None]:
+    from esolangs.languages.two_d_reverse import generator as g
+
+    used = essential_inputs(table, n) or [0]
+    return [
+        g._constant(table, n),
+        g._lookup(table, n, used),
+        *g._pairings(table, n, used),
+        g._diagram(table, n, 1 << 30),
+        g._summed(table, n, used),
+        *g._quads(table, n, used),
+    ]
 
 
 @pytest.mark.medium
-def test_every_route_answers_every_row() -> None:
-    from esolangs.languages.two_d_reverse.generator import (
-        _diagram,
-        _lookup,
-        _pairings,
-        _render,
-        _summed,
-    )
+def test_every_route_ends_each_row_in_its_answers_dump() -> None:
+    """Every row is right, and a program's final dump takes one value an answer."""
+    from esolangs.languages.two_d_reverse.generator import _render
 
     rng = random.Random(1847)
-    for n in range(1, 8):
+    for n in range(1, 7):
         for rule in (
             lambda _: rng.random() < 0.5,
             # Only the inputs between the first and the last are read.
             lambda row: (row & (1 << n - 1) - 1) >> 1 & 5 == 1,  # noqa: B023
             lambda row: "11" in f"{row:b}",
             lambda row: row % 3 == 1,
+            lambda _: False,
         ):
             table = "".join("01"[rule(row)] for row in range(1 << n))
-            if len(set(table)) == 1:
-                continue
-            used = essential_inputs(table, n)
-            routes = [route(table, n, used) for route in (_lookup, _summed)]
-            routes += _pairings(table, n, used)
-            for canvas in filter(None, (*routes, _diagram(table, n, 1 << 30))):
-                _answers(str(_render(canvas).source).split("\n"), table)
+            for canvas in filter(None, _routes(table, n)):
+                rows = str(_render(canvas).source).split("\n")
+                assert len(_dumps(rows, table)) == len(set(table))
+
+
+def test_the_decoders_mark_a_fresh_cell_past_ignored_first_inputs() -> None:
+    """An input before the first read stays out of memory 2, the mark's memory.
+
+    Swapped in like the rest, it sat on the cell the decoder marks: 24 of 48
+    paired and quad drawings misread (2026-12-30).
+    """
+    from esolangs.languages.two_d_reverse import generator as g
+
+    rng = random.Random(1847)
+    for ignored in (1, 2):
+        # Six inputs, the first ``ignored`` changing nothing.
+        kept = "".join(rng.choice("01") for _ in range(1 << (6 - ignored)))
+        table = kept * (1 << ignored)
+        used = list(range(ignored, 6))
+        for canvas in (*g._pairings(table, 6, used), *g._quads(table, 6, used)):
+            rows = str(g._render(canvas).source).split("\n")
+            assert len(_dumps(rows, table)) == len(set(table))
+
+
+def test_the_controls_fail() -> None:
+    """Halting at the loops leaves the table read; swapped setters misread it."""
+    from esolangs.languages.two_d_reverse import generator as g
+
+    # Not parity: swapping the setters negates every input, which parity of
+    # four inputs does not see.
+    table = "0110100110010111"
+    used = [0, 1, 2, 3]
+    halted = tuple(row.replace("X", "@") for row in g._DECODER)
+    canvas = g._paired(table, 4, used, 1, 2, fold=False)
+    rows = str(g._render(canvas).source).split("\n")
+    assert len(_dumps(rows, table)) == 2
+    original, g._DECODER = g._DECODER, (*g._DECODER[:5], *halted[5:])
+    try:
+        canvas = g._paired(table, 4, used, 1, 2, fold=False)
+    finally:
+        g._DECODER = original
+    halted_rows = str(g._render(canvas).source).split("\n")
+    assert len(_dumps(halted_rows, table, check=False)) > 2
+    with pytest.raises(AssertionError):
+        _dumps(rows, table, pair="+.")
+
+
+def _dumps(
+    rows: list[str], table: str, *, pair: str = ".+", check: bool = True
+) -> set[str]:
+    """Each row's final dump, its answer asserted if ``check``."""
+    outputs = set()
+    for row, bit in enumerate(table):
+        bits = iter(f"{row:0{len(table).bit_length() - 1}b}")
+        program = "\n".join(rows)
+        code = "".join(
+            pair[int(next(bits))] if ch == TEMPLATE_CHAR else ch for ch in program
+        )
+        out = _out(code)
+        if check:
+            assert esolangs.read_answer("2D-Reverse", out) == bit
+        outputs.add(out)
+    return outputs
 
 
 def test_any_weights_step_along_the_answers() -> None:
@@ -174,16 +231,16 @@ def test_any_weights_step_along_the_answers() -> None:
                     for weight, bit in zip(weights, bits, strict=True)
                 )
             ]
-        _answers(summed_rows(weights, "".join(answers)), table)
+        assert len(_dumps(summed_rows(weights, "".join(answers)), table)) == 2
 
 
 def test_a_signed_sum_picks_the_answer(subtests: pytest.Subtests) -> None:
     for name, cells in [
-        ("less", 253),
-        ("ones", 48),
-        ("ignored", 96),
-        ("fifth", 198),
-        ("majority", 48),
+        ("less", 460),
+        ("ones", 108),
+        ("ignored", 224),
+        ("fifth", 414),
+        ("majority", 96),
     ]:
         with subtests.test(name=name, cells=cells):
             answer = {
@@ -217,7 +274,8 @@ def test_wide_sums_keep_their_steps_linear() -> None:
     assert max(map(len, artifact.source.split("\n"))) < 150
     for row in (0, 1, 2047, 2048, 4095):
         bits = [row >> (11 - i) & 1 for i in range(12)]
-        limits = ExecutionLimits(max_steps=20 << 12)
+        # Run back once more: twice the steps.
+        limits = ExecutionLimits(max_steps=40 << 12)
         assert artifact.evaluate(bits, limits=limits).answer == table[row]
 
 

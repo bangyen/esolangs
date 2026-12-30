@@ -2,7 +2,9 @@ r"""The simplest 2D-Reverse generator: the table in memory 2, a cell a row.
 
 One path writes the table, climbing the even rows and descending the odd ones, and
 the index line under it moves memory pointer 2 to the row's cell, a block an input:
-the first inputs' blocks step it up, the others' west.
+the first inputs' blocks step it up, the others' west.  Under it a loop marks
+the cell (-1, 0) of memory 1 by the answer and runs everything back, and the
+run ends west of ``$`` on that cell, set to the answer.
 """
 
 
@@ -34,9 +36,8 @@ def plain(table: str) -> str:
     put(0, rows, "/.$" + "?1" * n)
     put(0, rows + 1, "\\\\" + "2" * (wide - 1 if high else 2 * wide - 1))
     line = rows + 3
-    for y, text in enumerate((" @", "/xs1", " 1", " \\+@"), line - 1):
-        put(0, y, text)
-    x = 4
+    put(0, line, "/   /1")
+    x = 6
     for i in range(n):
         if i < high:
             put(x, line - 1, "/\\")
@@ -51,6 +52,18 @@ def plain(table: str) -> str:
             put(x, line, "x" + " " * span + "X1")
             put(x, line + 1, "\\" + "." * span + "/")
             x += span + 3
+    bottom = max(y for _, y in grid) + 1
+    cleanup = (
+        " \\ \\  /+\\",
+        "@+1/  s",
+        "/   xsx X+\\",
+        "      \\ /",
+        "\\         /",
+    )
+    for y, text in enumerate(cleanup, bottom):
+        for at, char in enumerate(text):
+            if char != " ":
+                grid[at, y] = char
     drawn = [""] * (max(y for _, y in grid) + 1)
     for (at, y), char in sorted(grid.items()):
         drawn[y] = drawn[y].ljust(at) + char
