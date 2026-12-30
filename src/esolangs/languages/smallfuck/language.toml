@@ -169,3 +169,7 @@ budget = 10
 band = "fast"
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 notes = "The pointer walk takes `counted_lookup`'s weights: inputs the table cannot tell apart share one, so a class of g is a digit of g + 1 values where binary weights spend 2^g rows. Random functions of each class's count, old to new: classes 6+6 at n=12 6559 to 163 characters and interleaved 9090 to 155, 4+4+4 9400 to 358, 10+1+1 7077 to 147; 5+5 at n=10 2662 to 125, 4+3+3 2625 to 227; 4+4 at n=8 640 to 86, 3+3+2 663 to 141. The 256 three-input tables total 6468 against 7054 and the four-input maximum is 59 against 61; random seed 1847 and the symmetric tables are unchanged. Every row right on all sixteen class tables at n=8, 10, 12 and on the 2052 tables of notes/smallfuck-count/verify.py; on 3+3+2 interleaved a dropped mark gets 3 of 256 rows wrong and a dropped step 125 (notes/smallfuck-count/classes.py)."
+
+[setters]
+# tests/proofs/test_conventions.py: a pair other than 0/1 says why.
+pair = "The only commands are `*<>[]`, so `1` cannot flip a cell: `*` flips it for 1 and the no-op `x` leaves it for 0, each still a tape cell. `0` is a no-op too; `x` over it is a choice, not forced."

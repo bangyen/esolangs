@@ -157,3 +157,7 @@ unit = "characters"
 "0110100110010110" = { commands_by_row = { "0" = 124, "1" = 124, "2" = 124, "3" = 124, "4" = 124, "5" = 124, "6" = 124, "7" = 124, "8" = 124, "9" = 124, "10" = 124, "11" = 124, "12" = 124, "13" = 124, "14" = 124, "15" = 124 }, source_units = 70 }
 "1101001101101101" = { commands_by_row = { "0" = 181, "1" = 181, "2" = 188, "3" = 188, "4" = 181, "5" = 181, "6" = 181, "7" = 181, "8" = 188, "9" = 188, "10" = 188, "11" = 188, "12" = 181, "13" = 181, "14" = 188, "15" = 188 }, source_units = 101 }
 "11111110" = { commands_by_row = { "0" = 99, "1" = 99, "2" = 99, "3" = 99, "4" = 106, "5" = 106, "6" = 113, "7" = 113 }, source_units = 60 }
+
+[setters]
+# tests/proofs/test_conventions.py: a pair other than 0/1 says why.
+pair = "Names, not digits: each node rebinds the Comp entries of `a` and `b` to its 0 and 1 children, and the input fires one. The digits 0 and 1 are the leaves' bound values, the answer printed at exit, which a later input runs as a no-op."

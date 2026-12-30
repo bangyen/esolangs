@@ -133,3 +133,7 @@ unit = "characters"
 
 [answer_shape]
 answer_pair = "Page symbols, not numbers: the dump is the page's queue notation, and the answer is the bracket after the start queue's front opens. True is ], the front queue empty ([]), and false is [, the front queue holding a queue ([[); one character each, the page's two brackets."
+
+[setters]
+# tests/proofs/test_conventions.py: a pair other than 0/1 says why.
+pair = "Commands, not digits: 0 and 1 are skipped as non-commands. `,` dequeues M's [E], leaving M empty for 0; `.` dequeues and re-enqueues it, keeping M = [E] for 1; a later `[` tests whether M is empty."

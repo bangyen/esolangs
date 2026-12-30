@@ -189,3 +189,7 @@ folding_constant = "the lookup queues every answer and keeps one half an input, 
 trick_prototype = 2026-11-27
 plain_rewrite = 2026-11-27
 blind_reimplementation = 2026-11-27
+
+[setters]
+# tests/proofs/test_conventions.py: a pair other than 0/1 says why.
+pair = "Names, read no/yes: each node defines `n` and `y` as its 0 and 1 halves, and an input calls one. Names may be any printable ASCII but space and parentheses, so digits would serve too; the letters are a choice, not forced."

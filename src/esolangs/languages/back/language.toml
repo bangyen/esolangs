@@ -150,3 +150,7 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/back/tests/oracle_checks.py::check_raw_back",
 ]
+
+[setters]
+# tests/proofs/test_conventions.py: a pair other than 0/1 says why.
+pair = "Commands, not digits: characters other than `\\/<>-+*` do nothing. After the primer `-`, `-` flips the cell back for 0 and `+` leaves it for 1 (it skips only on a 0 bit), so the cell ends at the input's bit."

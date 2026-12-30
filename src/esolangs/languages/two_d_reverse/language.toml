@@ -154,3 +154,7 @@ unit = "cells"
 "0110100110010110" = { commands_by_row = { "0" = 168, "1" = 190, "2" = 142, "3" = 168, "4" = 190, "5" = 216, "6" = 168, "7" = 190, "8" = 142, "9" = 168, "10" = 120, "11" = 142, "12" = 168, "13" = 190, "14" = 142, "15" = 168 }, source_units = 92 }
 "1101001101101101" = { commands_by_row = { "0" = 221, "1" = 245, "2" = 195, "3" = 217, "4" = 251, "5" = 275, "6" = 221, "7" = 245, "8" = 195, "9" = 217, "10" = 165, "11" = 191, "12" = 221, "13" = 245, "14" = 195, "15" = 217 }, source_units = 133 }
 "11111110" = { commands_by_row = { "0" = 92, "1" = 116, "2" = 116, "3" = 140, "4" = 116, "5" = 140, "6" = 140, "7" = 166 }, source_units = 82 }
+
+[setters]
+# tests/proofs/test_conventions.py: a pair other than 0/1 says why.
+pair = "Commands, not digits: `0` is refused as no command and `1` moves memory pointer 1. On the input row heading east `.` does nothing and `+` adds 1 to memory 1's cell, so the cell holds the bit."

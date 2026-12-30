@@ -193,5 +193,6 @@ answer_width = "An answer is a whole instruction in the page's notation, 'a perm
 # character says why it is forced and minimal.
 zero = "(0) 1"
 one = "1 (0)"
+pair = "Instructions, not digits: the page's only operation rearranges instructions, so an input is a whole instruction body, [(0) 1], the identity, for 0 and [1 (0)], which moves itself over the next instruction for the pointer to skip, for 1."
 blank = "Forced. The page separates the instructions, and the elements inside one, by whitespace and nothing else. Two fills S0 and S1 with no whitespace in one fixed frame would lie inside one element of one instruction, since ][ is not page notation; that instruction then has the same k elements in both programs, k - 1 of them identical. Its elements are a permutation of 0..k-1, which forces the last one, and moving the parenthesis changes a second element outside the fill, so S0 = S1, a contradiction."
 minimal = "Every instruction of two elements is 5 characters, [(0) 1] and its kind, and the only shorter instruction is the nop [(0)], which has one spelling, so no shorter equal-width pair exists."

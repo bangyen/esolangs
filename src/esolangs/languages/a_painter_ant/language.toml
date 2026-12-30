@@ -163,3 +163,7 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/a_painter_ant/tests/oracle_checks.py::check_raw_a_painter_ant",
 ]
+
+[setters]
+# tests/proofs/test_conventions.py: a pair other than 0/1 says why.
+pair = "Moves, not digits: any character but nsew, NSEW, pP and whitespace is refused. `n` steps north only onto black, `N` only onto white; with the north cell black a 0 climbs and a 1 stays."
