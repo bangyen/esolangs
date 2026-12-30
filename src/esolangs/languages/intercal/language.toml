@@ -154,4 +154,4 @@ tests = [
 ]
 
 [answer_shape]
-answer_pair = "Not 0/1: READ OUT prints \"in butchered Roman numerals\", where zero is the empty text, narrower than any numeral, and 2 is II, two characters; the one-character numerals are I, V, X, L, C, D and M (1, 5, 10, ...), so I (1) for false and V (5) for true are the two smallest."
+answer_pair = "Not 0/1: READ OUT prints \"in butchered Roman numerals\", where zero is an overline with no character under it (READ OUT #0 prints _ and an empty line), no one-character numeral, and 2 is II, two characters; the one-character numerals are I, V, X, L, C, D and M (1, 5, 10, ...), so I (1) for false and V (5) for true are the two smallest."
