@@ -53,7 +53,7 @@ LANGUAGE = LanguageDeclaration(
         capabilities=CAPABILITIES,
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
-    example=Example(expected="Tape: [0] 1 0 0 0 0 0 0 0 0 0 0 0 0 0"),
+    example=Example(expected="Tape: [0] 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"),
     contract=BooleanContract(
         answer_mode="dump",
         answer_pattern=r"\ATape:[ 01]*\[([01])\]",

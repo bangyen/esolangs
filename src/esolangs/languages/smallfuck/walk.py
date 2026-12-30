@@ -4,8 +4,9 @@ A frame is a mark, one cell a state and the input's slot.  Frames are written
 rightward and walked leftward, so the slots' order reads the last input
 first; one loop flips the next frame's cell for the new state, and the frame
 past the first input is marked 0 on the answer's cell, where the pointer
-returns.  The step's text is stored once: n=12 two adjacent ones, 916 -> 217
-chars (2026-12-26), 220 with the return.
+returns.  Every state cell and slot is cleared on the way, so only the
+answer differs between rows.  The step's text is stored once: n=12 two
+adjacent ones, 916 -> 217 chars (2026-12-26), 220 with the return.
 """
 
 from __future__ import annotations
@@ -41,8 +42,9 @@ def walk(table: str, n: int, used: list[int]) -> TemplateLayout | None:
     states = len(found.answers)
     bit, width = states + 1, states + 2
 
-    # An ignored slot flips a cell no frame reaches: cell 0, or one past all.
-    parts: list[TemplateToken] = [*(SLOT,) * first]
+    # An ignored slot flips a cell no frame reaches, cell 0 or one past all,
+    # and ``[*]`` clears it.
+    parts: list[TemplateToken] = [*(SLOT,) * first, "[*]" * bool(first)]
     at = 0
     for frame in range(passes):
         base = 2 + (frame + 1) * width
@@ -50,7 +52,7 @@ def walk(table: str, n: int, used: list[int]) -> TemplateLayout | None:
         at = base + bit
     last = 2 + passes * width
     if stop := n - first - passes:
-        parts += [_go(at, last + width), *(SLOT,) * stop]
+        parts += [_go(at, last + width), *(SLOT,) * stop, "[*]"]
         at = last + width
     parts.append(_go(at, last + 1 + found.start) + "*" + _go(1 + found.start, 0))
 
@@ -62,7 +64,11 @@ def walk(table: str, n: int, used: list[int]) -> TemplateLayout | None:
         here, low, high = 1 + state, 1 + zero - width, 1 + one - width
         body.append(_go(at, here) + "[*" + _go(here, low) + "*")
         cursor = low
-        if zero != one:
+        if zero == one:
+            # The slot is cleared unread.
+            body.append(_go(low, bit) + "[*]")
+            cursor = bit
+        else:
             # On a 1 the flip moves from the zero move's cell to the one's.
             body.append(_go(low, bit) + "[*" + _go(bit, low) + "*")
             body.append(_go(low, high) + "*" + _go(high, bit) + "]")
@@ -73,10 +79,11 @@ def walk(table: str, n: int, used: list[int]) -> TemplateLayout | None:
     parts.append("[" + "".join(body) + "]")
 
     at = 0
+    # The state's cell is cleared, and copied to the answer's first if it answers 1.
     for state, answer in enumerate(found.answers):
-        if answer:
-            here = 1 + state
-            parts.append(_go(at, here) + "[*" + _go(here, 0) + "*" + _go(0, here) + "]")
-            at = here
+        here = 1 + state
+        copy = _go(here, 0) + "*" + _go(0, here) if answer else ""
+        parts.append(_go(at, here) + "[*" + copy + "]")
+        at = here
     parts.append(_go(at, 0))
     return layout_fragments(parts)
