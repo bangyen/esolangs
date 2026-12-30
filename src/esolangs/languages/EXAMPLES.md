@@ -67,7 +67,7 @@ don't edit by hand.
 | `hot/hot.txt` | Hot | `0001` | `01` | 01 | '0' |
 | `iebel/iebel.txt` | IEBEL | `0001` | `01` | 01 | '0' |
 | `im_a_queue/im-a-queue.txt` | im a queue | `0001` | `01` | embedded 01 | '0' |
-| `inject/inject.txt` | Inject | `0001` | `01` | 0 1 | '0\n' |
+| `inject/inject.txt` | Inject | `0001` | `01` | 0 1 | '0' |
 | `intercal/intercal.txt` | INTERCAL | `0001` | `01` | ZERO ONE | 'I' |
 | `irc_trench/irc-trench.txt` | Would you rather read IRC logs while dying in a trench or die in a trench while reading IRC logs? | `0001` | `01` | 01 | '0' |
 | `jumpless_language/jumpless-language.txt` | Jumpless Language | `0001` | `01` | 01 | '0' |
@@ -76,7 +76,7 @@ don't edit by hand.
 | `line/line.png` | Line | `0001` | `01` | 0 1 | '0' |
 | `lorry/lorry.txt` | Lorry | `0001` | `01` | 0 1 | '0 0\n' |
 | `malbolge/malbolge.txt` | Malbolge | `0001` | `01` | 01 | '0' |
-| `markont/markont.txt` | Markont | `0001` | `01` | embedded 01 | 'Book:\nPrice A: 1\nPrice O: 0\n' |
+| `markont/markont.txt` | Markont | `0001` | `01` | embedded 01 | 'Book: SELL 1 A MARKET\nPrice O: 0\nPrice A: 0\n' |
 | `minsky_swap/minsky-swap.txt` | Minsky Swap | `0001` | `01` | embedded 01 | 'Register 1: 0\nRegister 2: [0]\n' |
 | `moar_cheese_3/moar-cheese-3.txt` | moar cheese :3 | `0001` | `01` | embedded 01 | '0' |
 | `monotonic_boolfuck/monotonic-boolfuck.txt` | Monotonic Boolfuck | `0001` | `01` | 01 | '0' |
@@ -99,7 +99,7 @@ don't edit by hand.
 | `smallfuck/smallfuck.txt` | Smallfuck | `0001` | `01` | embedded 01 | 'Tape: [0] 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0' |
 | `smu/smu.txt` | Smu | `0001` | `01` | 01 | '0' |
 | `sonata/sonata.txt` | Sonata | `0001` | `01` | 01 | '=0' |
-| `stackflow/stackflow.txt` | StackFlow | `0001` | `01` | embedded 01 | '0\n' |
+| `stackflow/stackflow.txt` | StackFlow | `0001` | `01` | embedded 01 | '0' |
 | `stisp/stisp.txt` | Stisp | `0001` | `01` | embedded 01 | '0' |
 | `subleq/subleq.txt` | Subleq | `0001` | `01` | 01 | '0' |
 | `suffolk/suffolk.txt` | Suffolk | `0001` | `01` | 01 | '0' |
@@ -140,7 +140,7 @@ don't edit by hand.
 - **fractran** -- FRACTRAN has neither input nor output: the inputs are the exponents in the starting product, and the answer is the value the run stops on -- 1 for a zero and 2 for a one
 - **globe** -- The program reads each input with ?, which "reads one byte from input", then a newline after the last, and prints the answer as '0' or '1'.
 - **im-a-queue** -- im a queue has no I/O: each input is the bit one 1x enqueues, and the answer is the last bit removed before the halt, which the interpreter prints alone
-- **inject** -- send terminates each line, so the answer ends in a newline
+- **inject** -- send separates lines by newlines, so a one-line answer prints bare
 - **intercal** -- INTERCAL READ OUT prints #0$'a'$#1, 1 or 5: I for 0, V for 1
 - **jumpless-language** -- Characters 0/1 encode inputs; Input reads each one.
 - **laserfuck** -- the initial heading is random by spec, so the example pins the source it is drawn from: seed 0 draws heading 3
@@ -161,7 +161,7 @@ don't edit by hand.
 - **stisp** -- Stisp has no input or output: each input is the atom 0 or 1 in the template, and the result printed at halt is the answer atom
 - **thue** -- Thue draws which rewrite to make, by spec, and the interpreter draws too; this program's rewrites never overlap and read one line at a time, so every order gives the same answer
 - **trill-gag** -- Trill Gag has no I/O: inputs are queue items and the queue at a repeated lap boundary is 0 0 0 0 4 or 1 0 0 0 4 on its Queue: line; the answer is its front, 0 (false) or 1 (true)
-- **turing-code** -- Inputs are tape cells 1 or 2; the halted tape prints [2] for one, [1] for zero: both nonzero, as the printed tape drops blank ends, and one width, as the inputs are
+- **turing-code** -- Inputs are tape cells 0 or 1; the halted tape prints [2] for one, [1] for zero: both nonzero, as the printed tape drops blank ends, and one width, as the inputs are
 - **unary** -- Halt means 0, a fixed cycle means 1.
 - **vertical-bar** -- | has no output and no halt: at a repeated configuration the tape prints on its Tape: line, then the program counter and its direction, and the answer is the bracketed cell under the pointer
 - **vines** -- Vines reports only through its memory plane, printed at the halt on the Memory: line one hex digit a cell; the answer is the last cell
