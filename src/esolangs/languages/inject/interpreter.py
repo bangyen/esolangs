@@ -25,8 +25,12 @@ Errors:
     pointer before the program.
 
 Decisions:
-    * Blocks are lists of lines and ``send`` terminates each with a newline
-      (the cat program needs it).
+    * Blocks are lists of lines; ``send`` writes them with a newline between
+      two lines, its own or an earlier send's, and none after the last, so a
+      one-line answer prints bare.  The page says only "Writes the contents
+      of the label-block ... to STDOUT"; neither reading makes the wiki cat
+      exact for every input (a last line without a newline gains one, or
+      one with it loses it).
     * ``readto`` empties the block at EOF: the wiki cat loops while
       ``skipif`` sees "at least one line", so EOF is its only clean exit, and
       it copies blank lines.
@@ -292,7 +296,7 @@ def _advance(
     output: tuple[str, ...] = ()
 
     if command == "send":
-        output = tuple(text + "\n" for text in _contents(state, rest))
+        output = tuple(_contents(state, rest))
     elif command == "readto":
         # EOF (``None``) empties the block; a blank line is one empty line.
         state = _replaced(state, rest, [] if line_in is None else [line_in])
@@ -352,6 +356,7 @@ class _Machine:
         self.io = io
         self._writer = _BufferedOutput()
         self._sent_lines = 0
+        self._printed = False
         self._input_reads = 0
         self._pending_line: tuple[str | None] | None = None
         self.ind = 0
@@ -465,7 +470,9 @@ class _Machine:
 
         state, output = _advance(self._state, line_in)
         for text in output[self._sent_lines :]:
-            self._writer.write(self.io, text)
+            # A newline separates two sent lines: a lone answer prints bare.
+            self._writer.write(self.io, "\n" + text if self._printed else text)
+            self._printed = True
             self._sent_lines += 1
         self._restore(state)
         self._pending_line = None

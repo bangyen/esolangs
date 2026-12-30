@@ -43,9 +43,7 @@ LANGUAGE = LanguageDeclaration(
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
-        note="send terminates each line, so the answer ends in a newline",
+        note="send separates lines by newlines, so a one-line answer prints bare",
     ),
-    # ``send`` terminates every line it writes, so the answer arrives
-    # with a newline after it -- there is no other output command.
-    example=Example(expected="0\n"),
+    example=Example(expected="0"),
 )

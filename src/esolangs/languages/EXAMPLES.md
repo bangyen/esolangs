@@ -67,7 +67,7 @@ don't edit by hand.
 | `hot/hot.txt` | Hot | `0001` | `01` | 01 | '0' |
 | `iebel/iebel.txt` | IEBEL | `0001` | `01` | 01 | '0' |
 | `im_a_queue/im-a-queue.txt` | im a queue | `0001` | `01` | embedded 01 | '0' |
-| `inject/inject.txt` | Inject | `0001` | `01` | 0 1 | '0\n' |
+| `inject/inject.txt` | Inject | `0001` | `01` | 0 1 | '0' |
 | `intercal/intercal.txt` | INTERCAL | `0001` | `01` | ZERO ONE | 'I\n' |
 | `irc_trench/irc-trench.txt` | Would you rather read IRC logs while dying in a trench or die in a trench while reading IRC logs? | `0001` | `01` | 01 | '0' |
 | `jumpless_language/jumpless-language.txt` | Jumpless Language | `0001` | `01` | 01 | '0' |
@@ -140,7 +140,7 @@ don't edit by hand.
 - **fractran** -- FRACTRAN has neither input nor output: the inputs are the exponents in the starting product, and the answer is the value the run stops on -- 1 for a zero and 2 for a one
 - **globe** -- The program reads each input line with ?, which "reads one byte from input", and prints the answer as '0' or '1'.
 - **im-a-queue** -- im a queue has no I/O: each input is the bit one 1x enqueues, and the answer is the last bit removed before the halt, which the interpreter prints alone
-- **inject** -- send terminates each line, so the answer ends in a newline
+- **inject** -- send separates lines by newlines, so a one-line answer prints bare
 - **intercal** -- INTERCAL READ OUT prints #0$'a'$#1, 1 or 5: I for 0, V for 1
 - **jumpless-language** -- Characters 0/1 encode inputs; Input reads each one.
 - **laserfuck** -- the initial heading is random by spec, so the example pins the source it is drawn from: seed 0 draws heading 3

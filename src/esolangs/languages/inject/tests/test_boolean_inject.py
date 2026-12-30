@@ -43,7 +43,7 @@ class TestInject:
             if max(map(len, plain.splitlines())) <= width:
                 assert program == plain
             for row in range(1 << n):
-                assert run_inject(program, list(f"{row:0{n}b}")) == table[row] + "\n"
+                assert run_inject(program, list(f"{row:0{n}b}")) == table[row]
 
     def test_chunked_lookup_drops_ignored_inputs(self) -> None:
         """Input 2 of 7 is read and never tested; the table is indexed without it."""
@@ -55,7 +55,7 @@ class TestInject:
         full = small + small[::-1]
         assert len(program) < 0.7 * len(boolean._inject_banded(input_weights(full, 7)))
         for row in range(128):
-            assert run_inject(program, list(f"{row:07b}")) == table[row] + "\n"
+            assert run_inject(program, list(f"{row:07b}")) == table[row]
 
     def test_chunked_source_growth_is_linear(self) -> None:
         sizes = [
@@ -74,7 +74,7 @@ def test_leading_ignored_inputs_are_read_ahead_of_the_loop() -> None:
         assert len(program) == base + len("readto c\n") * ignored
         for row in range(0, len(table), 5):
             bits = list(f"{row:0{5 + ignored}b}")
-            assert run_inject(program, bits) == table[row] + "\n"
+            assert run_inject(program, bits) == table[row]
 
 
 @pytest.mark.medium
@@ -93,7 +93,7 @@ def test_constant_scratch_reuse_reads_first_and_preserves_the_next_line() -> Non
             steps, _written = measure_run(machine, limit=n + 7)
             assert machine.halted
             assert steps == n + 7
-            assert stream.getvalue() == bit + "\n"
+            assert stream.getvalue() == bit
             assert stream.input_str() == "Q"
     assert three_input_corpus_size("Inject") == 25494
 

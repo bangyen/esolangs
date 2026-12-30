@@ -84,7 +84,7 @@ def _check_interrupted_send(monkeypatch) -> None:
     api = Language("Inject")
     limits = ExecutionLimits(max_steps=32)
     expected = api.run(program, limits=limits).unwrap()
-    assert expected.output == "Hello\nworld!\n"
+    assert expected.output == "Hello\nworld!"
     write = ScriptedIO._write
     attempts = []
     error = HaltError("second line interrupted")
@@ -103,18 +103,18 @@ def _check_interrupted_send(monkeypatch) -> None:
         debugger.step()
     assert caught.value is error
     assert debugger.snapshot() == (*boundary, (1, 1))
-    assert error.partial_output == "Hello\nw"
+    assert error.partial_output == "Hello\n"
     assert error.observation == debugger.observation
     assert debugger.observation.steps == 0
     assert debugger.run(limits=limits) == "halted"
     assert debugger.observation == expected
-    assert attempts == ["Hello\n", "world!\n", "orld!\n"]
+    assert attempts == ["Hello", "\nworld!", "world!"]
 
 
 class TestWikiExamples:
     def test_hello_world(self, monkeypatch) -> None:
         """The block is sent, then skipped over rather than executed."""
-        assert _run(HELLO_WORLD) == "Hello, world!\n"
+        assert _run(HELLO_WORLD) == "Hello, world!"
         source = HELLO_WORLD.splitlines()
         factory = prepare_machine(source, {})
         source.clear()
@@ -123,7 +123,7 @@ class TestWikiExamples:
         untouched = second.snapshot()
         while not first.halted:
             first.step()
-        assert first_io.getvalue() == "Hello, world!\n"
+        assert first_io.getvalue() == "Hello, world!"
         assert second.snapshot() == untouched
         assert second_io.getvalue() == ""
         _check_interrupted_send(monkeypatch)
@@ -135,7 +135,8 @@ class TestWikiExamples:
             for last in ["", "0", "skip", "  ", "cd"]:
                 data = f"{first}\n\n{last}\n"
                 _check(_Machine, CAT, data)
-                assert _run(CAT, data) == data
+                # Newlines separate the lines sent: the last one's is not sent.
+                assert _run(CAT, data) == data[:-1]
                 state = (
                     tuple(CAT.splitlines()),
                     {"loop": (0, 4), "data": (5, 6)},
@@ -148,13 +149,13 @@ class TestWikiExamples:
                     CAT,
                     data,
                     lambda m: (*m._state, m._input_reads),
-                    (state, True, data, len(data), len(data)),
+                    (state, True, data[:-1], len(data), len(data)),
                 )
 
     def test_wiki_truth_machine_is_inverted(self) -> None:
         """The wiki's truth machine halts on 1 and loops on 0 -- backwards."""
         # On "1" it halts after a single print -- the 0 case's behaviour.
-        assert _run(WIKI_TRUTH_MACHINE, "1\n") == "1\n"
+        assert _run(WIKI_TRUTH_MACHINE, "1\n") == "1"
 
         # On "0" it loops forever -- the 1 case's behaviour -- and the loop
         # revisits a state, so it is provable rather than merely slow.
@@ -167,7 +168,7 @@ class TestCorrectedTruthMachine:
         """The 1 branch loops, and revisits a state so the loop is proven."""
         io = ScriptedIO("1\n")
         assert not run_until_halt_or_cycle(_Machine(INJECT_TRUTH_MACHINE, io))
-        assert io.getvalue() == "1\n"
+        assert io.getvalue() == "1"
 
 
 class TestCommands:
@@ -184,8 +185,8 @@ class TestCommands:
                 "data;",
             ]
         )
-        assert _run(program) == "heLo\n"
-        assert _run("data;\nx\ry\ndata;\nsend data") == "x\ry\n"
+        assert _run(program) == "heLo"
+        assert _run("data;\nx\ry\ndata;\nsend data") == "x\ry"
 
         language = Language("Inject")
         path = tmp_path / "source"
@@ -194,7 +195,7 @@ class TestCommands:
             source = f"  inject  data=o/{replacement}{terminator}"
             source += "send data \t\nskip \t\ndata;\nhello\ndata;\n"
             path.write_bytes(source.encode())
-            expected = f"hell{replacement}\n"
+            expected = f"hell{replacement}"
             assert language.run(path).unwrap().output == expected
             bounded = language.run(path, limits=limits).unwrap()
             assert bounded.output == expected
@@ -207,15 +208,15 @@ class TestCommands:
                 ("data;", "x", "data;", "inject data=x$/y ", "send data", "")
             )
             path.write_bytes(source.encode())
-            assert language.run(source).unwrap().output == "y \n"
+            assert language.run(source).unwrap().output == "y "
             bounded = language.run(path, limits=limits).unwrap()
-            assert bounded.output == "y \n"
+            assert bounded.output == "y "
             assert (
                 language.prepare(path).run(limits=limits, isolated=True).unwrap()
                 == bounded
             )
             cli = run_cli("run", language.name, str(path))
-            assert (cli.returncode, cli.stdout, cli.stderr) == (0, "y \n", "")
+            assert (cli.returncode, cli.stdout, cli.stderr) == (0, "y ", "")
 
     def test_inject_backreference(self) -> None:
         """A group reference in the replacement is a real backreference."""
@@ -229,7 +230,7 @@ class TestCommands:
                 "data;",
             ]
         )
-        assert _run(program) == "ba\n"
+        assert _run(program) == "ba"
 
     @pytest.mark.medium
     def test_invalid_regex_is_a_halt_error(self) -> None:
@@ -253,7 +254,7 @@ class TestCommands:
                 1,
             )
             assert caught.value.__suppress_context__
-            assert caught.value.observation == ExecutionResult("x\n", 0, 0, 0, steps=4)
+            assert caught.value.observation == ExecutionResult("x", 0, 0, 0, steps=4)
 
     def test_readto_overwrites_the_block(self) -> None:
         from .oracle_checks import check_raw_inject
@@ -262,12 +263,12 @@ class TestCommands:
         program = "\n".join(
             ["readto data", "send data", "skip", "data;", "old", "data;"]
         )
-        assert _run(program, "new\n") == "new\n"
+        assert _run(program, "new\n") == "new"
 
     def test_a_rewrite_does_not_move_its_own_opening_delimiter(self) -> None:
         """Only positions strictly *after* the rewritten block's start move."""
         program = "\n".join(["d;", "d;", "readto d", "send d", "e;", "x", "e;"])
-        assert _run(program, "A\nB\n") == "A\n"
+        assert _run(program, "A\nB\n") == "A"
 
     def test_skipif_does_not_fire_on_an_empty_block(self) -> None:
         """A false guard falls through to the next line instead of jumping."""
@@ -285,7 +286,7 @@ class TestCommands:
                 "mark;",
             ]
         )
-        assert _run(program) == "here\n"
+        assert _run(program) == "here"
 
     def test_clause_two_returns_to_the_innermost_block(self) -> None:
         """With two blocks enclosing the pointer, the inner one wins."""
@@ -316,7 +317,7 @@ class TestCommands:
             if machine.halted:
                 break
             machine.step()
-        assert machine.io.getvalue().startswith("A\nB\nB\n"), machine.io.getvalue()
+        assert machine.io.getvalue().startswith("A\nB\nB"), machine.io.getvalue()
 
     def test_overlapping_blocks_pick_the_shorter_span(self) -> None:
         """``_innermost`` ranks by span width, not by declaration order."""
@@ -352,7 +353,7 @@ class TestCommands:
 
     def test_a_non_command_line_is_data(self) -> None:
         """A line whose first word is not a command executes as a no-op."""
-        assert _run("not a command\nsend d\nskip\nd;\nx\nd;") == "x\n"
+        assert _run("not a command\nsend d\nskip\nd;\nx\nd;") == "x"
 
 
 class TestMalformed:
@@ -426,7 +427,7 @@ def test_a_malformed_replacement_is_a_halt(tmp_path: Path) -> None:
     passed = run_cli("run", language.name, str(path))
     output = language.run(path).unwrap().output
     assert (passed.returncode, passed.stdout, passed.stderr) == (0, output, "")
-    assert output == "\x1b[2Jy\n"
+    assert output == "\x1b[2Jy"
 
 
 @pytest.mark.medium
@@ -441,7 +442,7 @@ def test_a_rewrite_cannot_erase_a_nested_block_s_delimiters() -> None:
     plan = language.prepare(program)
     limits = ExecutionLimits(max_steps=12)
     for stdin, position, reads, eof in (("q\nw\n", 2, 1, 0), ("", 0, 0, 1)):
-        expected = ExecutionResult("pre\n", position, reads, eof, steps=1)
+        expected = ExecutionResult("pre", position, reads, eof, steps=1)
         debug = plan.make_debugger(stdin=stdin)
         with pytest.raises(HaltError, match="another block's delimiters") as initial:
             debug.run(limits=limits)
@@ -460,13 +461,13 @@ def test_a_rewrite_cannot_erase_a_nested_block_s_delimiters() -> None:
 
     valid = program.replace("send in", "send data").replace("in;\nx\nin;", "x")
     assert (
-        language.run(valid, stdin="q\nw\n", limits=limits).unwrap().output == "pre\nq\n"
+        language.run(valid, stdin="q\nw\n", limits=limits).unwrap().output == "pre\nq"
     )
 
 
 def test_skip_as_the_last_line_exits() -> None:
     """No next line to be a label: the outermost ``skip`` ends the program."""
-    assert _run("send d\nd;\nx\nd;\nskip") == "x\n"
+    assert _run("send d\nd;\nx\nd;\nskip") == "x"
 
 
 def test_inject_needs_a_replacement_and_skip_forms_are_checked() -> None:
@@ -509,7 +510,7 @@ def test_rewrite_transition_keeps_old_lines_and_spans_immutable(monkeypatch) -> 
         interpreter,
         "_parse",
         monkeypatch,
-        cases=(("A\n", "A\n"), ("Z\n", "Z\n"), ("Q\n", "Q\n")),
+        cases=(("A\n", "A"), ("Z\n", "Z"), ("Q\n", "Q")),
     )
 
 
