@@ -22,7 +22,7 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
 (`notes/size-round-8/`, after its builds), and in size rounds 9 to 11 on 24
 more (`notes/size-round-11/gap.jsonl`, after their builds), and again on all of them
-from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five, size round 18's six, size round 19's seven, size round 20's three and size round 21's Collatz Multiverse likewise, its n=12 and n=14 rows unchanged, and size round 22's three and size round 23's four and size round 24's three, alphabet columns only), ranked by the syntax gap where there is one:
+from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five, size round 18's six, size round 19's seven, size round 20's three and size round 21's Collatz Multiverse likewise, its n=12 and n=14 rows unchanged, and size round 22's three and size round 23's four and size round 24's three, alphabet columns only; size round 31 measured twelve again on main 0649c76ab after the 2026-12-30 cleanups, `notes/round-31/gap.jsonl`, the syntax columns scaled by size), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -34,41 +34,41 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | cheeseburger | 7.8 / 5.6 / 4.9 | | |
 | StackFlow | 9.1 / 6.1 / 5.1 | | |
 | Backstroke | 7.8 / 7.0 / 6.7 | | |
-| Markont | 16.7 / 17.7 / 18.0 | 15.7 / 16.6 / 16.8 | `markont.v2.py`, `markont_check.v2.py` |
-| Vines | 8.6 / 6.9 / 6.3 | 7.3 / 5.7 / 5.2 | `vines.py`, `vines_check.py` |
+| Markont | 69.3 / 74.3 / 76.0 | 66.2 / 70.8 / 72.1 | `markont.v2.py`, `markont_check.v2.py` |
+| Vines | 8.8 / 6.9 / 6.3 | 7.3 / 5.6 / 5.1 | `vines.py`, `vines_check.py` |
 | Malbolge | 7.0 / 5.4 / 4.9 | | |
 | OwO | 8.5 / 7.6 / 7.4 | 6.9 / 6.2 / 6.0 | `owo.py` |
 | artppeice | 6.5 / 3.8 / 2.9 | | |
 | Tubes | 6.4 / 5.7 / 5.3 | | |
 | Suffolk | 8.3 / 7.7 / 7.5 | 6.22 / 5.64 / 5.45 | `suffolk.v2.py`, `suffolk_check.v2.py` |
 | Circuit Diagram | 6.2 / 3.9 / 3.2 | | |
-| 2D-Reverse | 5.5 / 4.6 / 4.3 | | |
+| 2D-Reverse | 5.7 / 4.7 / 4.4 | | |
 | IRC trench | 3.6 / 3.5 / 3.5 | | |
 | Bifunge | 9.3 / 7.7 / 7.2 | 5.9 / 4.9 / 4.5 | `bifunge.py`: one bit a cell |
 | BrainIf | 21.1 / 16.7 / 15.3 | 5.8 / 4.9 / 4.5 | `brainif.py`, `brainif_check.py` |
 | Quassaunt | 5.3 / 2.1 / 1.0 | | |
-| Back | 5.4 / 4.9 / 4.8 | | |
+| Back | 6.4 / 5.4 / 5.1 | | |
 | bit~ | 5.3 / 4.9 / 4.7 | | |
-| Vertical bar | 5.1 / 4.2 / 4.0 | | |
+| Vertical bar | 7.4 / 6.5 / 6.2 | | |
 | REFRACTRAN | 5.0 / 4.1 / 3.7 | | |
 | Caballo | 4.8 / 4.7 / 4.6 | | |
 | LaserFuck | 4.9 / 4.1 / 3.8 | | |
 | Monotonic Boolfuck | 4.8 / 4.5 / 4.4 | | |
-| Lorry | 4.8 / 3.8 / 3.4 | | |
+| Lorry | 4.7 / 3.7 / 3.4 | | |
 | Boolfuck | 4.4 / 4.3 / 4.2 | | |
 | im a queue | 4.8 / 4.6 / 4.6 | | |
-| Emblema | 4.8 / 3.1 / 2.6 | | |
+| Emblema | 5.0 / 3.7 / 3.3 | | |
 | B-tapemark | 4.5 / 2.3 / 1.6 | | |
 | Bitwise Cyclic Tag | 4.3 / 4.2 / 4.1 | | |
 | 67tag | 4.1 / 3.5 / 3.3 | | |
 | Container | 4.3 / 3.2 / 2.8 | | |
 | Turing Code | 4.3 / 3.6 / 2.9 | | |
-| A Painter Ant | 4.0 / 3.7 / 3.6 | | |
+| A Painter Ant | 4.7 / 4.0 / 3.8 | | |
 | 3x | 3.4 / 3.2 / 3.2 | | |
 | EGL | 4.2 / 3.8 / 3.7 | | |
 | Qrain | 3.7 / 3.3 / 3.2 | | |
 | 6-5 | 3.9 / 3.6 / 3.5 | | |
-| Smallfuck | 4.1 / 4.0 / 4.0 | | |
+| Smallfuck | 6.7 / 6.6 / 6.6 | | |
 | INTERCAL | 4.0 / 3.8 / 3.7 | | |
 | SLOW ACV MAMMALIAN | 31.2 / 30.5 / 30.2 | 3.3 / 3.2 / 3.2 | `slow_acv.py`, `slow_acv_check.py` |
 | Blindfolded Arithmetic | 9.0 / 8.8 / 8.7 | 3.83 / 3.71 / 3.67 | `blindfolded.v2.py`, `blindfolded_check.v2.py` |
@@ -80,7 +80,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | oBrainfuck | 3.5 / 3.3 / 3.2 | | |
 | Nandypants | 3.4 / 2.9 / 2.8 | | |
 | Unlambda | 3.5 / 3.2 / 3.0 | | |
-| !dragon!eater!67!loves!eating!children! | 3.4 / 3.1 / 3.0 | | |
+| !dragon!eater!67!loves!eating!children! | 3.1 / 3.0 / 3.0 | | |
 | Jumpless Language | 3.4 / 2.8 / 2.6 | | |
 | moar cheese :3 | 3.3 / 2.5 / 2.2 | | |
 | 1 + i | 2.8 / 2.7 / 2.7 | | |
@@ -99,9 +99,9 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Smu | 2.6 / 1.9 / 1.7 | | |
 | Unsquare | 2.3 / 2.3 / 2.2 | | |
 | Shakespeare | 20.0 / 16.1 / 14.9 | 2.3 / 1.9 / 1.8 | `shakespeare.py`, `shakespeare_check.py` |
-| Bitdeque | 9.1 / 7.1 / 6.5 | 2.24 / 1.90 / 1.77 | `bitdeque.v2.py`, `bitdeque_check.v2.py` |
+| Bitdeque | 9.5 / 7.2 / 6.5 | 2.33 / 1.93 / 1.76 | `bitdeque.v2.py`, `bitdeque_check.v2.py` |
 | Decleq | 1.7 / 1.4 / 1.3 | | |
-| Combientièm | 2.2 / 1.7 / 1.5 | | |
+| Combientièm | 2.0 / 1.6 / 1.5 | | |
 | FALSE | 2.2 / 2.1 / 2.0 | | |
 | Kiss | 2.1 / 2.0 / 2.0 | | |
 | Pilas | 2.1 / 1.8 / 1.7 | | |
@@ -573,6 +573,14 @@ items must cross the run, an exhaustive drain search finds every drain skips abo
 and a built attempt on one n=10 table decodes no row over 3.3M leaf and tail choices (tails of
 four or more tokens, or a free head, unsearched); 67tag, one-digit pointers, which an exhaustive
 check rules out from n=7.
+Size round 31 (2026-12-30, notes/round-31/): bit~, Container, Vines and Chicken; none clear.
+bit~: a sentinel-free plant is 1.5 a row against 1.66, 0.904 at n=14 with reads free; reading
+at the pointer saves 7 a read but drifts each stride off its zero cell. Container: cells clamp
+at 0, so the word index can only lose its offset by counting down under `<=`, 0.975 at n=12;
+one counter a hundred words 0.962 at n=14. Vines: digits nudged straight onto the reader's
+`^`, no digit cells to clear, about 0.96 at n=8. Chicken: at n=8 the back jump factored and a
+cheaper counter cell save under 100 of the 301 needed, and the gap to base 256 costs more to
+close than it holds; from n=12 rows need 3.15 characters each against 3.26 at best.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
