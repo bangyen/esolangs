@@ -56,5 +56,5 @@ LANGUAGE = LanguageDeclaration(
         "is the queue at a repeated pass boundary, on the Queue: line, 0 (false) "
         "or 1 (true)",
     ),
-    example=Example(expected="Queue: 0\nPointer: 0\nSkip: 0\n"),
+    example=Example(expected="Queue: 0\nPointer: 0\nSkip: 0"),
 )

@@ -143,6 +143,7 @@ Unless a language says otherwise:
   page numbers them (`Register 1: 0`, `Register 2: [1]`); then mode and
   flags (direction, `Mode:`). Labels are sentence case (`Tape:`, `Register 1:`):
   only the first word capitalized, values exactly as the page writes them.
+  A dump ends without a newline after its last line (`dump_text`).
   Each label is the shortest page term that is still unambiguous: a symbol
   the page uses when it names the part (`Counter a`, `Register r`); else the
   head noun plus the page's index (`Memory 1`); several words only where

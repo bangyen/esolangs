@@ -60,5 +60,5 @@ LANGUAGE = LanguageDeclaration(
         "an empty queue ([[[]]]) for zero; the answer is the character "
         "after [[, and programs end in that queue, Pointer: 1",
     ),
-    example=Example(expected="Queue: [[[]]]\nPointer: 1\n"),
+    example=Example(expected="Queue: [[[]]]\nPointer: 1"),
 )

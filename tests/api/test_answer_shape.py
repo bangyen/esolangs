@@ -9,7 +9,8 @@ works. Among the pairs of that width the answer is 0/1 where the page can print
 it, else the smallest values, false the smaller: any other pair records why in
 ``[answer_shape] answer_pair`` (for page symbols, which one is true). A record
 is required exactly where its rule fails, so a stale one fails too; an
-``owed_<key>`` line names the job that owes a fix, a strict xfail.
+``owed_<key>`` line names the job that owes a fix, a strict xfail. A dump ends
+without a newline; a halt output the page defines ends as the page says.
 """
 
 import contextlib
@@ -219,3 +220,53 @@ def test_the_padding_check_refuses_a_newline_or_a_space() -> None:
     assert _padding(("0\n", "1\n"), ("0", "1"))
     assert _padding((" 0", "1"), ("0", "1"))
     assert _padding(("0", "1"), ("0", "1")) is None
+
+
+def _dumping() -> list[str]:
+    """Languages whose answer is on a labelled dump line; docs/io.md's split."""
+    from scripts.docs.io_table import PAGE_OUTPUT, answer_mode
+
+    return [
+        name
+        for name in _printing()
+        if esolangs.describe(name).answer_mode == "dump"
+        and answer_mode(esolangs.describe(name)) != PAGE_OUTPUT
+    ]
+
+
+def _one_input_outputs(name: str) -> list[str]:
+    """Every row's final output for the four one-input tables."""
+    language = esolangs.Language(name)
+    outputs = []
+    for table, bit in itertools.product(("00", "01", "10", "11"), (0, 1)):
+        program = language.generate(table)
+        stdin = ""
+        if isinstance(program, esolangs.TemplateArtifact):
+            program = program.fill([bit])
+        else:
+            stdin = language.encode_inputs([bit])
+        outputs.append(language.run(program, stdin=stdin).unwrap().output)
+    return outputs
+
+
+def _unended(outputs: list[str]) -> bool:
+    return all(output and not output.endswith("\n") for output in outputs)
+
+
+@pytest.mark.parametrize("name", _dumping())
+def test_a_dump_ends_without_a_newline(name: str) -> None:
+    outputs = _one_input_outputs(name)
+    assert _unended(outputs), outputs
+
+
+def test_a_dump_ending_in_a_newline_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Positive control: a dump with a newline after its last line fails."""
+    from esolangs.languages.minsky_swap import interpreter
+
+    assert _unended(_one_input_outputs("Minsky Swap"))
+    monkeypatch.setattr(
+        interpreter, "dump_text", lambda *lines: "".join(f"{x}\n" for x in lines)
+    )
+    assert not _unended(_one_input_outputs("Minsky Swap"))

@@ -45,7 +45,7 @@ from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
-from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
+from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput, dump_text
 from esolangs.runtime.memory import parse_integer
 from esolangs.runtime.source_hints import syntax_error
 
@@ -96,9 +96,11 @@ def _advance(state: _State, prog: str, targets: Mapping[int, int]) -> _State:
 
 def _dump(ptr: int, reg: tuple[int, int]) -> str:
     """Return both registers, the one under the register pointer bracketed."""
-    return "".join(
-        f"Register {k + 1}: {f'[{value}]' if k == ptr else value}\n"
-        for k, value in enumerate(reg)
+    return dump_text(
+        *(
+            f"Register {k + 1}: {f'[{value}]' if k == ptr else value}"
+            for k, value in enumerate(reg)
+        )
     )
 
 

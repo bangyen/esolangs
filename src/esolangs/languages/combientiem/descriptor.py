@@ -17,7 +17,7 @@ EXAMPLE = (
     '("#", Interp) = "Mb%DMa!" ("%", Interp) = "Mb\\"DMa!" ("R", Comp) = "0" '
     '[("a", Comp) = "0"] ("b", Comp) = "0"\n'
     'Continuation: ""\n'
-    "Mode: Comp\n"
+    "Mode: Comp"
 )
 #: An input is the character the previous node rebound: ``a`` for 0, ``b`` for 1.
 PAIR = ("a", "b")

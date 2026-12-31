@@ -7,9 +7,10 @@ import re
 import tomllib
 
 import esolangs
-from docs.proof_status import splice
-from docs.writing import write_if_changed
 from esolangs.registry import LANGUAGES
+
+from .proof_status import splice
+from .writing import write_if_changed
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PACKAGES = ROOT / "src/esolangs/languages"
@@ -20,6 +21,7 @@ _SAMPLE_BITS = [1, 0, 1]
 #: package's whole-state print; any other reads the page's own halt output
 #: (Caballo's stack, FRACTRAN's n).
 _LABELLED = re.compile(r"(?:\(\?m\))?(?:\^|\\A)([A-Z][^:]*):")
+PAGE_OUTPUT = "page output at halt"
 _MODES = {"output": "printed", "termination": "halt/diverge"}
 _ANSWER_KEYS = ("answer_pair", "answer_width", "final_dumps")
 
@@ -52,12 +54,13 @@ def _page_input(spec: str) -> str:
     return f"page input: {text}"
 
 
-def _answer_mode(record: esolangs.LanguageInfo) -> str:
+def answer_mode(record: esolangs.LanguageInfo) -> str:
+    """Return how the program answers; a halt output is a dump or the page's own."""
     if record.answer_mode != "dump":
         return _MODES[record.answer_mode]
     label = _LABELLED.match(record.answer_pattern or "")
     if label is None:
-        return "page output at halt"
+        return PAGE_OUTPUT
     return f"dump ({_code(label.group(1).replace(chr(92), '') + ':')} line)"
 
 
@@ -114,7 +117,7 @@ def _row(name: str) -> str:
     why = "<br>".join(
         f"**{key}:** {shape[key]}" for key in _ANSWER_KEYS if key in shape
     )
-    mode = _answer_mode(record)
+    mode = answer_mode(record)
     cap = record.generator_max_inputs
     head = (name, given, reason)
     tail = (mode, why or "—", str(cap or "—"))

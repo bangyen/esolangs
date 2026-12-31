@@ -55,7 +55,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime._validate import require_text_source
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 from esolangs.runtime.source_hints import syntax_error
 
 _HINT = "write the queue, a |, then the program; for example 1 | 1"
@@ -156,7 +156,7 @@ class _Machine:
         state = tuple(self.queue)
         if state == self._anchor:
             queue = " ".join(["Queue:", *map(str, state)])
-            self._writer.write(self.io, f"{queue}\nPointer: {self.ip}")
+            self._writer.write(self.io, dump_text(queue, f"Pointer: {self.ip}"))
             self.halted = True
             return
         self._laps += 1

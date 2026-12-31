@@ -62,7 +62,7 @@ def test_page_example_ends_at_four() -> None:
     io = ScriptedIO()
     run(_PAGE, io)
     assert io.getvalue() == (
-        "Book: BUY 1 A LIMIT 3, SELL 3 A LIMIT 4, SELL 4 A LIMIT 6\nPrice A: 4\n"
+        "Book: BUY 1 A LIMIT 3, SELL 3 A LIMIT 4, SELL 4 A LIMIT 6\nPrice A: 4"
     )
 
 
@@ -234,7 +234,7 @@ def test_the_two_dumps_are_pinned() -> None:
     """Table 0110 ended on ``Book:`` (28 chars) or a bid and an ask (64)."""
     parts = _shortest("0110")
     assert {_dump(_fill(parts, row, 2)) for row in range(4)} == {
-        f"Book: SELL 1 A MARKET\nPrice O: {answer}\nPrice A: 0\n" for answer in "01"
+        f"Book: SELL 1 A MARKET\nPrice O: {answer}\nPrice A: 0" for answer in "01"
     }
 
 

@@ -37,7 +37,7 @@ def test_fraction_search(monkeypatch: pytest.MonkeyPatch) -> None:
     for source, registers, search in cases:
         io = ScriptedIO()
         run(source, io)
-        assert io.getvalue() == f"Registers: {registers}\nSearch: {search}\n"
+        assert io.getvalue() == f"Registers: {registers}\nSearch: {search}"
     for source in ["", "0", "-1", "2^-1", "2 0/3", "2 3/0", "2 abc"]:
         with pytest.raises(ValueError, match=r"initial|fraction"):
             run(source, ScriptedIO())
@@ -46,8 +46,8 @@ def test_fraction_search(monkeypatch: pytest.MonkeyPatch) -> None:
     assert_rejected_output_retry(
         "REFRACTRAN",
         "6",
-        "Registers: 2^1 3^1\nSearch: forward\n",
-        "Registers: 2^1 3^1\nSearch: forward\n",
+        "Registers: 2^1 3^1\nSearch: forward",
+        "Registers: 2^1 3^1\nSearch: forward",
         prefix=0,
         monkeypatch=monkeypatch,
         unchanged_if_unwritten=True,
@@ -69,11 +69,11 @@ def test_fraction_search(monkeypatch: pytest.MonkeyPatch) -> None:
         native,
         "_parse",
         monkeypatch,
-        cases=(("", "Registers: 2^0 3^0 5^1\nSearch: forward\n"),) * 3,
+        cases=(("", "Registers: 2^0 3^0 5^1\nSearch: forward"),) * 3,
     )
 
 
-_TWO = "Registers: 2^1\nSearch: reverse\n"
+_TWO = "Registers: 2^1\nSearch: reverse"
 
 
 def _check_large_operands() -> None:

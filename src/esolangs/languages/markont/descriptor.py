@@ -53,5 +53,5 @@ LANGUAGE = LanguageDeclaration(
         "order book and then every last trade price, and the generated "
         "programs leave O's price at 0 or 1",
     ),
-    example=Example(expected="Book: SELL 1 A MARKET\nPrice O: 0\nPrice A: 0\n"),
+    example=Example(expected="Book: SELL 1 A MARKET\nPrice O: 0\nPrice A: 0"),
 )

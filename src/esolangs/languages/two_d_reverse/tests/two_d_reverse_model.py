@@ -61,7 +61,7 @@ def run(source, stdin, max_steps):  # noqa: ARG001 -- the page has no input
                     cell = f"({p[0]},{p[1]})=({v[0]},{v[1]})"
                     shown.append(f"[{cell}]" if p == ptr[i] else cell)
                 out += f"Memory {i + 1}: " + " ".join(shown) + "\n"
-            out += f"Direction: {d}\n"
+            out += f"Direction: {d}"
             return ("ok", out)
         if ch == "/":
             d = slash[d]

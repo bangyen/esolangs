@@ -51,7 +51,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 from esolangs.runtime.source_hints import syntax_error
 
 
@@ -172,7 +172,7 @@ class _Machine:
         i = self.ptr - min(0, self.ptr, -self.state.left.bit_length())
         cells[i] = f"[{cells[i]}]"
         direction = "forward" if self.state.direction == 1 else "reverse"
-        return f"Tape: {' '.join(cells)}\nDirection: {direction}"
+        return dump_text(f"Tape: {' '.join(cells)}", f"Direction: {direction}")
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""

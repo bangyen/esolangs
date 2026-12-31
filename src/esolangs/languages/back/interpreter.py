@@ -67,7 +67,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._source import native_text_source
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
-from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
+from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput, dump_text
 from esolangs.runtime.source_hints import syntax_error
 
 #: ``(row, col, a, b, tape, cell, done)``: an immutable value, rebound per
@@ -300,7 +300,7 @@ _DIRECTIONS = {(0, 1): "right", (1, 0): "down", (0, -1): "left", (-1, 0): "up"}
 def _dump(tape: Sequence[int], cell: int, a: int, b: int) -> str:
     """The tape, the head's cell bracketed, then the direction."""
     shown = [f"[{bit}]" if at == cell else str(bit) for at, bit in enumerate(tape)]
-    return f"Tape: {' '.join(shown)}\nDirection: {_DIRECTIONS[a, b]}"
+    return dump_text(f"Tape: {' '.join(shown)}", f"Direction: {_DIRECTIONS[a, b]}")
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

@@ -136,7 +136,7 @@ def run(source, stdin, max_steps):
                     listed.append(f"{side} {orders[None]} {s} MARKET")
         out = "Book: " + ", ".join(listed) if listed else "Book:"
         # framing: the book's line, then a price line a symbol
-        return out + "\n" + "".join(f"Price {s}: {last[s]}\n" for s in order)
+        return "\n".join([out, *(f"Price {s}: {last[s]}" for s in order)])
 
     def active(b):
         s, op, k, _ = b

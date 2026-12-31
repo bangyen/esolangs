@@ -67,7 +67,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 
 type _Cell = tuple[int, int]
 #: Pointer column, row, heading (index into _STEP), memory pointers 1 and 2,
@@ -161,7 +161,7 @@ def _dump(memories: tuple[dict[_Cell, _Cell], ...], state: _State) -> str:
             cells.append(f"[{cell}]" if (x, y) == pointer else cell)
         lines.append(f"Memory {k + 1}: " + " ".join(cells))
     lines.append(f"Direction: {'ENWS'[state[2]]}")
-    return "".join(line + "\n" for line in lines)
+    return dump_text(*lines)
 
 
 _WORKSPACE_MODEL = WorkspaceModel(

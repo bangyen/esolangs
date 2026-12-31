@@ -95,7 +95,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime._validate import require_text_source
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 from esolangs.runtime.source_hints import syntax_error
 
 _HEX = "0123456789ABCDEF"
@@ -361,7 +361,7 @@ class _Machine:
         if self.row < 0 or not self.vines:
             if self._plane == self._start:
                 dump = " ".join(["Memory:", *(_HEX[v] for v in self.memory)])
-                self._writer.write(self.io, dump)
+                self._writer.write(self.io, dump_text(dump))
                 self.printed = True
                 return
             self.generation += 1

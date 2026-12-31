@@ -57,7 +57,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime._validate import require_text_source
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 from esolangs.runtime.source_hints import syntax_error
 
 _COMMANDS = frozenset("><10? ")
@@ -226,9 +226,10 @@ class _Machine:
             f"[{cell}]",
             *map(str, _cells(right)),
         ]
-        return (
-            f"Tape: {' '.join(cells)}\nCounter: {y} {x}\n"
-            f"Direction: {_DIRECTIONS[heading]}"
+        return dump_text(
+            f"Tape: {' '.join(cells)}",
+            f"Counter: {y} {x}",
+            f"Direction: {_DIRECTIONS[heading]}",
         )
 
 

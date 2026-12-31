@@ -53,7 +53,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 from esolangs.runtime.source_hints import syntax_error
 
 # ``(dx, dy)``; named so a heading stays distinct from its character.
@@ -289,7 +289,7 @@ class _Machine:
             ]
             ant = self.x - min_x if yy == self.y else None
             rows.append(_row(cells, ant))
-        return "Grid:\n" + "\n".join(rows) + f"\nPointer: {self.ip}"
+        return dump_text("Grid:", *rows, f"Pointer: {self.ip}")
 
 
 def _row(cells: list[str], ant: int | None) -> str:

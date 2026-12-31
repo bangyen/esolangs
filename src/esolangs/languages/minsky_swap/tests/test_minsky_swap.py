@@ -27,7 +27,7 @@ def _regs(first: int, second: int, selected: int = 0) -> str:
     """The dump: both registers, the selected one bracketed."""
     values = [str(first), str(second)]
     values[selected] = f"[{values[selected]}]"
-    return f"Register 1: {values[0]}\nRegister 2: {values[1]}\n"
+    return f"Register 1: {values[0]}\nRegister 2: {values[1]}"
 
 
 class TestMinskySwapBasicCommands:

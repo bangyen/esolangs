@@ -63,6 +63,6 @@ LANGUAGE = LanguageDeclaration(
     ),
     example=Example(
         expected="Instructions: [(0) 1] [0 (1)] [3 (0) 1 2] [1 (0)] [1 (0)] "
-        "[(0) 1] [(0) 1] [(0)] [1 (0)] [[(0)]]\n"
+        "[(0) 1] [(0) 1] [(0)] [1 (0)] [[(0)]]"
     ),
 )

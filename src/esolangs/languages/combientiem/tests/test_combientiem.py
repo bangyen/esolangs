@@ -70,7 +70,7 @@ def test_whitespace_is_appended_like_any_character() -> None:
 def test_the_initial_pointer_is_an_empty_entry() -> None:
     assert _out("abc") == ""
     assert _dump("abc") == (
-        'Dictionary: [("猫", Interp) = ""]\nContinuation: ""\nMode: Interp\n'
+        'Dictionary: [("猫", Interp) = ""]\nContinuation: ""\nMode: Interp'
     )
 
 
@@ -79,7 +79,7 @@ def test_the_whole_state_is_printed_at_exit() -> None:
     # x's entry is "\"\n": the quote and the newline are escaped on its line.
     assert _dump('MyZDNxL"\nDR') == (
         'Dictionary: [("x", Interp) = "\\"\\n"] ("y", Comp) = "Z"\n'
-        'Continuation: ""\nMode: Comp\n'
+        'Continuation: ""\nMode: Comp'
     )
 
 

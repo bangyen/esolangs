@@ -415,6 +415,15 @@ class ScriptedIO(IO):
         return self._buffer.getvalue()
 
 
+def dump_text(*lines: str) -> str:
+    """Join a repo-defined dump's lines, with no newline after the last.
+
+    The dump style is docs/limitations.md's; a halt output the page defines
+    keeps the page's own ending and does not come through here.
+    """
+    return "\n".join(lines)
+
+
 class _BufferedOutput:
     """Retry a ScriptedIO write from the first character still unwritten."""
 

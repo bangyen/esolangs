@@ -89,7 +89,7 @@ def _model(source):
     if pc >= len(program):
         shown = [str(value) for value in registers]
         shown[pointer] = f"[{shown[pointer]}]"
-        output = f"Register 1: {shown[0]}\nRegister 2: {shown[1]}\n"
+        output = f"Register 1: {shown[0]}\nRegister 2: {shown[1]}"
         dumped = True
         trace.extend([view()] * 3)
     return None, trace
@@ -150,7 +150,7 @@ def check_raw_minsky():
     assert {error for error, _ in results} == {None, "syntax"}
     assert any(not trace[-1][1] for error, trace in results if not error)
     # the repo's zero-target fallthrough
-    assert _model("~+\n0")[1][-1][2] == "Register 1: [1]\nRegister 2: 0\n"
+    assert _model("~+\n0")[1][-1][2] == "Register 1: [1]\nRegister 2: 0"
     controls = {
         "swap": "*+",
         "decrement": "+~\n1",

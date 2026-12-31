@@ -64,7 +64,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 from esolangs.runtime.source_hints import syntax_error
 
 #: A persistent banker's queue: a front cons list and a reversed back one,
@@ -220,7 +220,7 @@ def _dump(focus: _Queue, context: _Context) -> str:
     depth, up = 0, context
     while up is not None:
         depth, up = depth + 1, up[1]
-    return f"Queue: {_render(_root(focus, context))}\nPointer: {depth}\n"
+    return dump_text(f"Queue: {_render(_root(focus, context))}", f"Pointer: {depth}")
 
 
 _WORKSPACE_MODEL = WorkspaceModel(

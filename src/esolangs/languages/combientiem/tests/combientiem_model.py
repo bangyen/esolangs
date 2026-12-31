@@ -37,7 +37,7 @@ def run(source, stdin, max_steps):
         rest = json.dumps("".join(reversed(cont)), ensure_ascii=False)
         return (
             f"Dictionary: {' '.join(entries)}\nContinuation: {rest}\n"
-            f"Mode: {('Interp', 'Comp')[mode]}\n"
+            f"Mode: {('Interp', 'Comp')[mode]}"
         )
 
     while cont:
