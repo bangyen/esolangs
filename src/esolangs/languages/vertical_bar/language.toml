@@ -10,7 +10,7 @@ admitted = 2026-12-21T16:10:00+00:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "a decision tree folded square; where smaller, the outputs of a signed sum, written complemented, one cell each, below the inputs' start, or the page of the table that the next inputs pick among pairs of rows, written a cell a row, the other detours packed into bands the grid's width, or at seven to nine inputs pages of 32 rows one grid row each, whose two kinds of row each have a stem, picked by an input, that steps on the other kind's cells; each input of weight w, of either sign, writes its bit and, on a 1, detours through the second row to move the pointer w cells down, and the last ? reads the complement and enters a loop that writes the answer back and stands still; a table few states answer is walked by a grid with two or three rows a state, the inputs and an end mark loaded on the tape; every route then leaves only the answer's cell set, so the dump is Tape: [0] or Tape: [1]: before the last read a fixed sweep clears the table's cells on both sides of the one read, three characters a cell, the tree clears each input after its node, and the walk each mark and input it leaves"
+qualification = "the outputs of a signed sum, written complemented, one cell each, below the inputs' start, or the page of the table that the next inputs pick among pairs of rows, written a cell a row, the other detours packed into bands the grid's width, or at seven to nine inputs pages of 32 rows one grid row each, whose two kinds of row each have a stem, picked by an input, that steps on the other kind's cells; each input of weight w, of either sign, writes its bit and, on a 1, detours through the second row to move the pointer w cells down, and the last ? reads the complement in a corner every program shares, whose two loops write the answer and stand still; a table few states answer is walked by a grid with two or three rows a state, the inputs and an end mark loaded on the tape; every route then leaves only the answer's cell set, so each answer's dump is one text at every table and n: before the last read a fixed sweep clears the table's cells on both sides of the one read, three characters a cell, and the walk clears each mark and input it leaves"
 
 [catalogue]
 folding_constant = "not a tree: a constant table is one cell, and each input only writes its bit"
@@ -25,71 +25,71 @@ archive_context = {}
 [ablations.paged_rows]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 10631, unit = "chars" }
+source = { value = 11229, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
-notes = "A replay until 2026-12-30. The table one cell an index took 4T+16n+14 cells: half were its writes, folded on two rows, and half the detours, whose moves sum to T. Now f inputs pick one of 2^f row pairs, which alone is written, and the detours sum to 2^f + T/2^f. Three rows clear a page first, so a pair steps down its cells and marks only the 0s. Random 1847 by area at n=8 / 10 / 12 / 14 with every cell of a page written, then with marks: 1,204 -> 1,252, 2,904 -> 3,150, 9,880 -> 8,364, 34,840 -> 29,346. On three random tables at n=12 the marks read 0.848 of the writes, on the 12 benchmark tables 1.018. Switched off alone the pages read 0.858 on the 12. The two rows for the whole table then save 0.3%, so they went. Since 2026-12-25 the first input sets the page, so that a 0, a 1 or no mark are three symbols; three cells hold the four rows of the first input and the last, 4.69 characters against 6, for four grid rows more and a last test of two cells. Area 1,252 -> 1,252, 3,150 -> 2,726, 8,364 -> 7,290, 29,346 -> 24,486 at n=8 / 10 / 12 / 14; the three random tables at n=12 0.868, the 12 tables 0.964, 10 of 36 smaller and none larger. Off, the pages read 0.827 on the 12 and 0.343 on the random three. 1,639 rows at n=7..14 answer, with every set of ignored inputs at n=8 and 9, and test no cell before writing it. The pages need seven inputs now, not three: the mean over 40 random tables at n=6 is 409.75 -> 444.2, and random 1847 at n=5 598 -> 1,092. Since 2026-12-30 the dump takes two values, Tape: [0] and Tape: [1], which the two-dump rule (docs/limitations.md) asks and the baseline revision does not meet, so the figure stands measured: every route clears the tape but the answer, by a sweep before the last read; the witness is now drawn by banded pages with plain detours, 10,631 chars. Retired 2026-12-30 ([ablations.paged_rows_20261230])."
+notes = "A replay until 2026-12-30. The table one cell an index took 4T+16n+14 cells: half were its writes, folded on two rows, and half the detours, whose moves sum to T. Now f inputs pick one of 2^f row pairs, which alone is written, and the detours sum to 2^f + T/2^f. Three rows clear a page first, so a pair steps down its cells and marks only the 0s. Random 1847 by area at n=8 / 10 / 12 / 14 with every cell of a page written, then with marks: 1,204 -> 1,252, 2,904 -> 3,150, 9,880 -> 8,364, 34,840 -> 29,346. On three random tables at n=12 the marks read 0.848 of the writes, on the 12 benchmark tables 1.018. Switched off alone the pages read 0.858 on the 12. The two rows for the whole table then save 0.3%, so they went. Since 2026-12-25 the first input sets the page, so that a 0, a 1 or no mark are three symbols; three cells hold the four rows of the first input and the last, 4.69 characters against 6, for four grid rows more and a last test of two cells. Area 1,252 -> 1,252, 3,150 -> 2,726, 8,364 -> 7,290, 29,346 -> 24,486 at n=8 / 10 / 12 / 14; the three random tables at n=12 0.868, the 12 tables 0.964, 10 of 36 smaller and none larger. Off, the pages read 0.827 on the 12 and 0.343 on the random three. 1,639 rows at n=7..14 answer, with every set of ignored inputs at n=8 and 9, and test no cell before writing it. The pages need seven inputs now, not three: the mean over 40 random tables at n=6 is 409.75 -> 444.2, and random 1847 at n=5 598 -> 1,092. Since 2026-12-30 the dump takes two values, Tape: [0] and Tape: [1], which the two-dump rule (docs/limitations.md) asks and the baseline revision does not meet, so the figure stands measured: every route clears the tape but the answer, by a sweep before the last read; the witness is now drawn by banded pages with plain detours, 11,229 chars with the corner every program ends in. Retired 2026-12-30 ([ablations.paged_rows_20261230])."
 
 [ablations.whole_rows]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1108, unit = "chars" }
+source = { value = 1178, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
-notes = "A replay until 2026-12-30. The whole table one cell an entry, each input weighing as in the row number, went when it saved 0.3% on the 12 tables at n=8, 10 and 12. The bar has since counted random tables at the best of n=8, 10, 12 and 14: off, it reads 0.867 at n=8 by area, 1.000 from n=9, where the pages are smaller, and 0.985 on the 12, 3 of 36 smaller. Added back alone; the other parts of the old generator (229be464e) over today's at n=8: chained lookups draw no random table, positive or several sums 0.849 but 0.98 of this. Since 2026-12-26 the banded pages draw this witness, 1,166 -> 965, and whole rows reads 1.000 on the bar's tables; off, benchmark random n=6 reads 1.125, ignored-input tables at n=8 1.12 and 1.31, 40 random tables at n=5 / 6 1.069 / 1.088. Since 2026-12-29 row pages draw it, 965 -> 851. Since 2026-12-30 the dump takes two values, Tape: [0] and Tape: [1], which the two-dump rule (docs/limitations.md) asks and the baseline revision does not meet, so the figure stands measured: every route clears the tape but the answer, by a sweep before the last read; the witness is now drawn by row pages with clearing detours, 1,108 chars. Retired 2026-12-30 ([ablations.whole_rows_20261230])."
+notes = "A replay until 2026-12-30. The whole table one cell an entry, each input weighing as in the row number, went when it saved 0.3% on the 12 tables at n=8, 10 and 12. The bar has since counted random tables at the best of n=8, 10, 12 and 14: off, it reads 0.867 at n=8 by area, 1.000 from n=9, where the pages are smaller, and 0.985 on the 12, 3 of 36 smaller. Added back alone; the other parts of the old generator (229be464e) over today's at n=8: chained lookups draw no random table, positive or several sums 0.849 but 0.98 of this. Since 2026-12-26 the banded pages draw this witness, 1,166 -> 965, and whole rows reads 1.000 on the bar's tables; off, benchmark random n=6 reads 1.125, ignored-input tables at n=8 1.12 and 1.31, 40 random tables at n=5 / 6 1.069 / 1.088. Since 2026-12-29 row pages draw it, 965 -> 851. Since 2026-12-30 the dump takes two values, Tape: [0] and Tape: [1], which the two-dump rule (docs/limitations.md) asks and the baseline revision does not meet, so the figure stands measured: every route clears the tape but the answer, by a sweep before the last read; the witness is now drawn by row pages with clearing detours, 1,178 chars with the corner every program ends in. Retired 2026-12-30 ([ablations.whole_rows_20261230])."
 
 [ablations.banded_pages]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1108, unit = "chars" }
+source = { value = 1178, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-26
 construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
-notes = "A replay until 2026-12-30. 03c816a39's plain pages, each writing its rows two characters a row, with the other detours packed first fit, longest first, into two-row bands the grid's width, chained by a counter-clockwise bend, instead of one row right and one left. Widths run from the least that holds a page and the strip up to one band holding every detour, cut at the first whose two-band area cannot beat the best. By area random n=8 1,168 -> 952 on all 48 (0.815), n=10 0.948, n=12 and 14 1.000; the 12 tables at n=8 / 10 / 12 0.972, 8 of 36 smaller and none larger; constant and ignored-input tables at n=5..12 keep the shipped program. Every row at n<=10 of the 12 tables and of 48 random tables at n=8 answers. Since 2026-12-29 row pages draw this witness, 965 -> 851. Since 2026-12-30 the dump takes two values, Tape: [0] and Tape: [1], which the two-dump rule (docs/limitations.md) asks and the baseline revision does not meet, so the figure stands measured: every route clears the tape but the answer, by a sweep before the last read; the witness is now drawn by row pages with clearing detours, 1,108 chars."
+notes = "A replay until 2026-12-30. 03c816a39's plain pages, each writing its rows two characters a row, with the other detours packed first fit, longest first, into two-row bands the grid's width, chained by a counter-clockwise bend, instead of one row right and one left. Widths run from the least that holds a page and the strip up to one band holding every detour, cut at the first whose two-band area cannot beat the best. By area random n=8 1,168 -> 952 on all 48 (0.815), n=10 0.948, n=12 and 14 1.000; the 12 tables at n=8 / 10 / 12 0.972, 8 of 36 smaller and none larger; constant and ignored-input tables at n=5..12 keep the shipped program. Every row at n<=10 of the 12 tables and of 48 random tables at n=8 answers. Since 2026-12-29 row pages draw this witness, 965 -> 851. Since 2026-12-30 the dump takes two values, Tape: [0] and Tape: [1], which the two-dump rule (docs/limitations.md) asks and the baseline revision does not meet, so the figure stands measured: every route clears the tape but the answer, by a sweep before the last read; the witness is now drawn by row pages with clearing detours, 1,178 chars with the corner every program ends in. The row number's two rows are drawn again since the decision tree went, as the simplest route, which every table has."
 
 [ablations.row_pages]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1108, unit = "chars" }
+source = { value = 1178, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 170, 254, 255]
 scale = 1
 audited = 2026-12-29
 construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
-notes = "A replay until 2026-12-30. Banded pages wrote four pages of 64 rows on two grid rows each, 68 wide, with six other detours in two bands: 14 rows. Now eight pages of 32 rows take a row each, 70 wide. A row's cells alternate with a <, so the rows alternate two kinds, each climbed by its own stem, which steps on the other kind's <; one input picks the stem and two step a strip of four. The pages write downward, so the five detours after them are turned, and they fit a band between the strip and the stems on rows 0-1 and one on rows 2-3: 12 rows. By area random n=7 / 8 / 9 576 -> 560, 952 -> 840, 1,496 -> 1,400 on every table (0.972, 0.882, 0.936); the 12 tables at n=7 / 8 / 9 0.993, 0.954, 0.984, 11 of 36 smaller, none larger; from n=10 the detours do not fit the two bands. Every row of the changed programs at n=7 and 8 and 128 at n=9 answer and read no cell before writing it. Since 2026-12-30 the dump takes two values, Tape: [0] and Tape: [1], which the two-dump rule (docs/limitations.md) asks and the baseline revision does not meet, so the figure stands measured: every route clears the tape but the answer, by a sweep before the last read; the witness is now drawn by row pages with clearing detours, 1,108 chars."
+notes = "A replay until 2026-12-30. Banded pages wrote four pages of 64 rows on two grid rows each, 68 wide, with six other detours in two bands: 14 rows. Now eight pages of 32 rows take a row each, 70 wide. A row's cells alternate with a <, so the rows alternate two kinds, each climbed by its own stem, which steps on the other kind's <; one input picks the stem and two step a strip of four. The pages write downward, so the five detours after them are turned, and they fit a band between the strip and the stems on rows 0-1 and one on rows 2-3: 12 rows. By area random n=7 / 8 / 9 576 -> 560, 952 -> 840, 1,496 -> 1,400 on every table (0.972, 0.882, 0.936); the 12 tables at n=7 / 8 / 9 0.993, 0.954, 0.984, 11 of 36 smaller, none larger; from n=10 the detours do not fit the two bands. Every row of the changed programs at n=7 and 8 and 128 at n=9 answer and read no cell before writing it. Since 2026-12-30 the dump takes two values, Tape: [0] and Tape: [1], which the two-dump rule (docs/limitations.md) asks and the baseline revision does not meet, so the figure stands measured: every route clears the tape but the answer, by a sweep before the last read; the witness is now drawn by row pages with clearing detours, 1,178 chars with the corner every program ends in."
 
 [ablations.paged_rows_20261230]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 10631, unit = "chars" }
+source = { value = 11229, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-30
 construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
-notes = "Paged rows (_paged, [ablations.paged_rows]) retired: since every route clears the tape but the answer it draws no program the others do not beat. Switched off (scripts.plain_audit): 12 tables 1.000, 0 shorter; random 1.000 at n=8, 10, 12 and 14 (48/12/3/3); steps 1.000; the guard set n=5..12 1.000, none longer. Every table n<=3, 40 random tables each n=4..7 and random 1847 n=5..14 by area: no program changes; this witness is 10,631 chars either way. Balanced output unchanged on all of them."
+notes = "Paged rows (_paged, [ablations.paged_rows]) retired: since every route clears the tape but the answer it draws no program the others do not beat. Switched off (scripts.plain_audit): 12 tables 1.000, 0 shorter; random 1.000 at n=8, 10, 12 and 14 (48/12/3/3); steps 1.000; the guard set n=5..12 1.000, none longer. Every table n<=3, 40 random tables each n=4..7 and random 1847 n=5..14 by area: no program changes; this witness was 10,631 chars either way, 11,229 once every program ended in one corner. Balanced output unchanged on all of them."
 
 [ablations.whole_rows_20261230]
 kind = "measurement"
 witness = { arity = 5, rule = "random", seed = 1847 }
-source = { value = 492, unit = "chars" }
+source = { value = 477, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-30
 construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
-notes = "Whole rows (_whole, [ablations.whole_rows]) retired: since every route clears the tape but the answer it wins only below n=6. Switched off (scripts.plain_audit): 12 tables 1.000, 0 shorter; random 1.000 at n=8, 10, 12 and 14 (48/12/3/3); steps 1.000; the guard set n=5..12 1.000, none longer. Below the bar's tables it costs, by area: every table n=2 1.123 (4 of 16 longer, worst 1.591), n=3 1.024 (50 of 256, worst 1.700), 40 random tables n=4 1.011 (8 longer), n=5 1.043 (23 longer, worst 1.185); none at n=1, 6 and 7. This witness 484 -> 492 chars, 486 -> 576 cells. Balanced output (the squarer of the default and the tree) gains: n=2 0.937, n=3 1.006 (6 of 256 longer, 4 shorter), random n=5 0.950, this witness 1,615 -> 576 cells."
+notes = "Whole rows (_whole, [ablations.whole_rows]) retired: since every route clears the tape but the answer it wins only below n=6. Switched off (scripts.plain_audit): 12 tables 1.000, 0 shorter; random 1.000 at n=8, 10, 12 and 14 (48/12/3/3); steps 1.000; the guard set n=5..12 1.000, none longer. Below the bar's tables it costs, by area: every table n=2 1.123 (4 of 16 longer, worst 1.591), n=3 1.024 (50 of 256, worst 1.700), 40 random tables n=4 1.011 (8 longer), n=5 1.043 (23 longer, worst 1.185); none at n=1, 6 and 7. This witness 484 -> 492 chars (477 once every program ended in one corner), 486 -> 576 cells. Balanced output (the squarer of the default and the tree) gains: n=2 0.937, n=3 1.006 (6 of 256 longer, 4 shorter), random n=5 0.950, this witness 1,615 -> 576 cells."
 
 [audits]
 blind_reimplementation = 2026-12-21
@@ -100,7 +100,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 166
+size = 181
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
@@ -136,17 +136,11 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 65, "1" = 79, "2" = 79, "3" = 93, "4" = 79, "5" = 93, "6" = 93, "7" = 112 }, source_units = 116 }
-"00001100" = { commands_by_row = { "0" = 59, "1" = 59, "2" = 73, "3" = 73, "4" = 78, "5" = 78, "6" = 87, "7" = 87 }, source_units = 102 }
-"00110110" = { commands_by_row = { "0" = 81, "1" = 95, "2" = 104, "3" = 118, "4" = 95, "5" = 114, "6" = 118, "7" = 127 }, source_units = 144 }
-"0110" = { commands_by_row = { "0" = 57, "1" = 76, "2" = 76, "3" = 85 }, source_units = 100 }
-"01101001" = { commands_by_row = { "0" = 70, "1" = 89, "2" = 89, "3" = 98, "4" = 89, "5" = 98, "6" = 98, "7" = 117 }, source_units = 126 }
-"0110100110010110" = { commands_by_row = { "0" = 92, "1" = 111, "2" = 111, "3" = 120, "4" = 111, "5" = 120, "6" = 120, "7" = 139, "8" = 111, "9" = 120, "10" = 120, "11" = 139, "12" = 120, "13" = 139, "14" = 139, "15" = 148 }, source_units = 166 }
-"1101001101101101" = { commands_by_row = { "0" = 120, "1" = 134, "2" = 133, "3" = 152, "4" = 133, "5" = 147, "6" = 156, "7" = 170, "8" = 133, "9" = 152, "10" = 156, "11" = 165, "12" = 156, "13" = 170, "14" = 169, "15" = 188 }, source_units = 208 }
-"11111110" = { commands_by_row = { "0" = 70, "1" = 84, "2" = 84, "3" = 98, "4" = 84, "5" = 98, "6" = 98, "7" = 107 }, source_units = 116 }
-
-[answer_shape]
-final_dumps = "The dump is the whole configuration at the first repeat: tape, tape pointer, program counter and direction. That configuration E is the first of its cycle the run reaches, so unless the run starts on the cycle (then E is the start, every cell 0) it has two predecessors, the cycle's last configuration Q and the run's last configuration off it, R, and one step takes both to E. A step runs the counter's cell and moves the counter one cell in its direction, a different cell for a different counter or direction, and a ? that turns one of them and not the other leaves their directions apart; so Q and R share counter, direction and tape pointer. >, <, ? and space keep two different tapes different, so the step writes, 0 or 1, at the pointer, and Q and R differ only in that cell. So at the dump the pointer's cell holds the bit of the command one cell behind the counter. The pointer is on the answer (the dump rule), so rows whose dumps share counter and direction answer alike unless that command is an input's setter, and then they answer that input. Only a constant table or a copy of one input can end in dumps that differ in the answer alone; elsewhere the counter or the direction differs with it. Two dumps, one an answer, stay possible: most tables end so, and nothing here forbids one fixed dump an answer at each n."
-
-[summaries.answer_shape]
-final_dumps = "At the first repeat the pointer's cell holds the command behind the counter, so outside constant tables and input copies the counter or direction differs with the answer."
+"00000001" = { commands_by_row = { "0" = 76, "1" = 90, "2" = 90, "3" = 104, "4" = 90, "5" = 104, "6" = 104, "7" = 120 }, source_units = 131 }
+"00001100" = { commands_by_row = { "0" = 68, "1" = 68, "2" = 82, "3" = 82, "4" = 84, "5" = 84, "6" = 96, "7" = 96 }, source_units = 115 }
+"00110110" = { commands_by_row = { "0" = 90, "1" = 104, "2" = 110, "3" = 124, "4" = 104, "5" = 120, "6" = 124, "7" = 136 }, source_units = 159 }
+"0110" = { commands_by_row = { "0" = 66, "1" = 82, "2" = 82, "3" = 94 }, source_units = 111 }
+"01101001" = { commands_by_row = { "0" = 81, "1" = 97, "2" = 97, "3" = 109, "4" = 97, "5" = 109, "6" = 109, "7" = 125 }, source_units = 141 }
+"0110100110010110" = { commands_by_row = { "0" = 101, "1" = 117, "2" = 117, "3" = 129, "4" = 117, "5" = 129, "6" = 129, "7" = 145, "8" = 117, "9" = 129, "10" = 129, "11" = 145, "12" = 129, "13" = 145, "14" = 145, "15" = 157 }, source_units = 181 }
+"1101001101101101" = { commands_by_row = { "0" = 128, "1" = 142, "2" = 144, "3" = 160, "4" = 144, "5" = 158, "6" = 164, "7" = 178, "8" = 144, "9" = 160, "10" = 164, "11" = 176, "12" = 164, "13" = 178, "14" = 180, "15" = 196 }, source_units = 231 }
+"11111110" = { commands_by_row = { "0" = 78, "1" = 92, "2" = 92, "3" = 106, "4" = 92, "5" = 106, "6" = 106, "7" = 118 }, source_units = 131 }

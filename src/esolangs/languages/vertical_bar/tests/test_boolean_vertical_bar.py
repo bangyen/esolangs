@@ -2,12 +2,15 @@
 
 import random
 
+import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
 from esolangs.generation.grid import grid_area
 from esolangs.generation.projection import signed_sum
+from esolangs.generation.template import layout_fragments
 from esolangs.languages.vertical_bar import generator
 from esolangs.languages.vertical_bar.descriptor import PAIR
 from esolangs.languages.vertical_bar.interpreter import run
+from esolangs.languages.vertical_bar.walk import grid_walk
 from esolangs.runtime.io import ScriptedIO
 from tests.support.witness_tables import parity, row_bits
 
@@ -42,45 +45,33 @@ def test_larger_tables_on_sampled_rows() -> None:
             assert _answer(table, row) == table[row]
 
 
-def test_a_sum_costs_seven_characters_an_output() -> None:
-    """Two rows: four characters an output written, and three to sweep it."""
+def test_a_sum_costs_five_columns_an_output() -> None:
+    """Two rows: two characters an output written, and three to sweep it."""
     for n in (4, 7):
         summed = signed_sum(parity(n), n)
         assert summed is not None
         weights = sum(map(abs, summed.weights)), len(summed.outputs)
         assert weights == (n, n + 1)
-        # A negative weight's move down also clears the cell over it: 4 more.
+        # A negative weight goes back down: 5 more.  Then the sweep's ends, the corner.
         negative = sum(weight < 0 for weight in summed.weights)
-        area = 2 * (11 * n + 12 + 3 * (n + 1) + 5 + 4 * negative)
-        assert grid_area(generator.vertical_bar(parity(n))) == area
+        width = 10 * n + 5 * negative + 5 * (n + 1) + 5 + 10
+        assert grid_area(generator.vertical_bar(parity(n))) == 2 * width
 
 
-def _tree_source(table: str, row: int) -> str:
-    n = len(table).bit_length() - 1
-    return fill_runs(
-        generator._tree(table).source, TEMPLATE_CHAR, [PAIR] * n, row_bits(row, n)
-    )
-
-
-def test_the_balanced_tree_is_right_on_every_row() -> None:
-    rng = random.Random(1222)
-    for n in (1, 2, 3, 6):
-        for code in range(1 << (1 << n)) if n < 3 else range(12):
-            table = (
-                f"{code:0{1 << n}b}"
-                if n < 3
-                else "".join(rng.choice("01") for _ in range(1 << n))
-            )
-            for row in range(1 << n):
-                io = ScriptedIO()
-                run(_tree_source(table, row), io)
-                out = io.getvalue()
-                assert out[out.index("[") + 1] == table[row], (table, row)
+def test_the_balanced_layout_is_the_squarest_route() -> None:
+    """Row pages at a random n=8; at n=8 parity the walk, 54 wide, not a sum."""
+    table = format(random.Random(1847).getrandbits(256), "0256b")
+    source = esolangs.generate("Vertical bar", table, balance=True).source
+    assert source in {drawn.source for drawn in generator._layouts(table)}
+    even = "".join(str(1 - row.bit_count() % 2) for row in range(256))
+    drawn = esolangs.generate("Vertical bar", even, balance=True).source
+    assert max(map(len, drawn.split("\n"))) == 54
+    assert _dumps(drawn, even) == {answer: {dump} for answer, dump in DUMPS.items()}
 
 
 def test_few_states_ship_a_grid_walk() -> None:
     table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
-    assert grid_area(generator.vertical_bar(table)) == 490
+    assert grid_area(generator.vertical_bar(table)) == 700
     for row in (0, 65, 2080, 4095):
         assert _answer(table, row) == table[row]
 
@@ -90,22 +81,39 @@ def test_banded_pages_pack_the_detours() -> None:
     table = format(random.Random(1847).getrandbits(256), "0256b")
     banded = generator._banded(table, list(range(8)), 8)
     assert banded is not None
-    assert grid_area(banded.source) == 1500
+    assert grid_area(banded.source) == 1672
     for row in (0, 1, 85, 170, 254, 255):
         assert _answer(table, row) == table[row]
 
 
 def test_row_pages_climb_two_stems() -> None:
-    """Random n=8: eight pages a row each, 70 wide, in 18 rows; every row answers."""
+    """Random n=8: eight pages a row each, 71 wide, in 18 rows; every row answers."""
     table = format(random.Random(1847).getrandbits(256), "0256b")
     drawn = generator._rowpages(table, list(range(8)), 8)
     assert drawn is not None
-    assert grid_area(drawn.source) == grid_area(generator.vertical_bar(table)) == 1260
+    assert grid_area(drawn.source) == grid_area(generator.vertical_bar(table)) == 1278
     for row in range(256):
         io = ScriptedIO()
         run(fill_runs(drawn.source, TEMPLATE_CHAR, [PAIR] * 8, row_bits(row, 8)), io)
         out = io.getvalue()
         assert out[out.index("[") + 1] == table[row], row
+
+
+def test_row_pages_place_ignored_inputs() -> None:
+    """A slot of an input the table ignores keeps its place among the read ones.
+
+    Leading ones go on the lane's landing, the others in the head or a band.
+    """
+    table = format(random.Random(1847).getrandbits(128), "0128b")
+    for used in ([1, 2, 3, 4, 5, 6, 7], [0, 1, 2, 4, 5, 6, 7], [1, 2, 4, 5, 6, 7, 8]):
+        n = used[-1] + 1
+        drawn = generator._rowpages(table, used, n)
+        assert drawn is not None, used
+        lifted = "".join(
+            table[int("".join(str(row >> (n - 1 - i) & 1) for i in used), 2)]
+            for row in range(1 << n)
+        )
+        assert _dumps(drawn.source, lifted) == {a: {d} for a, d in DUMPS.items()}
 
 
 def _dumps(layout: str, table: str) -> dict[str, set[str]]:
@@ -118,55 +126,34 @@ def _dumps(layout: str, table: str) -> dict[str, set[str]]:
     return seen
 
 
-def test_every_route_clears_the_tape_but_the_answer() -> None:
-    """Each route clears the tape but the answer, so a dump's tape is its answer's.
-
-    The counter where the run enters its last loop varies by row: two dumps are
-    impossible ([answer_shape] final_dumps), and the counter moves them apart.
-    """
-    small = [f"{code:08b}" for code in range(0, 256, 17)]
-    table = format(random.Random(1847).getrandbits(256), "0256b")
-    drawn = [generator._tree(t).source for t in small]
-    tables = list(small)
-    for t in small:
-        if (summed := signed_sum(t, 3)) is None:
-            continue
-        for clear in (True, False):
-            drawn.append(
-                generator._drawn(summed.weights, summed.outputs, clear=clear).source
-            )
-            tables.append(t)
-    for route in (generator._banded, generator._rowpages):
-        for clear in (True, False):
-            layout = route(table, list(range(8)), 8, clear=clear)
-            assert layout is not None
-            drawn.append(layout.source)
-            tables.append(table)
-    for layout, t in zip(drawn, tables, strict=True):
-        seen = _dumps(layout, t)
-        tapes = {a: {d.split("\n")[0] for d in dumps} for a, dumps in seen.items()}
-        assert tapes == {answer: {f"Tape: [{answer}]"} for answer in seen}, t
+#: The one final dump of each answer, at every table and n.
+DUMPS = {
+    "0": "Tape: [0]\nCounter: 0 8\nDirection: right",
+    "1": "Tape: [1]\nCounter: 0 4\nDirection: right",
+}
 
 
-def test_the_answer_is_written_one_cell_behind_the_counter() -> None:
-    """The lemma of [answer_shape] final_dumps, on every row at n <= 3.
-
-    The cell behind the printed counter writes the bit under the pointer, so a
-    program whose dumps shared one counter and direction would answer a
-    constant or one input.
-    """
-    steps = {"right": (0, 1), "down": (1, 0), "left": (0, -1), "up": (-1, 0)}
-    for n in (1, 2, 3):
-        for code in range(1 << (1 << n)):
-            table = format(code, f"0{1 << n}b")
-            for row in range(1 << n):
-                source = _source(table, row)
-                io = ScriptedIO()
-                run(source, io)
-                _, counter, direction = io.getvalue().split("\n")
-                y, x = map(int, counter.removeprefix("Counter: ").split())
-                dy, dx = steps[direction.removeprefix("Direction: ")]
-                lines = source.split("\n")
-                width = max(map(len, lines))
-                behind = lines[(y - dy) % len(lines)].ljust(width)[(x - dx) % width]
-                assert behind == table[row], (table, row)
+def test_every_route_ends_in_the_same_two_dumps() -> None:
+    """Whatever the route, table and n, the run ends in the corner's two loops."""
+    drawn = []
+    for n in (3, 5, 8):
+        rng = random.Random(1847)
+        for code in range(0, 256, 17) if n == 3 else range(2):
+            random_table = "".join(rng.choice("01") for _ in range(1 << n))
+            table = f"{code:08b}" if n == 3 else random_table
+            used = list(range(n))
+            whole = [1 << i for i in reversed(used)]
+            for clear in (True, False):
+                routes = [
+                    generator._drawn(whole, table, clear=clear),
+                    generator._banded(table, used, n, clear=clear),
+                    generator._rowpages(table, used, n, clear=clear),
+                ]
+                assert [at is None for at in routes] == [False, False, n < 7]
+                drawn += [(layout.source, table) for layout in routes if layout]
+        table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << n))
+        walk = grid_walk(table, list(range(n)), n, generator._INPUT)
+        assert walk is not None
+        drawn.append((layout_fragments(walk).source, table))
+    for source, table in drawn:
+        assert _dumps(source, table) == {bit: {DUMPS[bit]} for bit in set(table)}

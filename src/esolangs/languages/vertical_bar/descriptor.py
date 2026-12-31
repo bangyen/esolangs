@@ -61,5 +61,5 @@ LANGUAGE = LanguageDeclaration(
         "tape prints on its Tape: line, then the program counter and its "
         "direction, and the answer is the bracketed cell under the pointer",
     ),
-    example=Example(expected="Tape: [0]\nCounter: 2 14\nDirection: right"),
+    example=Example(expected="Tape: [0]\nCounter: 0 8\nDirection: right"),
 )
