@@ -175,8 +175,12 @@ notes = "The pointer walk takes `counted_lookup`'s weights: inputs the table can
 pair = "The only commands are `*<>[]`, so `1` cannot flip a cell: `*` flips it for 1 and the no-op `x` leaves it for 0, each still a tape cell. `0` is a no-op too; `x` over it is a choice, not forced."
 
 [answer_shape]
-owed_constant_output = "3.0.0: the final output still differs between tables (docs/limitations.md \"Two final outputs\"); the fix drops this line"
+dumps_vary_with_n = "A proof. The dump prints every tape cell (interpreter.py: `Tape:` and every cell in order), and the page makes the tape finite with an implementation-defined last cell; here it has one cell a source character, so a program holding n input slots dumps at least n cells and the dump's length differs between n = 1 and larger n. No other tape size helps: say every program's tape had W cells. A template embeds each input once, one slot whose `*` or `x` is the only command the input changes, so between slots the run does not depend on the input, and at each slot the machine is one of at most N = n W 2^W configurations (slot, pointer, tape). From each, the input's bit fixes the next slot configuration or the halt: a branching program of N + 1 nodes, at most (N + 2)^(2N + 2) of them, which for any fixed W is fewer than the 2^(2^n) tables at large n (W = 2: from n = 11). So the tape every table needs grows with n, and the dump with it."
+dumps_extent = "Tape: [{answer}]{length - 1: 0}"
 
 # docs/io.md's one-sentence form of each reason over 25 words.
 [summaries.setters]
 pair = "The only commands are `*<>[]`, so `*` flips the cell for 1 and the no-op `x` leaves it for 0; `0` would do too."
+
+[summaries.answer_shape]
+dumps_vary_with_n = "The dump prints every cell and the tape is one cell per source character, so no fixed tape computes every table as n grows."
