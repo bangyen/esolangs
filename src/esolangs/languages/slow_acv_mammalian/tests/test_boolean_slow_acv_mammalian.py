@@ -7,10 +7,6 @@ import pytest
 import esolangs
 from esolangs.generation.projection import input_weights
 from esolangs.languages.slow_acv_mammalian import generator as boolean
-from esolangs.languages.slow_acv_mammalian.dialect import (
-    DEFAULT_DIALECT,
-    MammalianDialect,
-)
 from esolangs.languages.slow_acv_mammalian.interpreter import _Machine, run
 from esolangs.languages.slow_acv_mammalian.wrapping import (
     _balance_mammalian,
@@ -19,14 +15,15 @@ from esolangs.languages.slow_acv_mammalian.wrapping import (
 from esolangs.runtime.io import ScriptedIO
 from tests.support.witness_tables import parity
 
-DIALECTS = [MammalianDialect(resume) for resume in ("at", "after")]
+#: Whether a LEAPFROG resumes at its target, not after it: programs answer both.
+DIALECTS = [True, False]
 
 
-def _check(source: str, table: str, rows, dialect=DEFAULT_DIALECT) -> None:
+def _check(source: str, table: str, rows, *, at: bool = False) -> None:
     n = len(table).bit_length() - 1
     for row in rows:
         io = ScriptedIO(f"{row:0{n}b}")
-        run(source, io, leapfrog_resume=dialect.leapfrog_resume)
+        run(source, io, resume_at=at)
         assert io.getvalue() == table[row], row
         assert io.reads == n
 
@@ -50,9 +47,9 @@ def test_every_dialect_answers_every_small_table(dialect) -> None:
         lookup = input_weights(table, len(table).bit_length() - 1)
         for source in (
             boolean._doubled(lookup),
-            boolean.slow_acv_mammalian(table, leapfrog_resume=dialect.leapfrog_resume),
+            boolean.slow_acv_mammalian(table),
         ):
-            _check(source, table, range(len(table)), dialect)
+            _check(source, table, range(len(table)), at=dialect)
 
 
 @pytest.mark.medium
@@ -63,7 +60,7 @@ def test_inputs_past_eight_add_whole_moduli(dialect) -> None:
         table = _dense(n)
         source = boolean._doubled(input_weights(table, n))
         rows = [0, 255, 256, 511, (1 << n) - 1, 1 << n - 1, (1 << n - 1) - 1]
-        _check(source, table, rows, dialect)
+        _check(source, table, rows, at=dialect)
 
 
 @pytest.mark.medium
@@ -114,12 +111,7 @@ def test_ignored_inputs_leave_the_sum_alone() -> None:
         rows = [0, len(table) - 1, *(rng.randrange(1 << n) for _ in range(12))]
         source = boolean._doubled(input_weights(table, n))
         for dialect in DIALECTS:
-            _check(source, table, rows, dialect)
-
-
-def test_generator_rejects_an_unverified_resume() -> None:
-    with pytest.raises(ValueError, match="leapfrog_resume must be after or at"):
-        boolean.slow_acv_mammalian("01", leapfrog_resume="during")
+            _check(source, table, rows, at=dialect)
 
 
 def test_mammalian_hands_back_a_program_with_no_words() -> None:
@@ -135,18 +127,12 @@ def test_balancing_an_empty_program_returns_it() -> None:
 
 @pytest.mark.medium
 def test_symmetric_inputs_add_undoubled() -> None:
-    """One program a table, which answers under both readings of LEAPFROG."""
+    """One program a table, which answers whether LEAPFROG resumes at or after."""
     language = esolangs.Language("SLOW ACV MAMMALIAN")
     for table, size in zip((parity(8), "0" * 255 + "1"), (621, 633), strict=True):
         # The Horner arm's inputs are one undoubled run.
-        sources = {
-            resume: language.generate(
-                table, settings=language.settings(leapfrog_resume=resume)
-            ).source
-            for resume in ("after", "at")
-        }
-        assert sources["after"] == sources["at"]
-        assert len(sources["at"]) == size
+        source = language.generate(table).source
+        assert len(source) == size
         rows = [*(1 << count for count in range(8)), 0, 85, 170, 255]
         for dialect in DIALECTS:
-            _check(sources["at"], table, rows, dialect)
+            _check(source, table, rows, at=dialect)

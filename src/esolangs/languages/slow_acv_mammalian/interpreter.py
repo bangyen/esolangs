@@ -13,20 +13,18 @@ Input/output:
 Errors:
     ProgramError: Unknown command word.
     InputExhaustedError: ACCEPT at EOF.
-    ArgumentError: A ``leapfrog_resume`` setting other than ``after`` or
-        ``at``.
 
 Decisions:
     * LEAPFROG "jump[s] to the (x - first value in array)th instruction"
-      counting from 1: the page does not say whether execution resumes at
-      that instruction or after it, so the two readings are a registered
-      dialect, ``leapfrog_resume`` -- ``after`` (the default; the shipped
-      behaviour before the dialect existed) or ``at``, the jump read
-      literally, so it stays a run-time choice.  A count of 0 or past the
-      end halts under both.  Generated programs
-      answer alike under both: every landing follows a SPRINT that the
-      jump's accumulator -- a token address, beyond every array's length
-      -- makes a no-op, so table rows sit two slots apart.
+      counting from 1, and execution resumes after that instruction: the
+      page does not say whether at it or after it, and after is the
+      behaviour shipped since the first release.  A count of 0 or past the
+      end halts.  Generated programs answer under the other reading too:
+      every landing follows a SPRINT that the jump's accumulator -- a token
+      address, beyond every array's length -- makes a no-op, so table rows
+      sit two slots apart.  The private ``resume_at`` seam runs that
+      reading; every table at n=1-3 and sampled rows at n=4-14 answer under
+      both (notes/sacv/sweep.py, exhaust.py).
     * SEED skips an empty array and CONSUME, FISSION and LEAPFROG ignore one.
     * A CONFLAGRATE pair with a zero divisor is left alone.
     * Cells wrap at 256 ("any value from 0-255"; overflow is a limit), EXCRETE
@@ -46,12 +44,7 @@ from itertools import chain
 from typing import Any, NamedTuple
 
 from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS as _ARRAYS
-from esolangs.languages.slow_acv_mammalian.dialect import (
-    CELL_MODULUS,
-    DEFAULT_DIALECT,
-    IO_MODULUS,
-    MammalianDialect,
-)
+from esolangs.languages.slow_acv_mammalian.dialect import CELL_MODULUS, IO_MODULUS
 from esolangs.languages.slow_acv_mammalian.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
@@ -59,6 +52,7 @@ from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
 from esolangs.runtime.source_hints import keyword_hint, syntax_error
 
@@ -187,7 +181,7 @@ def _advance(
     n: int,
     byte: int | None = None,
     *,
-    dialect: MammalianDialect = DEFAULT_DIALECT,
+    resume_at: bool = False,
 ) -> _State:
     """Return the state after executing the token with opcode ``n``.
 
@@ -196,8 +190,8 @@ def _advance(
     guard ``acc < len(curr)`` passes a negative accumulator, which then
     indexes from the far end; LEAPFROG jumps to ``acc - head - 1`` and then
     takes the trailing advance, so the cursor ends at ``target + 1`` --
-    under ``leapfrog_resume="at"`` it lands one token earlier, so the
-    cursor ends at the target instruction itself.
+    under ``resume_at`` it lands one token earlier, on the target
+    instruction itself.
     """
     arrays, ptr, acc, ind, halted = state
     curr = arrays[ptr]
@@ -218,7 +212,7 @@ def _advance(
         target = acc - curr[0] - 1
         if target < 0:
             return (arrays, ptr, acc, ind, True)
-        ind = target if dialect.leapfrog_resume == "after" else target - 1
+        ind = target - resume_at
     elif n == 8 and byte is not None:
         head = (*arrays[0], _accepted(byte, acc))
         arrays = (head, *arrays[1:])
@@ -233,12 +227,12 @@ _WORKSPACE_MODEL = WorkspaceModel(
 
 
 class _Image(NamedTuple):
-    dialect: MammalianDialect
+    resume_at: bool
     tokens: tuple[str, ...]
 
 
-def _prepare_source(code: str, *, leapfrog_resume: str) -> _Image:
-    return _Image(MammalianDialect(leapfrog_resume), _tokens(code))
+def _prepare_source(code: str, *, resume_at: bool = False) -> _Image:
+    return _Image(resume_at, _tokens(code))
 
 
 class _Machine:
@@ -251,14 +245,14 @@ class _Machine:
         code: str | _Image,
         io: IO,
         *,
-        leapfrog_resume: str = DEFAULT_DIALECT.leapfrog_resume,
+        resume_at: bool = False,
     ) -> None:
         image = (
-            _prepare_source(code, leapfrog_resume=leapfrog_resume)
+            _prepare_source(code, resume_at=resume_at)
             if isinstance(code, str)
             else code
         )
-        self.dialect, self.tokens = image
+        self.resume_at, self.tokens = image
         self.io = io
         self.lst = tuple((0,) for _ in range(_ARRAYS))
         self.ind = self.ptr = self.acc = 0
@@ -401,19 +395,13 @@ class _Machine:
             self.ind += 1
             return
 
-        self._restore(_advance(self._state, n, dialect=self.dialect))
+        self._restore(_advance(self._state, n, resume_at=self.resume_at))
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
-    """Retain validated commands and dialect for each invocation."""
-    if not isinstance(source, str):
-        raise TypeError("slow_acv_mammalian machines require text source")
-    if options.keys() - {"leapfrog_resume"}:
-        raise TypeError("Mammalian machines accept only declared dialect options")
-    image = _prepare_source(
-        source,
-        leapfrog_resume=options.get("leapfrog_resume", DEFAULT_DIALECT.leapfrog_resume),
-    )
+    """Retain validated commands for each invocation."""
+    source = require_text_source(source, options, "SLOW ACV MAMMALIAN")
+    image = _prepare_source(source)
     return RuntimePlan(lambda io: _Machine(image, io), lambda io: _execute(image, io))
 
 
@@ -421,23 +409,18 @@ def _execute(
     code: str | _Image,
     io: IO,
     *,
-    leapfrog_resume: str = DEFAULT_DIALECT.leapfrog_resume,
+    resume_at: bool = False,
 ) -> CompletionReport:
-    """Run under a LEAPFROG resume reading."""
+    """Run, resuming after a LEAPFROG's target or, by ``resume_at``, at it."""
     return drive(
-        _Machine(code, io, leapfrog_resume=leapfrog_resume),
+        _Machine(code, io, resume_at=resume_at),
         policy=CAPABILITIES.completion,
     )
 
 
-def run(
-    code: str,
-    io: IO,
-    *,
-    leapfrog_resume: str = DEFAULT_DIALECT.leapfrog_resume,
-) -> None:
-    """Run under a LEAPFROG resume reading."""
-    _execute(code, io, leapfrog_resume=leapfrog_resume)
+def run(code: str, io: IO, *, resume_at: bool = False) -> None:
+    """Run, resuming after a LEAPFROG's target or, by ``resume_at``, at it."""
+    _execute(code, io, resume_at=resume_at)
 
 
 if __name__ == "__main__":

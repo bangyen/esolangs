@@ -22,13 +22,6 @@ PRONOUNCE
 expected = "H"
 
 [[spec_triggers]]
-program = "SEED"
-settings = { leapfrog_resume = "during" }
-expect = "ArgumentError"
-claim = "a ``leapfrog_resume`` setting other than ``after`` or"
-stdin = ""
-
-[[spec_triggers]]
 program = "ACCEPT"
 stdin = ""
 expect = "InputExhaustedError"

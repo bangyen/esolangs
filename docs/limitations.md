@@ -1093,10 +1093,10 @@ is silent or contradictory.
 - **SLOW ACV MAMMALIAN.** The interpreter rejects unknown words. Commands
   are uppercase and whitespace-delimited. The Hello World fixture omits
   prose annotations. Cells wrap at 256 ("any value from 0-255") and EXCRETE
-  and PRONOUNCE at 255 ("modulo 255"). LEAPFROG resumes after its target by
-  default, or at it (`leapfrog_resume`): the page says "jump to the (x -
-  first value in array)th instruction". Generated programs answer under both readings. Every landing
-  follows a no-op SPRINT, so table rows sit two slots apart.
+  and PRONOUNCE at 255 ("modulo 255"). LEAPFROG resumes after its target: the
+  page says "jump to the (x - first value in array)th instruction" and not
+  whether at or after it. Generated programs answer under both readings.
+  Every landing follows a no-op SPRINT, so table rows sit two slots apart.
 - **ROTfuck.** The interpreter defaults to `rotation="backward"` (`+` turns
   into `]`). The wiki's one-character cat `,[` then echoes. The prose
   describes `"forward"` rotation (`+` into `-`), under which the cat fires

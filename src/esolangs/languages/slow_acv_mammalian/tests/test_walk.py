@@ -35,7 +35,7 @@ def test_walks_any_small_machine(resume: str) -> None:
                 for bit in bits[early : early + n]:
                     state = found.moves[bit][state]  # type: ignore[assignment]
                 io = ScriptedIO("".join(map(str, bits)))
-                run(source, io, leapfrog_resume=resume)
+                run(source, io, resume_at=resume == "at")
                 assert io.getvalue() == str(int(bool(found.answers[state])))
                 assert io.reads == len(bits)
 

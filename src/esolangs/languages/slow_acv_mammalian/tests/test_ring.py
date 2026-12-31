@@ -17,7 +17,7 @@ def _lookup(weights: tuple[int, ...], seed: int) -> WeightedLookup:
     return WeightedLookup(weights, "".join(rng.choice("01") for _ in range(size)))
 
 
-def _check(source: str, lookup: WeightedLookup, rows: list[int], **dialect) -> None:
+def _check(source: str, lookup: WeightedLookup, rows: list[int], **reading) -> None:
     n = len(lookup.weights)
     least = -sum(weight for weight in lookup.weights if weight < 0)
     for row in rows:
@@ -28,7 +28,7 @@ def _check(source: str, lookup: WeightedLookup, rows: list[int], **dialect) -> N
             if bit > "0"
         )
         io = ScriptedIO(bits)
-        run(source, io, **dialect)
+        run(source, io, **reading)
         assert io.getvalue() == lookup.table[at]
         assert io.reads == n
 
@@ -47,7 +47,7 @@ def test_doublings_turn_through_every_weight() -> None:
             source = ringed(lookup)
             assert source is not None
             rows = list(range(1 << len(weights)))
-            _check(source, lookup, rows, leapfrog_resume=resume)
+            _check(source, lookup, rows, resume_at=resume == "at")
 
 
 def test_an_odd_factor_adds_the_input_so_many_times() -> None:
@@ -65,7 +65,7 @@ def test_an_odd_factor_adds_the_input_so_many_times() -> None:
             source = ringed(lookup)
             assert source is not None
             rows = list(range(1 << len(weights)))
-            _check(source, lookup, rows, leapfrog_resume=resume)
+            _check(source, lookup, rows, resume_at=resume == "at")
 
 
 def test_what_the_ring_cannot_index_is_declined() -> None:
@@ -82,7 +82,7 @@ def test_a_comparison_of_two_numbers_ships_the_ring() -> None:
     for row in random.Random(1847).sample(range(1 << 10), 24):
         for resume in ("at", "after"):
             io = ScriptedIO(f"{row:010b}")
-            run(source, io, leapfrog_resume=resume)
+            run(source, io, resume_at=resume == "at")
             assert io.getvalue() == table[row]
             assert io.reads == 10
 
@@ -95,4 +95,5 @@ def test_six_unlike_inputs_fit_the_ring() -> None:
     source = ringed(input_weights(table, 6))
     assert source is not None
     for resume in ("at", "after"):
-        _check(source, input_weights(table, 6), list(range(64)), leapfrog_resume=resume)
+        rows = list(range(64))
+        _check(source, input_weights(table, 6), rows, resume_at=resume == "at")

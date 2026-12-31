@@ -327,7 +327,7 @@ def test_compiled_two_counter_machines_agree_with_a_simulator(resume: str) -> No
     """A target's first command may run or not, so one program does for both."""
     check_short(
         compile_machine,
-        lambda code: run_program(run, code, leapfrog_resume=resume),
+        lambda code: run_program(run, code, resume_at=resume == "at"),
         count=5,
     )
 

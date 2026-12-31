@@ -53,11 +53,7 @@ from esolangs.languages.slow_acv_mammalian._sums import (
     counted,
 )
 from esolangs.languages.slow_acv_mammalian._walk import walk
-from esolangs.languages.slow_acv_mammalian.dialect import (
-    ARRAYS,
-    DEFAULT_DIALECT,
-    MammalianDialect,
-)
+from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS
 from esolangs.runtime._program import Program
 
 __all__ = ["slow_acv_mammalian"]
@@ -66,17 +62,11 @@ __all__ = ["slow_acv_mammalian"]
 _LOW = 8
 
 
-def slow_acv_mammalian(
-    truth_table: str,
-    *,
-    leapfrog_resume: str = DEFAULT_DIALECT.leapfrog_resume,
-) -> str:
+def slow_acv_mammalian(truth_table: str) -> str:
     """Return the shortest of the doubled sum, the ring and the walk.
 
-    Every one answers under both readings of LEAPFROG, so ``leapfrog_resume``
-    is only checked.
+    Every one answers whether a LEAPFROG resumes after its target or at it.
     """
-    MammalianDialect(leapfrog_resume)
     n = _validate_truth_table(truth_table)
     if (constant := constant_output(truth_table)) is not None:
         return _constant_read(constant, n)
@@ -264,7 +254,4 @@ def _constant_read(bit: str, inputs: int) -> str:
 
 def slow_acv_mammalian_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
-    return slow_acv_mammalian(
-        request.table,
-        leapfrog_resume=request.options.text("leapfrog_resume"),
-    )
+    return slow_acv_mammalian(request.table)

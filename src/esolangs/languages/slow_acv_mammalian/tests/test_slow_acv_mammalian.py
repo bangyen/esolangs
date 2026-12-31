@@ -93,13 +93,9 @@ class TestMammalian:
             machine.step()
         assert machine.lst[0] == (0,)
 
-        import esolangs
         from esolangs.languages.slow_acv_mammalian import interpreter
         from tests.support.prepared_support import check_image_reuse
 
-        settings = esolangs.Language("SLOW ACV MAMMALIAN").settings(
-            leapfrog_resume="at"
-        )
         check_image_reuse(
             "SLOW ACV MAMMALIAN",
             "SEED ACCEPT\nDIGEST PRONOUNCE",
@@ -107,7 +103,6 @@ class TestMammalian:
             "_prepare_source",
             monkeypatch,
             cases=(("ÿ", "\x01"), ("A", "B"), ("B", "C")),
-            settings=settings,
         )
 
     def test_sprint_needs_a_position_inside_the_array(self) -> None:
@@ -256,14 +251,8 @@ def test_excrete_uses_io_modulus_without_changing_seed() -> None:
     assert machine.lst[0] == (1, 1)
 
 
-def test_unsupported_leapfrog_resume_is_rejected_before_execution() -> None:
-    for entry in (_Machine, run):
-        with pytest.raises(ValueError, match="leapfrog_resume must be after or at"):
-            entry("PRONOUNCE", ScriptedIO(), leapfrog_resume="during")
-
-
 @pytest.mark.medium
-def test_leapfrog_resume_readings_diverge_on_a_searched_witness() -> None:
+def test_leapfrog_readings_diverge_on_a_searched_witness() -> None:
     from .oracle_checks import check_raw_slow_acv_mammalian
 
     check_raw_slow_acv_mammalian()
@@ -275,7 +264,7 @@ def test_leapfrog_resume_readings_diverge_on_a_searched_witness() -> None:
     outputs = {}
     for resume in ("after", "at"):
         io = ScriptedIO("")
-        run(program, io, leapfrog_resume=resume)
+        run(program, io, resume_at=resume == "at")
         outputs[resume] = io.getvalue()
     assert outputs == {"after": "\x03\x02", "at": "\x03\x04"}
     io = ScriptedIO("")
