@@ -7,8 +7,8 @@ fires the binding.  ``R``, queued after every fired entry, gets the Comp entry `
 it does nothing and the ``R`` queued after it resumes Comp.  The program defines every
 node, then names the root, then lists the inputs, ``a`` for 0 and ``b`` for 1.  A
 constant subtable below the root is a leaf binding a to its bit and b to ``0``: the
-pointer rests on a's entry, printed at exit, and a later input runs a digit, a no-op.  A
-constant table is ``R<bit>D`` and the inputs.
+pointer rests on a's entry, and a later input runs a digit, a no-op.  A constant table
+is the inputs, no-ops in Interp mode, and ``Ma<bit>``.
 
 A table that few states answer (:mod:`esolangs.generation.machine`) takes a node a
 state, which the inputs revisit (:func:`_walked`): divisibility by 5 at n=12 is
@@ -16,18 +16,21 @@ state, which the inputs revisit (:func:`_walked`): divisibility by 5 at n=12 is
 the first inputs (:func:`_stored`).  What definitions repeat
 gets a name (:func:`_named`).
 
-Every route ends on one dictionary an answer: the last thing run is a leaf,
-which leaves the pointer on a's entry, its bit, and b's entry ``0`` or empty
-(:func:`_leaves`), so only the answer differs between rows.  The machine's
-states write a leaf's name, not the bit, and a held entry fires it after the
-inputs, so whatever they bound is rebound.
+Every route ends on a's entry, its bit, under the pointer: the last thing
+run is a leaf (:func:`_leaves`).  A tail then empties every other entry and
+rewrites a's from its bit (:func:`_tail`), so every table ends on one
+dictionary an answer; a constant table writes ``Ma<bit>`` after its inputs.
+The machine's states write a leaf's name, not the bit, and a held entry fires
+it after the inputs, so whatever they bound is rebound.
 
 Size:
-    Diagram: 8 chars a node or leaf bit used, plus n + 17.
-    Table: T/4 + 15n + 178 at most.
-    n=4 parity: 70 chars; n=10 random 1847: 584 chars.
+    Diagram: 8 chars a node or leaf bit used, plus n + 17, then the tail:
+    2 or 3 an entry it empties, plus 40.
+    Table: T/4 + 15n + 178 at most, then the tail.
+    n=4 parity: 128 chars; n=10 random 1847: 738 chars.
 """
 
+import re
 import unicodedata
 from collections.abc import Callable, Iterator
 
@@ -55,6 +58,8 @@ _PARTS = {"~": "NRLDMb", "^": "LDMa"}
 #: binds, then ticks; a digit's state in its own Comp entry, one helper a digit;
 _ONE_ENTRY = True
 _DIGIT_HELPERS = True
+#: The tail empties Interp entries by an R chain where that is shorter (:func:`_tail`).
+_CHAIN = True
 
 #: Node names found so far, in code-point order, and the next code point.
 _POOL: list[str] = []
@@ -104,10 +109,10 @@ def _units(truth_table: str) -> tuple[list[Unit], bool]:
     """Return the shortest program, and whether it holds a stored table."""
     n = len(truth_table).bit_length() - 1
     if (bit := constant_output(truth_table)) is not None:
-        # R appends the bit to the initial entry and D stops; in Interp
-        # mode the undefined inputs do nothing.
+        # In Interp mode the undefined inputs do nothing; then a's entry
+        # takes the bit under the pointer, as every route ends.
         inputs: list[Unit] = [[_INPUT] for _ in range(n)]
-        return [[f"R{bit}D"], *inputs], False
+        return [*inputs, [f"Ma{bit}"]], False
     tables = [_stored(truth_table, n, held) for held in _HELD]
     stored = [_named(units) for units in tables if units is not None]
     walked = _walked(truth_table, n)
@@ -122,8 +127,69 @@ def _units(truth_table: str) -> tuple[list[Unit], bool]:
     # A diagram that lost may run out of names.
     if not built or 8 * len(nodes) < min(map(_size, built)):
         built.insert(0, _named(_diagram(nodes, ids[0][0], n)))
-    best = min(built, key=_size)
+    best = min(built, key=lambda units: _size(_cleared(units)))
     return best, any(best is units for units in stored)
+
+
+def _targets(units: list[Unit]) -> list[str]:
+    """Return ``N`` or ``M`` and the character after it, each pair once, in order.
+
+    Every entry a program can set follows one of them in its text, in a unit
+    or a definition; ``L`` and ``D`` there are quoted or commands, never an
+    entry, and a's Comp entry keeps the answer.
+    """
+    text = "".join(p if isinstance(p, str) else "$" for unit in units for p in unit)
+    found = dict.fromkeys(re.findall(r"[NM][^LD]", text, flags=re.DOTALL))
+    found.pop("Ma", None)
+    return list(found)
+
+
+#: Digit d's Interp entry, once written: it empties both digits' entries and
+#: writes d in a's, under the pointer, then ends in Interp.  ``L`` quotes the
+#: ``D`` it holds and the ``a``, whose Comp entry would fire.
+_DIGITS: list[Unit] = [[f"N{d}N0LDN1LDMLa{d}LDD"] for d in "01"]
+
+
+def _tail(units: list[Unit], *, chain: bool) -> list[Unit]:
+    """Return what empties every entry but a's after ``units``, and keeps its bit.
+
+    Every route ends in Comp mode with the pointer on a's entry, its bit; the
+    other entries left are the row's.  ``NxD`` or ``MxD`` empties an entry
+    from Interp mode.  ``chain``: ``NRND`` gives R the Interp entry ``N``, so
+    ``Ry`` empties y's (R's Comp entry, ``0`` in every route, fires the
+    queued ``R`` in Interp), and a last ``RR`` empties R's: 2 chars an Interp
+    entry, all on one line, where a newline would come in Comp mode.  Then
+    the digits' entries, and ``Ra`` fires a's bit, whose digit rewrites a's
+    entry; the queued ``R`` ends in Comp.  Every table then ends on
+    ``[("a", Comp) = "<bit>"]`` alone (2026-12-30).  None to empty: none.
+    """
+    targets = _targets(units)
+    if not targets:
+        return []
+    if not chain:
+        clears: list[Unit] = [[f"{t}D"] for t in targets]
+        return [*clears, *_DIGITS, ["Ra"]]
+    interp = [t[1] for t in targets if t[0] == "N" and t != "NR"]
+    comp: list[Unit] = [[f"{t}D"] for t in targets if t[0] == "M" and t != "MR"]
+    return [
+        *comp,
+        ["NRND" + "".join(f"R{y}" for y in interp) + "RRD"],
+        ["MRD"],
+        *_DIGITS,
+        ["Ra"],
+    ]
+
+
+def _cleared(units: list[Unit], *, width: int = 0) -> list[Unit]:
+    """Return ``units`` and the shortest :func:`_tail`, one that wraps if ``width``."""
+    tails = [_tail(units, chain=False)]
+    if _CHAIN and not width:
+        tails.append(_tail(units, chain=True))
+    tail = min(tails, key=_size)
+    if not tail:
+        return units
+    # D: Interp mode, before the tail.
+    return [*units[:-1], [*units[-1], "D"], *tail]
 
 
 def _diagram(
@@ -334,6 +400,10 @@ def _layout(units: list[Unit], *, table: bool, width: int = 0) -> TemplateLayout
     newline does nothing.  A stored table breaks in Comp mode too, so there
     the newline first gets a harmless Comp entry, as ``R`` does.
     """
+    units = _cleared(units, width=width)
+    if table and width:
+        # The newline's entry is emptied with the others, before the digits'.
+        units = [*units[:-3], ["M\nD"], *units[-3:]]
     parts: list[str | InputSlot] = ["M\n0D"] if table and width else []
     line = 2 * len(parts)
     for unit in units:

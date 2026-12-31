@@ -2,9 +2,10 @@
 
 A node's name rebinds ``b`` and ``a`` to its two children's names, so the next input
 runs the one it picks.  A leaf binds a to its answer and b to ``0``; a's entry holds
-the answer when the program ends and prints it.
+the answer when the inputs end, and every other entry is then emptied.
 """
 
+import re
 import unicodedata
 from itertools import count
 
@@ -32,7 +33,7 @@ def plain(table: str) -> str:
     leaves, nodes = names[: len(bits)], names[len(bits) :]
     # Node k's children are 2k + 1 and 2k + 2, the rows after the last node.
     below = nodes + [leaves[bits.index(row)] for row in table]
-    return (
+    text = (
         "".join(f"N{c}Mb0LDMa{bit}D" for c, bit in zip(leaves, bits, strict=True))
         + "".join(
             f"N{c}Mb{below[2 * k + 2]}LDMa{below[2 * k + 1]}D"
@@ -42,6 +43,14 @@ def plain(table: str) -> str:
         + below[0]
         + "$" * n
     )
+    # Empty every entry an N or M names but a's Comp one, which holds the
+    # answer; then digit d's entry empties both digits' and writes d in a's,
+    # and Ra fires a's bit.
+    targets = dict.fromkeys(re.findall(r"[NM][^LD]", text))
+    targets.pop("Ma")
+    clears = "".join(f"{t}D" for t in targets)
+    digits = "".join(f"N{d}N0LDN1LDMLa{d}LDD" for d in "01")
+    return f"{text}D{clears}{digits}Ra"
 
 
 def _unshared(table: str) -> tuple[tuple[int, ...], ...]:
@@ -64,4 +73,5 @@ ROUTES = {
     "named parts": ("_named", lambda units: units),
     "one-entry symbols": ("_ONE_ENTRY", False),
     "digits in Comp entries": ("_DIGIT_HELPERS", False),
+    "chained clears": ("_CHAIN", False),
 }
