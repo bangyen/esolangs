@@ -236,11 +236,11 @@ def test_any_weights_step_along_the_answers() -> None:
 
 def test_a_signed_sum_picks_the_answer(subtests: pytest.Subtests) -> None:
     for name, cells in [
-        ("less", 460),
-        ("ones", 108),
-        ("ignored", 224),
-        ("fifth", 414),
-        ("majority", 96),
+        ("less", 480),
+        ("ones", 120),
+        ("ignored", 240),
+        ("fifth", 432),
+        ("majority", 108),
     ]:
         with subtests.test(name=name, cells=cells):
             answer = {

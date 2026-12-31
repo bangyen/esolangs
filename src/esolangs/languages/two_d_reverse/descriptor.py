@@ -66,6 +66,6 @@ LANGUAGE = LanguageDeclaration(
         "answer; the program pointer's direction comes last",
     ),
     example=Example(
-        expected="Memory 1: [(1,0)=(0,0)]\nMemory 2: [(0,0)=(0,0)]\nDirection: E"
+        expected="Memory 1: [(-1,0)=(0,0)]\nMemory 2: [(-1,0)=(0,0)]\nDirection: W"
     ),
 )

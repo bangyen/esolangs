@@ -4,7 +4,8 @@ One path writes the table, climbing the even rows and descending the odd ones, a
 the index line under it moves memory pointer 2 to the row's cell, a block an input:
 the first inputs' blocks step it up, the others' west.  Under it a loop marks
 the cell (-1, 0) of memory 1 by the answer and runs everything back, and the
-run ends west of ``$`` on that cell, set to the answer.
+run ends west of ``$`` on that cell, set to the answer, with memory pointer 2
+stepped onto (-1, 0) too and the halt on the east edge.
 """
 
 
@@ -55,7 +56,7 @@ def plain(table: str) -> str:
     bottom = max(y for _, y in grid) + 1
     cleanup = (
         " \\ \\  /+\\",
-        "@+1/  s",
+        "2+1/  s",
         "/   xsx X+\\",
         "      \\ /",
         "\\         /",
@@ -64,6 +65,7 @@ def plain(table: str) -> str:
         for at, char in enumerate(text):
             if char != " ":
                 grid[at, y] = char
+    grid[max(at for at, _ in grid), bottom + 1] = "@"
     drawn = [""] * (max(y for _, y in grid) + 1)
     for (at, y), char in sorted(grid.items()):
         drawn[y] = drawn[y].ljust(at) + char
