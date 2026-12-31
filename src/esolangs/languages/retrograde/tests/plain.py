@@ -3,7 +3,8 @@ r"""The simplest Retrograde generator: a tree of conditionals over the inputs.
 The inputs sit in the first cells.  ``{{*B}{*A}}`` runs ``A`` on a one and ``B``
 on a zero and leaves the cell as it was; a leaf of a 1 toggles the cell past the
 inputs.  ``{`` before the setters and ``{*>\<}}`` there copy the answer one cell
-on and run the tree back, every input cell ending 1; the walk ends on the copy.
+on and run the tree back, every input cell ending 1.  The tree starts n+1 cells
+west of the origin, so the walk east clears each 1 and ends on the copy there.
 """
 
 
@@ -19,7 +20,7 @@ def plain(table: str) -> str:
         return f"{{{{*{zero}}}{{*{one}}}}}"
 
     body = ">".join("$" * n) + "<" * (n - 1) + tree(0, table) + ">" * n
-    return "{" + body + "{*>\\<}}" + ">" * (n + 1)
+    return "<" * (n + 1) + "{" + body + "{*>\\<}}" + "*>" * (n + 1)
 
 
 ROUTES = {

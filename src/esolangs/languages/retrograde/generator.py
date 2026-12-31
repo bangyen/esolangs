@@ -17,15 +17,17 @@ Bennett's trick cleans up (:func:`_cleaned`): ``{`` before the setters, then at
 the answer cell a reflector (:data:`_REFLECT`, :data:`_REFLECT_WEST`) copies the
 answer to the fresh cell beside it and turns the run back.  The route runs in
 reverse, undoing itself, the answer cell only ever toggled, so it ends 1; each
-setter undone leaves its cell 1; ``{`` on cell 0's 1 jumps past its ``}``, and
-the program walks to the copy.  The tape ends ``1 ... 1 1 [a]`` (tree, count) or
-``1 ... 1 [a] 1`` (lookup), the direction forward, whatever the input.
+setter undone leaves its cell 1; ``{`` on the first setter's 1 jumps past its
+``}``, and the program walks to the copy, clearing each 1 it passes.  The route
+starts as many cells west of the origin as the copy lies east of the first
+setter, so the copy is the origin and the tape ends ``[a]``, the direction
+forward, for every table at every n (docs/limitations.md, two final outputs).
 
 Size:
-    the tree, 7 more and n+2 for the walk; the lookup at most
+    the tree, 7 more and 3n+3 for the shift and the walk; the lookup at most
     T + |ANF| + 13*2^b + (2m+9)*2^m + n^2 for ``b = n - m`` branching inputs;
     the count about 8 + 2d + 10c an input, ``d`` its distance to the register
-    and ``c`` its carry levels, and its readout tree; n=10 random 1847: 2,995
+    and ``c`` its carry levels, and its readout tree; n=10 random 1847: 3,018
     chars (the lookup).
 
 Decisions:
@@ -288,16 +290,18 @@ _REFLECT_WEST = "{*<\\>}}"
 def _cleaned(
     parts: list[str | InputSlot], copy: int, *, west: bool = False
 ) -> TemplateLayout:
-    r"""Run ``parts``, copy its answer on, run it back, and walk to the copy.
+    r"""Run ``parts`` ``copy`` cells west of the origin and end on the copy, there.
 
-    ``{`` opens on cell 0, still zero.  The route run in reverse undoes its
-    tests and toggles, so the answer cell ends 1, and each setter undone turns
-    its cell to 1: ``\`` toggles backward and ``/`` only forward.  ``{`` then
-    reads cell 0's 1 and jumps past its ``}``, forward, to the walk to the copy
-    on cell ``copy``.
+    ``{`` opens on the first setter's cell, still zero.  The route run in
+    reverse undoes its tests and toggles, so the answer cell ends 1, and each
+    setter undone turns its cell to 1: ``\`` toggles backward and ``/`` only
+    forward.  ``{`` then reads that cell's 1 and jumps past its ``}``, forward,
+    to the walk east, which clears every cell before the copy; the lookup's
+    answer cell lies past it and is cleared last.  Only the copy is left.
     """
     reflect = _REFLECT_WEST if west else _REFLECT
-    return layout_fragments(("{", *parts, reflect + ">" * copy))
+    tail = ">*<" if west else ""
+    return layout_fragments(("<" * copy + "{", *parts, reflect + "*>" * copy + tail))
 
 
 def _splits(n: int) -> range:

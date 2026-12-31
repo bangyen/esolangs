@@ -119,9 +119,9 @@ def _check_constants() -> None:
         for bits in ([0] * n, [1] * n):
             source = esolangs.Language("Retrograde").instantiate(template, bits)
             pointer, direction, tape = _reference(source.source.replace("\n", ""))
-            # Cleaned up: every input cell and the answer cell 1, the copy past it.
-            assert (pointer, direction) == (n + 1, 1)
-            assert tape == {*range(n + 1), *(n + 1,) * (bit == "1")}
+            # Cleaned up: the copy alone, on the origin.
+            assert (pointer, direction) == (0, 1)
+            assert tape == {*(0,) * (bit == "1")}
             io = ScriptedIO("7")
             run(source.source, io)
             assert esolangs.read_answer("Retrograde", io.getvalue()) == bit
@@ -143,10 +143,8 @@ def _check_two_final_dumps() -> None:
                 for bits in product((0, 1), repeat=n)
             }
             assert len(dumps) == len(set(table)), (table, dumps)
-            # The dump is the answer's: n + 1 ones then the bracketed answer.
-            assert dumps == {
-                f"Tape: {'1 ' * (n + 1)}[{bit}]\nDirection: forward" for bit in table
-            }
+            # The dump is the answer's alone, the same at every n.
+            assert dumps == {f"Tape: [{bit}]\nDirection: forward" for bit in table}
     # Positive control: the tree alone leaves its inputs on the tape.
     from esolangs.languages.retrograde.descriptor import PAIR
     from esolangs.languages.retrograde.generator import _tree
