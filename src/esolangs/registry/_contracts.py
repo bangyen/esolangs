@@ -19,7 +19,7 @@ type InputShape = Literal[
     "char_stream",
     "char_stream_cyclic",
     "row_index",
-    "row_number",
+    "row_digits",
 ]
 type WidthEffect = Literal["layout", "wrap", "none"]
 type SourceForm = Literal["text", "raster"]
@@ -44,6 +44,13 @@ class BooleanContract:
     input_sets: bool = False
     #: Give arity-tagged programs a single record at the input port.
     frame_stdin: bool = False
+    #: Written after the last input only where the page's reader needs a byte
+    #: there; inputs are separated, not terminated (docs/limitations.md).
+    terminator: str = ""
+
+    def _ended(self, record: str) -> str:
+        """Close a line record that another may follow in the same stream."""
+        return record + "\n" if self.frame_stdin else record
 
     def encode_row(self, name: str, bits: tuple[int, ...] | list[int]) -> str:
         """Encode one validated row for this contract."""
@@ -52,14 +59,19 @@ class BooleanContract:
     def row_encoder(self, name: str) -> Callable[[tuple[int, ...] | list[int]], str]:
         """Validate the framing once and bind it for subsequent checked rows."""
         shape = self.input_shape
-        if shape in ("row_index", "row_number"):
-            offset = int(shape == "row_number")
+        if shape == "row_index":
 
             def number(bits: tuple[int, ...] | list[int]) -> str:
                 row = int("".join("01"[bit] for bit in bits), 2)
-                return format_integer(row + offset) + "\n"
+                return self._ended(format_integer(row))
 
             return number
+        if shape == "row_digits":
+            # One read: the bits as the value's digits, behind a leading 1.
+            def digits(bits: tuple[int, ...] | list[int]) -> str:
+                return self._ended("1" + "".join("01"[bit] for bit in bits))
+
+            return digits
         if shape not in ("line_per_bit", "char_stream", "char_stream_cyclic"):
             raise ProgramError(f"{name} has an invalid input shape")
         zero, one = symbol_pair(name, self.alphabet, "input encoding")
@@ -88,12 +100,18 @@ class BooleanContract:
                 f"{name} has an invalid input encoding. "
                 "The two bit lines match after CRLF decoding."
             )
-        if not stream:
-            zero += "\n"
-            one += "\n"
+        separator, terminator = ("" if stream else "\n"), self.terminator
+        # A line reader needs the newline to end an empty last line or one
+        # ending in CR, which end of input or CRLF decoding would eat, and to
+        # end a framed record before the next one.
+        if not stream and (
+            self.frame_stdin
+            or any(not word or word.endswith("\r") for word in (zero, one))
+        ):
+            terminator = terminator or "\n"
 
         def encode(bits: tuple[int, ...] | list[int]) -> str:
-            return "".join([one if bit else zero for bit in bits])
+            return separator.join([one if bit else zero for bit in bits]) + terminator
 
         return encode
 
@@ -101,7 +119,7 @@ class BooleanContract:
         """Return the read boundary for one arity-tagged record."""
         if arity is None or not self.frame_stdin:
             return None
-        if self.input_shape in ("row_index", "row_number"):
+        if self.input_shape in ("row_index", "row_digits"):
             return InputFrame(1, lines=True)
         if self.input_shape == "line_per_bit":
             return InputFrame(arity, lines=True)

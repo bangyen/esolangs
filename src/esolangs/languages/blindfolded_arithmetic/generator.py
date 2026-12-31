@@ -1,24 +1,24 @@
 """Blindfolded Arithmetic Boolean program generator: shift the table by the row.
 
 Straight-line code, run once.  ``b`` is built as the integer whose bit ``r`` is
-entry ``r`` of the table, from the top down.  The input ``i`` is the row plus
-one, so ``i - 1`` is the row; each input's bit, last first, divides ``b`` by
-``1 + bit`` squared up to 2 to the input's weight, and an ignored input is
-dropped unused.  A row's index is the sum of its inputs' weights, so inputs the
-table cannot tell apart share one and the table is as long as the sums are many
+entry ``r`` of the table, from the top down.  The input ``i`` is one positive
+integer, a 1 and then the bits as decimal digits (1, 0, 1 is 1101), so a digit,
+last first, is ``u - 10 (u / 10)``.  Each input's bit divides ``b`` by ``1 + bit``
+squared up to 2 to the input's weight, and an ignored input's digit is dropped
+unused.  A row's index is the sum of its inputs' weights, so inputs the table
+cannot tell apart share one and the table is as long as the sums are many
 (:func:`~esolangs.generation.projection.signed_lookups`): a negative weight
-divides on a 0.  Or the counter keeps the bits unread plus one, and each used
-bit squares ``e``, doubling it on a 0, so ``b`` divides once by 2 to the row's
-used bits complemented and reversed: about six instructions an input, against
-n(n-1)/2 squarings.  ``i`` becomes ``b``'s low bit, and ``e = e / e`` on a zeroed
-``e`` halts and prints it.
+divides on a 0.  Or each used bit squares ``e``, doubling it on a 1, so ``b``
+divides once by 2 to the row's used bits reversed: about seven instructions an
+input, against n(n-1)/2 squarings.  ``i`` becomes ``b``'s low bit, and
+``e = e / e`` on a zeroed ``e`` halts and prints it.
 
 ``b`` doubles and adds 1 for each entry, or multiplies by 27, 30, 32 or 41 and
 adds the same four registers, whichever leaves the shortest digit
 (:func:`_digits`).
 
 The program reruns until a zero divisor, so the Horner reading may instead be
-one fixed step run once an input and once more, rebuilding ``b`` each run
+one fixed step run once a digit, the leading 1 last, rebuilding ``b`` each run
 (:func:`_looped`): steps rise n + 1 times, to O(T log T).  A table few states
 answer may instead rerun the program once an input, each run taking the state
 to a remainder of one integer
@@ -26,7 +26,7 @@ to a remainder of one integer
 
 Size:
     O(T) text; constants use 11 chars and two commands.
-    n=4 parity: 209 chars, n=10 parity: 251 chars, n=10 random 1847: 2,735 chars.
+    n=4 parity: 239 chars, n=10 parity: 371 chars, n=10 random 1847: 2,723 chars.
 """
 
 from collections.abc import Iterator, Sequence
@@ -207,99 +207,152 @@ def _numbers(rows: str) -> Iterator[tuple[list[str], dict[int, str]]]:
         yield code, held | {5: "d"}
 
 
+def _tens(rows: str) -> Iterator[tuple[list[str], dict[int, str], list[str]]]:
+    """Yield each code for ``b``, the registers it leaves, and code setting ``c`` = 10.
+
+    :func:`_bits` leaves ``a`` = 1 and ``c`` = 2; :func:`_digits` also ``d`` = 32
+    and ``e`` = 27.
+    """
+    for code, held in _numbers(rows):
+        yield (
+            code,
+            held,
+            ["c=d-e", "c=c+c"] if 5 in held else ["c=c+c", "c=c+a", "c=c+c"],
+        )
+
+
+#: ``i`` becomes ``b``'s low bit, and ``e = e / e`` on a zeroed ``e`` halts.
+_TAIL = ("e=b/c", "e=e*c", "i=b-e", "e=e-e", "e=e/e")
+
+
 def _lookup(weights: Sequence[int], table: str) -> str:
     """Return the program printing ``table`` at the sum of the inputs' weights.
 
-    A bit's divisor starts at ``1 + bit`` and squares to 1 or ``2^(2^j)``, so a
+    The input's digits are read last first: a digit is ``u - 10 (u / 10)``.  A
+    bit's divisor starts at ``1 + bit`` and squares to 1 or ``2^(2^j)``, so a
     weight costs a square a place and a division a set place.  The counter and
-    its quotient alternate registers.
+    its quotient alternate registers; the digits above the first used input,
+    and the leading 1, are never read.
     """
-    code = ["i=i-a"]
-    counter, half = "i", "d"
-    first = next(k for k, weight in enumerate(weights) if weight)
-    for weight in reversed(weights[first:]):
-        if not weight:
-            code.append(f"{counter}={counter}/c")
-            continue
-        code.append(f"{half}={counter}/c")
-        code += [f"{counter}={counter}-{half}"] * 2
-        # A negative weight counts the zeros.
-        code.append(
-            f"{counter}={counter}+a" if weight > 0 else f"{counter}=c-{counter}"
-        )
-        for place, bit in enumerate(f"{abs(weight):b}"[::-1]):
-            code += [f"{counter}={counter}*{counter}"] * (place > 0)
-            code += [f"b=b/{counter}"] * (bit == "1")
-        counter, half = half, counter
-    number = min((number for number, _ in _numbers(table)), key=len)
-    return ";".join([*number, *code, "e=b/c", "e=e*c", "i=b-e", "e=e-e", "e=e/e"])
+    best = None
+    for number, _, ten in _tens(table):
+        code = [*number, *ten]
+        counter, half = "i", "d"
+        first = next(k for k, weight in enumerate(weights) if weight)
+        for weight in reversed(weights[first:]):
+            if not weight:
+                code.append(f"{counter}={counter}/c")
+                continue
+            code += [f"{half}={counter}/c", f"e={half}*c", f"{counter}={counter}-e"]
+            # A negative weight counts the zeros.
+            code += (
+                [f"{counter}={counter}+a"]
+                if weight > 0
+                else [f"{counter}=a-{counter}", f"{counter}={counter}+a"]
+            )
+            for place, bit in enumerate(f"{abs(weight):b}"[::-1]):
+                code += [f"{counter}={counter}*{counter}"] * (place > 0)
+                code += [f"b=b/{counter}"] * (bit == "1")
+            counter, half = half, counter
+        text = ";".join([*code, "c=a+a", *_TAIL])
+        if best is None or len(text) < len(best):
+            best = text
+    assert best is not None
+    return best
 
 
 def _horner(weights: Sequence[int], table: str) -> str:
     """Return the program printing ``table`` at the row's used bits read by Horner.
 
-    The counter ``i`` stays the bits unread plus one.  Each used input, last
-    first, takes ``d = 1 - bit`` in three instructions and squares ``e``, times 2
-    on a 0, so ``e`` ends as 2 to the entry: the used bits complemented and read
-    backwards.  ``b`` divides by it once.  An ignored input below the last used
-    one is never read.
+    Each used input, last first, takes its digit and squares ``e``, doubling it
+    on a 1, so ``e`` ends as 2 to the entry: the used bits read backwards.  ``b``
+    divides by it once.  The first input's digit is the counter less 10, the
+    leading 1 above it.  An ignored input below the last used one is never read.
     """
-    used = [k for k in reversed(range(len(weights))) if weights[k]]
-    entries = ["0"] * (1 << len(used))
     n = len(weights)
+    used = [k for k in reversed(range(n)) if weights[k]]
+    entries = ["0"] * (1 << len(used))
     for row, answer in enumerate(table):
         bits = [row >> (n - 1 - k) & 1 for k in used]
-        entries[sum((1 - bit) << place for place, bit in enumerate(bits[::-1]))] = (
-            answer
-        )
-    code = min((number for number, _ in _numbers("".join(entries))), key=len)
-    for k in range(n - 1, used[-1] - 1, -1):
-        if not weights[k]:
-            code += ["d=i/c", "i=i-d"]
-        elif k == 0 and k != used[0]:
-            # The counter is this bit plus one.
-            code += ["d=c-i", "e=e*e", "d=d*e", "e=e+d"]
-        else:
-            code += ["d=i/c", "i=i-d", "d=i-d"]
-            code += ["e=d+a"] if k == used[0] else ["e=e*e", "d=d*e", "e=e+d"]
-    code += ["b=b/e", "e=b/c", "e=e*c", "i=b-e", "e=e-e", "e=e/e"]
-    return ";".join(code)
+        entries[sum(bit << place for place, bit in enumerate(bits[::-1]))] = answer
+    best = None
+    for number, _, ten in _tens("".join(entries)):
+        code = [*number, *ten]
+        counter, other = "i", "d"
+        started = False
+        for k in range(n - 1, used[-1] - 1, -1):
+            if not weights[k]:
+                code.append(f"{counter}={counter}/c")
+                continue
+            if k == 0:
+                # The counter is 10 plus this bit.
+                code += (
+                    [f"a={counter}-c", "e=e*e", "a=a*e", "e=e+a"]
+                    if started
+                    else [f"e={counter}-c", "e=e+a"]
+                )
+            else:
+                code += [f"{other}={counter}/c"]
+                code += (
+                    [f"a={other}*c", f"a={counter}-a", "e=e*e", "a=a*e", "e=e+a"]
+                    if started
+                    else [f"e={other}*c", f"e={counter}-e", "e=e+a"]
+                )
+                counter, other = other, counter
+            started = True
+        text = ";".join([*code, "c=c/c", "c=c+c", "b=b/e", *_TAIL])
+        if best is None or len(text) < len(best):
+            best = text
+    assert best is not None
+    return best
 
 
-#: One Horner step: ``i`` holds ``E * W`` plus the bits unread over a 1, for
-#: ``E`` 2 to the bits read, top first, and ``W = 2^(n + 1)`` in ``c``.
+def _reversed_rows(table: str, n: int) -> str:
+    """Return the table with its inputs in reverse order."""
+    return "".join(table[int(f"{row:0{n}b}"[::-1], 2)] for row in range(1 << n))
+
+
+def _width(n: int) -> int:
+    """Return log2 of ``W``, the power of two over the largest input, 1 and n ones."""
+    return int("1" * (n + 1)).bit_length()
+
+
+#: One run a digit: ``i`` holds ``E * W`` plus the digits unread ``u``, for
+#: ``E`` 2 to the bits read, and ``W`` in ``c``.  The digit is ``u - 10 (u / 10)``,
+#: with ``a`` a copy of ``u`` restored to 1 after.
 _STEP = (
-    # E in d, the bits unread in i, shifted to bring the next bit to the top.
-    *("d=i/c", "e=d*c", "i=i-e", "i=i+i"),
-    # Only the first run finds E = 0: a 1 over the row, and E = 1.
-    *("e=d+a", "e=a/e", "i=i-e", "d=d+e"),
-    # The bit read in e, then E squared, doubled on a 1.
-    *("e=i/c", "e=e*c", "i=i-e", "e=e/c", "d=d*d", "e=e*d", "d=d+e"),
-    # The table over E in e, the next i in b; 2 * unread - W is 0 after the last
-    # bit, and otherwise a / d is 0 and i is restored.
-    *("e=b/d", "b=d*c", "b=b+i", "d=i+i", "d=d-c", "c=a+a"),
-    *("i=e/c", "i=i*c", "i=e-i", "a=a/d", "i=b+a"),
+    # E in d, the digits unread in i; only the first run finds E = 0, and E = 1.
+    *("d=i/c", "e=d*c", "i=i-e", "e=d+a", "e=a/e", "d=d+e"),
+    # Ten in e; the digit in a, the digits above it in i.
+    *("e=a+a", "e=e+e", "e=e+a", "e=e+e", "a=i*a", "i=i/e", "e=e*i", "a=a-e"),
+    # E squared, doubled on a 1; the table over E in e, the next i in b.
+    *("d=d*d", "e=d*a", "d=d+e", "a=i/i", "e=b/d", "b=d*c", "b=b+i"),
+    # u = 1 after the last digit: i - a is the zero divisor, and otherwise
+    # a / d is 0 and i is restored.
+    *("d=i-a", "c=a+a", "i=e/c", "i=i*c", "i=e-i", "a=a/d", "i=b+a"),
 )
 
 
 def _looped(table: str, n: int) -> str:
-    """Return the program reading one bit a run, the table rebuilt each run.
+    """Return the program reading one digit a run, the table rebuilt each run.
 
-    The program reruns until a zero divisor, so one fixed Horner step stands for
-    one an input: ``b`` divides by 2 to the bits read, and the run after the last
-    halts on ``i`` = the table's low bit.
+    The program reruns until a zero divisor, so one fixed step stands for one an
+    input, the last first: ``b`` divides by 2 to the bits read, and the run that
+    finds the leading 1 alone halts on ``i`` = the table's low bit.
     """
+    # E reads the last input as its top bit.
+    rows = _reversed_rows(table, n)
     return min(
         (
-            ";".join(["b=b-b", *build, *_power(n + 1, held), *_STEP])
-            for build, held in _numbers(table)
+            ";".join(["b=b-b", *build, *_power(_width(n), held), *_STEP])
+            for build, held in _numbers(rows)
         ),
         key=len,
     )
 
 
 def blindfolded_arithmetic(truth_table: str) -> str:
-    """Build a program printing ``truth_table[row]`` for input ``row + 1``."""
+    """Build a program printing ``truth_table[row]`` for the input 1 and the bits."""
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return "i=i-i;i=i/a" if bit == "0" else "i=i/i;i=i/a"

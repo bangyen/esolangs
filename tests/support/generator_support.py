@@ -21,22 +21,20 @@ from tests.support.witness_tables import narrow_automaton, parity, row_bits
 
 
 def generator_for(language: str):
-    """Bind default dialect choices while exercising the typed backend."""
+    """Exercise the typed backend."""
     from functools import wraps
 
-    from esolangs.generation.requests import GenerationRequest, Options
+    from esolangs.generation.requests import GenerationRequest
     from esolangs.generation.template import TemplateLayout
     from esolangs.registry import LANGUAGES
 
     lang = LANGUAGES[resolve(language)]
     assert lang.backend is not None
     operation = lang.backend.generate
-    schema = lang.runtime.dialect_schema
-    options = Options(tuple(schema.defaults.items())) if schema else Options()
 
     @wraps(operation)
     def emit(table: str):
-        program = operation(GenerationRequest(table, options=options))
+        program = operation(GenerationRequest(table))
         return program.source if isinstance(program, TemplateLayout) else program
 
     return emit
@@ -315,6 +313,13 @@ def run_filled(run, template: str, setters, row: int, n: int, char: str = "") ->
     """Fill ``template`` with row ``row``'s ``n`` bits, run it, return its output."""
     io = ScriptedIO("")
     run(fill_runs(template, char or TEMPLATE_CHAR, setters, row_bits(row, n)), io)
+    return io.getvalue()
+
+
+def run_read(run, program: str, words: tuple[str, str], row: int, n: int) -> str:
+    """Run ``program`` on row ``row``'s ``n`` bits, a line ``words[bit]`` each."""
+    io = ScriptedIO("".join(words[bit] + "\n" for bit in row_bits(row, n)))
+    run(program, io)
     return io.getvalue()
 
 

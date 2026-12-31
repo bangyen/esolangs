@@ -182,7 +182,7 @@ class TestOneOperationOneSpelling:
             for name, member in vars(esolangs.Language).items()
             if inspect.isfunction(member) and not name.startswith("_")
         }
-        assert methods == {*functions, "settings"}
+        assert methods == set(functions)
         for name, function in functions.items():
             unbound = list(inspect.signature(function).parameters.values())
             bound = list(
@@ -212,22 +212,6 @@ class TestOneOperationOneSpelling:
         ):
             assert debugger.run() == "halted"
             assert debugger.output == "\x01"
-
-    def test_to_file_takes_settings_as_every_program_reader_does(
-        self, tmp_path: Path
-    ) -> None:
-        """A bare raster's PNG could not record the dialect it was written in."""
-        name = first(source_kind="raster", boolean_generator=True)
-        bound = esolangs.Language(name)
-        raster = bound.generate("01").source
-        bound.to_file(raster, tmp_path / "bare.png")
-        bound.to_file(raster, tmp_path / "kept.png", settings=bound.settings())
-        assert bound.from_file(tmp_path / "bare.png").settings is None
-        assert bound.from_file(tmp_path / "kept.png").settings == bound.settings()
-        with pytest.raises(esolangs.ArgumentError, match="belong to"):
-            serialization.to_file(
-                REFERENCE, "+.", tmp_path / "refused", settings=bound.settings()
-            )
 
     def test_an_absent_scale_is_none_everywhere(self) -> None:
         """``generate`` alone defaulted to 1; a text language refused only 2."""

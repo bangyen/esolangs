@@ -30,8 +30,10 @@ heading west takes off what it added heading east, ``1`` and ``2`` step back,
 sends a reversed path back along itself, and ``X`` and ``x`` read the same cell
 both ways, the mark being on no cell they read.  So the run returns to ``$``
 with both memories zero but the mark, and west of ``$`` a route of its own
-turns the mark into the answer under pointer 1, every row of one answer
-ending in one dump.  The lookup's loop sits under the drawing
+turns the mark into the answer on (-1, 0) of memory 1, both pointers there and
+heading west: every row of one answer, whatever the table, ends in one dump
+(docs/limitations.md).  Routes whose last row runs east turn back west
+(:func:`_turned`).  The lookup's loop sits under the drawing
 (:data:`_CLEANUP`); the paired and quad decoders end every exit on one; the
 diagram's two last paths and the sum's two answers each have one.
 
@@ -56,7 +58,7 @@ Constants run on to the last level, which two paths leave.
 Sum: each run of inputs of one size of weight is counted on a cell, ``CC``
 between two of opposite signs, and two-row loops turn the counts into a move of
 pointer 2 along the answers by sum (:mod:`.counting`; ``a < b`` on six bits
-each: 2,420 cells, 2026-12-30).
+each: 2,430 cells, 2026-12-30).
 
 Size:
     The lookup costs a ``2`` a row of the table read and a ``+s`` a 1, no line of
@@ -66,7 +68,7 @@ Size:
     decoder of 7 rows (paired 27 columns, quad 39); the sum's three or four rows
     under its last; the diagram's two loops, a column and a row; the lookup's
     five rows.
-    n=4 parity: 92 chars; n=10 random 1847: 1,690 chars, 1,972 cells.
+    n=4 parity: 105 chars; n=10 random 1847: 1,690 chars, 1,972 cells.
     n=14 random 1847: 16,864 chars, 19,317 cells.
 
 Decisions:
@@ -93,7 +95,7 @@ from esolangs.generation.projection import essential_inputs, read_at, signed_sum
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import balance_score
-from esolangs.languages.two_d_reverse.counting import summed_rows
+from esolangs.languages.two_d_reverse.counting import summed_fresh, summed_rows
 from esolangs.languages.two_d_reverse.descriptor import PAIR, TEMPLATE_CHAR
 
 type _Canvas = dict[tuple[int, int], str | InputSlot]
@@ -140,10 +142,11 @@ _DEPTHS = (2, 3)
 #: comes back to ``x`` from the west, now ``/``, and turns north: the run goes
 #: back to ``$``, undoing every command, and on west, round the corner of the
 #: first two rows and down column 1 to the top-left corner here, where ``1``
-#: and ``+`` leave pointer 1 on (-1, 0) at (answer, 0).
+#: and ``+`` leave pointer 1 on (-1, 0) at (answer, 0); ``2`` steps pointer 2
+#: there too, and the row wraps to the ``@`` on the east edge.
 _CLEANUP = (
     " \\ \\  /+\\",
-    "@+1/  s",
+    "2+1/  s",
     "/   xsx X+\\",
     "      \\ /",
     "\\         /",
@@ -194,7 +197,7 @@ def _constant(truth_table: str, n: int) -> _Canvas | None:
     ]
     if len(final) > east:
         rows.append(final)
-    return _drawn(rows)
+    return _turned(_drawn(rows), n)
 
 
 def _summed(truth_table: str, n: int, used: list[int]) -> _Canvas | None:
@@ -205,7 +208,29 @@ def _summed(truth_table: str, n: int, used: list[int]) -> _Canvas | None:
     placed = [0] * n
     for i, weight in zip(used, summed.weights, strict=True):
         placed[i] = weight
-    return _drawn(summed_rows(placed, summed.outputs))
+    return _turned(_drawn(summed_rows(placed, summed.outputs)), summed_fresh(placed))
+
+
+def _turned(canvas: _Canvas, k: int) -> _Canvas:
+    """End an eastward last row as the lookup does: the answer on (-1, 0), heading west.
+
+    The answer is on (k, 0) of memory 1 at the ``@``, which turns south onto a
+    new row under it, run west: ``2s`` parks the answer on (-1, 0) of memory 2,
+    ``1`` k + 1 times and ``s`` bring it back to pointer 1 there, so every route
+    halts on one dump per answer, whatever the table.  The walk wraps past
+    column 0, which it leaves blank: the sum's run back climbs it.  It widens
+    the grid only for the constant and the sum, which run east into column 0
+    on a wrap or never wrap; the diagram wraps west onto its east edge, so it
+    leaves the walk room.
+    """
+    ((x, y),) = (cell for cell, ch in canvas.items() if ch == "@")
+    walk = "2s" + "1" * (k + 1) + "s@"
+    width = max(max(cx for cx, _ in canvas) + 1, len(walk) + 2)
+    canvas[(x, y)] = "\\"
+    canvas[(x, y + 1)] = "/"
+    cols = (c % width for c in range(x - 1, x - width, -1))
+    canvas.update(zip(((c, y + 1) for c in cols if c), walk, strict=False))
+    return canvas
 
 
 def _drawn(rows: list[str]) -> _Canvas:
@@ -263,6 +288,8 @@ def _lookup(truth_table: str, n: int, used: list[int]) -> _Canvas:
     bottom = max(y for _, y in canvas) + 1
     for row, text in enumerate(_CLEANUP, bottom):
         canvas.update({(x, row): ch for x, ch in enumerate(text) if ch != " "})
+    # Past the ``2`` the final row wraps to the east edge, where it halts.
+    canvas[(max(x for x, _ in canvas), bottom + 1)] = "@"
     return canvas
 
 
@@ -493,9 +520,9 @@ def _rotating_block(moves: int) -> _Block:
 
 
 #: The paired and quad drawings' last row, read west from the east edge: pointer 2
-#: onto the mark, ``s`` swaps it to (0, 0) of memory 1, and ``+`` heading west
-#: takes (1, 0) to 0 and (2, 0) to 1.
-_FINAL = "@+s2"
+#: onto the mark, ``s`` swaps it to (0, 0) of memory 1, ``+`` heading west
+#: takes (1, 0) to 0 and (2, 0) to 1, and ``s1s`` moves it to (-1, 0).
+_FINAL = "@s1s+s2"
 
 
 def _cleaned(canvas: _Canvas, rows: int) -> _Canvas:
@@ -600,7 +627,7 @@ def _diagram(truth_table: str, n: int, most: int) -> _Canvas | None:
     (:func:`_reflect`) marks it (0, answer - 2) and turns the run back.  West of
     ``$`` the pointer wraps to the east edge, where ``/`` takes it down a column
     of its own to the bottom row; ``1`` n times and ``C++`` there leave the
-    answer on (n, 0).
+    answer on (n, 0), and :func:`_turned` takes it to (-1, 0).
     None if a join lacks a row, for a constant, which has no test, or past ``most``
     cells: drawn in full, random tables took 7.4 times the work for two inputs more.
     """
@@ -648,12 +675,12 @@ def _diagram(truth_table: str, n: int, most: int) -> _Canvas | None:
     if not (_reflect(canvas, x, top, high) and _reflect(canvas, x, low, deep)):
         return None
     # East of everything, and of the bottom row's walk.
-    east = max(x + 2, n + 4, max(cx for cx, _ in canvas) + 1)
+    east = max(x + 2, n + 6, max(cx for cx, _ in canvas) + 1)
     bottom = max(cy for _, cy in canvas) + 1
     canvas[(east, 0)] = "/"
     canvas[(east, bottom)] = "\\"
     _put(canvas, 0, bottom, "1" * n + "C++@")
-    return canvas
+    return _turned(canvas, n)
 
 
 def _reflect(canvas: _Canvas, c: int, y: int, answer: int) -> bool:

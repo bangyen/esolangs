@@ -6,6 +6,8 @@ one of 32 such bits.  A constant subtree is its answer, and two literals mingled
 are one literal.
 """
 
+import re
+
 _SWAP = str.maketrans("'\"", "\"'")
 
 
@@ -85,6 +87,11 @@ def plain(table: str) -> str:
     text, depth, _, _ = pick(table, len(sizes))
     quote = "'\""[depth % 2] if depth else ""
     statements += [f"READ OUT #0${quote}{text}{quote}$#1", "GIVE UP"]
+    # WRITE IN reads input k, ZERO or ONE, into .k, the k-th slot.
+    slots = iter(range(1, n + 1))
+    statements = [f"WRITE IN {'+'.join(f'.{k}' for k in range(1, n + 1))}"] + [
+        re.sub("#@", lambda _: f".{next(slots)}", statement) for statement in statements
+    ]
     # A fifth must be polite.
     polite = -(-len(statements) // 5)
     return "\n".join(

@@ -6,8 +6,7 @@ from dataclasses import dataclass, field
 from os import PathLike
 
 import esolangs
-from esolangs._dialect import Scalar
-from esolangs.artifacts import Artifact, ProgramArtifact, TemplateArtifact
+from esolangs.artifacts import Artifact, ProgramArtifact
 from esolangs.debugger import Debugger, make_debugger, make_vm
 from esolangs.limits import ExecutionLimits
 from esolangs.operations.prepared import PreparedProgram
@@ -19,20 +18,14 @@ from esolangs.runtime._input import InputSource
 from esolangs.runtime._program import Program
 from esolangs.runtime._source import ProgramSource
 from esolangs.runtime._vm_protocol import VM
-from esolangs.settings import DialectSettings
 
 
 @dataclass(frozen=True, slots=True)
 class Language:
-    """Bind a canonical language name to one immutable catalog.
-
-    The bound dialect is a default: explicit settings replace it, and an
-    artifact's retained choices override it key by key.
-    """
+    """Bind a canonical language name to one immutable catalog."""
 
     name: str
     catalog: Catalog = field(default_factory=get_catalog, kw_only=True, repr=False)
-    dialect: DialectSettings | None = field(default=None, kw_only=True)
 
     def __post_init__(self) -> None:
         """Resolve the supplied name before any operation.
@@ -43,47 +36,8 @@ class Language:
         """
         object.__setattr__(self, "catalog", get_catalog(self.catalog))
         object.__setattr__(self, "name", self.catalog.resolve(self.name))
-        if self.dialect is not None:
-            from esolangs.settings import dialect_options
 
-            dialect_options(self.name, self.dialect, catalog=self.catalog)
-
-    def _choices(
-        self, program: object, settings: DialectSettings | None
-    ) -> DialectSettings | None:
-        """Fill choices a same-language artifact did not retain from the dialect."""
-        dialect = self.dialect
-        if settings is not None or dialect is None:
-            return settings
-        retained = (
-            program.settings
-            if isinstance(program, (ProgramArtifact, TemplateArtifact))
-            else None
-        )
-        # Merging dialect under retained choices means effective_settings
-        # never reports a conflict the caller did not spell.
-        if retained is None or retained._schema != dialect._schema:  # noqa: SLF001
-            return dialect
-        from esolangs.settings import _merge_settings
-
-        return _merge_settings(self.name, dialect, retained, catalog=self.catalog)
-
-    def settings(self, /, **choices: Scalar) -> DialectSettings:
-        """Return overrides validated within this language's dialect schema.
-
-        Its keywords are the dialect's own names, ``catalog`` included, so it
-        has no module-level twin: that would need a ``catalog`` argument.
-
-        Raises:
-            ArgumentError: A choice is unknown or outside its declared values.
-        """
-        from esolangs.settings import _settings_for
-
-        return _settings_for(self.name, choices, catalog=self.catalog)
-
-    def from_source(
-        self, source: Program, *, settings: DialectSettings | None = None
-    ) -> ProgramArtifact[Program]:
+    def from_source(self, source: Program) -> ProgramArtifact[Program]:
         """Declare runnable source, including text that resembles a filename.
 
         Arguments and errors: :func:`esolangs.from_source`.
@@ -91,7 +45,6 @@ class Language:
         return esolangs.from_source(
             self.name,
             source,
-            settings=self.dialect if settings is None else settings,
             catalog=self.catalog,
         )
 
@@ -99,7 +52,6 @@ class Language:
         self,
         path: str | PathLike[str],
         *,
-        settings: DialectSettings | None = None,
         normalize: bool = False,
     ) -> ProgramArtifact[Program]:
         """Read lossless source with retained metadata.
@@ -111,7 +63,6 @@ class Language:
         return from_file(
             self.name,
             path,
-            settings=self.dialect if settings is None else settings,
             normalize=normalize,
             catalog=self.catalog,
         )
@@ -130,7 +81,6 @@ class Language:
         program: ProgramSource,
         path: str | PathLike[str],
         *,
-        settings: DialectSettings | None = None,
         gzip: bool = False,
         normalize: bool = False,
     ) -> None:
@@ -144,16 +94,13 @@ class Language:
             self.name,
             program,
             path,
-            settings=self._choices(program, settings),
             gzip=gzip,
             normalize=normalize,
             catalog=self.catalog,
         )
 
-    def to_json(
-        self, program: ProgramSource, *, settings: DialectSettings | None = None
-    ) -> str:
-        """Return portable JSON retaining source and dialect choices.
+    def to_json(self, program: ProgramSource) -> str:
+        """Return portable JSON retaining source and template bindings.
 
         Arguments and errors: :func:`serialization.to_json`.
         """
@@ -162,7 +109,6 @@ class Language:
         return to_json(
             self.name,
             program,
-            settings=self._choices(program, settings),
             catalog=self.catalog,
         )
 
@@ -170,7 +116,6 @@ class Language:
         self,
         program: ProgramSource,
         *,
-        settings: DialectSettings | None = None,
         scale: int | None = None,
     ) -> PreparedProgram:
         """Load reusable source; each run or VM owns fresh IO, state and randomness.
@@ -180,7 +125,6 @@ class Language:
         return esolangs.prepare(
             self.name,
             program,
-            settings=self._choices(program, settings),
             scale=scale,
             catalog=self.catalog,
         )
@@ -192,7 +136,6 @@ class Language:
         width: int | None = None,
         balance: bool = False,
         scale: int | None = None,
-        settings: DialectSettings | None = None,
     ) -> Ready | Unsupported:
         """Return a ready construction or its table-specific limit.
 
@@ -207,7 +150,6 @@ class Language:
             width=width,
             balance=balance,
             scale=scale,
-            settings=self.dialect if settings is None else settings,
             catalog=self.catalog,
         )
 
@@ -218,7 +160,6 @@ class Language:
         width: int | None = None,
         balance: bool = False,
         scale: int | None = None,
-        settings: DialectSettings | None = None,
     ) -> Artifact:
         """Return a program artifact or template computing ``truth_table``.
 
@@ -230,7 +171,6 @@ class Language:
             width=width,
             balance=balance,
             scale=scale,
-            settings=self.dialect if settings is None else settings,
             catalog=self.catalog,
         )
 
@@ -241,7 +181,6 @@ class Language:
         *,
         width: int | None = None,
         truth_table: str | None = None,
-        settings: DialectSettings | None = None,
     ) -> ProgramArtifact[str]:
         """Fill a parameterized template with ``bits``.
 
@@ -255,7 +194,6 @@ class Language:
             bits,
             width=width,
             truth_table=truth_table,
-            settings=self._choices(template, settings),
             catalog=self.catalog,
         )
 
@@ -267,7 +205,6 @@ class Language:
         limits: ExecutionLimits | None = None,
         seed: int | None = None,
         isolated: bool = False,
-        settings: DialectSettings | None = None,
         scale: int | None = None,
     ) -> ExecutionOutcome:
         """Return completion, rejection, input exhaustion, fault or limit evidence.
@@ -281,7 +218,6 @@ class Language:
             limits=limits,
             seed=seed,
             isolated=isolated,
-            settings=self._choices(program, settings),
             scale=scale,
             catalog=self.catalog,
         )
@@ -292,7 +228,6 @@ class Language:
         *,
         stdin: InputSource = "",
         seed: int | None = None,
-        settings: DialectSettings | None = None,
         scale: int | None = None,
     ) -> VM:
         """Return a step-and-inspect machine over ``program``.
@@ -304,7 +239,6 @@ class Language:
             program,
             stdin=stdin,
             seed=seed,
-            settings=self._choices(program, settings),
             scale=scale,
             catalog=self.catalog,
         )
@@ -315,7 +249,6 @@ class Language:
         *,
         stdin: InputSource = "",
         seed: int | None = None,
-        settings: DialectSettings | None = None,
         scale: int | None = None,
     ) -> Debugger:
         """Return a debugger over a fresh machine for ``program``.
@@ -327,7 +260,6 @@ class Language:
             program,
             stdin=stdin,
             seed=seed,
-            settings=self._choices(program, settings),
             scale=scale,
             catalog=self.catalog,
         )

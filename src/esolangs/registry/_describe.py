@@ -24,7 +24,6 @@ from esolangs.registry._contracts import (
 from esolangs.registry._info import LanguageInfo as _LanguageInfo
 from esolangs.runtime._execution import interpreter_module
 from esolangs.runtime._json import unique_object
-from esolangs.settings import dialect_choices
 from esolangs.vm import machine_traits
 
 #: Generated from the language-owned proof ledger by ``just docs``.
@@ -157,7 +156,7 @@ def describe(language: str, *, catalog: "Catalog | None" = None) -> _LanguageInf
 
         - Identity: ``name``, ``id``, ``source_kind``, ``state_model`` (the
           registry's category), ``wiki_url``, ``spec`` (the interpreter
-          docstring), ``dialect_settings`` (runtime defaults and choices).
+          docstring).
         - Generation: ``boolean_generator``; ``generator_max_inputs``, an
           explicit arity cap (None: none declared, or no generator);
           ``generator_restrictions``, further table-dependent budgets (None:
@@ -205,7 +204,6 @@ def describe(language: str, *, catalog: "Catalog | None" = None) -> _LanguageInf
     reads_input = _reads_input(lang)
     return _LanguageInfo(
         **_catalog_facts(lang, catalog=catalog),
-        dialect_settings=dialect_choices(name, catalog=catalog),
         spec=_spec(name, catalog=catalog),
         id=lang.id,
         reads_input=reads_input,

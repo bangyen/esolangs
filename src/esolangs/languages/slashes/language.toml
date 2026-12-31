@@ -181,3 +181,11 @@ budget = 30
 band = "fast"
 construction = "esolangs.languages.slashes.generator:slashes_request"
 notes = "A lookup's entries are a (0) and B (1), one character each instead of qA and qB: the 0 entry is the input letter, so the decode's /a// deletes the inputs the unary leaves and the unary's own /a// goes. The subtables are planned twice, for one-character entries and as if each took two (a fixed race of two plans, ties keep the first). A count's entries are A and B, its rules deleting the letters. Against the direct decode: 12 benchmark tables 0.896, 36 of 36 shorter, none longer; random tables 0.931 at n=8 (48). Against the shipped program before both: 12 tables 0.854, random 0.896 / 0.945 / 0.975 / 0.989 at n=8 / 10 / 12 / 14. Random 1847 at n=10/12/14: 499 -> 481, 1,271 -> 1,251, 3,339 -> 3,313 chars. A decode that deletes the a's before it reads the cursor (/a// first) fails 2,067 of 4,096 rows of random 1847 at n=12, every row that answers 0; intact, 0."
+
+[setters]
+# tests/proofs/test_conventions.py: a pair other than 0/1 says why.
+pair = "Letters, not digits: a rule rewrites the rest of the program, and the rule that clears a default row's inputs, `/a///b//`, would also delete its answer digit if the inputs were 0 and 1 (generator.py:_DROP_INPUTS)."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.setters]
+pair = "Letters, not digits: the rule that clears a row's inputs, `/a///b//`, would also delete the answer digit if the inputs were 0 and 1."

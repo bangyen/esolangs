@@ -25,11 +25,8 @@ def test_catalog_does_not_import_generators():
     code = """
 import esolangs, json, sys, typing
 assert 'esolangs.registry' not in sys.modules
-from esolangs._dialect import DialectSchema
-schema = DialectSchema('detached_scope', {'mode': ('a', 'b')}, {'mode': 'a'})
-settings = esolangs.DialectSettings(schema, mode='b')
 values = [
-    esolangs.ProgramArtifact('', 'detached_scope', settings=settings),
+    esolangs.ProgramArtifact('', 'detached_scope'),
     esolangs.Raster((((0, 0, 0),),)),
     esolangs.CompressedText.from_chunks(['x']),
     esolangs.TemplateArtifact('$', 'detached_scope',
@@ -46,7 +43,6 @@ names = esolangs.list_languages()
 assert 'esolangs.registry._table' in sys.modules, 'catalog control did not fire'
 for name in names:
     esolangs.describe(name)
-    esolangs.Language(name).settings().options()
 def loaded():
     return sorted(m for m in sys.modules
                   if m.startswith("esolangs.languages.") and ".generator" in m)
@@ -233,19 +229,6 @@ def _check_template_hooks_require_real_layouts(declaration, backend, emit) -> No
         for width in (None, 1):
             with pytest.raises(esolangs.TemplateError, match=diagnostic):
                 bound.generate("01", width=width)
-
-
-def test_scoped_dialect_keeps_declared_hook_errors() -> None:
-    record = LANGUAGES[REFERENCE]
-    schema = esolangs.DialectSchema(REFERENCE, {"mode": (0, 1)}, {"mode": 0})
-    runtime = dataclasses.replace(
-        record.runtime,
-        dialect=FunctionRef("esolangs", "_missing", ("mode",)),
-        dialect_schema=schema,
-    )
-    bound = Catalog([dataclasses.replace(record, runtime=runtime)]).bind(REFERENCE)
-    with pytest.raises(esolangs.ProgramError, match=r"esolangs\._missing"):
-        bound.settings(mode=1)
 
 
 @pytest.mark.parametrize("reference", [FunctionRef, OperationRef])

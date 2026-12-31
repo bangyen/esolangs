@@ -2,8 +2,8 @@
 
 Each language keeps its triggers as ``[[spec_triggers]]`` in
 ``languages/<id>/tests/cases.toml`` (so they leave with it): a program
-(source, hex bytes, or a generated table), stdin, optional dialect settings,
-and the exception -- or exact output -- ``esolangs.run`` must produce.
+(source, hex bytes, or a generated table), stdin, and the exception -- or
+exact output -- ``esolangs.run`` must produce.
 ``[spec_untriggerable]`` maps an entry no ``run`` call reaches to the reason.
 """
 

@@ -44,7 +44,7 @@ from esolangs.generation.template import (
 from esolangs.languages.emblema.descriptor import PAIR
 
 _SLOT = InputSlot(1, PAIR)
-_HALT = {0: "zr*!*zr", 1: "on*+!*+on"}
+_HALT = {0: "zr*!*zr", 1: "on*!*+on"}
 _NAME = {0: "zr", 1: "on"}
 
 type _Pairs = list[tuple[int, int]]

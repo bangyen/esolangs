@@ -35,7 +35,6 @@ from esolangs.runtime._proof_runtime import (
 from esolangs.runtime._vm_adapter import _capture_observation, _record_vm_fault
 from esolangs.runtime._vm_protocol import VM, _BranchingStepMachine
 from esolangs.runtime.io import ScriptedIO
-from esolangs.settings import DialectSettings, dialect_options
 from esolangs.vm import _make_vm
 
 
@@ -90,7 +89,6 @@ def _termination_result(
     stdin: str,
     *,
     max_steps: int | None = None,
-    settings: DialectSettings | None = None,
     catalog: "Catalog | None" = None,
     io_factory: Callable[[InputSource], ScriptedIO] = ScriptedIO,
     prepared: _PreparedRuntime | None = None,
@@ -101,13 +99,10 @@ def _termination_result(
     catalog = get_catalog(catalog)
     name = catalog.resolve(name)
     random = catalog.languages[name].runtime.random
-    if prepared is None:
-        dialect_options(name, settings, catalog=catalog)
 
     def _drive(*_args: object) -> TerminationResult:
         factory = partial(
             _make_vm,
-            settings=settings,
             catalog=catalog,
             io_factory=io_factory,
         )

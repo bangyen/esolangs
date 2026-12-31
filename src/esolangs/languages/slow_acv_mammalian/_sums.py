@@ -4,10 +4,14 @@ from collections.abc import Sequence
 from functools import cache
 from itertools import pairwise
 
-from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS, MammalianModuli
+from esolangs.languages.slow_acv_mammalian.constants import (
+    ARRAYS,
+    CELL_MODULUS,
+    IO_MODULUS,
+)
 
 DOUBLE = ("DIGEST", "EXCRETE")
-#: The arrays whose heads can print at once, 0 and 1, at either cell modulus.
+#: The arrays whose heads can print at once, 0 and 1.
 PRINTS = (15, 10, 2, 18)
 
 
@@ -18,13 +22,15 @@ class Sum:
     slots are :func:`counted`, so array 2 stays the head, its doublings and 48.
     """
 
-    def __init__(self, moduli: MammalianModuli, *, counts: bool = False) -> None:
-        self.cell, self.io = moduli.cell_modulus, moduli.io_modulus
+    def __init__(self, *, counts: bool = False) -> None:
+        self.cell, self.io = CELL_MODULUS, IO_MODULUS
         self.counts = counts
         self.out = ["SEED"]
         self.seeds = 1
         #: Array 0's sum without its head, and its length.
         self.rest, self.size = 0, 1
+        #: How far the most row's sum is past the least row's.
+        self.spread = 0
         #: Array 0's cells that hold 0 or 1 on every row, past the head.
         self.bits: set[int] = set()
         #: The pointer, and what other arrays hold after their heads.
@@ -53,10 +59,17 @@ class Sum:
         self.seeds += times
 
     def double(self, times: int = 1) -> None:
-        """Append the sum modulo the I/O modulus, ``times`` over."""
+        """Append the sum modulo the I/O modulus, ``times`` over.
+
+        Every row's sum must double alike, so none may pass the modulus.
+        """
         for _ in range(times):
             self.out += DOUBLE
-            self.rest += (self.head(0) + self.rest) % self.io
+            cell = (self.head(0) + self.rest) % self.io
+            if cell + self.spread >= self.io:
+                raise WrappedError
+            self.rest += cell
+            self.spread *= 2
             self.size += 1
 
     def discard(self, reads: int) -> None:
@@ -70,6 +83,10 @@ class Sum:
             self.out += ["CONSUME"] * (reads + 1)
             self.bits |= {*range(self.size, 2 * self.size)}
             self.size *= 2
+
+
+class WrappedError(ValueError):
+    """A doubling that some row's sum would take past the I/O modulus."""
 
 
 def head(array: int, seeds: int, cell: int) -> int:
@@ -109,15 +126,15 @@ def counted(slots: Sequence[str], late: int, st: Sum) -> list[str]:
     """Return the slots and the tail, where a SEED turns the answer.
 
     Array 2 holds its head, ``3, 6, 12, 24`` and 48; the head is odd as the SEEDs
-    are at a cell modulus of 256.  FISSION on a 0 or 1 puts a 0 before array 0's
+    are.  FISSION on a 0 or 1 puts a 0 before array 0's
     head, so two SEEDs send the pointer to array 2.  An EXCRETE or more first moves
     array 0's middle on to such a cell, if it is on none.  CONSUMEs leave array
     2 its head and a 0, and 48 accumulated.  Halving the head onto both ends
     takes its low bit off the sum, so the two DIGESTs add that bit to the 48.
     """
-    # The last character is cell st.size; zeros follow the sum after it.
+    # Array 0 holds st.size cells; the EXCRETEs append the sum after them.
     pads = 0
-    while (at := (st.size + pads) // 2) not in st.bits and at < st.size + 2:
+    while (at := (st.size + pads - 1) // 2) not in st.bits and at < st.size + 1:
         pads += 1
     end = str(st.seeds % 2)
     out = [

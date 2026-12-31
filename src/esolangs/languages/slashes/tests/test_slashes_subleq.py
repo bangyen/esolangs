@@ -117,7 +117,7 @@ def test_slashes_literal_dollar_and_serialized_template() -> None:
     # dump_program("///", generate("///", "01")) at 517ab78cf predates spans.
     legacy = (
         '{"char":"$","format":"esolangs.program","kind":"template","language":"///",'
-        '"setters":[["a","b"]],"settings":null,"source":'
+        '"setters":[["a","b"]],"source":'
         r'"/b/a*//*a/a**//a///*\\>qA/>//*\\>qB/>//>qA/C//>qB/D//qA///qB///C/0//D/1/$>qAqB",'
         '"version":1}'
     )

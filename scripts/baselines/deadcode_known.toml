@@ -355,6 +355,12 @@
     "line: return _shared_plan(bits, (\"qA\", \"qB\"))",
 ]
 
+"slow_acv_mammalian/generator.py" = [
+    # guard: a doubling would take some row's sum past the I/O modulus; another route ships
+    "line: except WrappedError:",
+    # guard: a doubling would take some row's sum past the I/O modulus; another route ships
+    "line: return None",
+]
 "smu/generator.py" = [
     # guard: a delimiter definition that would not pay for itself
     "arm: if whole.count(text) > len(text) + 2: -> for name, text in _DELIMITERS:",
@@ -376,22 +382,52 @@
 ]
 
 "vertical_bar/generator.py" = [
+    # guard: more ignored inputs than the row pages have places for
+    "arm: for _ in range(len(ignored) + 2): -> return None",
+    # guard: more ignored inputs than the row pages have places for
+    "arm: for at, band in enumerate(packed): -> packed.append([item])",
+    # guard: more ignored inputs than the row pages have places for
+    "arm: for line in (head, *bands): -> return None",
     # guard: the bands do not fit the width
     "arm: for many in range(2, len(items) + 2): -> return None",
     # guard: the bands do not fit the width
-    "arm: if any(grid[row][up] != \" \" for row in range(4, 2 * len(bands) + 2)): -> return None",
+    "arm: for take, char in enumerate([prefix, *left.ljust(width)[: width - 1]]): -> if fits is None or (not fits[0] and not items):",
+    # the area bound ends the widths first
+    "arm: for width in range(least, most + 1): -> for front in sorted(range(1, n - 1), key=lambda front: abs(2 * front - n)):",
+    # guard: more ignored inputs than the row pages have places for
+    "arm: if [at for at, (kind, _) in enumerate(roles) if kind == \"none\"] != ignored: -> return None",
+    # guard: the bands do not fit the width
+    "arm: if any(grid[row][up] != \" \" for row in range(4, 2 * len(laid.rows) + 4)): -> return None",
+    # guard: more ignored inputs than the row pages have places for
+    "arm: if found is None: -> return None",
+    # guard: more ignored inputs than the row pages have places for
+    "arm: if len(item[1]) > room(1): -> return None",
+    # guard: the bands do not fit the width
+    "arm: if len(path) > limit: -> return None",
     # guard: the bands do not fit the width
     "arm: if min(rooms) < 0: -> return None",
+    # guard: more ignored inputs than the row pages have places for
+    "arm: if placed is None: -> return None",
+    # guard: more ignored inputs than the row pages have places for
+    "line: packed.append([item])",
     # guard: the bands do not fit the width
     "line: return None",
     # guard: the bands do not fit the width
     "line: return None #2",
     # guard: the bands do not fit the width
     "line: return None #3",
-    # guard: the row pages' detours do not fit their two bands
-    "arm: if not fits: -> return None",
-    # guard: the row pages' detours do not fit their two bands
+    # guard: the bands do not fit the width
     "line: return None #4",
+    # guard: the bands do not fit the width
+    "line: return None #5",
+    # guard: the bands do not fit the width
+    "line: return None #6",
+    # guard: the bands do not fit the width
+    "line: return None #7",
+    # guard: the bands do not fit the width
+    "line: return None #8",
+    # guard: the bands do not fit the width
+    "line: return None #9",
 ]
 
 "very_logical_esolang/generator.py" = [

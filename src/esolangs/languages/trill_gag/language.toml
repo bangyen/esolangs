@@ -20,7 +20,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 640
+size = 500
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
@@ -29,7 +29,7 @@ construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 26819
+size = 21582
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
@@ -38,7 +38,7 @@ construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 101426
+size = 78704
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
@@ -50,36 +50,58 @@ archive_context = {}
 [ablations.weighted_walk]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 26819, unit = "chars" }
+source = { value = 21582, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
-notes = "The base route: inputs copy weights from their bands, the weights walk the pointer 12 j to the row's entry over odd zeros, j the row's colex rank in its count's parity lane, and the entry, 4 or 5, settles into 0 0 0 0 4 or 1 0 0 0 4 at the lap boundary on even values fixed mod 12.  Every row right at n = 1 to 6 and 18 sampled rows each of a random and a sparse table at n = 8, 10, 12, 14; ~32 chars an entry from n = 12, ~25 since ranked_index_20261228 (35,034 -> 26,863 here; 26,819 since the equal-width answers of 2026-12-29)."
+notes = "The base route: inputs copy weights from their bands, the weights walk the pointer 12 j to the row's entry over odd zeros, j the row's colex rank in its count's parity lane, and the entry, 4 or 5, settles into 0 0 0 0 4 or 1 0 0 0 4 at the lap boundary on even values fixed mod 12.  Every row right at n = 1 to 6 and 18 sampled rows each of a random and a sparse table at n = 8, 10, 12, 14; ~32 chars an entry from n = 12, ~25 since ranked_index_20261228 (35,034 -> 26,863 here; 26,819 since the equal-width answers of 2026-12-29, 21,582 since period_18_20261230, whose walk and readout these numbers do not describe)."
 
 [ablations.ranked_index_20261228]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 26819, unit = "chars" }
+source = { value = 21582, unit = "chars" }
 rows = [0, 341, 682, 1023]
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
-notes = "A replay until 2026-12-29, against 35034 chars at bc814cbb7b5211814b071472e8186bdd97d91489 (26863 after); that revision prints the queue as 0 0 0 0 4 0 for a 0 and 0 0 4 for a 1, which the 0 0 0 0 4 and 1 0 0 0 4 reading refuses, so the figure stands measured. Band copy (i, k) holds 12 C(i, k + 1) and constant copy K holds 11 + 12 s_K, s_K = cum_K - K // 2, cum_K the rows with fewer 1s and K's parity, so the entry index is 2 (colex rank + cum_K) + K mod 2, a bijection onto [0, T): the table spans T entries, not the odd superincreasing weights' 1.33T. It replaces those weights outright, a base change: 0 of 507 programs longer (random n=5..14, the 12 tables n=5..14, the guard n=5..12), alone against shipped and full against without. Full against without it: random n=8 0.791, n=10 0.767, n=12 0.756, n=14 0.752 (every table shorter); 12 tables 0.805, 30 of 36 shorter; off, the guard's greater at n=12 grows 32.3%. Control: band copies holding 12 C(i, k) with entries at the true rank fail 2,262 of random n=12 #0's 4,096 rows. Prototype: notes/size-round-28/trill_gag/."
+notes = "A replay until 2026-12-29, against 35034 chars at bc814cbb7b5211814b071472e8186bdd97d91489 (26863 after, 21582 since period_18_20261230, whose K mod 4 lanes replace the parity ones); that revision prints the queue as 0 0 0 0 4 0 for a 0 and 0 0 4 for a 1, which the 0 0 0 0 4 and 1 0 0 0 4 reading refuses, so the figure stands measured. Band copy (i, k) holds 12 C(i, k + 1) and constant copy K holds 11 + 12 s_K, s_K = cum_K - K // 2, cum_K the rows with fewer 1s and K's parity, so the entry index is 2 (colex rank + cum_K) + K mod 2, a bijection onto [0, T): the table spans T entries, not the odd superincreasing weights' 1.33T. It replaces those weights outright, a base change: 0 of 507 programs longer (random n=5..14, the 12 tables n=5..14, the guard n=5..12), alone against shipped and full against without. Full against without it: random n=8 0.791, n=10 0.767, n=12 0.756, n=14 0.752 (every table shorter); 12 tables 0.805, 30 of 36 shorter; off, the guard's greater at n=12 grows 32.3%. Control: band copies holding 12 C(i, k) with entries at the true rank fail 2,262 of random n=12 #0's 4,096 rows. Prototype: notes/size-round-28/trill_gag/."
 
 [ablations.popcount_index_20261228]
 kind = "measurement"
 witness = { arity = 8, rule = "parity" }
-source = { value = 1700, unit = "chars" }
+source = { value = 756, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
-notes = "A replay until 2026-12-29, against 9751 chars at bc814cbb7b5211814b071472e8186bdd97d91489 (1744 after); that revision prints the queue as 0 0 0 0 4 0 for a 0 and 0 0 4 for a 1, which the 0 0 0 0 4 and 1 0 0 0 4 reading refuses, so the figure stands measured. A table the count of 1s answers alone (_by_count: parity, majority, both constants) zeroes every band copy and every s_K, so the entry index is K and the table holds n + 1 entries; a fixed rule, no search. Every row of the witness. Full against without it (ranked, 7,717 here): random n=8..14 1.000 (no random table is one); 12 tables 0.666, 6 of 36 shorter (parity and majority); off, the guard's parity at n=12 grows 30.9 times. Control: constant copy K = 5 one lane high fails 792 of majority n=12's 4,096 rows."
+notes = "A replay until 2026-12-29, against 9751 chars at bc814cbb7b5211814b071472e8186bdd97d91489 (1744 after, 1700 since the equal-width answers of 2026-12-29, 884 since counted_bands_20261230, 756 since period_18_20261230); that revision prints the queue as 0 0 0 0 4 0 for a 0 and 0 0 4 for a 1, which the 0 0 0 0 4 and 1 0 0 0 4 reading refuses, so the figure stands measured. A table the count of 1s answers alone (_by_count: parity, majority, both constants) has no weights and one entry a K, n + 1 in all; a fixed rule, no search. Every row of the witness. Full against without it (ranked, 6,563 here): random n=8..14 1.000 (no random table is one); 12 tables 0.588, 6 of 36 shorter (parity and majority); off, the guard's parity at n=12 grows 70.3 times. Control: constant copy K = 5 one lane high fails 792 of majority n=12's 4,096 rows."
+
+[ablations.counted_bands_20261230]
+kind = "measurement"
+witness = { arity = 8, rule = "parity" }
+source = { value = 756, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-30
+construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
+notes = "1700 chars before, 884 after at period 12, 756 since period_18_20261230; no replay, since the older revisions read 0/4 setters and 0 0 0 0 4. A counted table (_by_count) wrote its all-zero bands out, 4 n (n + 1) queue zeros and as many program values. Its inputs copy only zeros, so one zero now parts two inputs and the last keeps its band's room, which holds every copy before the constant band; a fixed rule, no search. 12 tables 0.897 at n=8, 0.874 at n=10, 0.854 at n=12, parity and majority shorter at each (parity 0.520, 0.445, 0.387), none longer; every other table's program is unchanged. Every row right: all tables at n=1..3, every counted table and 40 random ones at n=4..6, the 12 and the 48 random at n=8, the counted ones at n=10 and 12. Control: the last input keeping one zero too fails 60 of parity n=6's 64 rows."
+
+[ablations.period_18_20261230]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 21582, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-30
+construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
+notes = "26819 chars before; no replay, since the older revisions read 0/4 setters and 0 0 0 0 4. The readout is a rule in an even V, period 3 V with V / 2 - 1 entries: V = 6 packs two in 18 values, 9 an entry against 12 at V = 4. K's lane is K mod 4, and the reader's 1 sits at the place r_K the lane and K fix, spread over up to six items of 2 rather than one of 4, so an input needs only the value 2 (setters 0/2, were 0/4) and its bands halve. Against counted_bands_20261230: random n=8 0.855, n=10 0.805, n=12 0.776, n=14 0.762, every table shorter; 12 tables 0.855, 0.815, 0.793 at n=8, 10, 12, all 36 shorter. Longer only at n=4 (random 1.031, counted 1.008) and counted n=5 (1.007). Rows, 0 wrong: all tables at n=1..3; every counted table and 40 random ones at n=4..6; the 12 and the 48 random at n=8; the 12 at n=10; the counted ones at n=12; 26 rows each of the random ones at n=12 and 14. Control: r_K two places late, or pass 2 starting 2 late, fails all 256 rows of random and parity at n=8. V = 8 (8 values an entry) needs K mod 6 lanes, whose largest holds 1.27 T / 6 rows at n = 14: 10.1 values a row, not built."
 
 [audits]
 blind_reimplementation = 2026-12-28
@@ -96,7 +118,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the inputs are queue items 0 or 4; a 4 copies its weight from a band holding one copy for each count k of earlier 1s, 12 C(i, k + 1) at input i, and a constant item copies 11 + 12 s_K for the count K; the weights then move the pointer over odd zeros to the row's entry at C + 12 j, j = 2 (colex rank + cum_K) + K mod 2, cum_K the rows with fewer 1s and K's parity, a bijection onto [0, T); a table the count of 1s answers alone zeroes every band copy and s_K, so j = K; the entry, 4 or 5, at 2 mod 12 and read alone at 4, repeats as 0 0 0 0 4 or 1 0 0 0 4 at each lap boundary on even values fixed mod 12 (4 at 10, 0 at 0, 4, 6, 8), never reading an entry or an odd value"
+qualification = "the inputs are queue items 0 or 2; a 2 copies its weight from a band holding one copy for each count k of earlier 1s, 18 C(i, k + 1) at input i, and up to six more items of 2 copy c_K, zeros and a single 1 for the count K; the weights then move the pointer over odd zeros to the row's entry at B + 36 (colex rank + cum_K) + o_K, o_K = 0, 2, 18 or 20 by K mod 4 and cum_K the rows with fewer 1s in that lane, so no two rows share an entry; a table the count of 1s answers alone has no weights, one zero between inputs in place of a band, and one entry a count; the place of the 1 is 1 + (o_K - 2 K mod 12), which brings the entry, 6 or 7, at 2 or 4 mod 18 and read alone, to 6 mod 18, where it repeats as 0 0 0 0 0 0 6 or 1 0 0 0 0 0 6 at each lap boundary on even values fixed mod 18 (6 at 16, 0 at 0, 6, 8, 10, 12, 14), never reading an entry or an odd value"
 
 [resource_evidence]
 version = 3
@@ -109,7 +131,7 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The weights copy 6 (j - K) + 11 < 6T + 11 values into the queue.
+# A row's weights and c_K copy at most half the table's values into the queue.
 growth = "linear"
 unit = "bits"
 
@@ -118,11 +140,20 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 232, "1" = 232, "2" = 232, "3" = 232, "4" = 232, "5" = 232, "6" = 232, "7" = 440 }, source_units = 471 }
-"00001100" = { commands_by_row = { "0" = 296, "1" = 296, "2" = 296, "3" = 568, "4" = 296, "5" = 296, "6" = 296, "7" = 568 }, source_units = 570 }
-"00110110" = { commands_by_row = { "0" = 296, "1" = 296, "2" = 296, "3" = 568, "4" = 296, "5" = 296, "6" = 296, "7" = 568 }, source_units = 570 }
-"0110" = { commands_by_row = { "0" = 156, "1" = 156, "2" = 156, "3" = 156 }, source_units = 302 }
-"01101001" = { commands_by_row = { "0" = 232, "1" = 232, "2" = 232, "3" = 232, "4" = 232, "5" = 232, "6" = 232, "7" = 440 }, source_units = 471 }
-"0110100110010110" = { commands_by_row = { "0" = 308, "1" = 308, "2" = 308, "3" = 308, "4" = 308, "5" = 308, "6" = 308, "7" = 308, "8" = 308, "9" = 308, "10" = 308, "11" = 308, "12" = 308, "13" = 308, "14" = 308, "15" = 308 }, source_units = 640 }
-"1101001101101101" = { commands_by_row = { "0" = 484, "1" = 484, "2" = 484, "3" = 932, "4" = 484, "5" = 484, "6" = 484, "7" = 932, "8" = 484, "9" = 484, "10" = 484, "11" = 932, "12" = 484, "13" = 932, "14" = 484, "15" = 932 }, source_units = 910 }
-"11111110" = { commands_by_row = { "0" = 232, "1" = 232, "2" = 232, "3" = 232, "4" = 232, "5" = 232, "6" = 232, "7" = 232 }, source_units = 471 }
+"00000001" = { commands_by_row = { "0" = 182, "1" = 182, "2" = 182, "3" = 182, "4" = 182, "5" = 182, "6" = 182, "7" = 350 }, source_units = 355 }
+"00001100" = { commands_by_row = { "0" = 278, "1" = 542, "2" = 278, "3" = 542, "4" = 278, "5" = 278, "6" = 278, "7" = 278 }, source_units = 502 }
+"00110110" = { commands_by_row = { "0" = 278, "1" = 542, "2" = 278, "3" = 542, "4" = 278, "5" = 278, "6" = 278, "7" = 278 }, source_units = 502 }
+"0110" = { commands_by_row = { "0" = 152, "1" = 152, "2" = 152, "3" = 152 }, source_units = 282 }
+"01101001" = { commands_by_row = { "0" = 182, "1" = 182, "2" = 182, "3" = 182, "4" = 182, "5" = 182, "6" = 182, "7" = 350 }, source_units = 355 }
+"0110100110010110" = { commands_by_row = { "0" = 260, "1" = 260, "2" = 260, "3" = 260, "4" = 260, "5" = 260, "6" = 260, "7" = 260, "8" = 260, "9" = 260, "10" = 260, "11" = 260, "12" = 260, "13" = 260, "14" = 260, "15" = 500 }, source_units = 500 }
+"1101001101101101" = { commands_by_row = { "0" = 512, "1" = 512, "2" = 512, "3" = 992, "4" = 512, "5" = 992, "6" = 512, "7" = 512, "8" = 512, "9" = 512, "10" = 512, "11" = 512, "12" = 512, "13" = 512, "14" = 512, "15" = 512 }, source_units = 938 }
+"11111110" = { commands_by_row = { "0" = 182, "1" = 182, "2" = 182, "3" = 350, "4" = 182, "5" = 350, "6" = 350, "7" = 182 }, source_units = 355 }
+
+[setters]
+# tests/proofs/test_conventions.py: a numeric pair other than 0/1 says why it
+# is the closest.
+closest = "0 / 2: 2 is the least nonzero item this construction can read. An item v copies v program values, and each copied value, whatever it holds, moves the pointer an odd distance (2 x + 1) in pass 2. So after K ones the pointer stands v K further on mod 2, and for v = 1 an odd K leaves the weights and the reader on the other parity than an even K. One parity holds the readout's 6s and the table, so weights that walk the program on it copy those instead of zeros. Filled with 1, the template of 01 steps from an empty queue on its 1 row (test_an_input_of_one_breaks_the_readout)."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.setters]
+closest = "0 / 2: 2 is the least nonzero item this construction reads, since an item of 1 shifts the pointer's parity and breaks the readout."

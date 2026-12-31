@@ -1,14 +1,13 @@
 """Covers :mod:`esolangs.languages.a_painter_ant.generator` and the trace it
 reads."""
 
-from contextlib import AbstractContextManager
 from itertools import product
-from unittest.mock import patch
 
 import pytest
 
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, runs
+from esolangs.generation.template import layout_fragments
 from esolangs.languages.a_painter_ant import generator as boolean
 from esolangs.languages.a_painter_ant.descriptor import PAIR
 from esolangs.languages.a_painter_ant.generator import a_painter_ant
@@ -17,7 +16,6 @@ from esolangs.languages.a_painter_ant.interpreter import run as run_a_painter_an
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.evaluation import _evaluate
-from tests.support.witness_tables import parity as _parity
 
 
 def _instantiate_apa(template: str, bits: list[int]) -> str:
@@ -52,13 +50,6 @@ def _landing_after(program: str, cycles: int = 6) -> int:
                     x += dx
                     y += dy
     return grid.get((x, y), 0)
-
-
-def _binary() -> AbstractContextManager[object]:
-    """The row number is the only index."""
-    return patch.multiple(
-        boolean, _signed=lambda _lookup: None, _positive=lambda _lookup: None
-    )
 
 
 def _check(table: str, bits: list[int]) -> int:
@@ -97,7 +88,7 @@ class TestAPainterAnt:
         _check_coordinate_witness()
 
     def test_template_shape_and_fill(self) -> None:
-        """One run per input, filled per bit; only the pass start erases."""
+        """One run per input, filled per bit."""
         template = a_painter_ant("0110")
         assert PAIR == ("n", "N")
         assert "{X" not in template
@@ -108,16 +99,6 @@ class TestAPainterAnt:
         )
         mixed = template.replace(TEMPLATE_CHAR, "n", 1).replace(TEMPLATE_CHAR, "N")
         assert _instantiate_apa(template, [0, 1]) == mixed
-        assert _instantiate_apa(template, [1, 1]).count("p") == 1
-        # Input i's run is followed by 2**(n-1-i) E's and SN, then the walk
-        # of the corridor's length to the walls and the gather onto Q.
-        with _binary(), patch.object(boolean, "_scan", lambda *_: None):
-            binary = a_painter_ant(_parity(3))
-        assert binary.split(TEMPLATE_CHAR)[1:] == [
-            "E" * 4 + "SN",
-            "E" * 2 + "SN",
-            "E" * 1 + "SNSns" + "e" * 7 + "SEnEPss",
-        ]
 
 
 @pytest.mark.medium
@@ -125,9 +106,14 @@ class TestAPainterAnt:
 def test_constant_roots_keep_one_origin(bit: str) -> None:
     if bit == "0":
         _check_constants()
-    """A constant table restores each input to one white origin, then leaves it."""
+    """A constant table restores each input to one white origin, then leaves it.
+
+    From n=4 it fits n's box and wins; below, the folded scan does.
+    """
+    start = "PnS" + "$S" * 4 + ("p" if bit == "0" else "")
+    assert a_painter_ant(bit * 16).startswith(start)
+    assert not a_painter_ant(bit * 8).startswith("PnS")
     table = bit * 8
-    assert a_painter_ant(table) == "PnS" + "$S" * 3 + ("p" if bit == "0" else "")
     for options in ({}, {"width": 40}, {"balance": True}):
         program = esolangs.generate("A Painter Ant", table, **options)
         assert _evaluate("A Painter Ant", program, inputs=3) == table
@@ -214,10 +200,11 @@ def _check_coordinate_witness() -> None:
 
     n = 6
     table = resource_tables(n)[-1]
-    assert len(a_painter_ant(table)) == 106
-    # Its inputs interchange; the rest pins the scan by row number.
-    with _binary(), patch.object(boolean, "_folded_scan", lambda *_: None):
-        template = a_painter_ant(table)
+    assert len(a_painter_ant(table)) == 226
+    # Its inputs interchange; the rest pins the scan by row number, before
+    # any tour.
+    lookup = boolean.input_weights(table, n)
+    template = layout_fragments(boolean._scan(lookup.table, lookup.weights)).source
     assert len(template) == 289
     for row in (0, 1, 31, 32, 62, 63):
         source = _instantiate_apa(template, list(map(int, f"{row:0{n}b}")))
@@ -307,7 +294,7 @@ def test_every_row_ends_in_one_dump_an_answer() -> None:
     for n, table in tables:
         dumps = _dumps(a_painter_ant(table), n)
         assert {a: len(d) for a, d in dumps.items()} == dict.fromkeys(set(table), 1)
-    # Control: a constant without its first visit north leaves a box the row
-    # decides, one cell taller where an input is 0.
-    template = a_painter_ant("0000")
-    assert len(_dumps(template.replace("PnS", "P", 1), 2)["0"]) == 2
+    # Control: the constant's pass without its first visit north (or the
+    # tour) leaves a box the row decides, one cell taller where an input is 0.
+    assert len(_dumps("PnS" + "$S" * 4 + "p", 4)["0"]) == 1
+    assert len(_dumps("P" + "$S" * 4 + "p", 4)["0"]) == 2

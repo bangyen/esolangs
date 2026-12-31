@@ -561,8 +561,7 @@ loop on each flag.
 - **Circlefuck**'s tape is its own source, which is a circle. It can put cells in, so the flags lie between the tops of
   the two stacks, which have a cell for each item.
 - **ROTfuck** shifts each command as it runs. Each is spelled as eight steps, so that a
-  character is always read at the same turn of the eight. Both directions work. In the forward one
-  eight moves and changes never add up to a single one, so a bracket that does not jump is one of them.
+  character is always read at the same turn of the eight.
 - **Back**, **LaserFuck** and **Tubes** are grids.
   Loops nest, with a way back below each body. In the first two a mirror joins two ways:
   the cell tells them apart ([`mirror_loops.py`](../../tests/support/mirror_loops.py)).
@@ -676,8 +675,3 @@ is one more mark, below all others in its column.
 - *The tape's end.* The last cell has a mark on its left. When the head gets there, it makes that a 0 and the next one the last.
 - *Joining.* The same `%` leaves to the right whether it was reached going down on the mark's first
   cell, or going right on its second. So it joins two ways, which wires with mirrors lead to.
-
-This is for the default reading of which marker moves after a swap. In the other one it is the
-marker of the grid that ran the swap. Then a swap back runs the next command, on the far side of
-the mark. So a mark has two more rows, marks in a column are six rows apart, and a swap at the end of a join
-leads both ways to the same cell.

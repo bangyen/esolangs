@@ -56,9 +56,9 @@ LANGUAGE = LanguageDeclaration(
         answer_pattern=r"\AQueue: \[\[([\[\]])",
         answer_values=("[", "]"),
         note="The page has no I/O; at halt the outermost queue prints on the "
-        "Queue: line, holding one queue, empty ([[]]) for one and holding "
-        "an empty queue ([[[]]]) for zero; the answer is the character "
+        "Queue: line, an empty queue in front ([[][]]) for one and one "
+        "holding an empty queue ([[[]]]) for zero; the answer is the character "
         "after [[, and programs end in that queue, Pointer: 1",
     ),
-    example=Example(expected="Queue: [[[]]]\nPointer: 1\n"),
+    example=Example(expected="Queue: [[[]]]\nPointer: 1"),
 )

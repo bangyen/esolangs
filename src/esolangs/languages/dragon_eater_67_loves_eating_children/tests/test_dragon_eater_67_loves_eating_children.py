@@ -45,55 +45,55 @@ def test_page_infinite_loop_example_never_halts() -> None:
 
 
 def test_enqueue_and_dump() -> None:
-    assert _dump("") == "Queue: []\nPointer: 0\n"
-    assert _dump("!!") == "Queue: [[][]]\nPointer: 0\n"
+    assert _dump("") == "Queue: []\nPointer: 0"
+    assert _dump("!!") == "Queue: [[][]]\nPointer: 0"
 
 
 def test_descend_ascend_and_rotate() -> None:
-    assert _dump("!v!^") == "Queue: [[[]]]\nPointer: 0\n"
-    assert _dump("!v!^!.") == "Queue: [[][[]]]\nPointer: 0\n"
-    assert _dump("!v!^!,") == "Queue: [[]]\nPointer: 0\n"
+    assert _dump("!v!^") == "Queue: [[[]]]\nPointer: 0"
+    assert _dump("!v!^!.") == "Queue: [[][[]]]\nPointer: 0"
+    assert _dump("!v!^!,") == "Queue: [[]]\nPointer: 0"
 
 
 def test_swap_enqueues_the_second_queue_first() -> None:
-    assert _dump("!v!^!;") == "Queue: [[][[]]]\nPointer: 0\n"
+    assert _dump("!v!^!;") == "Queue: [[][[]]]\nPointer: 0"
 
 
 def test_duplicate_enqueues_independent_copies() -> None:
-    assert _dump("!v!^:") == "Queue: [[[]][[]]]\nPointer: 0\n"
+    assert _dump("!v!^:") == "Queue: [[[]][[]]]\nPointer: 0"
     # Growing the first copy leaves the second as it was.
-    assert _dump("!v!^:v!^") == "Queue: [[[][]][[]]]\nPointer: 0\n"
+    assert _dump("!v!^:v!^") == "Queue: [[[][]][[]]]\nPointer: 0"
 
 
 def test_bracket_loops_while_the_front_is_non_empty() -> None:
-    assert _dump("!![,]") == "Queue: [[][]]\nPointer: 0\n"
-    assert _dump("!v!^![,]") == "Queue: [[]]\nPointer: 0\n"
+    assert _dump("!![,]") == "Queue: [[][]]\nPointer: 0"
+    assert _dump("!v!^![,]") == "Queue: [[]]\nPointer: 0"
 
 
 def test_moving_above_the_start_queue_dumps_its_parent() -> None:
-    assert _dump("^!") == "Queue: [[][]]\nPointer: 0\n"
-    assert _dump("!^") == "Queue: [[[]]]\nPointer: 0\n"
+    assert _dump("^!") == "Queue: [[][]]\nPointer: 0"
+    assert _dump("!^") == "Queue: [[[]]]\nPointer: 0"
 
 
 def test_the_pointer_line_is_the_current_queue_depth() -> None:
     # Brackets are the queues' own notation; the depth below the outermost
     # queue marks the current one, always the front of the front ...
-    assert _dump("!v") == "Queue: [[]]\nPointer: 1\n"
-    assert _dump("!v!v") == "Queue: [[[]]]\nPointer: 2\n"
-    assert _dump("!v!v^") == "Queue: [[[]]]\nPointer: 1\n"
+    assert _dump("!v") == "Queue: [[]]\nPointer: 1"
+    assert _dump("!v!v") == "Queue: [[[]]]\nPointer: 2"
+    assert _dump("!v!v^") == "Queue: [[[]]]\nPointer: 1"
     # Above the start queue, the new parent is the outermost and current.
-    assert _dump("!v^^") == "Queue: [[[]]]\nPointer: 0\n"
+    assert _dump("!v^^") == "Queue: [[[]]]\nPointer: 0"
 
 
 def test_unknown_commands_take_no_step() -> None:
-    assert _dump("! \n!") == "Queue: [[][]]\nPointer: 0\n"
+    assert _dump("! \n!") == "Queue: [[][]]\nPointer: 0"
     io = ScriptedIO()
     machine = _Machine("x!y z!w", io)
     steps = 0
     while not machine.halted:
         machine.step()
         steps += 1
-    assert io.getvalue() == "Queue: [[][]]\nPointer: 0\n"
+    assert io.getvalue() == "Queue: [[][]]\nPointer: 0"
     assert steps == 3  # two enqueues and the dump
 
 
@@ -125,7 +125,7 @@ def test_generated_programs_answer_every_table(n: int) -> None:
             dump = output.unwrap().output
             assert esolangs.read_answer(NAME, dump) == table[row]
             # The current queue ends on the answer, S's front.
-            assert dump.endswith("\nPointer: 1\n"), (table, row)
+            assert dump.endswith("\nPointer: 1"), (table, row)
 
 
 @pytest.mark.medium
@@ -139,7 +139,7 @@ def test_the_tree_ends_on_the_answer() -> None:
                 fill = iter(bits)
                 dump = _dump("".join(next(fill) if c == "$" else c for c in tree))
                 assert esolangs.read_answer(NAME, dump) == table[row], (table, row)
-                assert dump.endswith("\nPointer: 1\n"), (table, row)
+                assert dump.endswith("\nPointer: 1"), (table, row)
 
 
 @pytest.mark.medium
@@ -172,7 +172,7 @@ def test_the_chunks_answer_at_every_width(
                 code = "".join(next(fill) if c == "$" else c for c in source)
                 dump = _dump(code)
                 assert esolangs.read_answer(NAME, dump) == table[row]
-                assert dump.endswith("\nPointer: 1\n")
+                assert dump.endswith("\nPointer: 1")
 
 
 @pytest.mark.medium
@@ -214,7 +214,7 @@ def test_walks_answer_every_row() -> None:
             source = "".join(next(fill) if c == "$" else c for c in layout.source)
             dump = _dump(source)
             assert esolangs.read_answer(NAME, dump) == table[row], (table, row)
-            assert dump.endswith("\nPointer: 1\n"), (table, row)
+            assert dump.endswith("\nPointer: 1"), (table, row)
             broken = source.replace("^[v[v,^^.v.^.v],", "^[v[v,^^.v^.v],", 1)
             assert broken != source
             caught += esolangs.read_answer(NAME, _dump(broken)) != table[row]

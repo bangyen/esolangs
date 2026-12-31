@@ -80,9 +80,9 @@ def execute(
     all_rows: bool,
 ) -> int:
     """Check bounded actual answers, including cycle-proved termination answers."""
+    del options  # its one key, settings, went in 3.0.0; callers still pass it
     n = len(table).bit_length() - 1
     facts = esolangs.describe(name)
-    settings = options.get("settings")
     rows = (
         range(len(table)) if all_rows else sorted({0, len(table) // 2, len(table) - 1})
     )
@@ -90,9 +90,7 @@ def execute(
     for row in rows:
         bits = [int(bit) for bit in format(row, f"0{n}b")]
         if facts.parameterized:
-            source = esolangs.Language(name).instantiate(
-                program, bits, settings=settings
-            )
+            source = esolangs.Language(name).instantiate(program, bits)
             stdin = ""
         else:
             assert isinstance(program, esolangs.ProgramArtifact)
@@ -100,16 +98,14 @@ def execute(
             stdin = esolangs.encode_inputs(name, bits, truth_table=table)
         if facts.answer_mode == "termination":
             encoding = facts.answer_encoding
-            proof = termination_observed(name, source, stdin, 2, settings=settings)
+            proof = termination_observed(name, source, stdin, 2)
             actual = str(
                 encoding.index("halts" if proof.decision.halts else "diverges")
             )
         else:
             actual = esolangs.read_answer(
                 name,
-                run_observed(
-                    name, source, stdin=stdin, timeout=2, settings=settings
-                ).output,
+                run_observed(name, source, stdin=stdin, timeout=2).output,
             )
         if actual != table[row]:
             raise ValueError(f"{name} row {row}: {actual!r} != {table[row]!r}")

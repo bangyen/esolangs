@@ -40,7 +40,7 @@ def test_calculate_mingle_select_unary_and_output() -> None:
     # The unary operator rotates right (manual s3.4.3, #&77 = 4): &3 keeps
     # bit0, not bit1.
     source = 'PLEASE .1 <- \'"&#1$#1"~"#0$#65535"\'\nDO READ OUT .1\nDO GIVE UP'
-    assert _run(source) == "I\n"
+    assert _run(source) == "I"
 
     # Interleave fixed-width strings, then retain only positions named by
     # the mask. This avoids the evaluator's bit operations entirely.
@@ -69,7 +69,7 @@ def test_calculate_mingle_select_unary_and_output() -> None:
 
 def test_written_number_words_are_read() -> None:
     source = "PLEASE WRITE IN .1\nDO READ OUT .1\nDO GIVE UP"
-    assert _run(source, "FOUR TWO\n") == "XLII\n"
+    assert _run(source, "FOUR TWO\n") == "XLII"
 
 
 def test_next_and_resume_return() -> None:
@@ -81,7 +81,7 @@ def test_next_and_resume_return() -> None:
             "(10) DO RESUME #1",
         ]
     )
-    assert _run(source) == "I\n"
+    assert _run(source) == "I"
 
 
 def test_vm_views_are_copies() -> None:
@@ -114,7 +114,7 @@ def test_invalid_expressions_raise(expression: str) -> None:
 
 def test_inactive_statement_is_skipped() -> None:
     source = "PLEASE .1 <- #0\nDON'T .1 <- #1\nDO READ OUT .1"
-    assert _run(source) == "_\n\n"
+    assert _run(source) == "_\n"
 
 
 @pytest.mark.parametrize(
@@ -146,7 +146,7 @@ def test_forget_discards_next_frames_without_resuming() -> None:
             "DO READ OUT #0",
         ]
     )
-    assert _run(source) == "_\n\n"
+    assert _run(source) == "_\n"
 
 
 @pytest.mark.parametrize(
@@ -173,7 +173,7 @@ def test_politeness_and_stack_errors(source: str) -> None:
 def test_logical_statements_allow_token_boundary_newlines(source: str) -> None:
     machine = _Machine(source, ScriptedIO(""))
     assert len(machine.lines) == 3
-    expected = "III\n" if "?" in source else "I\n"
+    expected = "III" if "?" in source else "I"
     assert _run(source) == expected
 
 
@@ -182,12 +182,12 @@ def test_wrapped_labels_next_resume_and_input() -> None:
         "PLEASE\nDO\n(10)\nNEXT\nDO\nREAD\nOUT\n.1\nDO\nGIVE\nUP\n"
         "(10)\nDO\nWRITE\nIN\n.1\nDO\nRESUME\n#1"
     )
-    assert _run(source, "ONE\n") == "I\n"
+    assert _run(source, "ONE\n") == "I"
 
 
 def test_bare_core_lines_remain_separate_statements() -> None:
     source = "PLEASE .1 <- #1\nREAD OUT .1\nGIVE UP"
-    assert _run(source) == "I\n"
+    assert _run(source) == "I"
 
 
 @pytest.mark.parametrize("statement", ["RE\nAD OUT #1", ".1 <\n- #1"])
@@ -202,7 +202,7 @@ def test_newlines_cannot_split_keyword_or_operator(statement: str) -> None:
 )
 def test_numbers_may_span_whitespace_as_in_the_c_lexer(statement: str) -> None:
     """lexer.l: a number is [0-9][ \\t\\n0-9]* and whitespace separates tokens."""
-    assert _run(f"PLEASE {statement}\nDO GIVE UP\nDO GIVE UP") == "XII\n"
+    assert _run(f"PLEASE {statement}\nDO GIVE UP\nDO GIVE UP") == "XII"
 
 
 @pytest.mark.parametrize(
@@ -219,11 +219,11 @@ def test_politeness_error_code_names_the_direction(source: str, code: str) -> No
 
 def test_subscript_list_stops_at_the_closing_group_mark() -> None:
     source = "PLEASE ,1 <- #1\nDO ,1 SUB #1 <- #5\nDO READ OUT ',1 SUB #1'\nDO GIVE UP"
-    assert _run(source) == "V\n"
+    assert _run(source) == "V"
 
 
 def test_empty_lines_do_not_count_toward_politeness() -> None:
-    assert _run("\nPLEASE\n\nREAD OUT #1\n\nDO GIVE UP\nDO GIVE UP\n") == "I\n"
+    assert _run("\nPLEASE\n\nREAD OUT #1\n\nDO GIVE UP\nDO GIVE UP\n") == "I"
 
 
 def test_truncated_group_after_whitespace_is_rejected() -> None:
@@ -233,12 +233,12 @@ def test_truncated_group_after_whitespace_is_rejected() -> None:
 
 def test_manual_unary_example_and_operand_placement() -> None:
     """Manual s3.4.3: ``#&77`` is 4; the unary sits after the mesh."""
-    assert _run("PLEASE READ OUT #&77\nDO GIVE UP\nDO GIVE UP") == "IV\n"
+    assert _run("PLEASE READ OUT #&77\nDO GIVE UP\nDO GIVE UP") == "IV"
 
 
 def test_forget_zero_is_a_no_op() -> None:
     """Only RESUME #0 is an error (manual s4.4.4); FORGET #0 discards nothing."""
-    assert _run("PLEASE FORGET #0\nDO READ OUT #1\nDO GIVE UP") == "I\n"
+    assert _run("PLEASE FORGET #0\nDO READ OUT #1\nDO GIVE UP") == "I"
 
 
 @pytest.mark.parametrize(
@@ -292,7 +292,7 @@ def test_the_next_stack_holds_exactly_eighty_entries() -> None:
 def test_values_from_4000_print_an_overbar_line() -> None:
     """Manual s4.4.8: #4000 is IV with overbars; #3999 stays on one line."""
     assert _run("PLEASE READ OUT #4000\nDO READ OUT #3999\nDO GIVE UP") == (
-        "__\nIV\nMMMCMXCIX\n"
+        "__\nIV\nMMMCMXCIX"
     )
 
 
@@ -300,7 +300,7 @@ def test_roman_digits_five_to_eight_use_the_five_symbol() -> None:
     """Manual s4.4.8: 5-8 are V plus ones, 4 is IV, 9 is IX."""
     source = "PLEASE READ OUT #4\nDO READ OUT #6\nDO READ OUT #9\nDO READ OUT #38\n"
     source += "DO GIVE UP"
-    assert _run(source) == "IV\nVI\nIX\nXXXVIII\n"
+    assert _run(source) == "IV\nVI\nIX\nXXXVIII"
 
 
 def _program(*statements: str, stdin: str = "", rng: FirstDraw | None = None) -> str:
@@ -332,7 +332,7 @@ def test_turing_tape_input_stores_differences_and_eof_as_256() -> None:
         "DO READ OUT ,1 SUB #1 + ,1 SUB #2 + ,1 SUB #3",
         stdin="AB",
     )
-    assert out == "LXV\nI\nCCLVI\n"
+    assert out == "LXV\nI\nCCLVI"
 
 
 def test_manual_array_example_reads_nested_subscripts() -> None:
@@ -347,7 +347,7 @@ def test_manual_array_example_reads_nested_subscripts() -> None:
         "DO READ OUT ;1SUB#1.1",
         "DO READ OUT ;1 SUB #1 '#2~#3'",
         "DO GIVE UP",
-    ) == ("I\nI\n")
+    ) == ("I\nI")
 
 
 @pytest.mark.parametrize(
@@ -367,7 +367,7 @@ def test_array_bounds_and_empty_dimensions_raise(statement: str, code: str) -> N
 def test_mingle_builds_twospot_values() -> None:
     """Manual s6.3.1: 65536 is #0$#256, too big for a onespot (E275)."""
     assert _program("PLEASE :1 <- #0$#256", "DO READ OUT :1", "DO GIVE UP") == (
-        "___      \nLXVDXXXVI\n"
+        "___      \nLXVDXXXVI"
     )
     with pytest.raises(HaltError, match="E275"):
         _program("PLEASE .1 <- #0$#256", "DO GIVE UP", "DO GIVE UP")
@@ -385,7 +385,7 @@ def test_manual_select_examples(twospot: str, expected: str) -> None:
     out = _program(
         "PLEASE WRITE IN :1", "DO READ OUT #21~:1", "DO GIVE UP", stdin=twospot
     )
-    assert out == expected + "\n"
+    assert out == expected
 
 
 def test_manual_unary_examples() -> None:
@@ -395,7 +395,7 @@ def test_manual_unary_examples() -> None:
     (n & rotate-right(n)), which gives 8.
     """
     out = _program("PLEASE READ OUT #&26 + #V26 + ?#26", "DO GIVE UP", "DO GIVE UP")
-    assert out == "VIII\nXXXI\nXXIII\n"
+    assert out == "VIII\nXXXI\nXXIII"
 
 
 def test_stash_and_retrieve_restore_a_value() -> None:
@@ -407,7 +407,7 @@ def test_stash_and_retrieve_restore_a_value() -> None:
         "DO READ OUT .1",
         "DO GIVE UP",
     )
-    assert out == "I\n"
+    assert out == "I"
     with pytest.raises(HaltError, match="E436"):
         _program("PLEASE RETRIEVE .1", "DO GIVE UP", "DO GIVE UP")
 
@@ -423,7 +423,7 @@ def test_ignore_makes_assignments_fail_silently_until_remember() -> None:
         "DO READ OUT .1",
         "DO GIVE UP",
     )
-    assert out == "I\nIII\n"
+    assert out == "I\nIII"
 
 
 def test_abstain_and_reinstate_by_gerund_and_label() -> None:
@@ -437,7 +437,7 @@ def test_abstain_and_reinstate_by_gerund_and_label() -> None:
         "(2) DO NOT READ OUT .1",
         "DO GIVE UP",
     )
-    assert out == "_\n\n"
+    assert out == "_\n"
 
 
 def test_come_from_takes_control_after_its_label_runs() -> None:
@@ -448,10 +448,10 @@ def test_come_from_takes_control_after_its_label_runs() -> None:
         "DO READ OUT #3",
         "DO GIVE UP",
     )
-    assert out == "I\nIII\n"
+    assert out == "I\nIII"
 
 
-@pytest.mark.parametrize(("first", "expected"), [(0, "I\n"), (99, "")])
+@pytest.mark.parametrize(("first", "expected"), [(0, "I"), (99, "")])
 def test_double_oh_seven_draws_a_percentage(first: int, expected: str) -> None:
     """Manual s5.4: %50 runs when the draw below 100 is under 50."""
     out = _program(
@@ -474,7 +474,7 @@ def test_millions_print_in_lowercase() -> None:
         "DO GIVE UP",
         stdin="FOUR ZERO ZERO ZERO ZERO ZERO ZERO",
     )
-    assert out == "iv\n"
+    assert out == "iv"
 
 
 def test_write_in_an_array_element() -> None:
@@ -484,7 +484,7 @@ def test_write_in_an_array_element() -> None:
         "DO READ OUT ,1 SUB #2",
         stdin="SEVEN",
     )
-    assert out == "VII\n"
+    assert out == "VII"
 
 
 def test_once_and_again_self_abstain_and_self_reinstate() -> None:
@@ -497,7 +497,7 @@ def test_once_and_again_self_abstain_and_self_reinstate() -> None:
         "PLEASE DON'T GIVE UP ONCE",
         "DO TRY AGAIN",
     )
-    assert out == "II\nIII\nI\nIII\n"
+    assert out == "II\nIII\nI\nIII"
 
 
 def test_computed_abstain_needs_as_many_reinstates() -> None:
@@ -519,7 +519,7 @@ def test_computed_abstain_is_undone_by_exactly_as_many_reinstates() -> None:
         "(1) DO READ OUT #1",
         "DO GIVE UP",
     )
-    assert out == "I\n"
+    assert out == "I"
 
 
 def test_plain_abstain_does_not_stack() -> None:
@@ -531,7 +531,7 @@ def test_plain_abstain_does_not_stack() -> None:
         "(1) DO READ OUT #1",
         "DO GIVE UP",
     )
-    assert out == "I\n"
+    assert out == "I"
 
 
 @pytest.mark.parametrize("write", [",1 <- #3", ",1 SUB #1 <- #6"])
@@ -544,22 +544,22 @@ def test_an_ignored_array_keeps_its_shape_and_elements(write: str) -> None:
         "PLEASE READ OUT ,1 SUB #1",
         "DO GIVE UP",
     )
-    assert out == "V\n"
+    assert out == "V"
 
 
 def test_write_in_reads_one_line_per_item() -> None:
     out = _program(
         "PLEASE WRITE IN .1 + .2", "DO READ OUT .2", "DO GIVE UP", stdin="ONE\nTWO\n"
     )
-    assert out == "II\n"
+    assert out == "II"
 
 
 @pytest.mark.parametrize(
     ("source", "stdin", "error", "output", "reads", "control"),
     [
-        ("WRITE IN .1 + .2", "ONE\nTEN\n", "E579", "", 2, "I\n"),
-        ("READ OUT #1 + ,1", "", "E241", "I\n", 0, "I\nII\n"),
-        ("%50 READ OUT #1 + ,1", "", "E241", "I\n", 0, "I\nII\n"),
+        ("WRITE IN .1 + .2", "ONE\nTEN\n", "E579", "", 2, "I"),
+        ("READ OUT #1 + ,1", "", "E241", "I", 0, "I\nII"),
+        ("%50 READ OUT #1 + ,1", "", "E241", "I", 0, "I\nII"),
     ],
 )
 def test_retries_keep_the_original_intercal_fault(
@@ -634,7 +634,7 @@ def test_retrieve_restores_an_array_but_not_an_ignored_scalar() -> None:
                 {((",", 1), (array,)), ((".", 1), (7,))}
             )
     assert machine.halted
-    assert machine.io.getvalue() == "V\nVIII\n"
+    assert machine.io.getvalue() == "V\nVIII"
 
 
 @pytest.mark.parametrize(
@@ -652,7 +652,7 @@ def test_retrieve_restores_an_array_but_not_an_ignored_scalar() -> None:
     ],
 )
 def test_next_from_computed_and_gerund_come_from(source: str) -> None:
-    assert _program(*source.split("/")) == "I\nIII\n"
+    assert _program(*source.split("/")) == "I\nIII"
 
 
 @pytest.mark.parametrize(
@@ -737,11 +737,11 @@ def test_c_intercal_test2_multiplies_with_its_library_copy() -> None:
     Its library copy splits ``#`` from ``0`` across a line; test2.chk is XXXV.
     """
     path = ROOT / "src/esolangs/languages/intercal/tests" / "intercal_test2.i"
-    assert _run(path.read_text(encoding="utf-8"), "FIVE\nSEVEN\n") == "XXXV\n"
+    assert _run(path.read_text(encoding="utf-8"), "FIVE\nSEVEN\n") == "XXXV"
 
 
 @pytest.mark.parametrize(
-    ("words", "out"), [("BAT BI", "XII\n"), ("NULI EKA", "I\n"), ('J\\"OL', "VIII\n")]
+    ("words", "out"), [("BAT BI", "XII"), ("NULI EKA", "I"), ('J\\"OL', "VIII")]
 )
 def test_digits_in_the_manuals_other_languages_are_read(words: str, out: str) -> None:
     # Basque, Georgian + Sanskrit, Volapuk (TeX spelling); C-INTERCAL's numerals.c.
@@ -753,7 +753,7 @@ def test_a_label_after_the_coming_from_gerund_starts_a_statement() -> None:
     # Was one statement, ABSTAIN FROM COMING FROM (1), and E000.
     assert (
         _program("PLEASE ABSTAIN FROM COMING FROM", "(1) DO READ OUT #1", "DO GIVE UP")
-        == "I\n"
+        == "I"
     )
 
 
@@ -789,7 +789,7 @@ class TestPureTransition:
         machine = _Machine("PLEASE READ OUT #1\nDO GIVE UP\nDO GIVE UP", ScriptedIO(""))
         program = machine._program
         _state, effects, _used = _advance(machine.state, program, (), ())
-        assert effects == ("I\n",)
+        assert effects == ("I",)
 
     def test_a_chance_qualifier_asks_for_a_draw_rather_than_drawing(self) -> None:
         machine = _Machine(
@@ -825,7 +825,7 @@ class TestPureTransition:
             machine.step()
         with pytest.raises(_NeedDraw) as caught:
             _advance(machine.state, program, (), ())
-        assert caught.value.effects == ("I\n",)
+        assert caught.value.effects == ("I",)
 
 
 class _StopRun(Exception):  # noqa: N818 - a test sentinel
@@ -860,7 +860,7 @@ def test_output_before_a_draw_is_flushed(monkeypatch) -> None:
     machine = _Machine(source, io, recorder)
     with pytest.raises(_StopRun):
         _step_until_stopped(machine)
-    assert recorder.before == ["I\n"]
+    assert recorder.before == ["I"]
 
     source = "PLEASE %50 .1 <- #7\nDO READ OUT .1\nDO GIVE UP"
 
@@ -918,23 +918,23 @@ def test_suspended_statement_forks_only_its_remaining_draws() -> None:
     assert {state[0] for state in successors} == {1, 2}
     assert all(len(state) == len(boundary) and state[-1] == 0 for state in successors)
     assert machine.branching_snapshot() == suspended
-    assert seen == ["", "I\n"]
+    assert seen == ["", "I"]
 
     machine.step()
     assert machine.ip == 1
     assert machine.snapshot() in successors
     assert machine.workspace_snapshot().parts[0] == 1
     assert workspace.parts[0] == WorkspaceVariant("pending_statement", (0, (0,), (), 1))
-    assert io.getvalue() == "I\n"
-    assert seen == ["", "I\n", "I\n"]
+    assert io.getvalue() == "I"
+    assert seen == ["", "I", "I"]
 
 
 def test_a_partial_fault_flush_resumes_at_the_unaccepted_output(monkeypatch) -> None:
     assert_rejected_output_retry(
         "INTERCAL",
         "PLEASE .1 <- #4\nDO READ OUT .1\nDO GIVE UP",
-        "IV\n",
-        "IV\n",
+        "IV",
+        "IV",
         prefix=1,
         unchanged_if_unwritten=True,
         following_writes=(),
@@ -944,7 +944,7 @@ def test_a_partial_fault_flush_resumes_at_the_unaccepted_output(monkeypatch) -> 
 
     class InterruptOutput(ScriptedIO):
         def print_str(self, text: str) -> None:
-            if self.getvalue() == "I\n" and not failed:
+            if self.getvalue() == "I" and not failed:
                 failed.append(text)
                 super().print_str(text[:1])
                 raise _StopRun
@@ -955,13 +955,13 @@ def test_a_partial_fault_flush_resumes_at_the_unaccepted_output(monkeypatch) -> 
     machine = _Machine("PLEASE READ OUT #1 + #2 + ,1\nDO GIVE UP\nDO GIVE UP", io)
     with pytest.raises(_StopRun):
         machine.step()
-    assert io.getvalue() == "I\nI"
-    assert failed == ["II\n"]
+    assert io.getvalue() == "I\n"
+    assert failed == ["\nII"]
     assert machine.snapshot()[-1] == ((), (), (1, 1))
     for _ in range(2):
         with pytest.raises(HaltError, match="E241"):
             machine.step()
-        assert io.getvalue() == "I\nII\n"
+        assert io.getvalue() == "I\nII"
         assert machine.ip == 0
 
 
@@ -992,7 +992,7 @@ def test_a_failed_read_retries_only_the_missing_input() -> None:
     machine.step()
     machine.step()
     assert machine.halted
-    assert io.getvalue() == "I\nII\n"
+    assert io.getvalue() == "I\nII"
     assert (io.reads, io.past_end, io.position()) == (2, 0, 8)
 
 
@@ -1042,7 +1042,7 @@ def _check_wide_chance() -> None:
                 (plan.run(limits=limits, seed=1).unwrap(), 3),
                 (plan.run(limits=limits, seed=1, isolated=True).unwrap(), 3),
             ):
-                assert result.output == "IV\n"
+                assert result.output == "IV"
                 assert result.steps == steps
     finally:
         sys.set_int_max_str_digits(previous)
@@ -1051,17 +1051,17 @@ def _check_wide_chance() -> None:
 def test_deep_select_chain() -> None:
     # Right-associating 2 ~ (3 ~ 2) gives zero; (2 ~ 3) ~ 2 gives one.
     expression = "#2~#3~#2" + "~#65535" * 2000
-    assert _run(f"DO .1 <- {expression}\nPLEASE READ OUT .1\nDO GIVE UP") == "_\n\n"
+    assert _run(f"DO .1 <- {expression}\nPLEASE READ OUT .1\nDO GIVE UP") == "_\n"
 
 
 def test_deep_unary_chain_applies_innermost_operator_first() -> None:
     # XOR first leaves set bits for OR to spread. XOR last clears all ones.
     expression = "V " * 2000 + "?#1~#1"
-    assert _run(f"DO .1 <- {expression}\nPLEASE READ OUT .1\nDO GIVE UP") == "I\n"
+    assert _run(f"DO .1 <- {expression}\nPLEASE READ OUT .1\nDO GIVE UP") == "I"
 
 
 def test_deep_groups_with_and_without_operators() -> None:
     marks = "'\"" * 750
     for suffix in ("", "~#1"):
         expr = marks + "#1" + "".join(suffix + mark for mark in reversed(marks))
-        assert _run(f"PLEASE .1 <- {expr}\nDO READ OUT .1\nDO GIVE UP") == "I\n"
+        assert _run(f"PLEASE .1 <- {expr}\nDO READ OUT .1\nDO GIVE UP") == "I"

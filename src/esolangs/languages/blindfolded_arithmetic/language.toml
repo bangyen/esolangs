@@ -13,14 +13,14 @@ qualification = "the table read at its inputs' weights is one integer built from
 folding_constant = "the table is one number built digit by digit in straight-line code, so no branch skips a span; at n=8 a constant table is 11 chars and one with a constant half 881 to 1,031, against 1,163 for random"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 167 }
-"00001100" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 137 }
-"00110110" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 32, "4" = 32, "5" = 32, "6" = 32, "7" = 32 }, source_units = 191 }
-"0110" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22 }, source_units = 131 }
-"01101001" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29 }, source_units = 173 }
-"0110100110010110" = { commands_by_row = { "0" = 35, "1" = 35, "2" = 35, "3" = 35, "4" = 35, "5" = 35, "6" = 35, "7" = 35, "8" = 35, "9" = 35, "10" = 35, "11" = 35, "12" = 35, "13" = 35, "14" = 35, "15" = 35 }, source_units = 209 }
-"1101001101101101" = { commands_by_row = { "0" = 38, "1" = 38, "2" = 38, "3" = 38, "4" = 38, "5" = 38, "6" = 38, "7" = 38, "8" = 38, "9" = 38, "10" = 38, "11" = 38, "12" = 38, "13" = 38, "14" = 38, "15" = 38 }, source_units = 227 }
-"11111110" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 179 }
+"00000001" = { commands_by_row = { "0" = 31, "1" = 31, "2" = 31, "3" = 31, "4" = 31, "5" = 31, "6" = 31, "7" = 31 }, source_units = 185 }
+"00001100" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 27 }, source_units = 161 }
+"00110110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 215 }
+"0110" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27 }, source_units = 161 }
+"01101001" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33 }, source_units = 197 }
+"0110100110010110" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 40, "3" = 40, "4" = 40, "5" = 40, "6" = 40, "7" = 40, "8" = 40, "9" = 40, "10" = 40, "11" = 40, "12" = 40, "13" = 40, "14" = 40, "15" = 40 }, source_units = 239 }
+"1101001101101101" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42, "8" = 42, "9" = 42, "10" = 42, "11" = 42, "12" = 42, "13" = 42, "14" = 42, "15" = 42 }, source_units = 251 }
+"11111110" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33 }, source_units = 197 }
 
 [ablations]
 archive_refs = [
@@ -58,7 +58,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 209
+size = 239
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
@@ -66,7 +66,7 @@ construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 251
+size = 371
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
@@ -75,7 +75,7 @@ construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_
 arity = 10
 rule = "random"
 seed = 1847
-size = 2735
+size = 2723
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
@@ -110,35 +110,33 @@ tests = [
 ]
 
 [ablations.class_weights]
-kind = "replay"
-baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
+kind = "measurement"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 245, after = 233, unit = "chars" }
+source = { value = 251, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
-notes = "A bit's 1 + bit squares up to its weight, a square a place and a division a set place, so the inputs weigh in any order and the packed table has an entry a sum, a negative weight dividing on a 0: 0.773 of the size over the 12 benchmark tables, six of them shorter. Chars at n=12: majority 491, a < b 731, palindromes 707, one input selecting another 1,919, against 12,431 for a random table."
+notes = "A replay against d1442a0b0 (245 -> 233 chars) until the input became its bits as digits behind a 1, which that revision reads as row + 1; 251 since. A bit's 1 + bit squares up to its weight, a square a place and a division a set place, so the inputs weigh in any order and the packed table has an entry a sum, a negative weight dividing on a 0: 0.773 of the size over the 12 benchmark tables, six of them shorter. Chars at n=12: majority 491, a < b 731, palindromes 707, one input selecting another 1,919, against 12,431 for a random table."
 
 [ablations.four_factors]
-kind = "replay"
-baseline_revision = "18e8d80b52aca524dba24c2fcb90ab42002bfa6b"
+kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 12407, after = 10127, unit = "chars" }
+source = { value = 10217, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
-notes = "The rows were cut into windows of 1, 4 or 6, each summed from the signed registers 5, 16 and 25 with a carry out. A power of two always reads the same low bits; 27, 30, 32 and 41 each leave their own remainder, so a step takes the one with the shortest digit, and all four add as well. A block multiplies four times by each in the cheapest order, found by one pass over the multiplications made and the carry. Instructions for 4,096 random rows: 1,930 before, 1,672 now, 1,713 at three times. The registers are among the cheapest of 30,146 sets an eight-instruction setup reaches between 12 and 100."
+notes = "A replay against 18e8d80b5 (12407 -> 10127 chars) until the input became its bits as digits behind a 1, which that revision reads as row + 1; 10217 since. The rows were cut into windows of 1, 4 or 6, each summed from the signed registers 5, 16 and 25 with a carry out. A power of two always reads the same low bits; 27, 30, 32 and 41 each leave their own remainder, so a step takes the one with the shortest digit, and all four add as well. A block multiplies four times by each in the cheapest order, found by one pass over the multiplications made and the carry. Instructions for 4,096 random rows: 1,930 before, 1,672 now, 1,713 at three times. The registers are among the cheapest of 30,146 sets an eight-instruction setup reaches between 12 and 100."
 
 [ablations.horner_lookup]
 kind = "measurement"
 audited = 2026-12-26
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 10127, unit = "chars" }
+source = { value = 10217, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 scale = 1
 budget = 30
@@ -147,22 +145,21 @@ construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_
 notes = "The lookup squared each input's divisor up to its weight, n(n-1)/2 squarings, 36% of a random n=8 program. The counter now stays the bits unread plus one, d = 1 - bit in three instructions, and e squares, doubling on a 0, so b divides once by 2 to the used bits complemented and reversed: 6n + 2 instructions. Raced with the weighted lookup and the walk. Characters: 0.850 on 48 random tables at n=8, all shorter; 0.913 on 12 at n=10, 0.956 on three at n=12, 0.984 at n=14; 0.953 over the 12 benchmark tables, four shorter (prime 10,841 -> 8,033 at n=12: its even rows fall in the top half). This table took 10,871 characters, and 10,397 before the looped lookup. A fifth register free for the digits saves 5.6% of them at n=10 before its decoder."
 
 [ablations.state_machine]
-kind = "replay"
-baseline_revision = "d1efc44a3967ac925d3cac48dbc7eef370ba2f39"
+kind = "measurement"
 witness = { arity = 10, rule = "parity" }
-source = { before = 407, after = 251, unit = "chars" }
+source = { value = 371, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
-notes = "A table at most 40 states answer walks them, the program rerun once an input: i is an odd code d over the bits unread and a 1, the next code is N % (2d + bit), one N by the Chinese remainder theorem. 0.721 of the size over the 12 benchmark tables, five of them shorter. Chars at n=12: parity 251, multiples of three 335, three 1s in a row 365, balanced brackets 593."
+notes = "A replay against d1efc44a3 (407 -> 251 chars) until the input became its bits as digits behind a 1, which that revision reads as row + 1; 371 since. A table at most 40 states answer walks them, the program rerun once an input: i is an odd code d over the bits unread and a 1, the next code is N % (2d + bit), one N by the Chinese remainder theorem. 0.721 of the size over the 12 benchmark tables, five of them shorter. Chars at n=12: parity 251, multiples of three 335, three 1s in a row 365, balanced brackets 593."
 
 [ablations.looped_lookup]
 kind = "measurement"
 audited = 2026-12-27
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 10127, unit = "chars" }
+source = { value = 10217, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 scale = 1
 budget = 30

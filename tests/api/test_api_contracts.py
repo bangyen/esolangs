@@ -26,7 +26,7 @@ from esolangs.registry import LANGUAGES
 from esolangs.runtime._artifact_source import check_program
 from tests.support.execution import run_observed
 from tests.support.generator_support import CHECK, evaluate_generated
-from tests.support.pick import diverging_table, first, languages
+from tests.support.pick import diverging_table, languages
 from tests.support.reference import REFERENCE
 from tests.support.witness_tables import XOR
 
@@ -585,23 +585,6 @@ class TestTheArgumentBoundaryRefusesCleanly:
         """A ``memoryview`` hit "unsupported operand type(s) for +"."""
         png = esolangs.Raster((((0, 0, 0),),)).to_png()
         assert esolangs.Raster.from_png(memoryview(png)).rows == ((((0, 0, 0),),))
-
-    def test_png_settings_are_validated_as_a_document_is(self, monkeypatch) -> None:
-        """``{"integer": 5}`` said "int() can't convert non-string"."""
-        from esolangs.raster import png
-        from esolangs.runtime._artifact_source import read_png_artifact
-
-        language = first(source_kind="raster")
-        bad = {
-            "version": 1,
-            "language": language,
-            "settings": {"cell_modulus": {"integer": 5}},
-            "scale": None,
-        }
-        monkeypatch.setattr(png, "read_metadata", lambda _data: bad)
-        data = esolangs.Raster((((0, 0, 0),),)).to_png()
-        with pytest.raises(ProgramError, match="hexadecimal"):
-            read_png_artifact(language, data)
 
     def test_read_answer_of_a_non_string_is_an_argument_error(self) -> None:
         """Every other wrong-type argument already was."""

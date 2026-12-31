@@ -10,27 +10,31 @@ lands on a fixed cell whatever the input.  Three routes race on length:
 * the lookup (:func:`_lookup_parts`): the first inputs branch in code, each
   leaf writing its block's algebraic normal form, and the last ``m`` fold it
   (:func:`_fold`), so the block's first cell ends the answer;
-* the sum (:func:`_summed_parts`): a one-hot count, moved its weight for each
-  input that counts, then the outputs by count XORed onto the answer cell.
+* the count (:func:`_counted_parts`): a binary register, which each input
+  that counts adds its weight to, then a tree over the register's bits.
 
 Bennett's trick cleans up (:func:`_cleaned`): ``{`` before the setters, then at
 the answer cell a reflector (:data:`_REFLECT`, :data:`_REFLECT_WEST`) copies the
 answer to the fresh cell beside it and turns the run back.  The route runs in
 reverse, undoing itself, the answer cell only ever toggled, so it ends 1; each
-setter undone leaves its cell 1; ``{`` on cell 0's 1 jumps past its ``}``, and
-the program walks to the copy.  The tape ends ``1 ... 1 1 [a]`` (tree, sum) or
-``1 ... 1 [a] 1`` (lookup), the direction forward, whatever the input.
+setter undone leaves its cell 1; ``{`` on the first setter's 1 jumps past its
+``}``, and the program walks to the copy, clearing each 1 it passes.  The route
+starts as many cells west of the origin as the copy lies east of the first
+setter, so the copy is the origin and the tape ends ``[a]``, the direction
+forward, for every table at every n (docs/limitations.md, two final outputs).
 
 Size:
-    the tree, 7 more and n+2 for the walk; the lookup at most
+    the tree, 7 more and 3n+3 for the shift and the walk; the lookup at most
     T + |ANF| + 13*2^b + (2m+9)*2^m + n^2 for ``b = n - m`` branching inputs;
-    n=10 random 1847: 2,995 chars.
+    the count about 8 + 2d + 10c an input, ``d`` its distance to the register
+    and ``c`` its carry levels, and its readout tree; n=10 random 1847: 3,018
+    chars (the lookup).
 
 Decisions:
     A walk to the answer cannot clean up: its copy lands where the walk ends,
     which the input decides.  So the lookup folds the table to a fixed cell
-    instead of walking to its row, and the sum moves a one-hot count instead
-    of the pointer (two final dumps, docs/limitations.md).
+    instead of walking to its row, and the count adds to a register instead
+    of moving the pointer (two final dumps, docs/limitations.md).
 """
 
 from esolangs.generation.helpers import constant_span_test
@@ -183,45 +187,90 @@ def _lookup_parts(truth_table: str, m: int) -> list[str | InputSlot]:
     return [*_prefix(n), "<" * (n - 1) + node(0, 0, 0) + fold]
 
 
-def _summed_parts(n: int, summed: SignedSum) -> list[str | InputSlot]:
-    """A one-hot count on cells n+2.., moved for each input, read onto cell n.
-
-    An input of weight ``w`` moves the count ``|w|`` up on a 1 (a 0 if ``w``
-    is negative): each cell it may be on, from the top, XORs onto the cell
-    ``|w|`` up and back, that cell zero until then.  Then each count whose
-    output is 1 XORs onto cell n, which ends the answer; n+1 stays zero.
-    """
-    count = n + 2
-    code, here = [_move(0, count) + "*"], count
-    reach = [0]
-    for i, weight in enumerate(summed.weights):
-        if not weight:
-            continue
-        far = abs(weight)
-        arm, at = [_move(i, count)], count
-        for c in reversed(reach):
-            arm += _move(at, count + c), _xor(far), ">" * far, _xor(-far)
-            at = count + c + far
-        arm.append(_move(at, i))
-        moved = "".join(arm)
-        code.append(_move(here, i) + (_test(moved) if weight > 0 else _test("", moved)))
-        here = i
-        reach = sorted({*reach, *(c + far for c in reach)})
-    for c in reach:
-        if summed.outputs[c] == "1":
-            code.append(_move(here, count + c) + _xor(n - count - c))
-            here = count + c
-    return [*_prefix(n), "<" * (n - 1) + "".join(code) + _move(here, n)]
-
-
-def _summed_floor(summed: SignedSum) -> int:
-    """At most what :func:`_summed_parts` writes: 5|w| + 18 a reachable count."""
-    floor, reach = 0, {0}
+def _sums(summed: SignedSum) -> list[int]:
+    """Every sum the inputs reach, ``sum - low``, in order."""
+    reach = 1
     for weight in summed.weights:
-        if weight:
-            floor += len(reach) * (5 * abs(weight) + 18)
-            reach |= {c + abs(weight) for c in reach}
-    return floor
+        reach |= reach << abs(weight)
+    return [c for c in range(reach.bit_length()) if reach >> c & 1]
+
+
+def _period(summed: SignedSum, sums: list[int]) -> int:
+    """The fewest low bits of the sum that fix the answer at every reached sum."""
+    outputs = summed.outputs
+    for bits in range(sums[-1].bit_length()):
+        seen: dict[int, str] = {}
+        if all(
+            seen.setdefault(c % (1 << bits), outputs[c]) == outputs[c] for c in sums
+        ):
+            return bits
+    return sums[-1].bit_length()
+
+
+def _readout(summed: SignedSum) -> tuple[int, dict[int, str]]:
+    """The register's bits and the answer at each value it may hold."""
+    sums = _sums(summed)
+    bits = _period(summed, sums)
+    return bits, {c % (1 << bits): summed.outputs[c] for c in sums}
+
+
+def _increment(j: int, bits: int, reach: set[int], s: int) -> str:
+    """Add ``2^s`` to a register entered and left on bit ``j`` (``j >= s``).
+
+    ``{{*}{*A}}`` complements the bit it tests, which is the increment's own
+    toggle, and runs ``A``, the carry, where the bit was 1.  A bit no reachable
+    value carries out of is toggled alone.
+    """
+    mask = ((1 << (j + 1)) - 1) ^ ((1 << s) - 1)
+    if j == bits - 1 or not any(c & mask == mask for c in reach):
+        return "*"
+    return f"{{{{*}}{{*>{_increment(j + 1, bits, reach, s)}<}}}}"
+
+
+def _counted_parts(n: int, summed: SignedSum) -> list[str | InputSlot]:
+    """A binary count on cells n+2.., added to for each input, read onto cell n.
+
+    An input of weight ``w`` adds ``|w|`` on a 1 (a 0 if ``w`` is negative),
+    a set bit at a time (:func:`_increment`).  Only the low bits that fix the
+    answer are kept (:func:`_period`), the carries out of them dropped.  A
+    tree over them, from the top, toggles cell n, which ends the answer; n+1
+    stays zero.
+    """
+    register = n + 2
+    bits, value = _readout(summed)
+    mod = 1 << bits
+    code: list[str] = []
+    here, reach = 0, {0}
+    for i, weight in enumerate(summed.weights):
+        if not abs(weight) % mod:
+            continue
+        arm: list[str] = []
+        at, moved = i, set(reach)
+        for s in range(bits):
+            if abs(weight) >> s & 1:
+                arm += _move(at, register + s), _increment(s, bits, moved, s)
+                at = register + s
+                moved = {(c + (1 << s)) % mod for c in moved}
+        arm.append(_move(at, i))
+        body = "".join(arm)
+        code.append(_move(here, i) + (_test(body) if weight > 0 else _test("", body)))
+        here = i
+        reach |= moved
+
+    def tree(j: int, low: int) -> str:
+        """Bits above ``j`` fixed: the values ``low`` to ``low + 2^(j+1) - 1``."""
+        seen = {value[c] for c in range(low, low + (1 << j + 1)) if c in value}
+        if len(seen) <= 1:
+            far = j + 2
+            return "<" * far + "*" + ">" * far if seen == {"1"} else ""
+        zero, one = (
+            f"<{half}>" if (half := tree(j - 1, low + c * (1 << j))) else ""
+            for c in (0, 1)
+        )
+        return _test(one, zero)
+
+    code.append(_move(here, register + bits - 1) + tree(bits - 1, 0))
+    return [*_prefix(n), "<" * (n - 1) + "".join(code) + _move(register + bits - 1, n)]
 
 
 def retrograde(truth_table: str) -> str:
@@ -241,16 +290,18 @@ _REFLECT_WEST = "{*<\\>}}"
 def _cleaned(
     parts: list[str | InputSlot], copy: int, *, west: bool = False
 ) -> TemplateLayout:
-    r"""Run ``parts``, copy its answer on, run it back, and walk to the copy.
+    r"""Run ``parts`` ``copy`` cells west of the origin and end on the copy, there.
 
-    ``{`` opens on cell 0, still zero.  The route run in reverse undoes its
-    tests and toggles, so the answer cell ends 1, and each setter undone turns
-    its cell to 1: ``\`` toggles backward and ``/`` only forward.  ``{`` then
-    reads cell 0's 1 and jumps past its ``}``, forward, to the walk to the copy
-    on cell ``copy``.
+    ``{`` opens on the first setter's cell, still zero.  The route run in
+    reverse undoes its tests and toggles, so the answer cell ends 1, and each
+    setter undone turns its cell to 1: ``\`` toggles backward and ``/`` only
+    forward.  ``{`` then reads that cell's 1 and jumps past its ``}``, forward,
+    to the walk east, which clears every cell before the copy; the lookup's
+    answer cell lies past it and is cleared last.  Only the copy is left.
     """
     reflect = _REFLECT_WEST if west else _REFLECT
-    return layout_fragments(("{", *parts, reflect + ">" * copy))
+    tail = ">*<" if west else ""
+    return layout_fragments(("<" * copy + "{", *parts, reflect + "*>" * copy + tail))
 
 
 def _splits(n: int) -> range:
@@ -263,17 +314,14 @@ def _splits(n: int) -> range:
 
 
 def retrograde_request(request: GenerationRequest) -> TemplateLayout:
-    """Emit the shortest of the tree, the lookup at each split and the sums."""
+    """Emit the shortest of the tree, the lookup at each split and the counts."""
     table = request.table
     n = len(table).bit_length() - 1
     layouts = [_cleaned(_tree_parts(table), n + 1)]
     if len(set(table)) > 1:
         layouts += [_cleaned(_lookup_parts(table, m), n, west=True) for m in _splits(n)]
-        best = min(len(layout.source) for layout in layouts)
-        # A sum that cannot be the shortest is not written.
         layouts += [
-            _cleaned(_summed_parts(n, summed), n + 1)
+            _cleaned(_counted_parts(n, summed), n + 1)
             for summed in signed_sums(input_weights(table, n))
-            if _summed_floor(summed) < best
         ]
     return min(layouts, key=lambda layout: len(layout.source))

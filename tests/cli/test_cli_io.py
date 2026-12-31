@@ -94,16 +94,7 @@ class TestTheStdinReaderInProcess:
             assert str(outcome.error) == scale_refusal
             assert outcome.observation.steps is None
             options = [*flags, "--seed", "1", "--scale", "2"]
-            combined.extend(
-                (
-                    ([*options, REFERENCE], scale_refusal),
-                    ([*options, "--settings", "{}", REFERENCE], scale_refusal),
-                    (
-                        [*options, "--settings", '{"unknown":1}', REFERENCE],
-                        "unknown dialect setting",
-                    ),
-                )
-            )
+            combined.append(([*options, REFERENCE], scale_refusal))
         with (
             patch(
                 "esolangs.cli.run._read_program",

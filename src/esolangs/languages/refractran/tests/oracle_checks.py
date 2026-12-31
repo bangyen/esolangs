@@ -120,7 +120,7 @@ def _model(source):
         if index < 0 or index >= len(fractions):
             search = "forward" if direction > 0 else "reverse"
             primes = set().union(*map(_named, literals))
-            output = f"Registers: {_registers(value, primes)}\nSearch: {search}\n"
+            output = f"Registers: {_registers(value, primes)}\nSearch: {search}"
             printed = True
         else:
             candidate = value * fractions[index] ** direction
@@ -176,9 +176,7 @@ def check_raw_refractran():
     results = [_agrees(_Machine, code) for code in corpus]
     assert {error for error, _ in results} == {None, "syntax"}
     assert any(not trace[-1][1] for error, trace in results if error is None)
-    assert _model("2 3/5 3/2")[1][-1][2] == (
-        "Registers: 2^0 3^0 5^1\nSearch: forward\n"
-    )
+    assert _model("2 3/5 3/2")[1][-1][2] == "Registers: 2^0 3^0 5^1\nSearch: forward"
     workspace.check_erasures(_WORKSPACE, _agrees, _Machine, "2 3/2")
     controls = {
         "turn": "2 3/2",

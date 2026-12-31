@@ -39,7 +39,7 @@ def _halted(code: str) -> _Machine:
 
 def _dumped(m1: str, m2: str, direction: str = "E") -> str:
     """Both memories as printed, each a pointer cell at the origin."""
-    return f"Memory 1: [(0,0)={m1}]\nMemory 2: [(0,0)={m2}]\nDirection: {direction}\n"
+    return f"Memory 1: [(0,0)={m1}]\nMemory 2: [(0,0)={m2}]\nDirection: {direction}"
 
 
 def test_page_switch_turns_zero_into_one() -> None:
@@ -69,7 +69,7 @@ def test_page_loop_halts() -> None:
         # (1, 0) ^= 1 after the swap moved it; (0, 0) in memory 1 is zero again.
         (
             "$+s1+=@",
-            "Memory 1: [(1,0)=(0,0)]\nMemory 2: [(0,0)=(1,0)]\nDirection: E\n",
+            "Memory 1: [(1,0)=(0,0)]\nMemory 2: [(0,0)=(1,0)]\nDirection: E",
         ),
         ("$;+;+@", _dumped("(1,0)", "(0,0)")),  # the first + is jumped over
     ],
@@ -86,7 +86,7 @@ def test_the_dump_lists_every_cell_north_to_south_and_west_to_east() -> None:
     assert _out(code) == (
         "Memory 1: (0,0)=(1,0) (1,0)=(0,-1) [(1,-3)=(0,0)]\n"
         "Memory 2: [(0,0)=(0,0)]\n"
-        "Direction: S\n"
+        "Direction: S"
     )
 
 
@@ -236,11 +236,11 @@ def test_any_weights_step_along_the_answers() -> None:
 
 def test_a_signed_sum_picks_the_answer(subtests: pytest.Subtests) -> None:
     for name, cells in [
-        ("less", 460),
-        ("ones", 108),
-        ("ignored", 224),
-        ("fifth", 414),
-        ("majority", 96),
+        ("less", 480),
+        ("ones", 120),
+        ("ignored", 240),
+        ("fifth", 432),
+        ("majority", 108),
     ]:
         with subtests.test(name=name, cells=cells):
             answer = {

@@ -7,7 +7,7 @@ admitted = 2020-07-25T21:13:52-04:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "one-command inputs (* a 0, + a 1) with the pointer on a count and the other register 0; stages add a weighted sum of the inputs, few sums or the row number, and a cascade jumps to a leaf for each, or for every four or eight rows into a ladder that leaves the place of their answers in one shared sequence, to which the first two or three inputs, whose stages run last, add their row (a constant text of those rows jumps to its leaf instead), and the last two pick one of four such cascades; a symmetric table with every input used takes one cascade over the count; the shared decision diagram, its node in the second register, races it; RMSN (any width) is the diagram with each input a jump to line 5 or 6"
+qualification = "one-command inputs (* a 0, + a 1) with the pointer on a count and the other register 0; stages add a weighted sum of the inputs, few sums or the row number, and a cascade jumps to a leaf for each, or for every four or eight rows into a ladder that leaves the place of their answers in one shared sequence, to which the first two or three inputs, whose stages run last, add their row (a constant text of those rows jumps to its leaf instead), and the last two pick one of four such cascades; a symmetric table with every input used takes one cascade over the count; the shared decision diagram, its node in the second register, races it; RMSN (any width) is the diagram with each input a jump to line 1 or 2"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 21, "1" = 20, "2" = 20, "3" = 19, "4" = 20, "5" = 19, "6" = 19, "7" = 19 }, source_units = 40 }
@@ -184,7 +184,12 @@ tests = [
 
 [setters]
 # tests/proofs/test_conventions.py: a setter wider than one character says why
-# it is minimal.
-zero = "decnz(5);"
-one = "decnz(6);"
-minimal = "RMSN (any width) only; compact is * / +. RMSN's commands are inc(); (6), swap(); (7), decnz(); (8) and decnz(N); (9 with one digit), one per line, so widths 6, 7 and 8 each hold one text and no pair; nine is the narrowest width with two, decnz(a); and decnz(b);. Those two differ only on a register at 0 (elsewhere both decrement), so every input sits on a 0 and jumps to one of two fixed lines, 5 and 6 (one_command_setters_20261229)."
+# it is minimal; a numeric pair other than 0/1 says why it is the closest.
+zero = "decnz(1);"
+one = "decnz(2);"
+minimal = "RMSN (any width) only; compact is * / +, a command pair, so unranked by the tiebreak. RMSN's commands are inc(); (6), swap(); (7), decnz(); (8) and decnz(N); (9 with one digit), one per line, so widths 6, 7 and 8 each hold one text and no pair; nine is the narrowest width with two, decnz(a); and decnz(b);. Those two differ only on a register at 0 (elsewhere both decrement), so every input sits on a 0 and jumps to one of two fixed lines (one_command_setters_20261229)."
+closest = "decnz(1); / decnz(2);, the lines nearest 0/1. decnz(0); names no line: the page counts lines from 1 ('line N'), and a 0 falls through only by this interpreter's reading of an unstated case, which generated programs never use (interpreter.py Decisions), so 0/1 is not a pair. Line 1 is then also the start, both registers 0, so the start is a node of value 0 whose 0's entry is the root's ladder: the root is 1 and every value one more, a cascade line each and an inc(); a level. Against 5/6 (width=40): 12 tables n=8 1.062 (worst 1.106), n=10 1.046, n=12 1.038; random n=8 1.030, n=10 1.016, n=12 1.008, n=14 1.004."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.setters]
+minimal = "Ranked in RMSN only, where nine characters is the narrowest width with two commands, `decnz(a);` and `decnz(b);`; compact `*` / `+` is unranked."

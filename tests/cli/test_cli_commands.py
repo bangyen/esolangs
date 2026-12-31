@@ -160,13 +160,12 @@ class TestDescribeReadingLayout:
         out = call_main(["describe", name], capsys)
         assert esolangs.describe(name).name in out
 
-    def test_the_cap_restriction_and_settings_sentences(
+    def test_the_cap_and_restriction_sentences(
         self, capsys: pytest.CaptureFixture[str]
     ) -> None:
         names = [
             *one_where(lambda f: f.generator_max_inputs is not None),
             *one_where(lambda f: f.generator_restrictions),
-            *one_where(lambda f: f.dialect_settings),
         ]
         assert names, "no language exercises a capability sentence"
         for name in names:

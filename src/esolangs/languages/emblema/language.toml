@@ -14,7 +14,7 @@ folds_without_tree = true
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "an input is one command read while both registers are equal, on a line that names the next line mid-line and ends there: ! (0) swaps the equal registers and jumps, + (1) then !+ leaves both one higher, and the other register current either way; the first one to three essential inputs weigh 4, 2, 1, then +!+ keeps the index above 0 and {+!+!} doubles both registers before each further one, so the index is 2^(m-g) + row in both; an ignored input leaves the register it was read on one ahead, set back by zeroing it and copying the other; a register is zeroed and counts up to the index, one a row, from the offset; each row that answers 1 jumps to that halt line when the registers are equal; an index no jump catches falls to the halt line of 0; a halt line leaves both registers at its bit; the last one to three inputs may wait until after the count, whose jumps then name cells of 2, 4 or 8 answers, each a place in a de Bruijn sequence that a cell line, directly or through a chain of rises, leaves in one register, and a shared line copies to the other, reads the held inputs weighing 4, 2, 1 and counts along; where shorter, a shared route keeps a code for the subtable in both registers, reads an input onto it and counts one register up through the points code and code + 1, jumping on equality to the child's line, or falls through to the child at the largest point; a table symmetric in its essential inputs skips the doubling, so both registers hold the count; every route reads each input on its own frame, so every row halts with the same register current; the line ending at a halt label nothing else names zeroes or sets both registers and names itself, which halts"
+qualification = "an input is one command read while both registers are equal, on a line that names the next line mid-line and ends there: ! (0) swaps the equal registers and jumps, + (1) then !+ leaves both one higher, and the other register current either way; the first one to three essential inputs weigh 4, 2, 1, then +!+ keeps the index above 0 and {+!+!} doubles both registers before each further one, so the index is 2^(m-g) + row in both; an ignored input leaves the register it was read on one ahead, set back by zeroing it and copying the other; a register is zeroed and counts up to the index, one a row, from the offset; each row that answers 1 jumps to that halt line when the registers are equal; an index no jump catches falls to the halt line of 0; a halt line leaves both registers at its bit, swapping once more where it would end with b current, so a is current on every table; the last one to three inputs may wait until after the count, whose jumps then name cells of 2, 4 or 8 answers, each a place in a de Bruijn sequence that a cell line, directly or through a chain of rises, leaves in one register, and a shared line copies to the other, reads the held inputs weighing 4, 2, 1 and counts along; where shorter, a shared route keeps a code for the subtable in both registers, reads an input onto it and counts one register up through the points code and code + 1, jumping on equality to the child's line, or falls through to the child at the largest point; a table symmetric in its essential inputs skips the doubling, so both registers hold the count; every route reads each input on its own frame, so every row halts with the same register current; the line ending at a halt label nothing else names zeroes or sets both registers and names itself, which halts"
 
 [ablations]
 version = 1
@@ -24,7 +24,7 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 518, after = 509, unit = "chars" }
+source = { before = 518, after = 508, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -37,7 +37,7 @@ notes = "Each cell's line zeroed its register and counted up to the cell's place
 kind = "replay"
 baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
 witness = { arity = 14, rule = "random", seed = 1847 }
-source = { before = 12158, after = 9952, unit = "chars" }
+source = { before = 12158, after = 9951, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 5461, 10922, 16383]
@@ -49,7 +49,7 @@ notes = "A test names eight answers with three inputs held back; a place is then
 [ablations.in_place_doubling_20261203]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 509, unit = "chars" }
+source = { value = 508, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -60,7 +60,7 @@ notes = "{+} doubles a register in place, for the index and for the count's 2^m 
 [ablations.interleaved_halves_20261227]
 kind = "measurement"
 witness = { arity = 14, rule = "random", seed = 1847 }
-source = { value = 9952, unit = "chars" }
+source = { value = 9951, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 5461, 10922, 16382, 16383]
@@ -72,18 +72,18 @@ notes = "With three inputs held, b counted two steps an answer along a string ho
 [ablations.self_halting_line_20261228]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 509, unit = "chars" }
+source = { value = 508, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.emblema.generator:emblema_request"
-notes = "Size round 25 base change, from 414. Whatever ships folds a halt line into the one line ending at it, which nothing else names: that line ends *!*<own label> or *+!*+<own label>, setting both registers to the bit and halting, and the halt line goes (_self_halted). It rewrites every program and lengthens none at n=5..14 (random, the 12 tables, the guard set: 860 tables, 0 longer). Off, the worst guard or random program at n=5..12 is 1.294 times as long (n=5). Against the old generator: random (scripts.plain_audit) n=8 0.985, n=10 0.994, n=12 0.998, n=14 0.999; 12 tables 0.974, 36 of 36 shorter; guard 0.955 (notes/size-round-25/emblema/build/nowalk.py). A halving two-held walk (12 tables 0.959 with it) was a raced route under the bar and is out. Growth classes unchanged. Since 2026-12-29 the witness is 508 chars: one-command setters (! for 0, + for 1) read each input while a = b on its own line ([ablations.one_command_setters_20261229]). The witness is 509 chars since multiplying blocks retired (2026-12-30, [ablations.multiplying_blocks_20261230])."
+notes = "Size round 25 base change, from 414. Whatever ships folds a halt line into the one line ending at it, which nothing else names: that line ends *!*<own label> or *!*+<own label> (*+!*+ until 2026-12-30, which left the other register at the answer too), zeroing both registers, setting the current one to the bit and halting, and the halt line goes (_self_halted). It rewrites every program and lengthens none at n=5..14 (random, the 12 tables, the guard set: 860 tables, 0 longer). Off, the worst guard or random program at n=5..12 is 1.294 times as long (n=5). Against the old generator: random (scripts.plain_audit) n=8 0.985, n=10 0.994, n=12 0.998, n=14 0.999; 12 tables 0.974, 36 of 36 shorter; guard 0.955 (notes/size-round-25/emblema/build/nowalk.py). A halving two-held walk (12 tables 0.959 with it) was a raced route under the bar and is out. Growth classes unchanged. Since 2026-12-29 the witness is 508 chars: one-command setters (! for 0, + for 1) read each input while a = b on its own line ([ablations.one_command_setters_20261229]). The witness is 509 chars since multiplying blocks retired (2026-12-30, [ablations.multiplying_blocks_20261230])."
 
 [ablations.one_command_setters_20261229]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 509, unit = "chars" }
+source = { value = 508, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -94,7 +94,7 @@ notes = "Minimal setters (contract): an input is ! (0) or + (1), from !! / ++ wi
 [ablations.shared_codes]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1127, unit = "chars" }
+source = { value = 1126, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -105,7 +105,7 @@ notes = "The shared route held 4 times the subtable index and copied 1 + 2 bit o
 [ablations.halved_index]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1127, unit = "chars" }
+source = { value = 1126, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -116,7 +116,7 @@ notes = "{!+!r} halves the even index into the other register, so a row costs + 
 [ablations.held_inputs]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1127, unit = "chars" }
+source = { value = 1126, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -127,7 +127,7 @@ notes = "The last 1, 2 or 3 inputs are read after the count, so a test of 3 char
 [ablations.two_numbers_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1127, unit = "chars" }
+source = { value = 1126, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -138,7 +138,7 @@ notes = "The shared route's lines are grouped by the input they test and stand i
 [ablations.multiplying_blocks_20261230]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 509, unit = "chars" }
+source = { value = 508, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -152,7 +152,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 65
+size = 66
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.emblema.generator:emblema_request"
@@ -160,7 +160,7 @@ construction = "esolangs.languages.emblema.generator:emblema_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 137
+size = 138
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.emblema.generator:emblema_request"
@@ -200,15 +200,23 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 15, "1" = 18, "2" = 18, "3" = 21, "4" = 18, "5" = 21, "6" = 21, "7" = 26 }, source_units = 53 }
-"00001100" = { commands_by_row = { "0" = 15, "1" = 17, "2" = 18, "3" = 20, "4" = 22, "5" = 24, "6" = 23, "7" = 25 }, source_units = 54 }
-"00110110" = { commands_by_row = { "0" = 21, "1" = 24, "2" = 21, "3" = 26, "4" = 30, "5" = 33, "6" = 37, "7" = 38 }, source_units = 70 }
-"0110" = { commands_by_row = { "0" = 11, "1" = 16, "2" = 16, "3" = 17 }, source_units = 41 }
-"01101001" = { commands_by_row = { "0" = 16, "1" = 18, "2" = 18, "3" = 22, "4" = 18, "5" = 22, "6" = 22, "7" = 27 }, source_units = 55 }
-"0110100110010110" = { commands_by_row = { "0" = 18, "1" = 20, "2" = 20, "3" = 24, "4" = 20, "5" = 24, "6" = 24, "7" = 29, "8" = 20, "9" = 24, "10" = 24, "11" = 29, "12" = 24, "13" = 29, "14" = 29, "15" = 30 }, source_units = 65 }
-"1101001101101101" = { commands_by_row = { "0" = 27, "1" = 32, "2" = 57, "3" = 43, "4" = 64, "5" = 67, "6" = 59, "7" = 64, "8" = 78, "9" = 73, "10" = 80, "11" = 89, "12" = 90, "13" = 95, "14" = 101, "15" = 106 }, source_units = 112 }
-"11111110" = { commands_by_row = { "0" = 14, "1" = 19, "2" = 19, "3" = 24, "4" = 19, "5" = 24, "6" = 24, "7" = 25 }, source_units = 56 }
+"00000001" = { commands_by_row = { "0" = 15, "1" = 18, "2" = 18, "3" = 21, "4" = 18, "5" = 21, "6" = 21, "7" = 25 }, source_units = 52 }
+"00001100" = { commands_by_row = { "0" = 16, "1" = 18, "2" = 19, "3" = 21, "4" = 22, "5" = 24, "6" = 24, "7" = 26 }, source_units = 55 }
+"00110110" = { commands_by_row = { "0" = 21, "1" = 24, "2" = 20, "3" = 25, "4" = 30, "5" = 32, "6" = 36, "7" = 38 }, source_units = 69 }
+"0110" = { commands_by_row = { "0" = 12, "1" = 16, "2" = 16, "3" = 18 }, source_units = 42 }
+"01101001" = { commands_by_row = { "0" = 16, "1" = 17, "2" = 17, "3" = 22, "4" = 17, "5" = 22, "6" = 22, "7" = 26 }, source_units = 54 }
+"0110100110010110" = { commands_by_row = { "0" = 19, "1" = 20, "2" = 20, "3" = 25, "4" = 20, "5" = 25, "6" = 25, "7" = 29, "8" = 20, "9" = 25, "10" = 25, "11" = 29, "12" = 25, "13" = 29, "14" = 29, "15" = 31 }, source_units = 66 }
+"1101001101101101" = { commands_by_row = { "0" = 26, "1" = 31, "2" = 57, "3" = 42, "4" = 64, "5" = 67, "6" = 58, "7" = 63, "8" = 78, "9" = 72, "10" = 79, "11" = 89, "12" = 89, "13" = 94, "14" = 101, "15" = 105 }, source_units = 111 }
+"11111110" = { commands_by_row = { "0" = 13, "1" = 18, "2" = 18, "3" = 23, "4" = 18, "5" = 23, "6" = 23, "7" = 25 }, source_units = 55 }
 
 [audits]
 blind_reimplementation = 2026-12-03
 trick_prototype = 2026-12-03
+
+[setters]
+# tests/proofs/test_conventions.py: a pair other than 0/1 says why.
+pair = "Commands, not digits: alphanumeric runs are labels. Read while a = b, `!` swaps the equal registers, so the jump is taken; `+` puts the current one ahead and `!+` raises the other to it, so a 1 leaves the index one higher."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.setters]
+pair = "Commands, not digits: alphanumeric runs are labels; `!` swaps the equal registers, taking the jump, for 0, and `+` raises the index for 1."

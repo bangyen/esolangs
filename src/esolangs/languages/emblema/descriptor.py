@@ -60,7 +60,8 @@ LANGUAGE = LanguageDeclaration(
         answer_values=("0", "1"),
         note="The page has no I/O; both counters print at the halt, the "
         "current one bracketed, then the repetition number r; the "
-        "generated programs leave both counters at the answer",
+        "generated programs leave the current counter at the answer and "
+        "the other at 0",
     ),
-    example=Example(expected="Counter a: 0\nCounter b: [0]\nRegister r: 0"),
+    example=Example(expected="Counter a: [0]\nCounter b: 0\nRegister r: 0"),
 )

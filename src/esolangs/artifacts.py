@@ -48,8 +48,6 @@ __all__ = [
     "TemplateBindings",
 ]
 
-from esolangs.settings import DialectSettings
-
 
 @dataclass(frozen=True, slots=True)
 class BooleanEvaluation:
@@ -82,31 +80,14 @@ class BooleanEvaluation:
             raise ArgumentError("a Boolean evaluation requires completion evidence")
 
 
-def _origin(
-    language: str, settings: DialectSettings | None
-) -> tuple[str, DialectSettings | None]:
-    """Validate provenance and retain the stored settings without subclass hooks."""
+def _origin(language: str) -> str:
+    """Validate provenance without subclass hooks."""
     if not _has_backing_type(language, str):
         raise ArgumentError("an artifact requires a language")
     language = str.__str__(language)
     if not language.strip():
         raise ArgumentError("an artifact requires a language")
-    if settings is None:
-        return language, None
-    if not _has_backing_type(settings, DialectSettings):
-        raise ArgumentError("settings must be a DialectSettings or None")
-    schema = settings._schema  # noqa: SLF001
-    owner = schema.language
-    if owner != language:
-        from esolangs.registry._catalog import _same_origin_spelling
-
-        if not _same_origin_spelling(language, owner):
-            raise ArgumentError(f"dialect settings belong to {owner}, not {language}")
-    if type(settings) is DialectSettings:
-        settings.options()
-    else:
-        settings = DialectSettings(schema, **dict(settings._items))  # noqa: SLF001
-    return owner, settings
+    return language
 
 
 def _restore_artifact_slots(artifact: Artifact, state: list[object]) -> None:
@@ -161,11 +142,10 @@ class _CatalogOwner:
 
 @dataclass(frozen=True, slots=True)
 class ProgramArtifact[Source: Program](_CatalogOwner):
-    """Runnable source with its language and retained dialect choices."""
+    """Runnable source with its language, scale and input arity."""
 
     source: Source
     language: str
-    settings: DialectSettings | None = field(default=None, kw_only=True)
     scale: int | None = field(default=None, kw_only=True)
     input_arity: int | None = field(default=None, kw_only=True)
 
@@ -180,10 +160,7 @@ class ProgramArtifact[Source: Program](_CatalogOwner):
             object.__setattr__(self, "source", str.__str__(self.source))
         elif _has_backing_type(self.source, CompressedText):
             object.__setattr__(self, "source", _freeze_compressed(self.source))
-        owner, settings = _origin(self.language, self.settings)
-        object.__setattr__(self, "language", owner)
-        if settings is not self.settings:
-            object.__setattr__(self, "settings", settings)
+        object.__setattr__(self, "language", _origin(self.language))
         if self.input_arity is not None:
             arity = check_input_arity(self.input_arity)
             if type(self.input_arity) is not int:
@@ -203,7 +180,7 @@ class ProgramArtifact[Source: Program](_CatalogOwner):
         """Represent source and metadata, including uncapped integer metadata."""
         return (
             f"{type(self).__qualname__}(source={self.source!r}, "
-            f"language={self.language!r}, settings={self.settings!r}, "
+            f"language={self.language!r}, "
             f"scale={repr_value(self.scale)}, "
             f"input_arity={repr_value(self.input_arity)})"
         )
@@ -305,7 +282,6 @@ class TemplateArtifact(_CatalogOwner):
     source: str
     language: str
     bindings: TemplateBindings
-    settings: DialectSettings | None = field(default=None, kw_only=True)
     spans: tuple[tuple[int, int], ...] = field(kw_only=True)
     generation_width: int | None = field(
         default=None, kw_only=True, repr=False, compare=False
@@ -344,10 +320,7 @@ class TemplateArtifact(_CatalogOwner):
         ):
             raise TemplateError("template needs text source and TemplateBindings")
         object.__setattr__(self, "source", str.__str__(self.source))
-        owner, settings = _origin(self.language, self.settings)
-        object.__setattr__(self, "language", owner)
-        if settings is not self.settings:
-            object.__setattr__(self, "settings", settings)
+        object.__setattr__(self, "language", _origin(self.language))
         bindings = self.bindings
         if type(bindings) is not TemplateBindings:
             bindings = TemplateBindings(char=bindings.char, setters=bindings.setters)
@@ -414,7 +387,6 @@ class TemplateArtifact(_CatalogOwner):
         filled = ProgramArtifact(
             fill_spans(self.source, self.bindings.setters, bits, self.spans),
             self.language,
-            settings=self.settings,
         )
         catalog = self._evaluation_catalog(None)
         return filled if catalog is None else bind_catalog(filled, catalog)

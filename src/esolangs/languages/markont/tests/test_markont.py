@@ -62,7 +62,7 @@ def test_page_example_ends_at_four() -> None:
     io = ScriptedIO()
     run(_PAGE, io)
     assert io.getvalue() == (
-        "Book: BUY 1 A LIMIT 3, SELL 3 A LIMIT 4, SELL 4 A LIMIT 6\nPrice A: 4\n"
+        "Book: BUY 1 A LIMIT 3, SELL 3 A LIMIT 4, SELL 4 A LIMIT 6\nPrice A: 4"
     )
 
 
@@ -202,6 +202,40 @@ def test_every_small_table_is_answered(n: int) -> None:
     for table in range(1 << size):
         bits = f"{table:0{size}b}"
         assert _wrong(_shortest(bits), bits) == []
+
+
+def _dump(code: str) -> str:
+    io = ScriptedIO()
+    run(code, io)
+    return io.getvalue()
+
+
+@pytest.mark.parametrize("n", [1, 2, 3, 4, 5, 6])
+def test_every_row_ends_on_one_dump_but_the_answer(n: int) -> None:
+    """Two final dumps: rows differ only in O's price, never in a dump's length.
+
+    Every table at n <= 3; random, sparse and alternating ones above.
+    """
+    size = 1 << n
+    if n <= 3:
+        tables = [f"{t:0{size}b}" for t in range(1 << size)]
+    else:
+        tables = [_random(n), "01" * (size // 2), "0" * (size - 1) + "1"]
+    for table in tables:
+        parts = _shortest(table)
+        dumps = {_dump(_fill(parts, row, n)) for row in range(size)}
+        assert len({re.sub(r"(?m)^Price O: [01]$", "", d) for d in dumps}) == 1, (
+            table,
+            dumps,
+        )
+
+
+def test_the_two_dumps_are_pinned() -> None:
+    """Table 0110 ended on ``Book:`` (28 chars) or a bid and an ask (64)."""
+    parts = _shortest("0110")
+    assert {_dump(_fill(parts, row, 2)) for row in range(4)} == {
+        f"Book: SELL 1 A MARKET\nPrice O: {answer}\nPrice A: 0" for answer in "01"
+    }
 
 
 def _endings(code: str) -> set[str]:

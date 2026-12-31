@@ -10,12 +10,13 @@ Syntax and execution:
 Input/output:
     No input.  :func:`run` steps whole passes until the state repeats at a
     pass start, then prints the visited box under ``Grid:``, a row a line,
-    the cells space-separated, ``#`` white and ``.`` black, the ant's cell
-    bracketed in place::
+    the cells space-separated, ``1`` white and ``0`` black, the ant's cell
+    bracketed in place, then the instruction pointer::
 
         Grid:
-         . # #
-         # #[.]
+         0 1 1
+         1 1[0]
+        Pointer: 0
 
 Errors:
     ProgramError: any character but ``nsew``, ``NSEW``, ``pP`` and
@@ -27,12 +28,13 @@ Decisions:
     * The page has no I/O; the result is the visited bounding box printed once
       the state repeats at a pass start.  The page's state is "an infinite
       grid" whose cells hold "either black or white" and "The ant ... a single
-      cursor", so the dump is the grid alone, the ant's cell bracketed; the
-      page draws its cells only in an image, so ``#`` is white and ``.``
-      black.  Every row starts with a space, so a bracket in the first column
-      keeps the columns aligned; cells outside the box are black.  The
-      instruction pointer is at the first instruction at every pass start,
-      so it is not printed.
+      cursor", so the dump is the grid, the ant's cell bracketed; the page
+      draws its cells only in an image, with no symbols, so the cells print as
+      they are stored, ``1`` white and ``0`` black.  Every row starts with a
+      space, so a bracket in the first column keeps the columns aligned;
+      cells outside the box are black.  The instruction pointer follows as
+      ``Pointer:`` (67tag's label): it is 0 at every pass start, and the dump
+      is the whole state.
     * Whitespace is skipped; any other character outside ``nsewNSEWpP`` is
       refused.
     * An empty (or all-whitespace) program never moves and prints a grid of
@@ -51,7 +53,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 from esolangs.runtime.source_hints import syntax_error
 
 # ``(dx, dy)``; named so a heading stays distinct from its character.
@@ -271,8 +273,9 @@ class _Machine:
     def render(self) -> str:
         """Render the visited bounding box under ``Grid:``, the ant's cell bracketed.
 
-        ``#``/``.`` for white/black, a space between cells; the brackets take
-        the place of the spaces either side of the ant's cell.
+        ``1``/``0`` for white/black, a space between cells; the brackets take
+        the place of the spaces either side of the ant's cell.  Then the
+        instruction pointer.
         """
         min_x = min(vx for vx, _ in self.visited)
         max_x = max(vx for vx, _ in self.visited)
@@ -281,12 +284,12 @@ class _Machine:
         rows = []
         for yy in range(min_y, max_y + 1):
             cells = [
-                "#" if self.grid.get((xx, yy), 0) == 1 else "."
+                "1" if self.grid.get((xx, yy), 0) == 1 else "0"
                 for xx in range(min_x, max_x + 1)
             ]
             ant = self.x - min_x if yy == self.y else None
             rows.append(_row(cells, ant))
-        return "Grid:\n" + "\n".join(rows)
+        return dump_text("Grid:", *rows, f"Pointer: {self.ip}")
 
 
 def _row(cells: list[str], ant: int | None) -> str:

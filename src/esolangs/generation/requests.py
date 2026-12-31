@@ -4,7 +4,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Literal
 
-from esolangs._dialect import Scalar
 from esolangs.compressed import CompressedText, _freeze_compressed
 from esolangs.exceptions import ArgumentError, EsolangError, ProgramError
 from esolangs.generation.algebraic import AffineForm, affine_form
@@ -39,31 +38,6 @@ def call_backend[**P, T](
         raise
     except ValueError as error:
         raise ArgumentError(str(error)) from error
-
-
-@dataclass(frozen=True, slots=True)
-class Options:
-    """Complete, immutable dialect choices validated by the operation layer."""
-
-    values: tuple[tuple[str, Scalar], ...] = ()
-
-    def __repr__(self) -> str:
-        """Represent integer dialect options beyond the decimal digit cap."""
-        return f"{type(self).__qualname__}(values={repr_value(self.values)})"
-
-    def integer(self, name: str) -> int:
-        """Return a declared integer option; bool is not an integer choice."""
-        value = dict(self.values).get(name)
-        if type(value) is not int:
-            raise ArgumentError(f"backend option {name} requires an integer")
-        return value
-
-    def text(self, name: str) -> str:
-        """Return a declared string option."""
-        value = dict(self.values).get(name)
-        if not isinstance(value, str):
-            raise ArgumentError(f"backend option {name} requires text")
-        return value
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,11 +93,10 @@ def project_inputs(table: TruthTable) -> InputProjection:
 
 @dataclass(frozen=True, slots=True)
 class GenerationRequest:
-    """A validated table, layout request and complete dialect choices."""
+    """A validated table and layout request."""
 
     table: str
     width: int | None = None
-    options: Options = Options()
     balance: bool = False
     truth_table: TruthTable = field(init=False, repr=False, compare=False)
 
@@ -137,18 +110,17 @@ class GenerationRequest:
         """Represent the request even when its integer width exceeds the digit cap."""
         return (
             f"{type(self).__qualname__}(table={self.table!r}, "
-            f"width={repr_value(self.width)}, options={self.options!r}"
+            f"width={repr_value(self.width)}"
             f"{', balance=True' if self.balance else ''})"
         )
 
 
 @dataclass(frozen=True, slots=True)
 class BalanceRequest:
-    """A table and emitted source to lay out under the same dialect choices."""
+    """A table and emitted source to lay out."""
 
     table: str
     source: GeneratedProgram
-    options: Options = Options()
 
     def text_source(self) -> str:
         """Return working text for a declared text balancer, including gzip."""

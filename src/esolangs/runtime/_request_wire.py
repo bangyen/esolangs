@@ -8,12 +8,10 @@ from typing import Any, TextIO, cast
 
 from esolangs.compressed import CompressedText
 from esolangs.raster import Raster
-from esolangs.registry._catalog import Catalog
 from esolangs.runtime._json import canonical_integer
 from esolangs.runtime._program import Program
 from esolangs.runtime._raster_wire import _raster_transport
 from esolangs.runtime._worker_json import _WorkerBase64, worker_loads
-from esolangs.settings import DialectSettings, dialect_options
 
 _REQUEST_FIELDS = frozenset(
     {
@@ -22,8 +20,6 @@ _REQUEST_FIELDS = frozenset(
         "raster",
         "compressed",
         "stdin",
-        "settings",
-        "integer_settings",
         "seed",
         "integer_seed",
         "scale",
@@ -65,7 +61,6 @@ def encode_request(
     source: Program,
     stdin: str,
     *,
-    settings: DialectSettings | None = None,
     seed: int | None = None,
     scale: int | None = None,
     max_memory: int | None = None,
@@ -73,31 +68,14 @@ def encode_request(
     max_steps: int | None = None,
     termination: bool = False,
     report_prepared: bool = False,
-    catalog: Catalog | None = None,
-    _settings_validated: bool = False,
     chunked: bool = False,
     stopped: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
     """Encode one complete worker request, including unavailable options."""
-    from esolangs.registry._catalog import get_catalog
-
-    catalog = get_catalog(catalog)
-    choices = (
-        DialectSettings.options(settings)
-        if _settings_validated and settings is not None
-        else dialect_options(name, settings, catalog=catalog)
-    )
     return {
         "language": name,
         **_source_transport(source, chunked=chunked, stopped=stopped),
         "stdin": stdin,
-        "settings": {
-            key: hex(value) if type(value) is int else value
-            for key, value in choices.items()
-        },
-        "integer_settings": [
-            key for key, value in choices.items() if type(value) is int
-        ],
         # Decimal JSON rendering rejects valid 4301-digit integers.
         "seed": hex(seed) if seed is not None else None,
         "integer_seed": seed is not None,
@@ -129,22 +107,8 @@ def read_request(stream: TextIO) -> dict[str, Any]:
         any(type(request[key]) is not bool for key in flags)
         or (request["raster"] and request["compressed"])
         or any(not isinstance(request[key], str) for key in ("language", "stdin"))
-        or not isinstance(request["settings"], dict)
-        or not isinstance(request["integer_settings"], list)
     ):
         raise ValueError("invalid worker request values")
-    integer_settings = request["integer_settings"]
-    if (
-        any(not isinstance(key, str) for key in integer_settings)
-        or len(set(integer_settings)) != len(integer_settings)
-        or set(integer_settings) - request["settings"].keys()
-    ):
-        raise ValueError("invalid worker integer settings")
-    for key, value in request["settings"].items():
-        if not isinstance(value, str):
-            raise ValueError("invalid worker setting")
-        if key in integer_settings:
-            canonical_integer(value)
     for key in ("seed", "max_output", "max_steps"):
         value = request[key]
         if request[f"integer_{key}"]:

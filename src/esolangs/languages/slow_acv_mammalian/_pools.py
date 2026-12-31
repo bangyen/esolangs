@@ -9,7 +9,7 @@ multiple of 23: the same tokens stay on it, as its sum is past its length.
 from typing import NamedTuple
 
 from esolangs.languages.slow_acv_mammalian._sums import DOUBLE, PRINTS, Sum
-from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS
+from esolangs.languages.slow_acv_mammalian.constants import ARRAYS
 
 #: The fifth doubling of array 0 at one SEED.
 _IDLE = 16
@@ -76,25 +76,25 @@ def add_pooled(st: Sum, ignored: int, least: int, later: int, more: int) -> int:
     # The character was the middle cell and only zeros came after it; as many cells
     # went from there as came since, so on either bit the middle one is a zero.
     st.bits = {st.size // 2}
-    # At a cell modulus of 255 no head leads from array 14 to array 0.
-    while st.onto(0) != st.onto(_IDLE) or st.onto(0) == 14:
+    while st.onto(0) != st.onto(_IDLE):
         st.seed()
     st.at = st.onto(0)
     st.out.append("SPRINT")
     return ord("1") + pool.times * pool.total
 
 
-def _cheapest(st: Sum, least: int, later: int) -> _Pool:
+def _cheapest(st: Sum, least: int, later: int, *, idles: bool = True) -> _Pool:
     """Return the pool of the fewest characters, of one or two more cells.
 
-    A slot no row uses is one, and each later input doubles them.
+    A slot no row uses is one, and each later input doubles them.  ``idles``
+    keeps ``_IDLE`` where it is at the pool's use, for a read of a 0.
     """
     best, price = None, 0
     for seeds in range(st.seeds, st.seeds + st.cell):
         if best and 5 * (seeds - st.seeds) >= price:
             break
         array = st.onto(0, seeds)
-        if st.onto(_IDLE, seeds) != _IDLE or array in {0, _IDLE, *PRINTS}:
+        if (idles and st.onto(_IDLE, seeds) != _IDLE) or array in {0, _IDLE, *PRINTS}:
             continue
         hop = st.seeds
         while hop <= seeds and st.onto(st.at, hop) != array:
@@ -139,3 +139,17 @@ def _fill(st: Sum, pool: _Pool) -> None:
         held.append((st.head(pool.array) + sum(held)) % st.io)
         st.out += DOUBLE
     st.seed(pool.seeds - st.seeds)
+
+
+def close_pools(st: Sum) -> None:
+    """Add one pool's sum to array 0 on every row, so its last cell is no zero.
+
+    A 1 on the last pooled input leaves a zero there, and LEAPFROG needs a
+    nonzero last cell to jump.
+    """
+    pool = _cheapest(st, ord("1"), 0, idles=False)
+    _fill(st, pool)
+    st.out += _ADD[1:]
+    st.rest += pool.total
+    st.size += 1
+    st.at = 0

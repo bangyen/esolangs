@@ -96,11 +96,11 @@ def box(program: str, cycles: int = 1) -> str:
         line = [" "] * (2 * (max_x - min_x) + 3)
         for xx in range(min_x, max_x + 1):
             k = 2 * (xx - min_x) + 1
-            line[k] = "#" if outcome.grid.get((xx, yy), 0) == 1 else "."
+            line[k] = "1" if outcome.grid.get((xx, yy), 0) == 1 else "0"
             if (xx, yy) == outcome.position:
                 line[k - 1], line[k + 1] = "[", "]"
         rows.append("".join(line).rstrip())
-    return "Grid:\n" + "\n".join(rows)
+    return "Grid:\n" + "\n".join(rows) + "\nPointer: 0"
 
 
 def landing_after(program: str, cycles: int = 6) -> int:

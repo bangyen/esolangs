@@ -6,18 +6,20 @@ The last tested input is held in answer cell ``n``; earlier tested cells feed
 ``+\->`` branches, which clear a 1 as they take it, so levels lie four columns
 apart. Equal halves advance without a test and clear their cell with ``+-``,
 as does a leaf for each input it skips. Pair leaves then preserve, complement,
-clear or set the held bit. The halt's dump is 0 but for the answer, the last
-cell, under the head.
+clear or set the held bit. The halt's dump is 0 but for the answer, under
+the head, and every default layout halts heading west (docs/limitations.md,
+two final outputs): a constant row turns down and back west.  A width request's
+column halts heading down: at width 1 no cell lies west of its foot.
 Width requests retain the descending layout or one-column full parity reader.
 A chunk route races the tree: a top tree writes each leaf's ``2^m`` table bits,
 two a cell, and the inputs left, read only then, slide the pointer to the row's
 bit, which each answer carries back to a fixed cell, clearing the slide's
 marks and the chunk (:func:`_packed_back`).
 A table that at most 40 states answer races a walk whose state is a row
-of the grid (:mod:`.walk`; two adjacent ones at n=12: 144 cells).
+of the grid (:mod:`.walk`; two adjacent ones at n=12: 231 cells).
 
 Size:
-    O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 1,003 chars,
+    O(T) cells; n=8 constant zero: 51 chars; n=8 random 1847: 1,003 chars,
     n=10 random 1847: 2,452 chars; n=12 random 1847: 7,318 chars.
     Area, rows x longest row: the comb is at most (T/2+1)(4n+2).
 
@@ -48,8 +50,10 @@ Decisions:
     the chunk, the same cell for either value of the chunk's first input, then one
     shared sweep of the chunk.  The seek shipped (by area against the uncleaned
     route: random n=8, 10, 12, 14 1.64, 1.35, 1.19, 1.10; the 12 tables at n=8,
-    10, 12 1.30, 1.20, 1.10).  The walk's tape already ended the same for every
-    row.
+    10, 12 1.30, 1.20, 1.10).  The walk's tape ended the same for every row, but
+    with a 1 left of each input; a clean-up under its states clears them
+    (:func:`.walk._cleanup`), 1.206 / 1.196 / 1.203 by area over the 12 tables at
+    n=8, 10, 12, every change on the five the walk wins.
 """
 
 from collections.abc import Sequence
@@ -67,7 +71,6 @@ from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
     TemplateToken,
-    layout_fragments,
     layout_tokens,
 )
 from esolangs.generation.wrap import balance_score
@@ -386,11 +389,21 @@ def _layout(
     if (answer := constant_output(truth_table)) is not None:
         # [ablations.constant_table_audit_20261101]: each run clears cell 0.
         units = [*(_BACK_INPUT, "-") * n, *(">" * n)]
-        units += (["-"] if answer == "1" else []) + ["*"]
-        flat = layout_fragments(units)
-        if not balance and (width is None or width >= len(flat.source)):
+        units += ["-"] if answer == "1" else []
+        # Every Back program halts heading west: the row turns down at its end,
+        # and back west onto the halt.
+        last = len(units)
+        flat = _render(
+            [
+                {**dict(enumerate(units)), last: "\\"},
+                {last - 1: "*", last: "/"},
+            ]
+        )
+        if not balance and (width is None or width >= grid_width(flat.source)):
             return flat
-        vertical = layout_tokens(["\\", *units], 1)
+        # A width of one has no cell west of the foot, so the column halts
+        # heading down, as every width request's layout may.
+        vertical = layout_tokens(["\\", *units, "*"], 1)
         if balance:
             return min(
                 flat,
@@ -572,7 +585,7 @@ class _BackContext:
         if self.ids[level + 1][2 * block] == self.ids[level + 1][2 * block + 1]:
             if level < k:
                 self.level_events(events, level + 1, 2 * block, k)
-            elif level == k:
+            else:  # level == k: recursion starts at 0 and stops at k
                 # Its clear's ``-`` stands in the column.
                 events.append(None)
             return

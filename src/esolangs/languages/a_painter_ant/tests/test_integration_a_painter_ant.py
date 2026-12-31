@@ -102,7 +102,11 @@ def test_unsupported_stepping_candidate_is_bounded() -> None:
 
 @pytest.mark.parametrize(
     ("source", "expected"),
-    [("", "Grid:\n[.]"), ("P", "Grid:\n[#]"), ("ns", "Grid:\n .\n[.]")],
+    [
+        ("", "Grid:\n[0]\nPointer: 0"),
+        ("P", "Grid:\n[1]\nPointer: 0"),
+        ("ns", "Grid:\n 0\n[0]\nPointer: 0"),
+    ],
 )
 def test_periodic_completion_renders_at_the_repeated_pass_boundary(source, expected):
     from esolangs.languages.a_painter_ant.interpreter import _Machine
@@ -150,7 +154,7 @@ def test_native_completion_preserves_the_periodic_evidence(monkeypatch):
     assert report.cycle is not None
     assert report.cycle.commands_per_pass == 1
     assert report.cycle.repeat_pass > report.cycle.first_pass
-    assert io.getvalue() == "Grid:\n[#]"
+    assert io.getvalue() == "Grid:\n[1]\nPointer: 0"
     assert run("P", ScriptedIO()) is None
 
     from esolangs import vm
@@ -268,6 +272,6 @@ def test_a_step_bound_requires_a_periodic_witness():
         limits=esolangs.ExecutionLimits(max_steps=2),
         isolated=True,
     ).unwrap()
-    assert result.output == "Grid:\n[#]"
+    assert result.output == "Grid:\n[1]\nPointer: 0"
     assert result.steps == 2
     assert result.completion.kind is Completion.PERIODIC

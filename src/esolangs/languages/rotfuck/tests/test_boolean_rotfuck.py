@@ -13,17 +13,14 @@ from esolangs.languages.rotfuck.generator import (
     _parse,
 )
 from tests.generators.boolean_runners import _runner
-from tests.interpreters.runner import run_program
 
 
-@pytest.mark.parametrize("rotation", ["backward", "forward"])
-def test_a_pad_is_the_shortest_hidden_net_zero_run(rotation: str) -> None:
+def test_a_pad_is_the_shortest_hidden_net_zero_run() -> None:
     """Against every ``+-><`` run through six, for each seek or two loops may open."""
-    cycle = boolean.ROTFUCK_CYCLES[rotation]
     seen: set[int] = set()
     for seeks in ((), (0,), (0, 3), (0, 4), (0, 5)):
         for rot, ahead in product(range(8), range(0, 8, 2)):
-            builder = _Builder(cycle)
+            builder = _Builder()
             builder._seeks, builder.rot = [*seeks], rot
 
             def hidden(run: Iterable[str], start: int = rot) -> bool:
@@ -35,7 +32,7 @@ def test_a_pad_is_the_shortest_hidden_net_zero_run(rotation: str) -> None:
             target = (rot + ahead) % 8
             builder._pad_until(lambda at: at == target)  # noqa: B023
             run = "".join(
-                boolean._rotfuck_rot(char, rot + at, cycle)
+                boolean._rotfuck_rot(char, rot + at)
                 for at, char in enumerate(builder.src)
             )
             seen.add(len(run))
@@ -49,23 +46,17 @@ def test_a_pad_is_the_shortest_hidden_net_zero_run(rotation: str) -> None:
 
 
 @pytest.mark.medium
-def test_rotation_is_checked() -> None:
+def test_the_unbias_walk_answers() -> None:
     from unittest.mock import patch
 
     from .oracle_checks import check_raw_rotfuck
 
     check_raw_rotfuck()
-    with pytest.raises(ValueError, match="rotation"):
-        boolean.rotfuck("01", rotation="sideways")
-    for rotation, runner in (
-        ("backward", run_rotfuck),
-        ("forward", run_rotfuck_forward),
-    ):
-        # Trips of 4, 4, 12 and 16.
-        for weight, low in ((1, 45), (1, 0), (3, 1), (8, 0)):
-            builder = _Builder(boolean.ROTFUCK_CYCLES[rotation])
-            builder.emit(_parse(boolean._unbias(weight, low) + "."))
-            assert runner("".join(builder.src), []) == chr((-48 * weight - low) % 256)
+    # Trips of 4, 4, 12 and 16.
+    for weight, low in ((1, 45), (1, 0), (3, 1), (8, 0)):
+        builder = _Builder()
+        builder.emit(_parse(boolean._unbias(weight, low) + "."))
+        assert run_rotfuck("".join(builder.src), []) == chr((-48 * weight - low) % 256)
     builder = _Builder()
     with (
         patch.object(builder, "_pair", return_value=None),
@@ -77,13 +68,6 @@ def test_rotation_is_checked() -> None:
 
 
 run_rotfuck = _runner("rotfuck")
-
-
-def run_rotfuck_forward(program: str, inputs: list[str]) -> str:
-    """Run a ROTfuck program under the forward rotation."""
-    from esolangs.languages.rotfuck.interpreter import run as _run
-
-    return run_program(_run, program, "".join(inputs), rotation="forward")
 
 
 @cache
@@ -126,8 +110,7 @@ def test_shared_carriers_answer(ignored: int | None) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("rotation", ["backward", "forward"])
-def test_the_free_strip_answers(rotation: str) -> None:
+def test_the_free_strip_answers() -> None:
     """The carrier-free strip alone, for each sign pattern from two to eight inputs.
 
     A random table, a sparse one and one that ignores an input, at each size; random
@@ -135,8 +118,7 @@ def test_the_free_strip_answers(rotation: str) -> None:
     """
     from esolangs.generation.projection import read_at
 
-    runner = run_rotfuck if rotation == "backward" else run_rotfuck_forward
-    rng = random.Random(rotation)
+    rng = random.Random("backward")
     for n in range(2, 9):
         tables = [("".join(rng.choices("01", k=1 << n)), list(range(n)))]
         sparse = "".join("1" if rng.random() < 1 / 8 else "0" for _ in range(1 << n))
@@ -155,9 +137,9 @@ def test_the_free_strip_answers(rotation: str) -> None:
                 for row in range(1 << n)
             )
             text = boolean._free(n, used, read_at(table, used, n))
-            builder = _Builder(boolean.ROTFUCK_CYCLES[rotation])
+            builder = _Builder()
             builder.emit(_parse(text))
             program = builder.text()
             rows = range(1 << n) if n <= 5 else rng.sample(range(1 << n), 12)
             for row in rows:
-                assert runner(program, [f"{row:0{n}b}"]) == table[row]
+                assert run_rotfuck(program, [f"{row:0{n}b}"]) == table[row]

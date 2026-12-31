@@ -80,7 +80,7 @@ def _check(factory, source, *, passes=4, cycle=None, output=None):
         row = ""
         for x in range(min(xs), max(xs) + 1):
             cell = complex(x, y)
-            colour = ".#"[cell in white]
+            colour = "01"[cell in white]
             if cell == ant:
                 row += f"[{colour}]"
             elif row.endswith("]"):
@@ -90,7 +90,7 @@ def _check(factory, source, *, passes=4, cycle=None, output=None):
         picture.append(row)
     if cycle is not None:
         assert snapshot(0) == first == cycle.state
-    rendered = "Grid:\n" + "\n".join(picture)
+    rendered = "Grid:\n" + "\n".join(picture) + "\nPointer: 0"
     if output is not None:
         assert rendered == output
     before_dump = machine.workspace_snapshot()

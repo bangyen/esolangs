@@ -48,6 +48,9 @@ Decisions:
       stays its own statement.
     * Politeness keeps the stricter one-fifth to one-third rule for any
       length; running off the end halts quietly instead of E633.
+    * ``READ OUT`` separates values by a newline and ends none with one: the
+      manual prints "one value per line" and says nothing of a newline after
+      the last, where C-INTERCAL ends each value's line.
     * Zero prints a lone overbar over an empty line, as the manual says; a
       value below 4000 prints one line, where C-INTERCAL prints an empty
       overbar line first.
@@ -121,7 +124,7 @@ from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.randomness import Randomness, draw
 
 _WORKSPACE_MODEL = WorkspaceModel(
-    "intercal-v1",
+    "intercal-v2",
     (
         "instruction",
         "scalars",
@@ -132,6 +135,7 @@ _WORKSPACE_MODEL = WorkspaceModel(
         "returns",
         "last_input",
         "last_output",
+        "open_line",
         "input_cursor",
     ),
 )
@@ -248,6 +252,7 @@ class _Machine:
             returns=s.nexts,
             last_input=s.last_in,
             last_output=s.last_out,
+            open_line=s.open_line,
             input_cursor=self.io.progress(),
         )
 
@@ -284,7 +289,8 @@ class _Machine:
             nexts,
             last_in,
             last_out,
-        ) = state[:9]
+            open_line,
+        ) = state[:10]
         return _State(
             ind=ind,
             scalars=_PMap(dict(scalars)),
@@ -305,6 +311,7 @@ class _Machine:
             nexts=tuple(nexts),
             last_in=last_in,
             last_out=last_out,
+            open_line=open_line,
         )
 
     def branching_successors(
@@ -322,8 +329,8 @@ class _Machine:
             return None
         if self.branching_halted(current):
             return (current,)
-        cursor = current[9]
-        progress: _StatementProgress | None = current[10] if len(current) > 10 else None
+        cursor = current[10]
+        progress: _StatementProgress | None = current[11] if len(current) > 11 else None
         successors: list[tuple[Any, ...] | BranchFailure] = []
         pending = [progress.draws if progress is not None else ()]
         inputs = progress.inputs if progress is not None else ()

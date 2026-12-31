@@ -320,8 +320,8 @@ def _spec_issues(doc: str, package: str, *, eof_raises: bool = False) -> list[st
         issues.append(f"Errors: names non-public {sorted(entries - PUBLIC_ERRORS)}")
     if "raise HaltError" in package and "HaltError" not in entries:
         issues.append("raises HaltError but Errors: does not list it")
-    # A ValueError surfaces as ProgramError, or as ArgumentError when it
-    # rejects a dialect setting (run() validates those first).
+    # A ValueError surfaces as ProgramError.  ArgumentError is still accepted:
+    # it covered dialect settings, which run() validated first, until 3.0.0.
     if (
         "raise ValueError" in package
         and not {"ProgramError", "ArgumentError"} & entries

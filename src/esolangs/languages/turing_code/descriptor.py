@@ -10,7 +10,7 @@ from esolangs.registry._language import (
 )
 from esolangs.runtime._definition import RuntimeSpec
 
-PAIR = ("1", "2")
+PAIR = ("0", "1")
 #: Not a digit, quote, comma or bracket of the tape list; generated
 #: programs never read input.
 TEMPLATE_CHAR = "?"
@@ -60,7 +60,7 @@ LANGUAGE = LanguageDeclaration(
         answer_mode="dump",
         answer_pattern=r"^(\[1\]|\[2\])$",
         answer_values=("[1]", "[2]"),
-        note="Inputs are tape cells 1 or 2; the halted tape prints [2] for "
+        note="Inputs are tape cells 0 or 1; the halted tape prints [2] for "
         "one, [1] for zero: both nonzero, as the printed tape drops blank "
         "ends, and one width, as the inputs are",
     ),

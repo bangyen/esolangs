@@ -8,6 +8,8 @@ from esolangs.languages.b_tapemark.interpreter import _Machine
 from tests.interpreters.oracle_support import observed
 from tests.support import workspace_oracle as workspace
 
+from .readings import reading
+
 _WORKSPACE = workspace.workspace_model("b-tapemark-v1", "configuration input_cursor")
 
 _HEADINGS = (1, 1j, -1, -1j)
@@ -110,7 +112,7 @@ def _check(factory, source, stdin, dialect):
     expected = _model(source, stdin, dialect)
 
     def build(code, io):
-        return factory(code, io, swap_marker=dialect)
+        return factory(code, io)
 
     def state(machine):
         s = machine.state
@@ -126,7 +128,9 @@ def _check(factory, source, stdin, dialect):
         )
 
     checked = workspace.workspace_view(expected[1], _WORKSPACE, _workspace_parts, state)
-    assert observed(build, source, stdin, checked, cap=24) == expected, (
+    with reading(dialect):
+        seen = observed(build, source, stdin, checked, cap=24)
+    assert seen == expected, (
         source,
         stdin,
         dialect,
@@ -153,12 +157,7 @@ def check_raw_b_tapemark():
 
     _check(_Machine, ">-!", "Ω", "new")
 
-    class WrongMarker(_Machine):
-        def __init__(self, source, io, *, swap_marker):
-            super().__init__(
-                source, io, swap_marker="old" if swap_marker == "new" else "new"
-            )
-
-    with pytest.raises(AssertionError):
-        _check(WrongMarker, ">?!", "", "new")
+    # Control: run under the old reading, the new reading's model disagrees.
+    with pytest.raises(AssertionError), reading("old"):
+        _check(_Machine, ">?!", "", "new")
     workspace.check_erasures(_WORKSPACE, _check, _Machine, ">-!", "x", "new")

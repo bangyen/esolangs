@@ -48,7 +48,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 
 #: The tape of instruction ids, the absolute position of its first cell, the
 #: instruction pointer, the count of non-nops right of it, and halted.
@@ -149,7 +149,7 @@ def _dump(state: _State, image: _Image) -> str:
     first, last = min([*used[:1], at]), max([*used[-1:], at])
     texts = [image.texts[c] for c in cells[first : last + 1]]
     texts[at - first] = f"[{texts[at - first]}]"
-    return "Instructions: " + " ".join(texts) + "\n"
+    return dump_text("Instructions: " + " ".join(texts))
 
 
 _WORKSPACE_MODEL = WorkspaceModel(

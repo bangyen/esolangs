@@ -88,7 +88,7 @@ def _halve(names: _Names, halvings: list[tuple[int, str]]) -> list[str]:
 def inject(truth_table: str, width: int | None = None) -> str:
     """Build an Inject program computing ``truth_table``.
 
-    Reads ``n`` lines and writes the entry plus a newline.  Width selects a
+    Reads ``n`` lines and writes the entry, bare.  Width selects a
     chunked lookup with an O(n) floor where the program does not fit; complete
     commands never split.
     """

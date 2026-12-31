@@ -196,3 +196,10 @@ unit = "characters"
 "0110100110010110" = { commands_by_row = { "0" = 58, "1" = 83, "2" = 83, "3" = 96, "4" = 83, "5" = 96, "6" = 96, "7" = 121, "8" = 76, "9" = 89, "10" = 89, "11" = 114, "12" = 89, "13" = 114, "14" = 114, "15" = 127 }, source_units = 132 }
 "1101001101101101" = { commands_by_row = { "0" = 98, "1" = 105, "2" = 115, "3" = 114, "4" = 85, "5" = 92, "6" = 116, "7" = 123, "8" = 115, "9" = 114, "10" = 140, "11" = 131, "12" = 116, "13" = 123, "14" = 133, "15" = 132 }, source_units = 156 }
 "11111110" = { commands_by_row = { "0" = 53, "1" = 60, "2" = 60, "3" = 74, "4" = 53, "5" = 67, "6" = 67, "7" = 80 }, source_units = 85 }
+
+[answer_shape]
+dumps_vary_with_n = "A proof, resting on one reading. The page: a program's input determines \"the initial values of the first few depots after depot 0\", and \"The output of a lorry program are the (first few) final values of the depots, excluding depot 0\". interpreter.py's Decision reads that as every allocated depot (\"The page outputs \\\"the (first few)\\\" depots; this prints every allocated depot from 1 on\"), and its Input/output: \"At halt the depots from 1 through the last one allocated (an input or a depot the lorry reached), at least depot 1, print\". The n inputs are depots 1 to n, allocated on every row, so every final output at n prints at least n values: an output of L values cannot be the one at n = L + 1."
+dumps_extent = "{answer}{*: 0}\n"
+
+[summaries.answer_shape]
+dumps_vary_with_n = "Every allocated depot prints, and the n input depots are always allocated, so the output grows with n."

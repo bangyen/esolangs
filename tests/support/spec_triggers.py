@@ -41,17 +41,10 @@ def _program(name: str, trigger: dict[str, object]) -> esolangs.ProgramSource:
 
 
 def run_trigger(name: str, trigger: dict[str, object]) -> str:
-    """Run one trigger; settings are built here, since they validate."""
-    settings = trigger.get("settings")
-    chosen = (
-        esolangs.Language(name).settings(**settings)
-        if isinstance(settings, dict)
-        else None
-    )
+    """Run one trigger."""
     return run_observed(
         name,
         _program(name, trigger),
         stdin=str(trigger.get("stdin", "")),
         timeout=5,
-        settings=chosen,
     ).output

@@ -15,11 +15,8 @@ from esolangs.cli.args import (
     _nonnegative,
     _pop_flags,
     _pop_options,
-    _pop_set_pairs,
     _scale_of,
     _seed_of,
-    _settings_arguments,
-    _settings_of,
     _split_positional,
     _timeout_of,
 )
@@ -54,7 +51,7 @@ from esolangs.operations.execution import (
 )
 from esolangs.outcomes import FailedRun
 from esolangs.registry import Catalog, get_catalog
-from esolangs.runtime._execution import check_seed_for
+from esolangs.runtime._execution import check_seed_for, check_worker_runtime
 from esolangs.runtime._files import _source_directory
 from esolangs.runtime._input import InputSource
 from esolangs.runtime._isolated import _acquisition_started_at, check_memory
@@ -106,8 +103,7 @@ def _fail_run(error: EsolangError, language: str, catalog: Catalog) -> NoReturn:
 def _run(rest: list[str]) -> None:
     """Run a program through its interpreter and write its output."""
     started = monotonic()
-    rest, set_pairs = _pop_set_pairs(rest)
-    value_options = _VALUE_OPTIONS["run"] - {"--set"}
+    value_options = _VALUE_OPTIONS["run"]
     rest, options = _pop_options(rest, value_options)
     # The value is checked here, before the positionals are counted.  It ran
     # after, so `run --execution-timeout brainfuck prog.txt` -- a forgotten number --
@@ -168,10 +164,9 @@ def _run(rest: list[str]) -> None:
         default=(None, ""),
         key=lambda pair: pair[0],
     )
-    rest = _split_positional(rest, set(), value_options | {"--set", "--isolated"})
+    rest = _split_positional(rest, set(), value_options | {"--isolated"})
     seed = _seed_of(options)
     scale = _scale_of(options)
-    settings_arguments = _settings_arguments(options, set_pairs)
     catalog = get_catalog()
     _check_count("run", rest, 2, catalog=catalog)
     language, path = rest
@@ -187,10 +182,9 @@ def _run(rest: list[str]) -> None:
             check_memory(max_memory, isolated=True)
         except ArgumentError as exc:
             _fail(str(exc).replace("max_memory", "--max-memory"))
-    settings = _settings_of(
-        settings_arguments, language=language, catalog=catalog, worker=worker
-    )
     with _errors():
+        if worker:
+            check_worker_runtime(declaration.name, catalog)
         # Match execution's order for source options and seed.
         check_scale_for(declaration.name, scale, catalog=catalog)
         check_seed_for(declaration.name, seed, catalog=catalog)
@@ -203,9 +197,7 @@ def _run(rest: list[str]) -> None:
         language=declaration.name,
         timeout_flag=flag,
         directory=directory,
-        settings=settings,
         catalog=catalog,
-        _settings_validated=True,
     )
     reads_stdin = _runtime_reads_stdin(declaration.runtime)
     unbounded = not worker and max_steps is None

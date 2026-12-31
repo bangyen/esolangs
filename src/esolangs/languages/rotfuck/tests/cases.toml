@@ -1,13 +1,6 @@
 oldid = 194513
 
 [[spec_triggers]]
-program = "+."
-settings = { rotation = "sideways" }
-expect = "ArgumentError"
-claim = "a rotation setting other than backward or forward"
-stdin = ""
-
-[[spec_triggers]]
 program = "["
 stdin = ""
 expect = "HaltError"

@@ -1,4 +1,4 @@
-"""Portable source survives disk with its dialect and template conventions."""
+"""Portable source survives disk with its template conventions."""
 
 import gzip
 import io
@@ -17,36 +17,16 @@ from esolangs.generation.template import InputSlot, TemplateLayout, layout_token
 from esolangs.generation.wrap import TokenWrapper, wrap_chars
 from esolangs.registry import LANGUAGES, Catalog
 from esolangs.registry._backend import TemplateSpec
-from tests.support.dialect_support import CASES
-from tests.support.evaluation import _evaluate
 from tests.support.pick import one, one_where
 from tests.support.reference import REFERENCE
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("language", [name for name, _ in CASES])
-def test_restored_isolated_execution(language) -> None:
-    choices = dict(CASES)[language]
-    source = esolangs.generate(language, "01", settings=choices)
-    restored = serialization.from_json(
-        language, serialization.to_json(language, source)
-    )
-    assert restored.settings == source.settings == choices
-    assert _evaluate(language, restored, inputs=1, isolated=True) == "01"
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize("choices", [None, esolangs.Language("brainfuck").settings()])
-def test_default_settings_distinction(choices) -> None:
-    document = serialization.to_json(
-        REFERENCE, ProgramArtifact("+.", REFERENCE, settings=choices)
-    )
+def test_portable_record_round_trips_and_refuses_damage() -> None:
+    document = serialization.to_json(REFERENCE, ProgramArtifact("+.", REFERENCE))
     restored = serialization.from_json(REFERENCE, document)
-    assert restored.settings == choices
     assert esolangs.run("Brainfuck", restored).unwrap().output == "\x01"
-    empty = ProgramArtifact(
-        esolangs.CompressedText.from_chunks(("",)), REFERENCE, settings=choices
-    )
+    empty = ProgramArtifact(esolangs.CompressedText.from_chunks(("",)), REFERENCE)
     document = serialization.to_json(REFERENCE, empty)
     restored = serialization.from_json(REFERENCE, document)
     assert restored == empty
@@ -67,7 +47,7 @@ def test_default_settings_distinction(choices) -> None:
 def test_invalid_json(document) -> None:
     with pytest.raises(esolangs.ProgramError):
         serialization.from_json("Brainfuck", document)
-    for duplicated in ('{"format":1,"format":1}', '{"settings":{"key":1,"key":2}}'):
+    for duplicated in ('{"format":1,"format":1}', '{"extra":{"key":1,"key":2}}'):
         with pytest.raises(esolangs.ProgramError, match="duplicate field"):
             serialization.from_json("Brainfuck", duplicated)
 
@@ -90,7 +70,7 @@ def test_portable_document_uses_the_backing_text() -> None:
 @pytest.mark.parametrize("constant", ["NaN", "Infinity", "-Infinity"])
 def test_portable_record_refuses_nonstandard_json_constants(constant: str) -> None:
     document = json.loads(serialization.to_json(REFERENCE, "+."))
-    document["settings"] = float(constant)
+    document["extra"] = float(constant)
     with pytest.raises(
         esolangs.ProgramError, match=f"invalid JSON constant {constant}"
     ):
@@ -119,11 +99,6 @@ def test_portable_gzip_rejects_raster_language_before_expansion(monkeypatch) -> 
         ("version", 2),
         ("source", 1),
         ("kind", "other"),
-        ("settings", []),
-        ("settings", {"eof": False}),
-        ("settings", {"tape_size": {"integer": "0x!"}}),
-        ("settings", {"tape_size": {}}),
-        ("settings", {"boundary": "wrap"}),
         ("extra", None),
     ],
 )
@@ -134,7 +109,7 @@ def test_invalid_fields(field, value) -> None:
         serialization.from_json("Brainfuck", json.dumps(document))
 
 
-def test_document_argument_and_invalid_settings() -> None:
+def test_document_and_record_arguments_refuse_reported_types() -> None:
     class ReportedType:
         def __init__(self, reported):
             self.reported = reported
@@ -145,17 +120,9 @@ def test_document_argument_and_invalid_settings() -> None:
 
     with pytest.raises(esolangs.ArgumentError, match="JSON string"):
         serialization.from_json("Brainfuck", b"{}")
-    with pytest.raises(esolangs.ArgumentError):
-        serialization.to_json("Brainfuck", "+.", settings={})
     api = esolangs.Language(REFERENCE)
     with pytest.raises(esolangs.ArgumentError, match="JSON string"):
         api.from_json(ReportedType(str))
-    with pytest.raises(esolangs.ArgumentError, match="DialectSettings"):
-        api.to_json("+.", settings=ReportedType(esolangs.DialectSettings))
-    with pytest.raises(esolangs.ArgumentError, match="DialectSettings"):
-        ProgramArtifact(
-            "+.", REFERENCE, settings=ReportedType(esolangs.DialectSettings)
-        )
     for kind in (str, esolangs.CompressedText, esolangs.Raster):
         with pytest.raises(esolangs.ProgramError, match="a program needs"):
             ProgramArtifact(ReportedType(kind), REFERENCE)
@@ -171,17 +138,6 @@ def test_document_argument_and_invalid_settings() -> None:
         esolangs.CompressedText.from_chunks([ReportedType(str)])
     with pytest.raises(esolangs.ArgumentError, match="one character"):
         esolangs.CompressedText.repeated(ReportedType(str), 1)
-
-    from tests.support.pick import first
-
-    language = first(source_kind="raster", boolean_generator=True)
-    source = esolangs.generate(
-        language, "01", settings=esolangs.Language(language).settings()
-    )
-    document = json.loads(serialization.to_json(language, source))
-    document["settings"] = None
-    with pytest.raises(esolangs.ProgramError, match="conflicting PNG"):
-        serialization.from_json(language, json.dumps(document))
 
 
 def test_template_kind_requires_parameterized_language() -> None:
@@ -227,7 +183,6 @@ def test_ordered_template_setters_round_trip(language: str, tmp_path: Path) -> N
         template.source,
         template.language,
         template.bindings,
-        settings=template.settings,
         spans=template.spans,
         generation_balance=template.generation_balance,
     )
@@ -305,8 +260,8 @@ def test_template_owner_cannot_be_reassigned_by_an_alias(language: str) -> None:
     declaration = owner.catalog.languages[language]
     renamed = replace(declaration, name="Scoped Template", id="", aliases=(language,))
     api = Catalog([renamed]).bind(language)
-    original = owner.generate("01", settings=owner.settings())
-    native = api.generate("01", settings=api.settings())
+    original = owner.generate("01")
+    native = api.generate("01")
     assert isinstance(original, esolangs.TemplateArtifact)
     assert isinstance(native, esolangs.TemplateArtifact)
     assert api.name == renamed.name
@@ -326,7 +281,7 @@ def test_explicit_template_marker_round_trips_in_its_catalog(language: str) -> N
     declaration = esolangs.Language(language).catalog.languages[language]
     alias = "Private Alias"
     api = Catalog([replace(declaration, aliases=(alias,))]).bind(alias)
-    template = api.generate("01", settings=api.settings())
+    template = api.generate("01")
     assert isinstance(template, esolangs.TemplateArtifact)
     legacy = api.to_json(template)
     assert "generation_width" not in json.loads(legacy)
@@ -357,10 +312,9 @@ def test_explicit_template_marker_round_trips_in_its_catalog(language: str) -> N
         with pytest.raises(esolangs.ProgramError, match="program language must be"):
             api.from_json(json.dumps(saved))
 
-    # Supplying settings rebuilds the artifact at the source boundary.
     width = 10**4301
-    sized = replace(explicit, settings=None, generation_width=width)
-    restored = api.from_json(api.to_json(sized, settings=explicit.settings))
+    sized = replace(explicit, generation_width=width)
+    restored = api.from_json(api.to_json(sized))
     assert restored == replace(explicit, generation_width=width)
     for raw_width in (None, True, 0, -1, 8.0, "8"):
         damaged = json.loads(document)
@@ -403,7 +357,6 @@ def test_explicit_zero_input_template_can_be_filled_after_reload(language: str) 
         filled.source,
         language,
         esolangs.TemplateBindings(char=generated.bindings.char),
-        settings=filled.settings,
         spans=(),
     )
     restored = api.from_json(api.to_json(record))
@@ -460,12 +413,12 @@ def test_portable_storage_preserves_compression_for_text_languages(
     owner = replace(LANGUAGES[REFERENCE], name=REFERENCE.upper())
     scoped = Catalog([owner]).bind(owner.name)
     for source in (raw.decode("utf-8"), compressed):
-        original = scoped.from_source(source, settings=scoped.settings())
+        original = scoped.from_source(source)
         saved = scoped.to_json(original)
         assert json.loads(saved)["language"] == owner.name != api.name
         assert scoped.from_json(saved) == original
         canonical = api.from_json(saved)
-        assert canonical == api.from_source(source, settings=api.settings())
+        assert canonical == api.from_source(source)
         assert json.loads(api.to_json(canonical))["language"] == api.name
         assert api.prepare(canonical).run().unwrap().output == "\x02"
 

@@ -33,8 +33,8 @@ Decisions:
     * ``!`` switches the current register; the values stay.  The page's
       "Swaps the registers" may instead mean the values swap with ``a``
       always current.  The two readings are the same machine with the names
-      exchanged, so generated programs, which leave ``a = b`` at the halt,
-      answer alike under both (tests run them under each).
+      exchanged, so generated programs, which end with the answer current and
+      the other at 0, answer alike under both (tests run them under each).
     * Alphanumeric runs are labels and every other non-space character is a
       command, so ``!!`` is two swaps and ``rr`` is a label; the page always
       spaces its tokens and never writes either.
@@ -79,7 +79,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 from esolangs.runtime.source_hints import syntax_error
 
 _TOKEN = re.compile(r"[A-Za-z0-9]+|\S")
@@ -280,7 +280,7 @@ def _dump(regs: tuple[int, int], cur: int, r: int) -> str:
         f"Counter {name}: [{value}]" if k == cur else f"Counter {name}: {value}"
         for k, (name, value) in enumerate(zip("ab", regs, strict=True))
     )
-    return "\n".join((*counters, f"Register r: {r}"))
+    return dump_text(*counters, f"Register r: {r}")
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

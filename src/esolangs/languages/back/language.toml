@@ -15,7 +15,7 @@ qualification = "the last cell is the answer; the tree holds the last tested bit
 "00110110" = { commands_by_row = { "0" = 24, "1" = 25, "2" = 27, "3" = 28, "4" = 26, "5" = 26, "6" = 29, "7" = 29 }, source_units = 60 }
 "0110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 18, "3" = 18 }, source_units = 27 }
 "01101001" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 25, "3" = 25, "4" = 26, "5" = 26, "6" = 27, "7" = 27 }, source_units = 55 }
-"0110100110010110" = { commands_by_row = { "0" = 79, "1" = 86, "2" = 86, "3" = 97, "4" = 86, "5" = 97, "6" = 97, "7" = 104, "8" = 86, "9" = 97, "10" = 97, "11" = 104, "12" = 97, "13" = 104, "14" = 104, "15" = 115 }, source_units = 94 }
+"0110100110010110" = { commands_by_row = { "0" = 125, "1" = 127, "2" = 127, "3" = 139, "4" = 127, "5" = 139, "6" = 139, "7" = 141, "8" = 127, "9" = 139, "10" = 139, "11" = 141, "12" = 139, "13" = 141, "14" = 141, "15" = 153 }, source_units = 144 }
 "1101001101101101" = { commands_by_row = { "0" = 32, "1" = 33, "2" = 32, "3" = 32, "4" = 34, "5" = 35, "6" = 37, "7" = 38, "8" = 35, "9" = 35, "10" = 38, "11" = 38, "12" = 40, "13" = 41, "14" = 40, "15" = 40 }, source_units = 116 }
 "11111110" = { commands_by_row = { "0" = 24, "1" = 25, "2" = 25, "3" = 26, "4" = 27, "5" = 28, "6" = 28, "7" = 28 }, source_units = 51 }
 
@@ -151,3 +151,17 @@ tests = [
     "src/esolangs/languages/back/tests/oracle_checks.py::check_raw_back",
 ]
 
+[setters]
+# tests/proofs/test_conventions.py: a pair other than 0/1 says why.
+pair = "Commands, not digits: characters other than `\\/<>-+*` do nothing. After the primer `-`, `-` flips the cell back for 0 and `+` leaves it for 1 (it skips only on a 0 bit), so the cell ends at the input's bit."
+
+[answer_shape]
+dumps_vary_with_n = "A proof. The dump prints every tape cell, and the tape never shrinks: `<` at the leftmost cell and `>` past the rightmost add a zero cell, and no command removes one (interpreter.py, runtime/_focused_tape.py), so a run's dump has one cell for each cell it ever reached. Say every program's dump were the same for its answer: every run would stay on W cells. A template embeds each input once, one grid cell whose `-` or `+` is the only command the input changes, so between slots the beam's path does not depend on the input, and as the beam enters a slot the machine is one of at most N = 4 n W 2^W configurations (slot, direction, pointer, tape). From each, the input's bit fixes the next slot configuration or the halt: a branching program of N + 1 nodes, at most (N + 2)^(2N + 2) of them, which for any fixed W is fewer than the 2^(2^n) tables at large n (W = 2, the n = 1 programs' tape: from n = 13). So the tape every table needs grows with n, and the dump with it."
+dumps_extent = "Tape: {*:0 }[{answer}]{*: 0}\nDirection: left"
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.setters]
+pair = "Commands, not digits: other characters do nothing, and after the primer `-`, `-` flips the cell back for 0 and `+` leaves it for 1."
+
+[summaries.answer_shape]
+dumps_vary_with_n = "The dump prints every cell and the tape never shrinks; a fixed-width tape has too few states for every table as n grows."

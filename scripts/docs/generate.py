@@ -16,6 +16,7 @@ import typing
 
 import esolangs
 from docs.curation import update_well_known, well_known
+from docs.io_table import update_io
 from docs.proof_status import splice, update_catalogue, update_docs
 from docs.writing import write_if_changed as _write_if_changed
 from esolangs.registry import LANGUAGES, SourceKind, wiki_url
@@ -489,6 +490,7 @@ def docs_main(*, output_root: pathlib.Path = ROOT) -> int:
         "updated the generated paragraphs of docs/limitations.md",
         changed=update_limitations(output_root),
     )
+    report("updated the generated table of docs/io.md", changed=update_io(output_root))
     if unchanged:
         print(f"{unchanged} generated artifacts already up to date")
     return 0

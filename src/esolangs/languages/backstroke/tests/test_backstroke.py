@@ -38,7 +38,7 @@ def _swim(x: str, steps: int) -> str:
     state = (tape, lo, 1, ahead, halted)
     for _ in range(steps):
         state = _advance(state, image)
-    return _dump(state, image).strip()
+    return _dump(state, image)
 
 
 def _listed(*texts: str, at: int) -> str:
@@ -70,17 +70,15 @@ def test_page_infinite_loop_keeps_an_instruction_ahead() -> None:
 def test_an_instruction_moving_itself_carries_the_pointer() -> None:
     # [(2) 0 1] moves itself two left; the pointer follows, so [1 (0)] runs a
     # second time and ends one further right, the pointer on the nop after it.
-    assert _out("[1 (0)] [(0) 1] [(2) 0 1]") == (
-        _listed("[(2) 0 1]", "[(0) 1]", _F, _E, _F, at=4) + "\n"
+    assert _out("[1 (0)] [(0) 1] [(2) 0 1]") == _listed(
+        "[(2) 0 1]", "[(0) 1]", _F, _E, _F, at=4
     )
 
 
 def test_halts_at_the_trailing_nops() -> None:
     # The swap puts [1 (0)] next; it steps right onto the last cell and the
     # nops beyond end the run; the pointer's nop is printed.
-    assert _out("[(0) 2 1] [(0) 1] [1 (0)]") == (
-        _listed(_C, "[(0) 1]", _E, _F, at=3) + "\n"
-    )
+    assert _out("[(0) 2 1] [(0) 1] [1 (0)]") == _listed(_C, "[(0) 1]", _E, _F, at=3)
 
 
 @pytest.mark.parametrize(

@@ -212,3 +212,7 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/hot/tests/oracle_checks.py::check_raw_hot",
 ]
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries]
+input = "The input is `0`/`1` characters ended by a newline or EOF; the program reads each bit preceded by a 1, then 0s forever."

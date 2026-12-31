@@ -27,24 +27,24 @@ _SIZES = {
     ROTfuck: 387
     """,
     "halves": """
-    Emblema: 1368; Subleq: 704
+    Emblema: 1369; Subleq: 704
     """,
     "machine": """
-    1 + i: 88; 1-866-025-4037: 141; 3x: 225; 6-5: 85; _@/": 455; Back: 156; Bifunge:
-    917; Bitdeque: 777; Bleh: 144; Boolfuck: 180; brainfuck: 126; BrainIf: 557;
+    1 + i: 88; 1-866-025-4037: 141; 3x: 225; 6-5: 85; _@/": 455; Back: 240; Bifunge:
+    917; Bitdeque: 822; Bleh: 144; Boolfuck: 180; brainfuck: 126; BrainIf: 557;
     Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 760; Container: 165; Decleq:
-    238; EGL: 115; Emblema: 606; Eval: 159; FALSE: 32; Flipscript: 169; Forbin: 110;
-    IEBEL: 156; Inject: 141; INTERCAL: 411; Lorry: 662; Nandypants:
+    238; EGL: 115; Emblema: 607; Eval: 159; FALSE: 32; Flipscript: 169; Forbin: 110;
+    IEBEL: 156; Inject: 141; INTERCAL: 467; Lorry: 662; Nandypants:
     103; oBrainfuck: 160; Pilas: 106; Qrain: 217; ROTfuck: 1004; SLOW
-    ACV MAMMALIAN: 5893; Smallfuck: 231; Sonata: 130; StackFlow: 758; Subleq: 133;
+    ACV MAMMALIAN: 5416; Smallfuck: 238; Sonata: 130; StackFlow: 758; Subleq: 133;
     Suffolk: 428; Taglate: 140; Tubes: 119; Unsquare: 160; Very logical esolang:
     267; Would you rather read IRC logs while dying in a trench or die in a trench
     while reading IRC logs?: 119
     """,
     "weights": """
-    ///: 335; 1-866-025-4037: 1057; BFStack: 1015; Blindfolded Arithmetic: 857;
+    ///: 335; 1-866-025-4037: 1057; BFStack: 1015; Blindfolded Arithmetic: 869;
     Boolfuck: 370; Decleq: 783; Eval: 314; Hot: 682; SLOW ACV
-    MAMMALIAN: 4483; Suffolk: 2299; Underload: 241; Unlambda: 928
+    MAMMALIAN: 5316; Suffolk: 2299; Underload: 241; Unlambda: 928
     """,
 }
 _CASES = [

@@ -32,7 +32,7 @@ def _backend() -> BackendDefinition:
         layout=SourceLayout(
             wrap=wrap_chars,
         ),
-        # Not a tree: a scan or a corridor of answers, walked by the inputs' weights.
+        # Not a tree: a scan of the answers, walked by the inputs' weights.
         shape=Shape.LOOKUP,
         template=TemplateSpec(pair=PAIR),
     )
@@ -51,11 +51,12 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"\AGrid:\n(?:[ .#]*\n)*[ .#]*\[([.#])\][ .#]*(?:\n[ .#]*)*\Z",
-        answer_values=(".", "#"),
+        answer_pattern=r"\AGrid:\n(?:[ 01]*\n)*[ 01]*\[([01])\][ 01]*(?:\n[ 01]*)*"
+        r"\nPointer: 0\Z",
+        answer_values=("0", "1"),
         note="A Painter Ant has no output: it paints a grid and the answer "
         "is the colour of the cell the ant rests on, bracketed in the "
-        "grid: '[.]' (black, a zero) or '[#]' (white, a one)",
+        "grid: '[0]' (black) or '[1]' (white)",
     ),
-    example=Example(expected="Grid:\n . . . #\n # # # .\n . . #[.]\n . . . #"),
+    example=Example(expected="Grid:\n 0[0]0 0 0 0 0 0\n 0 0 0 0 0 0 0 0\nPointer: 0"),
 )

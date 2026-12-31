@@ -94,7 +94,7 @@ def test_framed_input_rejects_invalid_reader_responses(chunks, message):
 @pytest.mark.parametrize(
     "contract",
     [
-        BooleanContract(frame_stdin=True, input_shape="row_number"),
+        BooleanContract(frame_stdin=True, input_shape="row_digits"),
         BooleanContract(frame_stdin=True, input_shape="row_index"),
         BooleanContract(frame_stdin=True, alphabet=("no", "yes")),
         BooleanContract(

@@ -5,7 +5,8 @@ digit of a ``GOTO``, lands on an ``INVERT`` (0) or the ``INJECT`` after it (1),
 and a ``POP`` and ``PUSH`` of the kept 1 set the register back: the inputs go on
 the deque's head in order and come off its tail, one a level.
 The first leaf of each answer empties the deque, pushes it and jumps to a last
-INVERT, which runs off the end; the others jump to it.
+INVERT, which runs off the end; the others jump to it.  Three commands then
+clear the register.
 """
 
 from collections.abc import Mapping
@@ -59,6 +60,8 @@ def plain(table: str) -> str:
         # runs off its end.
         commands.append("INVERT")
     end = base + len(commands)
+    # The register holds the answer: a 1 jumps to the last INVERT, a 0 runs both.
+    commands += [f"GOTO {end + 3}", "INVERT", "INVERT"]
     return " ".join(load + commands).format(end=end)
 
 

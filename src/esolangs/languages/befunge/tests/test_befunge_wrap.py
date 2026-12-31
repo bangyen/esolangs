@@ -74,8 +74,10 @@ def test_befunge_keeps_a_header_that_already_fits() -> None:
 def test_eighty_answers_are_one_row_and_more_are_packed() -> None:
     _check_walks()
     assert befunge(_seeded(6)).count("\n") <= 1
-    # Eight answers a byte keep n=7 and 8 on the code's row since 2026-12-28.
-    assert befunge(_seeded(8)).count("\n") == 0
+    # Eight answers a byte keep n=7 on the code's row since 2026-12-28; n=8's
+    # 32 bytes moved below it when the answer became a character (2026-12-30).
+    assert befunge(_seeded(7)).count("\n") == 0
+    assert befunge(_seeded(8)).count("\n") == 1
     assert befunge(_seeded(10)).count("\n") > 1
     # n=9's 64 bytes are one row below the code; the folded header it had
     # is test_a_folded_header_leaves_no_empty_row's.
@@ -208,10 +210,10 @@ def _shape(program: str) -> tuple[int, int, int]:
 @pytest.mark.parametrize(
     ("inputs", "width", "shape"),
     [
-        (1, 11, (5, 1, 5)),  # this seed is constant; no lookup header
+        (1, 11, (7, 1, 7)),  # this seed is constant; no lookup header
         (4, 20, (34, 2, 17)),
         (7, 1, (141, 18, 7)),  # the seven divisors in one row
-        (11, 1, (415, 21, 19)),  # the packed count's ceiling sets 19 columns
+        (11, 1, (435, 22, 19)),  # the packed count's ceiling sets 19 columns
         (13, 1, (1316, 23, 58)),  # the packed lookup's row floor
     ],
 )
@@ -225,11 +227,11 @@ def test_requested_width_builds_the_exact_grid(
 @pytest.mark.parametrize(
     ("table", "shape"),
     [
-        ("1" * 16, (20, 3, 6)),
+        ("1" * 16, (23, 3, 7)),
         ("0010001010001001", (53, 6, 8)),
-        (_seeded(6), (98, 7, 15)),
-        (_seeded(7), (111, 8, 13)),
-        (_seeded(11), (402, 13, 30)),
+        (_seeded(6), (102, 8, 13)),
+        (_seeded(7), (112, 7, 16)),
+        (_seeded(11), (426, 15, 28)),
     ],
 )
 def test_balanced_grid_is_the_smallest_square(
@@ -253,8 +255,8 @@ def test_the_packed_grid_wins_wherever_it_fits_the_request() -> None:
 
 
 def test_a_header_exactly_as_wide_as_the_request_stays_plain() -> None:
-    # The native constant header is exactly 11 cells; equality stays plain.
-    assert befunge("0" * 16, 11) == "&$&$&$&$0.@"
+    # The native constant header is exactly 13 cells; equality stays plain.
+    assert befunge("0" * 16, 13) == "&$&$&$&$68*,@"
 
 
 @pytest.mark.parametrize("width", [81, 1000])
@@ -278,6 +280,11 @@ def test_a_width_beyond_the_torus_still_fits_it(width: int) -> None:
         )
 
 
+def _constant_peak(n: int, bit: str) -> int:
+    """The cursor and input count, plus the factors of the answer's code: 6*8 or 7*7."""
+    return 2 + (2 * n + 4).bit_length() + (2 * n - 1).bit_length() + 6 - int(bit)
+
+
 def _check_constants() -> None:
     from esolangs.languages.befunge import generator
 
@@ -289,7 +296,7 @@ def _check_constants() -> None:
             for options in ({}, {"width": 1}, {"balance": True}):
                 program = esolangs.generate("Befunge", bit * (1 << n), **options).source
                 if not options:
-                    assert len(program) == 2 * n + 3
+                    assert len(program) == 2 * n + 5
                 peak = 0
                 for steps, written in constant_runs(
                     "Befunge",
@@ -302,16 +309,11 @@ def _check_constants() -> None:
                     strip=True,
                 ):
                     if not options:
-                        assert steps == 2 * n + 3
-                        assert (
-                            written
-                            <= 2 + (2 * n + 2).bit_length() + (2 * n - 1).bit_length()
-                        )
+                        assert steps == 2 * n + 5
+                        assert written <= _constant_peak(n, bit)
                         peak = max(peak, written)
                 if not options:
-                    assert (
-                        peak == 2 + (2 * n + 2).bit_length() + (2 * n - 1).bit_length()
-                    )
+                    assert peak == _constant_peak(n, bit)
 
             for source in constant_layouts(
                 befunge, balance_befunge, bit * (1 << n)
@@ -379,9 +381,9 @@ def test_a_sum_decides_a_comparison() -> None:
         stdin = esolangs.encode_inputs("Befunge", row_bits(row, 9))
         output = run("Befunge", source, stdin=stdin).unwrap().output
         assert esolangs.read_answer("Befunge", output) == table[row]
-    # Since 2026-12-28 a byte grid on the code's row is smaller.
-    generated = esolangs.generate("Befunge", table).source
-    assert boolean._area(generated) < boolean._area(source)
+    # A byte grid on the code's row was smaller from 2026-12-28; since the
+    # answer is a character (2026-12-30) the sum is the generated program.
+    assert esolangs.generate("Befunge", table).source == source
     assert evaluate_generated("Befunge", table) == table
 
 
@@ -460,7 +462,7 @@ def test_a_byte_row_keeps_its_own_offset_at_column_64() -> None:
     (grid,) = _row_keyed((1,) * 12, table)
     code, *rows = grid.split("\n")
     assert '1+:"@"\\g\\' in code
-    assert code.endswith("&1+:*:*/2%.@")
+    assert code.endswith("&1+:*:*/2%68*+,@")
     assert len(rows) == 8
     assert {len(row) for row in rows} == {65}
     assert not _BREAKS & {ord(row[64]) for row in rows}

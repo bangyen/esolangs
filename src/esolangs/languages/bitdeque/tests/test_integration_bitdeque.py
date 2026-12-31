@@ -53,57 +53,30 @@ class TestEveryDumpSaysWhereTheAnswerIs:
 
 
 @pytest.mark.parametrize("template", [False, True])
-def test_text_pickle_retains_settings(template) -> None:
-    settings = esolangs.Language("Bitdeque").settings()
-    source = esolangs.generate("Bitdeque", "0110", settings=settings)
+def test_text_pickle_round_trips(template) -> None:
+    source = esolangs.generate("Bitdeque", "0110")
     if not template:
         source = esolangs.Language("Bitdeque").instantiate(source, [1, 0])
     restored = pickle.loads(pickle.dumps(source))
-    assert restored.settings == settings
     assert type(restored) is type(source)
     if template:
         restored = esolangs.Language("Bitdeque").instantiate(restored, [1, 0])
     assert deque_of(run("Bitdeque", restored).unwrap().output) == "1"
 
 
-def test_settings_through_explicit_template_and_override() -> None:
-    settings = esolangs.Language("Bitdeque").settings()
-    template = esolangs.generate("Bitdeque", "0110", settings=settings)
-    assert not hasattr(template.source, "settings")
+def test_explicit_template_fills() -> None:
+    template = esolangs.generate("Bitdeque", "0110")
     explicit = esolangs.TemplateArtifact(
         template.source, template.language, template.bindings, spans=template.spans
     )
-    filled = esolangs.Language("Bitdeque").instantiate(
-        explicit, [1, 0], settings=settings
-    )
-    assert filled.settings is settings
-    assert deque_of(run("Bitdeque", filled).unwrap().output) == "1"
-
-    source = esolangs.generate("Brainfuck", "01")
-    assert source.settings is None
-    assert (
-        run(
-            "Brainfuck",
-            source,
-            stdin="1",
-            settings=esolangs.Language("Brainfuck").settings(),
-        )
-        .unwrap()
-        .output
-        == "1"
-    )
-    filled = esolangs.Language("Bitdeque").instantiate(
-        template, [1, 0], settings=esolangs.Language("Bitdeque").settings()
-    )
-    assert filled.settings == settings
+    filled = esolangs.Language("Bitdeque").instantiate(explicit, [1, 0])
     assert deque_of(run("Bitdeque", filled).unwrap().output) == "1"
 
 
 @pytest.mark.parametrize("restored", [False, True])
 def test_balanced_bitdeque_setters(restored) -> None:
-    settings = esolangs.Language("Bitdeque").settings()
     table = "10010110"
-    program = esolangs.generate("Bitdeque", table, balance=True, settings=settings)
+    program = esolangs.generate("Bitdeque", table, balance=True)
     for row, expected in enumerate(table):
         source = (
             serialization.from_json(
@@ -114,19 +87,14 @@ def test_balanced_bitdeque_setters(restored) -> None:
         )
         bits = tuple(map(int, format(row, "03b")))
         filled = esolangs.Language("Bitdeque").instantiate(
-            source, bits, truth_table=table, settings=settings
+            source, bits, truth_table=table
         )
-        assert (
-            deque_of(run("Bitdeque", filled, settings=settings).unwrap().output)
-            == expected
-        )
+        assert deque_of(run("Bitdeque", filled).unwrap().output) == expected
 
 
 @pytest.mark.medium
 def test_filled_template_becomes_portable_text() -> None:
-    source = esolangs.generate(
-        "Bitdeque", "0110", settings=esolangs.Language("Bitdeque").settings()
-    )
+    source = esolangs.generate("Bitdeque", "0110")
     filled = esolangs.Language("Bitdeque").instantiate(source, [1, 0])
     document = serialization.to_json("Bitdeque", filled)
     assert json.loads(document)["kind"] == "text"
@@ -141,9 +109,7 @@ def test_filled_template_becomes_portable_text() -> None:
 
 
 def test_foreign_language_is_rejected() -> None:
-    source = esolangs.generate(
-        "Bitdeque", "0110", settings=esolangs.Language("Bitdeque").settings()
-    )
+    source = esolangs.generate("Bitdeque", "0110")
     with pytest.raises(esolangs.ProgramError):
         serialization.to_json("Brainfuck", source)
     with pytest.raises(esolangs.ProgramError, match="program language"):
@@ -171,16 +137,12 @@ def test_invalid_template_fields(subtests: pytest.Subtests) -> None:
 @pytest.mark.medium
 def test_bound_language_round_trip() -> None:
     language = esolangs.Language("Bitdeque")
-    source = language.generate(
-        "0110", settings=esolangs.Language("Bitdeque").settings()
-    )
+    source = language.generate("0110")
     document = language.to_json(source)
     restored = language.from_json(document)
     assert _evaluate(language.name, restored, inputs=2) == "0110"
     filled = language.instantiate(source, [1, 0])
-    document = language.to_json(
-        filled, settings=esolangs.Language("Bitdeque").settings()
-    )
+    document = language.to_json(filled)
     assert deque_of(language.run(language.from_json(document)).unwrap().output) == "1"
 
 

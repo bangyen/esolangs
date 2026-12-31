@@ -63,7 +63,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 
 #: A definition: its characters as a persistent tape, so an append copies a
 #: chunk, not the string.
@@ -150,14 +150,13 @@ def _dump(state: _State, index: _Index) -> str:
     shown = sorted(
         (chars[at >> 1], at) for at, e in enumerate(entries) if e or at == ptr
     )
-    out = ["Dictionary:"]
+    cells = ["Dictionary:"]
     for c, at in shown:
         definition = _quote("".join(persistent.flatten(entries[at])))
         entry = f"({_quote(c)}{_KEYS[at & 1]}{definition}"
-        out.append(f" [{entry}]" if at == ptr else f" {entry}")
+        cells.append(f"[{entry}]" if at == ptr else entry)
     rest = _quote("".join(_frames(cont)))
-    out += ["\nContinuation: ", rest, "\nMode: ", _MODES[mode], "\n"]
-    return "".join(out)
+    return dump_text(" ".join(cells), f"Continuation: {rest}", f"Mode: {_MODES[mode]}")
 
 
 def _frames(cont: _Cont) -> tuple[str, ...]:

@@ -63,5 +63,5 @@ LANGUAGE = LanguageDeclaration(
         "registers at halt, the one under the register pointer bracketed; "
         "the answer is the second one, where every program ends the pointer",
     ),
-    example=Example(expected="Register 1: 0\nRegister 2: [0]\n"),
+    example=Example(expected="Register 1: 0\nRegister 2: [0]"),
 )

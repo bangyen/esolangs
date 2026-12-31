@@ -111,10 +111,7 @@ class _Store:
         self.replace(name, rewritten)
 
     def execute(self, command, rest, line_in):
-        if command == "send":
-            output = "".join(line + "\n" for line in self.contents(rest))
-        else:
-            output = ""
+        output = list(self.contents(rest)) if command == "send" else []
         if command == "readto":
             self.replace(rest, [] if line_in is None else [line_in])
         elif command == "inject":
@@ -145,7 +142,7 @@ def _model(source, stdin, cap=64):
     except _ModelError:
         return "syntax", [(None, False, "", 0, 0)]
     pc = cursor = attempts = reads = past_end = 0
-    stopped, output, trace = False, "", []
+    stopped, output, trace, printed = False, "", [], False
 
     def row(pending=()):
         position = (
@@ -198,7 +195,10 @@ def _model(source, stdin, cap=64):
             changed.pc,
             changed.stopped,
         )
-        output += emitted
+        # A newline separates two sent lines.
+        for line in emitted:
+            output += "\n" + line if printed else line
+            printed = True
     return None, trace
 
 

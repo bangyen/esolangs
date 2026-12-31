@@ -1,11 +1,13 @@
 """Turing Code Boolean program generator: a table on the tape, halved per input.
 
-The tape is the inputs (``1`` or ``2``), the marker ``""``, the table and
-the end ``"e"``.  ``R`` reads and erases the leftmost unread input; ``P``
-or ``Q`` carries its bit right past the marker into ``K`` (bit 0) or
-``D`` (bit 1), which sweep the table to ``"e"``; ``B`` and ``W`` walk back
-to the next input.  When ``R`` meets the marker, ``C`` erases the marker
-and the end and writes 1 over a surviving false or 2 over a true, so the
+The tape is a marker ``""``, the inputs (``0`` or ``1``), a second marker,
+the table and the end ``"e"``.  An input 0 is the blank, so the reader
+marks its place rather than erasing it: ``W`` erases the marker and ``R``
+reads the input after it, writing the marker over it; ``P`` or ``Q``
+carries its bit right past the second marker into ``K`` (bit 0) or ``D``
+(bit 1), which sweep the table to ``"e"``; ``B`` and ``W`` walk back to the
+first marker.  When ``R`` meets the second, ``C`` erases it and the end
+and writes 1 over a surviving false or 2 over a true, so the
 tape prints ``[1]`` or ``[2]``: every route's answers, the least nonzero
 pair, since the printed tape drops its blank ends, and one width so its
 shape tells nothing.
@@ -31,14 +33,14 @@ the tape: the head walks the inputs and the state is the answer
 Size:
     O(T/2^d) table cells and the rules for the distinct blocks (:func:`_depth`):
     O(T).  n=4 parity: 96 chars, n=6 parity: 100 chars,
-    n=8 random 1847: 556 chars (table first; 637 without),
-    n=10 random 1847: 1,379 chars, n=16 random 1847: 36,319 chars.
+    n=8 random 1847: 558 chars (table first; 643 without),
+    n=10 random 1847: 1,385 chars, n=16 random 1847: 36,325 chars.
 
 Decisions:
     The answers are the least nonzero cells, 1 and 2 (minimal answers,
-    docs/limitations.md).  A constant table pays 6 characters for it: its
-    ``C`` erases the inputs by reading 1 and 2, so it writes the answer on
-    the blank after them by a rule rather than finding it on the tape.
+    docs/limitations.md).  A constant table's ``C`` erases the inputs,
+    reading 0 and 1, and writes the answer on the marker after them by a
+    rule rather than finding it on the tape.
     The screen's forward decision graph (n+1 steps) measured 9,554 chars
     at n=10 and its string table swept per input 4,572; size comes first.
     Blocks decode in their own levels ([ablations.blocks_20261129]).
@@ -70,6 +72,9 @@ _INPUT = InputSlot(1, PAIR)
 _MARK, _END = '""', '"e"'
 #: Before an inessential input; only the input-side states see it.
 _SKIP = 3
+#: After the inputs when the table is first: inputs are 0 or 1, and 0 is also
+#: the blank past the tape.
+_LAST = 2
 _TRUE = 1
 #: The cells the halted tape keeps for a 0 and a 1: the least nonzero
 #: pair, so the dump never drops them, one digit each.
@@ -148,18 +153,18 @@ def _program(blocks: _Blocks, cells: list[int], depth: int, *, skips: bool) -> s
         _state(
             "R",
             [
-                _rule(1, 0, "R", "P"),
-                _rule(2, 0, "R", "Q"),
+                _rule(0, _MARK, "R", "P"),
+                _rule(1, _MARK, "R", "Q"),
                 _rule(_MARK, 0, "R", "C"),
                 *(_rule(_SKIP, 0, "R", "S") for _ in marked),
             ],
         ),
-        *(_state("S", [_rule(1, 0, "R", "R"), _rule(2, 0, "R", "R")]) for _ in marked),
+        *(_state("S", [_rule(0, 0, "R", "R"), _rule(1, 0, "R", "R")]) for _ in marked),
         *(
             _state(
                 name,
                 [
-                    *(_rule(s, s, "R", name) for s in (1, 2, *marked)),
+                    *(_rule(s, s, "R", name) for s in (0, 1, *marked)),
                     _rule(_MARK, _MARK, "R", sweep),
                 ],
             )
@@ -177,12 +182,15 @@ def _program(blocks: _Blocks, cells: list[int], depth: int, *, skips: bool) -> s
         ),
         _state(
             "W",
-            [*(_rule(s, s, "L", "W") for s in (1, 2, *marked)), _rule(0, 0, "R", "R")],
+            [
+                *(_rule(s, s, "L", "W") for s in (0, 1, *marked)),
+                _rule(_MARK, 0, "R", "R"),
+            ],
         ),
         _state("C", [_rule(0, 0, "R", "C"), *clean, _rule(_END, 0, "Z", "H")]),
     ]
     tape = "".join(f"{numbers[b]}," for b in cells)
-    return f"{_MARK},{tape}{_END}]\nset state R\n{''.join(rules)}"
+    return f"{_MARK},{tape}{_END}]\nset state W\n{''.join(rules)}"
 
 
 def _depth(m: int) -> int:
@@ -197,15 +205,14 @@ def _depth(m: int) -> int:
 def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (constant := constant_output(truth_table)) is not None:
-        # ``C`` erases the inputs and writes the answer on the blank after
-        # them: an answer cell on the tape would be a 1 or a 2 that ``C``
-        # erases as an input.  The two optional newlines are dropped.
-        answer = _rule(0, _ANSWER[int(constant)], "Z", "H")
-        erase = [_rule(1, 0, "R", "C"), _rule(2, 0, "R", "C"), answer]
-        tail = "]set state C\n" + _state("C", erase)
+        # ``C`` erases the inputs and writes the answer on the marker after
+        # them: an answer cell on the tape would be a 1 that ``C`` erases as
+        # an input.  The page's newlines stay.
+        answer = _rule(_MARK, _ANSWER[int(constant)], "Z", "H")
+        erase = [_rule(0, 0, "R", "C"), _rule(1, 0, "R", "C"), answer]
+        tail = f",{_MARK}]\nset state C\n" + _state("C", erase)
         inputs = [*(_INPUT, ",") * n][:-1]
-        head = _HEAD.replace("\n", "")
-        return layout_fragments([head, *inputs, tail], char=TEMPLATE_CHAR)
+        return layout_fragments([_HEAD, *inputs, tail], char=TEMPLATE_CHAR)
     reads = readings(truth_table, n)
     layouts = [_looked_up(truth_table, used, n) for used in reads]
     layouts += [_table_first(truth_table, used, n) for used in reads]
@@ -218,7 +225,7 @@ def _layout(truth_table: str) -> TemplateLayout:
 def _looked_up(truth_table: str, used: list[int], n: int) -> TemplateLayout:
     """Lay out the table of the ``used`` inputs, a skip cell before the others."""
     m = len(used)
-    tokens: list[str | InputSlot] = [_HEAD]
+    tokens: list[str | InputSlot] = [f"{_HEAD}{_MARK},"]
     for slot in range(n):
         if slot not in used:
             tokens.append(f"{_SKIP},")
@@ -239,11 +246,12 @@ def _table_first(truth_table: str, used: list[int], n: int) -> TemplateLayout:
     The head starts on the table's first cell.  ``B`` walks right over erased
     inputs (``""``) and the table and erases the input it meets; ``K`` or
     ``D`` sweeps left and turns on the blank 0 left of the tape.  ``B``
-    meeting the blank after the last input enters ``C``, which cleans
+    meeting the ``2`` after the last input (an input 0 is the blank, so the
+    blank cannot end them) enters ``C``, which cleans
     leftward, writing 1 or 2 over the surviving row, and halts where no rule
     matches.  So there is no marker, no end cell and no ``R``, ``P``, ``Q``
-    or ``W``; numbers start at 3, past the inputs' 1 and 2, or at 4 past the
-    skip cell.
+    or ``W``; numbers start at 3, past the inputs and the ``2``, or at 4 past
+    the skip cell.
     """
     m = len(used)
     blocks = _Blocks()
@@ -276,14 +284,14 @@ def _table_first(truth_table: str, used: list[int], n: int) -> TemplateLayout:
             [
                 _rule(_MARK, _MARK, "R", "B"),
                 *(_rule(s, s, "R", "B") for s in dict.fromkeys(numbers.values())),
-                _rule(1, _MARK, "L", "K"),
-                _rule(2, _MARK, "L", "D"),
+                _rule(0, _MARK, "L", "K"),
+                _rule(1, _MARK, "L", "D"),
                 *(_rule(_SKIP, _MARK, "R", "S") for _ in marked),
-                _rule(0, 0, "L", "C"),
+                _rule(_LAST, 0, "L", "C"),
             ],
         ),
         *(
-            _state("S", [_rule(1, _MARK, "R", "B"), _rule(2, _MARK, "R", "B")])
+            _state("S", [_rule(0, _MARK, "R", "B"), _rule(1, _MARK, "R", "B")])
             for _ in marked
         ),
         _state("K", [*keep, _rule(_MARK, _MARK, "L", "K"), _rule(0, 0, "R", "B")]),
@@ -303,7 +311,7 @@ def _table_first(truth_table: str, used: list[int], n: int) -> TemplateLayout:
         if slot not in used:
             tokens.append(f"{_SKIP},")
         tokens.extend((_INPUT, ","))
-    tokens[-1] = f"]\nset state B\n{''.join(rules)}"
+    tokens[-1] = f",{_LAST}]\nset state B\n{''.join(rules)}"
     return layout_fragments(tokens, char=TEMPLATE_CHAR)
 
 
@@ -328,7 +336,7 @@ def _walk(rows: str) -> str | None:
     # The machine starts in its state 0.
     for state, (name, answer) in enumerate(zip(names, found.answers, strict=True)):
         body = [
-            _rule(bit + 1, 0, "R", names[to])
+            _rule(bit, 0, "R", names[to])
             for bit, to in enumerate(moves[state] for moves in found.moves)
             if to is not None
         ]

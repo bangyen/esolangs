@@ -35,7 +35,6 @@ from esolangs.runtime._validate import (
 )
 from esolangs.runtime._vm_adapter import _DelegatingVM, _raise_halt_fault
 from esolangs.runtime._vm_protocol import VM
-from esolangs.settings import DialectSettings
 from esolangs.vm import make_vm
 
 __all__ = [
@@ -399,7 +398,6 @@ def make_debugger(
     *,
     stdin: InputSource = "",
     seed: int | None = None,
-    settings: DialectSettings | None = None,
     scale: int | None = None,
     catalog: Catalog | None = None,
 ) -> Debugger:
@@ -412,7 +410,7 @@ def make_debugger(
         ProgramError: The program is malformed.
         InputExhaustedError: A language that reads its whole input while the
             machine is built got too little; here, not at :meth:`Debugger.run`.
-        ArgumentError: ``scale``, ``seed`` or ``settings`` is invalid, as
+        ArgumentError: ``scale`` or ``seed`` is invalid, as
             :func:`esolangs.run` checks them.
     """
     return Debugger(
@@ -421,7 +419,6 @@ def make_debugger(
             program,
             stdin=stdin,
             scale=scale,
-            settings=settings,
             seed=seed,
             catalog=catalog,
         )

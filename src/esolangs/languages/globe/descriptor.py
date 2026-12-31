@@ -46,8 +46,13 @@ LANGUAGE = LanguageDeclaration(
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
+        # Forced: ? skips and swaps only "if the read did not fail due to
+        # end-of-file", so the last input shows only by the byte after it.
+        input_shape="char_stream",
+        terminator="\n",
         answer_pattern=r"\A([01])\Z",
-        note='The program reads each input line with ?, which "reads one '
-        "byte from input\", and prints the answer as '0' or '1'.",
+        note='The program reads each input with ?, which "reads one byte '
+        'from input", then a newline after the last, and prints the answer '
+        "as '0' or '1'.",
     ),
 )

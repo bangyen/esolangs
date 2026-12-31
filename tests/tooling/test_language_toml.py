@@ -8,6 +8,7 @@ from pathlib import Path
 KNOWN = {
     "ablations",  # scripts/docs/ablations.py
     "answer_shape",  # tests/api/test_answer_shape.py
+    "stdin_framing",  # tests/api/test_stdin_framing.py
     "audits",  # scripts/docs/audits.py
     "balance_growth",  # tests/generators/test_balance_growth.py
     "catalogue",  # scripts/docs/catalogue.py
@@ -22,6 +23,7 @@ KNOWN = {
     "schemes",  # tests/proofs/_schemes.py
     "semantic_evidence",  # scripts/docs/semantic.py
     "setters",  # tests/proofs/test_conventions.py
+    "summaries",  # scripts/docs/io_table.py
     "test_bands",  # tests/tooling/test_plain_audit.py
 }
 

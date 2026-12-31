@@ -136,3 +136,11 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.eval.generator:eval_request"
 notes = "Each input dropped half of the entries left, by strings of semicolons run repeatedly, some 500 characters at n=12. Now one string an input keeps every second entry: the table is a queue, * reaches its other end, and a string within the string calls itself until the marker -2 comes up. An input is 4 characters and the string 35. An entry still holds two rows, now of the last input. Three random tables at n=12: 3,578, 3,539 and 3,553 -> 3,169, 3,143 and 3,134 (0.886, 0.888, 0.882), n=14 0.946, n=10 0.788; the 12 benchmark tables 0.981 at n=12, two of them, sums of the inputs, 26 characters longer: runs of semicolons saved 0.4% there and are gone. Steps at n=12 5,562 -> 38,092, linear. 4,077 rows at n=2 to 14 right, ignored inputs among them; without the turn 3,593 are wrong. Pushing an entry off a copy of the last saved 6.9% more before. Script: notes/eval-queue/. Since 2026-12-27 an entry equal to the one pushed just before it is ^, one char where it took two, the stack unchanged: random 0.941 / 0.922 / 0.921 / 0.917 at n=8 / 10 / 12 / 14, the 36 benchmark programs 0.928, none longer."
+
+[setters]
+# tests/proofs/test_conventions.py: a pair other than 0/1 says why.
+pair = "`1` is no command; `0` pushes 0, and the backquote pushes the index of the stack that is not current, 1 on the first stack, the only one-character push of 1."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.setters]
+pair = "`1` is no command; the backquote pushes the non-current stack's index, 1 on the first stack, the only one-character push of 1."

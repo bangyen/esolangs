@@ -35,7 +35,6 @@ from esolangs.runtime._validate import (
     check_whole,
 )
 from esolangs.runtime.io import ScriptedIO
-from esolangs.settings import DialectSettings
 from esolangs.vm import _make_checked_vm
 
 
@@ -87,7 +86,6 @@ def _execute_invocation(
     scale: int | None = None,
     max_output: int | None = None,
     max_memory: int | None = None,
-    settings: DialectSettings | None = None,
     catalog: "Catalog | None" = None,
     io_factory: Callable[[InputSource], ScriptedIO] = ScriptedIO,
     prepared: _PreparedRuntime | None = None,
@@ -103,8 +101,8 @@ def _execute_invocation(
     name = catalog.resolve(language)
     if not isolated:
         if prepared is None:
-            settings, scale = _check_source_options(
-                name, program, settings, scale, catalog=catalog, _loaded=_loaded
+            scale = _check_source_options(
+                name, program, scale, catalog=catalog, _loaded=_loaded
             )
         seed = check_seed(seed)
         check_seed_for(name, seed, catalog=catalog)
@@ -128,7 +126,6 @@ def _execute_invocation(
             scale=scale,
             max_output=max_output,
             max_memory=max_memory,
-            settings=settings,
             max_steps=max_steps,
             execution_timeout=execution_timeout,
             preparation_timeout=preparation_timeout,
@@ -147,7 +144,6 @@ def _execute_invocation(
             _PreparedRuntime,
             name,
             program,
-            settings=settings,
             scale=scale,
             catalog=catalog,
             module_loader=interpreter_module,
@@ -162,7 +158,6 @@ def _execute_invocation(
             program,
             stdin=checked,
             scale=scale,
-            settings=settings,
             seed=seed,
             catalog=catalog,
             io_factory=io_factory,
@@ -205,7 +200,6 @@ def _execute_outcome(
     limits: ExecutionLimits | None = None,
     seed: int | None = None,
     isolated: bool = False,
-    settings: DialectSettings | None = None,
     scale: int | None = None,
     catalog: Catalog | None = None,
     prepared: _PreparedRuntime | None = None,
@@ -231,7 +225,6 @@ def _execute_outcome(
         max_steps=selected.max_steps,
         max_output=selected.max_output,
         max_memory=selected.max_memory,
-        settings=settings,
         scale=scale,
         catalog=catalog,
         prepared=prepared,
@@ -247,7 +240,6 @@ def run(
     limits: ExecutionLimits | None = None,
     seed: int | None = None,
     isolated: bool = False,
-    settings: DialectSettings | None = None,
     scale: int | None = None,
     catalog: Catalog | None = None,
 ) -> ExecutionOutcome:
@@ -278,8 +270,6 @@ def run(
             ``total_timeout``, the invocation gets 30 seconds plus any
             ``execution_timeout``. Isolation works on Windows and in worker
             threads. The catalog must match installed runtimes.
-        settings: Dialect choices for plain source or choices the artifact
-            does not retain. Conflicts return a rejected outcome with ProgramError.
         scale: Raster scale factor; detected when None.
     """
     return _execute_outcome(
@@ -289,7 +279,6 @@ def run(
         limits=limits,
         seed=seed,
         isolated=isolated,
-        settings=settings,
         scale=scale,
         catalog=catalog,
     )
@@ -299,7 +288,6 @@ def prepare(
     language: str,
     program: ProgramSource,
     *,
-    settings: DialectSettings | None = None,
     scale: int | None = None,
     catalog: Catalog | None = None,
 ) -> PreparedProgram:
@@ -309,11 +297,11 @@ def prepare(
     or VM uses fresh input, state, and randomness. An isolated run prepares
     the source again in its worker.
 
-    The source, settings, scale, and catalog follow :func:`esolangs.run`.
+    The source, scale, and catalog follow :func:`esolangs.run`.
 
     Raises:
         UnknownLanguageError: ``language`` is not registered.
-        ArgumentError: ``settings`` or ``scale`` is invalid or inapplicable.
+        ArgumentError: ``scale`` is invalid or inapplicable.
         ProgramError: The program does not load.
         TemplateError: ``program`` is an unfilled template.
     """
@@ -321,7 +309,6 @@ def prepare(
         PreparedProgram,
         language,
         program,
-        settings=settings,
         scale=scale,
         catalog=catalog,
         bind_machine=True,

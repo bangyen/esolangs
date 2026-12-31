@@ -1,19 +1,11 @@
 """Unit tests for the ROTfuck interpreter."""
 
-import pickle
-import sys
-from dataclasses import replace
 from functools import partial
 
 import pytest
 
-import esolangs
 from esolangs.exceptions import HaltError
-from esolangs.generation.template import InputSlot, layout_tokens
-from esolangs.languages.rotfuck.dialect import validate_rotation
 from esolangs.languages.rotfuck.interpreter import _advance, _Machine, run
-from esolangs.registry import LANGUAGES, Catalog
-from esolangs.registry._backend import TemplateSpec
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters import runner
 from tests.interpreters.contract import (
@@ -40,132 +32,15 @@ def build(commands: str) -> str:
 run_program = partial(runner.run_program, run)
 
 
-def _check_portable_template_settings() -> None:
-    original = LANGUAGES["ROTfuck"]
-    requested = []
-    fault = esolangs.ProgramError("duplicate rotation validation")
-
-    def validate(**choices: str) -> str:
-        if choices in requested:
-            raise fault
-        requested.append(choices)
-        return validate_rotation(choices.get("rotation", "backward"))
-
-    def generate(request):
-        return layout_tokens(
-            [InputSlot(1), *build("+" * 48 + ".")], request.width, separator=""
-        )
-
-    runtime = replace(original.runtime, dialect=validate)
-    backend = replace(
-        original.backend,
-        entrypoint=generate,
-        layout_width=True,
-        template=TemplateSpec(pair=("x", "y")),
-        wrap=None,
-    )
-    api = Catalog([replace(original, backend=backend, runtime=runtime)]).bind(
-        original.name
-    )
-    selected = api.settings(rotation="backward")
-    requested.clear()
-    generated = api.generate("00", width=8, settings=selected)
-    requested.clear()
-    sparse = api.settings()
-    for settings, validations in (
-        (selected, [{"rotation": "backward"}]),
-        (sparse, [{}, {"rotation": "backward"}]),
-    ):
-        artifact = replace(generated, settings=settings)
-        requested.clear()
-        saved = api.to_json(artifact)
-        requested.clear()
-        restored = api.from_json(saved)
-        assert restored == artifact
-        for table in (None, "00"):
-            requested.clear()
-            filled = api.instantiate(restored, [1], width=8, truth_table=table)
-            assert requested == validations
-            assert filled.settings == settings
-            requested.clear()
-            assert api.run(filled).unwrap().output == "0"
-
-
-def _check_cli_generation_settings(capsys, monkeypatch) -> None:
-    from esolangs.cli import main
-    from esolangs.registry import _table
-
-    original = LANGUAGES["ROTfuck"]
-    calls = []
-
-    def validate(**choices):
-        if choices in calls:
-            raise esolangs.ArgumentError("duplicate rotation validation")
-        calls.append(choices)
-        return original.runtime.dialect(**choices)
-
-    scope = Catalog(
-        [replace(original, runtime=replace(original.runtime, dialect=validate))]
-    )
-    api = scope.bind(original.name)
-    monkeypatch.setattr(_table, "CATALOG", scope)
-    for flag, rotation, expected in (
-        ("--set=rotation=forward", "forward", [{"rotation": "forward"}]),
-        ("--settings={}", "backward", [{}, {"rotation": "backward"}]),
-    ):
-        calls.clear()
-        monkeypatch.setattr(sys, "argv", ["esolangs", "generate", api.name, "01", flag])
-        main()
-        source, diagnostics = capsys.readouterr()
-        assert not diagnostics
-        assert calls == expected
-        calls.clear()
-        selected = api.settings(rotation=rotation)
-        for bit in "01":
-            calls.clear()
-            assert api.run(source, stdin=bit, settings=selected).unwrap().output == bit
-
-
 class TestRotation:
     def test_program_rotates_after_every_command(self) -> None:
         # The first ',' reads 'A'; the program then turns backward, so the
         # raw '[' is now '.', which prints the cell.
         assert run_program(",[", "A") == "A"
 
-    def test_forward_rotation_follows_the_prose(self, capsys, monkeypatch) -> None:
-        """Forward, ``+`` turns into ``-``: a second raw ``,`` reads as ``.``."""
-        assert run_program(",,", "A", rotation="forward") == "A"
+    def test_a_second_raw_comma_reads_as_a_closer(self) -> None:
+        """Backward, ``+`` turns into ``]``: the prose's ``,,`` echo prints nothing."""
         assert run_program(",,", "A") == ""
-
-        api = esolangs.Language("ROTfuck")
-        schema = api.catalog.languages[api.name].runtime.dialect_schema
-        backward = api.settings(rotation="backward")
-
-        class AlternateSettings(esolangs.DialectSettings):
-            def options(self):
-                return {"rotation": "forward"}
-
-        alternate = AlternateSettings(schema, rotation="backward")
-        retained = api.from_source(",,", settings=backward)
-        assert retained.settings is backward
-        assert api.run(",,", stdin="A", settings=alternate).unwrap().output == ""
-        assert api.run(retained, stdin="A", settings=alternate).unwrap().output == ""
-        assert (
-            api.prepare(",,", settings=alternate).run(stdin="A").unwrap().output == ""
-        )
-        generated = api.generate("01", settings=alternate)
-        assert generated == api.generate("01", settings=backward)
-        assert "".join(generated.evaluate([b]).answer for b in (0, 1)) == "01"
-        _check_portable_template_settings()
-        forward = api.from_source(",,", settings=api.settings(rotation="forward"))
-        restored = pickle.loads(pickle.dumps(forward))
-        assert restored == forward
-        assert api.run(restored, stdin="A").unwrap().output == "A"
-        _check_cli_generation_settings(capsys, monkeypatch)
-
-    def test_an_unknown_rotation_is_refused(self) -> None:
-        with pytest.raises(ValueError, match="rotation"):
-            run_program("+", rotation="sideways")
 
 
 class TestTape:
@@ -210,14 +85,9 @@ class TestIO:
 
 class TestBrackets:
     def test_wiki_cat_example_runs(self) -> None:
-        """The wiki's one-character cat ``,[`` echoes one character.
-
-        Forward, the ``[`` reads ``]`` with no ``[`` before it.
-        """
+        """The wiki's one-character cat ``,[`` echoes one character."""
         assert run_program(",[", "x") == "x"
         assert run_program(",[", "xy") == "x"
-        with pytest.raises(HaltError, match="'\\]'"):
-            run_program(",[", "x", rotation="forward")
 
     def test_a_jump_seeks_before_the_program_rotates(self) -> None:
         """Both brackets at one rotation make a loop: three trips, two prints each.
@@ -225,8 +95,8 @@ class TestBrackets:
         Seeking after the rotation, the ``]`` would read ``.`` as its partner.
         """
         assert run_program(build("+++[++--..-]")) == "\x03\x03\x02\x02\x01\x01"
-        # Forward, a skipped ``[`` finds the raw ``]`` it sees before turning.
-        assert run_program("[.]", rotation="forward") == ""
+        # A skipped ``[`` finds the raw ``]`` it sees before turning.
+        assert run_program("[.]") == ""
 
     def test_forward_skip_over_nested_bracket(self) -> None:
         """A skipped ``[`` seeks its partner past a nested ``[``."""

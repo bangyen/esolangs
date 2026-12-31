@@ -3,10 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from esolangs.settings import DialectSettings
 
 
 @dataclass(frozen=True, slots=True)
@@ -16,4 +12,3 @@ class ExecutionContext:
     scale: int | None = None
     seed: int | None = None
     reproducible: bool = False
-    settings: DialectSettings | None = None

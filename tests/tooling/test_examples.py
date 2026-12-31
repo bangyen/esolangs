@@ -115,9 +115,6 @@ def test_regeneration_yields_public_balanced_programs() -> None:
         assert getattr(programs[stem], "language", None) == getattr(
             expected, "language", None
         )
-        assert getattr(programs[stem], "settings", None) == getattr(
-            expected, "settings", None
-        )
 
 
 def test_the_manifest_matches_what_the_script_would_write() -> None:
@@ -340,7 +337,7 @@ class TestTheWritersWriteWhatTheBuildersBuild:
         program = BOOLEAN_GENERATED[stem].build(balance=True)
         raster = Raster.from_png(program.source.to_png())
         artifact = esolangs.ProgramArtifact(
-            raster, program.language, settings=program.settings, scale=program.scale
+            raster, program.language, scale=program.scale
         )
         monkeypatch.setitem(module.SETS, "boolean", lambda: iter([("img", artifact)]))
         module.write_set("boolean")

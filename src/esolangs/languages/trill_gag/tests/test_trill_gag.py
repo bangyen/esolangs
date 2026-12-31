@@ -41,11 +41,17 @@ def test_a_nonzero_front_appends_and_moves_two_a_zero_is_deleted() -> None:
     ("code", "out"),
     [
         # [1] on 1s repeats every lap.
-        ("1 | 1 1 1", "Queue: 1"),
-        ("1 1 | 1 1 1", "Queue: 1 1"),
+        ("1 | 1 1 1", "Queue: 1\nPointer: 0"),
+        ("1 1 | 1 1 1", "Queue: 1 1\nPointer: 0"),
         # The generator's two answer cycles, read at a lap boundary.
-        ("0 0 0 0 4 | 0 0 0 0 0 0 0 0 0 0 4 0", "Queue: 0 0 0 0 4"),
-        ("1 0 0 0 4 | 0 0 0 0 0 0 0 0 0 0 4 0", "Queue: 1 0 0 0 4"),
+        (
+            "0 0 0 0 0 0 6 | 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 6 0",
+            "Queue: 0 0 0 0 0 0 6\nPointer: 0",
+        ),
+        (
+            "1 0 0 0 0 0 6 | 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 6 0",
+            "Queue: 1 0 0 0 0 0 6\nPointer: 0",
+        ),
     ],
 )
 def test_runs_print_the_queue_at_a_repeated_lap(code: str, out: str) -> None:
@@ -73,7 +79,7 @@ def _fill(table: str, row: int) -> str:
     n = len(table).bit_length() - 1
     out, pos = [], 0
     for i, (start, end) in enumerate(layout.spans):
-        out += [layout.source[pos:start], "4" if row >> (n - 1 - i) & 1 else "0"]
+        out += [layout.source[pos:start], "2" if row >> (n - 1 - i) & 1 else "0"]
         pos = end
     return "".join([*out, layout.source[pos:]])
 
@@ -98,16 +104,31 @@ def _random(n: int) -> str:
 )
 def test_every_row_answers(table: str) -> None:
     for row, answer in enumerate(table):
-        assert _out(_fill(table, row)) == f"Queue: {answer} 0 0 0 4"
+        assert _out(_fill(table, row)) == f"Queue: {answer} 0 0 0 0 0 6\nPointer: 0"
 
 
 @pytest.mark.parametrize("n", range(1, 13))
-def test_the_index_is_a_bijection_onto_the_table(n: int) -> None:
-    ranked, _ = generator._indices(n, counted=False)
-    assert sorted(ranked) == list(range(1 << n))
-    counted, lanes = generator._indices(n, counted=True)
-    assert counted == [row.bit_count() for row in range(1 << n)]
-    assert lanes == [0] * (n + 1)
+def test_every_row_has_its_own_entry(n: int) -> None:
+    ranked = generator._places(n, counted=False)
+    assert len(set(ranked)) == 1 << n
+    assert {place % 18 for place in ranked} <= {0, 2}
+    counted = generator._places(n, counted=True)
+    by_count = {row.bit_count(): place for row, place in enumerate(counted)}
+    assert counted == [by_count[row.bit_count()] for row in range(1 << n)]
+    assert len(set(by_count.values())) == n + 1
+
+
+@pytest.mark.parametrize("v", [4, 6, 8])
+def test_the_readout_is_a_rule_in_v(v: int) -> None:
+    """Period 3v, v at its last even place: 2 to v - 2 are never read."""
+    program = ["0"] * (3 * v)
+    program[-2] = str(v)
+    for place in range(2, v, 2):
+        program[place] = "99"
+    zeros = "0 " * (v - 1)
+    for answer in "01":
+        dump = f"{answer} {zeros}{v}"
+        assert _out(f"{dump} | {' '.join(program)}") == f"Queue: {dump}\nPointer: 0"
 
 
 def test_the_clean_room_model_agrees_step_by_step() -> None:
@@ -135,3 +156,11 @@ def test_the_clean_room_model_agrees_step_by_step() -> None:
         expected_kind, expected = trace(queue, program, len(states) - (kind == "cap"))
         assert states == expected, (queue, program)
         assert kind == expected_kind, (queue, program)
+
+
+def test_an_input_of_one_breaks_the_readout() -> None:
+    """[setters] closest: an item 1 leaves an odd count of 1s on even values."""
+    template = generator.trill_gag("01")
+    assert _out(template.replace("$", "2")) == "Queue: 1 0 0 0 0 0 6\nPointer: 0"
+    with pytest.raises(ProgramError, match="empty queue"):
+        _out(template.replace("$", "1"))

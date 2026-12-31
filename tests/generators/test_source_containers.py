@@ -6,7 +6,6 @@ import gzip
 import io
 import json
 import os
-from dataclasses import replace
 from pathlib import Path
 from threading import Event, Thread, current_thread
 from typing import Any
@@ -16,7 +15,7 @@ import pytest
 import esolangs
 from esolangs import serialization
 from esolangs.debugger import make_debugger
-from esolangs.registry import LANGUAGES, Catalog
+from esolangs.registry import LANGUAGES
 from esolangs.runtime._artifact_source import check_program
 from tests.support.cli_support import _failure
 from tests.support.evaluation import _evaluate
@@ -31,9 +30,8 @@ def _native_bytes(program, tmp_path: Path) -> bytes:
         path = tmp_path / "source.png"
         serialization.to_file(program.language, program, path)
         restored = esolangs.Language(program.language).from_file(path)
-        assert (restored.language, restored.settings, restored.scale) == (
+        assert (restored.language, restored.scale) == (
             program.language,
-            program.settings,
             program.scale,
         )
         for other in _RASTERS:
@@ -605,10 +603,6 @@ def test_invalid_export_destination_does_not_consume_source(
     api = esolangs.Language(REFERENCE)
     source = io.BytesIO(b"skip+.")
     source.seek(4)
-    with pytest.raises(
-        esolangs.ArgumentError, match="settings must be a DialectSettings"
-    ):
-        api.to_file(source, tmp_path / spelling, settings=object())
     with pytest.raises(esolangs.ProgramError, match=message):
         api.to_file(source, tmp_path / spelling)
     assert source.tell() == 4
@@ -714,39 +708,11 @@ def test_export_anchors_relative_destination_before_callbacks(
             assert unrelated.read_bytes() == b"+++."
             assert api.run(destination).unwrap().output == "\x01"
 
-    declaration = LANGUAGES[REFERENCE]
-    schema = esolangs.DialectSchema(
-        REFERENCE, {"mode": ("hold", "move")}, {"mode": "hold"}
-    )
-    relocate = False
-
-    def validate(mode="hold"):
-        if mode == "move" and relocate:
-            os.chdir(other)
-
-    runtime = replace(declaration.runtime, dialect=validate, dialect_schema=schema)
-    scoped = Catalog([replace(declaration, runtime=runtime)]).bind(REFERENCE)
-    settings = scoped.settings(mode="move")
-    relocate = True
-    for program, path in (
-        ("+.", target),
-        (api.from_source("+."), target),
-        (io.BytesIO(b"+."), target),
-        ("+.", destination),
-    ):
-        monkeypatch.chdir(caller)
-        destination.write_bytes(b"++.")
-        scoped.to_file(program, path, settings=settings)
-        assert Path.cwd().samefile(other)
-        assert destination.read_bytes() == b"+."
-        assert unrelated.read_bytes() == b"+++."
-        assert api.run(destination).unwrap().output == "\x01"
-
     monkeypatch.chdir(caller)
     with pytest.raises(
         esolangs.ProgramError, match=r"cannot save program to missing/program:"
     ):
-        scoped.to_file("+.", "missing/program", settings=settings)
+        api.to_file("+.", "missing/program")
 
 
 @pytest.mark.skipif(os.name != "posix", reason="requires POSIX directory modes")

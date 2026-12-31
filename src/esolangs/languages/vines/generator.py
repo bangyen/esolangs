@@ -25,20 +25,19 @@ A cell holds a row, ``F`` or nothing, or three cells hold four rows
 (:func:`_thirds`): a cell can hold a value, its flip by ``o`` or nothing, and a
 read of two of them looks the answer up in 32 cells more.
 
-Each input is a seed, ``0`` or ``F``; four rows of ``<`` and ``>`` leaves turn
-it into its bit of the address, and the bits of one hex digit fold into one
-vine by merges (NOR) and ``o``.  Each digit is written to a cell, and the reader
-climbs until they all are; then one vine of it reads them in turn and feeds them
-to the ``^`` of another, which blooms the table's cell with ``*`` and writes the
-answer to the last cell (``q d @``), a read ``F`` shifted to 1 on the way
-(:func:`_ones`).  A ``0`` vine left of the reader writes 0
-over every digit once the last is read, so only the answer differs between rows.
-The first generation may read the table before it is all written; the third
-changes nothing, so the run halts.
+Each input is a seed, ``0`` or ``1``; up to three rows of ``<`` leaves, left of its
+column, shift it to its bit of the address, and the bits of one hex digit fold into one
+vine by merges (NOR) and ``o``.  Each digit is written to a cell, and the reader climbs
+until they all are; then one vine of it reads them in turn and feeds them to the ``^``
+of another, which blooms the table's cell with ``*`` and writes the answer to the last
+cell (``q d @``), a read ``F`` shifted to 1 on the way (:func:`_ones`).  A ``0`` vine
+left of the reader writes 0 over every digit once the last is read, so only the answer
+differs between rows. The first generation may read the table before it is all written;
+the third changes nothing, so the run halts.
 
 Size:
     lookup: O(k) pairs of columns, O(T/k) rows, over an O(k)-square reader:
-    1.28T + O(T/k) cells for a random table; n=4 parity: 220 chars.
+    1.28T + O(T/k) cells for a random table; n=4 parity: 200 chars.
 
 Decisions:
     Only the answer differs between rows (2026-12-29): the digit cells once
@@ -250,7 +249,7 @@ def _weights(k: int) -> list[list[int]]:
 
 
 def _sow(
-    grid: _Grid, places: list[tuple[int, int] | None], k: int, reader: int
+    grid: _Grid, places: list[tuple[int, int] | None], rows: int, reader: int
 ) -> tuple[list[int], list[list[int]]]:
     """Sow the inputs right of ``reader``; return their columns and bit vines.
 
@@ -275,13 +274,10 @@ def _sow(
         inputs.append(x)
         columns[-1].append(x)
         _put(grid, 0, x, "0")
-        side, leaf = (1, ">") if position < 2 else (-1, "<")
-        for row in range(1, 1 + _shifted(k)):
+        for row in range(1, 1 + rows):
             _put(grid, row, x, "|")
-            if row < 4:
-                _put(grid, row, x + side, leaf)
-        if position in (1, 2):
-            _put(grid, 4, x - side, "<" if position == 1 else ">")
+            if row <= position:
+                _put(grid, row, x - 1, "<")
         free, x = x + 1, x + 2
     return inputs, columns
 
@@ -377,11 +373,6 @@ def _climbs(grid: _Grid, col: int, *climbs: str) -> int:
     for at, climb in enumerate(climbs, col):
         _stamp(grid, 0, at, "0", *climb)
     return col + len(climbs) - 1
-
-
-def _shifted(k: int) -> int:
-    """Return the rows of leaves: three to one end, one back for the middle bits."""
-    return min(k, 1) * 3 + (k > 1)
 
 
 def _grow(grid: _Grid, row: int, at: int, to: int, ch: str = "") -> None:
@@ -537,7 +528,7 @@ def _grid(
         # A constant's one vine writes its 1 to the last cell, the answer.
         if table == "1":
             _stamp(grid, 0, 1, "1", "d", "@")
-        inputs, _ = _sow(grid, [None] * n, 0, col - 2)
+        inputs, _ = _sow(grid, [None] * n, 1, col - 2)
         return grid, inputs
     probe: _Grid = {}
     reader = read(probe, 0)
@@ -545,12 +536,15 @@ def _grid(
         (d, 0 if thirds and not d else w % 4) for d, ws in enumerate(digits) for w in ws
     ]
     place = dict(zip(essential, bits, strict=True))
-    inputs, columns = _sow(grid, [place.get(i) for i in range(n)], k, reader)
+    # A seed's leaves shift its 1 to its bit, a row a place; one row at least,
+    # as a ``\`` straight above a seed would make it a memory digit.
+    rows = max(1, *(position for _, position in bits))
+    inputs, columns = _sow(grid, [place.get(i) for i in range(n)], rows, reader)
     # The reader waits until every digit is stored, so a generation reads its
     # own digits and the clear leaves them 0 at its end.
     written = 0
     for left, xs in enumerate(reversed(columns)):
-        x, row = _fold(grid, xs, _shifted(k) + 1)
+        x, row = _fold(grid, xs, rows + 1)
         _stamp(grid, row, x, *_kept(left), "@")
         written = max(written, row + len(_kept(left)))
     if digits:

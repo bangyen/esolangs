@@ -1126,7 +1126,6 @@ def test_worker_executes_compact_raster_pixels(monkeypatch, capsys) -> None:
         language,
         image.source,
         esolangs.encode_inputs(language, [0, 1]),
-        settings=image.settings,
         scale=image.scale,
     )
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
@@ -1181,7 +1180,6 @@ def test_worker_returns_a_termination_verdict(monkeypatch, capsys) -> None:
         language,
         program.source,
         esolangs.encode_inputs(language, [0]),
-        settings=program.settings,
         max_output=100,
         termination=True,
     )

@@ -10,8 +10,8 @@ from esolangs.registry._language import (
 )
 from esolangs.runtime._definition import RuntimeSpec
 
-#: An input is a seed: 0 or F.
-PAIR = ("0", "F")
+#: An input is a seed: 0 or 1.
+PAIR = ("0", "1")
 
 
 def _backend() -> BackendDefinition:

@@ -271,7 +271,11 @@ def _baseline(
         check=True,
         timeout=_remaining(deadline),
     )
-    return serialization.from_json(language, generated.stdout)
+    # A pre-3.0.0 baseline writes a settings field the reader no longer knows;
+    # its default choices are now each language's one fixed reading.
+    document = json.loads(generated.stdout)
+    document.pop("settings", None)
+    return serialization.from_json(language, json.dumps(document))
 
 
 def _source_size(artifact: Artifact, unit: str) -> int:
@@ -328,7 +332,7 @@ def _observe(
     # Character-stream LFs are payload; empty line encodings also need their LF.
     if (
         stdin.endswith("\n")
-        and lang.contract.input_shape in {"line_per_bit", "row_index", "row_number"}
+        and lang.contract.input_shape in {"line_per_bit", "row_index", "row_digits"}
         and all(lang.contract.alphabet)
         and result.input_reads is not None
         and result.input_reads > 0

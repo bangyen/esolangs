@@ -15,7 +15,7 @@ archive_context = {}
 [ablations.blocks_20261129]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1379, unit = "chars" }
+source = { value = 1385, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -26,7 +26,7 @@ notes = "Row blocks decoded by the first inputs cost 1379 chars against 2369 unp
 [ablations.table_first_20261227]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 556, unit = "chars" }
+source = { value = 558, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -63,7 +63,7 @@ construction = "esolangs.languages.turing_code.generator:turing_code_request"
 arity = 8
 rule = "random"
 seed = 1847
-size = 556
+size = 558
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
@@ -72,7 +72,7 @@ construction = "esolangs.languages.turing_code.generator:turing_code_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1379
+size = 1385
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
@@ -89,13 +89,13 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "every input is a 1 or 2 cell on the tape; R erases the leftmost unread one and K or D sweeps the table with its bit, decoding each cell's block or keeping the rows at even or odd live places, so one row is left for C to print; or the table comes first, B walking right to the next input and erasing it, and K or D sweeping the table leftward to the blank before it"
+qualification = "every input is a 0 or 1 cell on the tape after a marker; W erases the marker and R reads the input after it, writing the marker over it, and K or D sweeps the table with its bit, decoding each cell's block or keeping the rows at even or odd live places, so one row is left for C to print; or the table comes first, B walking right to the next input and erasing it, a 2 ending the inputs, and K or D sweeping the table leftward to the blank before it"
 
 [[evidence.anchors]]
 arity = 16
 rule = "random"
 seed = 1847
-size = 36319
+size = 36325
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
@@ -140,3 +140,8 @@ unit = "characters"
 [answer_shape]
 answer_pair = "Not 0/1: \"After halting, the entire tape is printed, with leading and trailing zeros (the number 0) removed\", so a 0 answer cell vanishes and the tape prints [], narrower than any one-cell tape; the least equal-width pair is the two smallest nonzero one-cell tapes, [1] for false and [2] for true."
 answer_width = "\"After halting, the entire tape is printed, with leading and trailing zeros (the number 0) removed\", as a bracketed list, so an all-zero tape prints [] and is the only print narrower than three characters, one value; the least equal-width pair is two one-cell tapes of the least nonzero numbers, [1] and [2]."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.answer_shape]
+answer_pair = "Not 0/1: the halting print drops zeros, so a 0 cell prints as [], and the least equal-width pair is [1] (false) and [2] (true)."
+answer_width = "The tape prints bracketed without zeros, so [] is the only print under three characters and [1] and [2] are the least equal-width pair."

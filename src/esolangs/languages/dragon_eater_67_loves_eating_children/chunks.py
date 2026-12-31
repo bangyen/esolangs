@@ -28,13 +28,13 @@ _SLACK = 4
 #: Item inputs past one more than half, raced, the shortest kept: +1 alone made
 #: greater at n=6 11% longer than half, and -1, +2 save 7.5% on run111 at n=7.
 WIDTHS = (-1, 0, 1, 2)
-#: Cleanups that end every row on one of two queues, S = [[]] for 1 and
+#: Cleanups that end every row on one of two queues, S = [[], []] for 1 and
 #: S = [[[]]] for 0, the cursor in S's front, from the reader that leaves
 #: S = [[], X] for 1 and S = [F] for 0 (EMPTY_FIRST), or S = [[]] for 1 and
 #: S = [F, []] for 0 (FILLED_FIRST); F and X are queues the row sets.  Each
-#: drops whatever F and X hold whole, so the dump is one of two.
-EMPTY_FIRST = "^!.,[,!v!^!.],v"
-FILLED_FIRST = "^![,v!^.],v"
+#: drops whatever F and X hold whole, so the dump is one of two of one width.
+EMPTY_FIRST = "^!.,![,v!^!.],v"
+FILLED_FIRST = "^!![,,v!^.],v"
 #: The chunk inputs count X in place, not by a marker each.
 COUNTED_CHUNKS = True
 #: The item inputs count Y beside Q, which one loop rotates by Y.

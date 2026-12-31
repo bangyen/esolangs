@@ -5,8 +5,7 @@ Syntax and execution:
     current one, and an accumulator.  SEED/CONFLAGRATE operate on all 23 arrays,
     EXCRETE/CONSUME/FISSION/DIGEST on the current one, SPRINT moves the pointer,
     LEAPFROG jumps, ACCEPT reads a byte, PRONOUNCE prints the accumulator as a
-    byte.  SPRINT with a too-large ``x`` is a NOP (per the wiki).  Cell
-    operations and I/O each accept modulus 255 or 256.
+    byte.  SPRINT with a too-large ``x`` is a NOP (per the wiki).
 
 Input/output:
     ACCEPT reads one byte; PRONOUNCE writes the accumulator as a byte.
@@ -14,25 +13,22 @@ Input/output:
 Errors:
     ProgramError: Unknown command word.
     InputExhaustedError: ACCEPT at EOF.
-    ArgumentError: A ``cell_modulus`` or ``io_modulus`` setting other than
-        255 or 256, or a ``leapfrog_resume`` setting other than ``after``
-        or ``at``.
 
 Decisions:
     * LEAPFROG "jump[s] to the (x - first value in array)th instruction"
-      counting from 1: the page does not say whether execution resumes at
-      that instruction or after it, so the two readings are a registered
-      dialect, ``leapfrog_resume`` -- ``after`` (the default; the shipped
-      behaviour before the dialect existed) or ``at``.  A count of 0 or
-      past the end halts under both.  Generated programs are built for
-      the reading they are given: the toggle table's slots sit where a
-      landing starts, and every other jump target follows a SPRINT that
-      the jump's accumulator -- a token address, beyond every array's
-      length -- makes a no-op.
+      counting from 1, so that instruction runs next.  Resuming after it
+      was this repo's earlier reading; the page links no other
+      implementation.  A count of 0 or past the end halts.  Generated
+      programs answer under both readings: every landing follows a SPRINT
+      that the jump's accumulator -- a token address, beyond every array's
+      length -- makes a no-op, so table rows sit two slots apart.  The
+      private ``resume_after`` seam runs the earlier reading; every table at
+      n=1-3 and sampled rows at n=4-14 answer under both
+      (notes/sacv/sweep.py, exhaust.py).
     * SEED skips an empty array and CONSUME, FISSION and LEAPFROG ignore one.
     * A CONFLAGRATE pair with a zero divisor is left alone.
-    * Cells default to modulus 256 ("any value from 0-255"), I/O to 255 (the
-      page says EXCRETE and PRONOUNCE are "modulo 255").
+    * Cells wrap at 256 ("any value from 0-255"; overflow is a limit), EXCRETE
+      and PRONOUNCE at 255 ("modulo 255").
     * SPRINT reads the 0-based xth cell, as the H example needs, so x at or
       past the length is a NOP.
     * CONFLAGRATE pairs mirror cells, first with last; the page's
@@ -47,11 +43,8 @@ from functools import partial
 from itertools import chain
 from typing import Any, NamedTuple
 
-from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS as _ARRAYS
-from esolangs.languages.slow_acv_mammalian.dialect import (
-    DEFAULT_MODULI,
-    MammalianModuli,
-)
+from esolangs.languages.slow_acv_mammalian.constants import ARRAYS as _ARRAYS
+from esolangs.languages.slow_acv_mammalian.constants import CELL_MODULUS, IO_MODULUS
 from esolangs.languages.slow_acv_mammalian.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
@@ -59,6 +52,7 @@ from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
 from esolangs.runtime.source_hints import keyword_hint, syntax_error
 
@@ -77,9 +71,7 @@ type _Arrays = tuple[tuple[int, ...], ...]
 type _State = tuple[_Arrays, int, int, int, bool]
 
 
-def _total(
-    op: int, arrays: _Arrays, cell_modulus: int = DEFAULT_MODULI.cell_modulus
-) -> _Arrays:
+def _total(op: int, arrays: _Arrays) -> _Arrays:
     """Return ``arrays`` after SEED (``op == 0``) or CONFLAGRATE.
 
     SEED adds each array's one-based index to its head mod 256.
@@ -98,7 +90,7 @@ def _total(
         # same work without the frames.
         seeded = []
         for num, arr in enumerate(arrays):
-            seeded.append(((arr[0] + num + 1) % cell_modulus, *arr[1:]) if arr else arr)
+            seeded.append(((arr[0] + num + 1) % CELL_MODULUS, *arr[1:]) if arr else arr)
         return tuple(seeded)
 
     size = [len(arr) for arr in arrays]
@@ -112,7 +104,7 @@ def _total(
         if x > y and y:
             num = x // y
             flat[k] -= num
-            flat[n] = (y + num) % cell_modulus
+            flat[n] = (y + num) % CELL_MODULUS
         elif x < y and x:
             num = y % x
             flat[k] += num
@@ -125,12 +117,7 @@ def _total(
     return tuple(out)
 
 
-def _partial(
-    op: int,
-    curr: tuple[int, ...],
-    acc: int,
-    io_modulus: int = DEFAULT_MODULI.io_modulus,
-) -> tuple[tuple[int, ...], int]:
+def _partial(op: int, curr: tuple[int, ...], acc: int) -> tuple[tuple[int, ...], int]:
     """Return the current array and accumulator after one array op.
 
     EXCRETE (2) appends the accumulator as a byte and clears it, CONSUME (3)
@@ -139,7 +126,7 @@ def _partial(
     leave the state alone.
     """
     if op == 2:
-        return ((*curr, acc % io_modulus), 0)
+        return ((*curr, acc % IO_MODULUS), 0)
     if op == 3:
         if not curr:
             return (curr, acc)
@@ -185,8 +172,8 @@ def _tokens(code: str) -> tuple[str, ...]:
     return words
 
 
-def _accepted(byte: int, acc: int, moduli: MammalianModuli) -> int:
-    return (byte ^ acc) % moduli.cell_modulus
+def _accepted(byte: int, acc: int) -> int:
+    return (byte ^ acc) % CELL_MODULUS
 
 
 def _advance(
@@ -194,25 +181,23 @@ def _advance(
     n: int,
     byte: int | None = None,
     *,
-    moduli: MammalianModuli = DEFAULT_MODULI,
+    resume_after: bool = False,
 ) -> _State:
     """Return the state after executing the token with opcode ``n``.
 
     Pure; PRONOUNCE changes only the cursor and ACCEPT's byte arrives as
-    ``byte``.  Two positional rules from the original are required: SPRINT's
-    guard ``acc < len(curr)`` passes a negative accumulator, which then
-    indexes from the far end; LEAPFROG jumps to ``acc - head - 1`` and then
-    takes the trailing advance, so the cursor ends at ``target + 1`` --
-    under ``leapfrog_resume="at"`` it lands one token earlier, so the
-    cursor ends at the target instruction itself.
+    ``byte``.  SPRINT's guard ``acc < len(curr)`` passes a negative
+    accumulator, which then indexes from the far end, as in the earlier
+    loop.  LEAPFROG's cursor ends on the target instruction, ``acc - head -
+    1`` counted from 0, or under ``resume_after`` one token later.
     """
     arrays, ptr, acc, ind, halted = state
     curr = arrays[ptr]
 
     if n < 2:
-        arrays = _total(n, arrays, moduli.cell_modulus)
+        arrays = _total(n, arrays)
     elif n < 6:
-        curr, acc = _partial(n, curr, acc, moduli.io_modulus)
+        curr, acc = _partial(n, curr, acc)
         arrays = (*arrays[:ptr], curr, *arrays[ptr + 1 :])
     elif n == 6 and acc < len(curr):
         if acc < -len(curr):
@@ -225,9 +210,9 @@ def _advance(
         target = acc - curr[0] - 1
         if target < 0:
             return (arrays, ptr, acc, ind, True)
-        ind = target if moduli.leapfrog_resume == "after" else target - 1
+        ind = target - 1 + resume_after
     elif n == 8 and byte is not None:
-        head = (*arrays[0], _accepted(byte, acc, moduli))
+        head = (*arrays[0], _accepted(byte, acc))
         arrays = (head, *arrays[1:])
 
     return (arrays, ptr, acc, ind + 1, halted)
@@ -240,15 +225,12 @@ _WORKSPACE_MODEL = WorkspaceModel(
 
 
 class _Image(NamedTuple):
-    moduli: MammalianModuli
+    resume_after: bool
     tokens: tuple[str, ...]
 
 
-def _prepare_source(
-    code: str, *, cell_modulus: int, io_modulus: int, leapfrog_resume: str
-) -> _Image:
-    moduli = MammalianModuli(cell_modulus, io_modulus, leapfrog_resume)
-    return _Image(moduli, _tokens(code))
+def _prepare_source(code: str, *, resume_after: bool = False) -> _Image:
+    return _Image(resume_after, _tokens(code))
 
 
 class _Machine:
@@ -261,21 +243,14 @@ class _Machine:
         code: str | _Image,
         io: IO,
         *,
-        cell_modulus: int = DEFAULT_MODULI.cell_modulus,
-        io_modulus: int = DEFAULT_MODULI.io_modulus,
-        leapfrog_resume: str = DEFAULT_MODULI.leapfrog_resume,
+        resume_after: bool = False,
     ) -> None:
         image = (
-            _prepare_source(
-                code,
-                cell_modulus=cell_modulus,
-                io_modulus=io_modulus,
-                leapfrog_resume=leapfrog_resume,
-            )
+            _prepare_source(code, resume_after=resume_after)
             if isinstance(code, str)
             else code
         )
-        self.moduli, self.tokens = image
+        self.resume_after, self.tokens = image
         self.io = io
         self.lst = tuple((0,) for _ in range(_ARRAYS))
         self.ind = self.ptr = self.acc = 0
@@ -319,7 +294,7 @@ class _Machine:
         for at in range(len(self._arrays)):
             if cells := self._cells(at):
                 head = cells[0]
-                cells[0] = (head + at + 1) % self.moduli.cell_modulus
+                cells[0] = (head + at + 1) % CELL_MODULUS
                 self._sums[at] += cells[0] - head
 
     @property
@@ -391,14 +366,14 @@ class _Machine:
 
         if n == 8:
             byte = self.io.input_char()
-            self._append(0, _accepted(byte, self.acc, self.moduli))
+            self._append(0, _accepted(byte, self.acc))
             self.ind += 1
             return
         if n in (0, 2, 5):
             if n == 0:
                 self._seed()
             elif n == 2:
-                self._append(self.ptr, self.acc % self.moduli.io_modulus)
+                self._append(self.ptr, self.acc % IO_MODULUS)
                 self.acc = 0
             else:
                 self._cells(self.ptr)
@@ -407,7 +382,7 @@ class _Machine:
             return
         if n == 9:
             io = self.io
-            character = chr(self.acc % self.moduli.io_modulus)
+            character = chr(self.acc % IO_MODULUS)
             if isinstance(io, ScriptedIO):
                 self._writer.write(
                     io, character, first=partial(io.print_char, character)
@@ -418,21 +393,13 @@ class _Machine:
             self.ind += 1
             return
 
-        self._restore(_advance(self._state, n, moduli=self.moduli))
+        self._restore(_advance(self._state, n, resume_after=self.resume_after))
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
-    """Retain validated commands and dialect for each invocation."""
-    if not isinstance(source, str):
-        raise TypeError("slow_acv_mammalian machines require text source")
-    if options.keys() - {"cell_modulus", "io_modulus", "leapfrog_resume"}:
-        raise TypeError("Mammalian machines accept only declared dialect options")
-    image = _prepare_source(
-        source,
-        cell_modulus=options.get("cell_modulus", DEFAULT_MODULI.cell_modulus),
-        io_modulus=options.get("io_modulus", DEFAULT_MODULI.io_modulus),
-        leapfrog_resume=options.get("leapfrog_resume", DEFAULT_MODULI.leapfrog_resume),
-    )
+    """Retain validated commands for each invocation."""
+    source = require_text_source(source, options, "SLOW ACV MAMMALIAN")
+    image = _prepare_source(source)
     return RuntimePlan(lambda io: _Machine(image, io), lambda io: _execute(image, io))
 
 
@@ -440,39 +407,18 @@ def _execute(
     code: str | _Image,
     io: IO,
     *,
-    cell_modulus: int = DEFAULT_MODULI.cell_modulus,
-    io_modulus: int = DEFAULT_MODULI.io_modulus,
-    leapfrog_resume: str = DEFAULT_MODULI.leapfrog_resume,
+    resume_after: bool = False,
 ) -> CompletionReport:
-    """Run with separate cell and EXCRETE/PRONOUNCE moduli, and a resume reading."""
+    """Run, resuming at a LEAPFROG's target or, by ``resume_after``, after it."""
     return drive(
-        _Machine(
-            code,
-            io,
-            cell_modulus=cell_modulus,
-            io_modulus=io_modulus,
-            leapfrog_resume=leapfrog_resume,
-        ),
+        _Machine(code, io, resume_after=resume_after),
         policy=CAPABILITIES.completion,
     )
 
 
-def run(
-    code: str,
-    io: IO,
-    *,
-    cell_modulus: int = DEFAULT_MODULI.cell_modulus,
-    io_modulus: int = DEFAULT_MODULI.io_modulus,
-    leapfrog_resume: str = DEFAULT_MODULI.leapfrog_resume,
-) -> None:
-    """Run with separate cell and EXCRETE/PRONOUNCE moduli, and a resume reading."""
-    _execute(
-        code,
-        io,
-        cell_modulus=cell_modulus,
-        io_modulus=io_modulus,
-        leapfrog_resume=leapfrog_resume,
-    )
+def run(code: str, io: IO, *, resume_after: bool = False) -> None:
+    """Run, resuming at a LEAPFROG's target or, by ``resume_after``, after it."""
+    _execute(code, io, resume_after=resume_after)
 
 
 if __name__ == "__main__":

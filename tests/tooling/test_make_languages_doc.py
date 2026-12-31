@@ -68,6 +68,7 @@ def test_main_updates_all_registry_derived_docs(
     module.update_readme = lambda _root: called.append("readme") or True
     module.update_usage = lambda _root: called.append("usage") or True
     module.update_limitations = lambda _root: called.append("limitations") or True
+    module.update_io = lambda _root: called.append("io") or True
     for relative in (
         "docs/proofs/index.md",
         "src/esolangs/registry/scaling.json",
@@ -79,7 +80,7 @@ def test_main_updates_all_registry_derived_docs(
     out = capsys.readouterr().out
     stale = f"docs are stale; run uv run python scripts/docs/generate.py docs\n{out}"
     assert status == 0, stale
-    assert called == ["readme", "usage", "limitations"]
+    assert called == ["readme", "usage", "limitations", "io"]
     # The real proof tables and scaling catalogue were copied in sync, so they earn
     # no "updated" line -- only the summary counts them.
     assert "updated the generated tables of docs/proofs" not in out, stale

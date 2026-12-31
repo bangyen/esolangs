@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from esolangs.languages.rotfuck.interpreter import run
-from tests.interpreters.runner import native_runner, run_program
+from tests.interpreters.runner import native_runner
 from tests.support import bit_tape
 from tests.support.counter_machine import (
     Machine,
@@ -27,19 +27,6 @@ _TAPE = bit_tape.Tape(
         "+->,.+,.-" * (48 + digit) + "+-<,-+,.-" + "+-<,.+,.-" * (48 + digit)
     ),
 )
-#: The same for the other direction.  Eight moves and changes cannot add up to one,
-#: so one of them is a bracket that does not jump, on a cell that is known.
-_FORWARD = bit_tape.Tape(
-    right="++++,,,<",
-    left="++++,,.,",
-    set="++++,->>",
-    clear="++++><<>",
-    open="[+++<>--",
-    close="]+++>-+-",
-    write=lambda digit: (
-        "++++,->>" * (48 + digit) + "++++-->>" + "++++><<>" * (48 + digit)
-    ),
-)
 
 
 def compile_machine(
@@ -55,12 +42,3 @@ _run = native_runner(run)
 @pytest.mark.slow
 def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
     check_compiler(compile_machine, _run)
-
-
-@pytest.mark.medium
-def test_the_other_rotation_agrees_with_a_simulator() -> None:
-    check_compiler(
-        lambda machine, start: compile_machine(machine, start, _FORWARD),
-        lambda code: run_program(run, code, rotation="forward"),
-        count=20,
-    )

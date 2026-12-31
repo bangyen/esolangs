@@ -98,7 +98,6 @@ def _audit(
                     name,
                     terminating=True,
                     isolated=False,
-                    settings=None,
                     scale=None,
                     max_output=None,
                     max_memory=None,
@@ -106,7 +105,10 @@ def _audit(
                 )
                 assert answer(program, stdin, 10) == table[row], (name, row)
         if sentinel:
-            assert made[-1].position() <= len(stdin), (name, row, "over-read")
+            # A line reader's last line ends at the newline the sentinel adds.
+            lines = INFOS[name].input_shape in ("line_per_bit", "row_digits")
+            end = len(stdin) + (lines and not stdin.endswith("\n"))
+            assert made[-1].position() <= end, (name, row, "over-read")
         rows += 1
         unread += bool(stdin[made[-1].position() :].strip())
         past += made[-1].past_end

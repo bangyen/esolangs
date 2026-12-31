@@ -73,7 +73,7 @@ def _dump(top, cur):
     depth = 0
     while cur is not top:
         cur, depth = cur.p, depth + 1
-    return f"Queue: {_fmt(top)}\nPointer: {depth}\n"
+    return f"Queue: {_fmt(top)}\nPointer: {depth}"
 
 
 def run(source, stdin, max_steps):

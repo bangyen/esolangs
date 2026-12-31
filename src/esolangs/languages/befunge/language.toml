@@ -31,13 +31,13 @@ folding_constant = "the grid is a table read by row number, with no subtree to f
 "00000001" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 14 }
 "00001100" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 19 }
 "00110110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 22 }
-"0011110011110111100001000000010001110110010000001111000111000111" = { commands_by_row = { "0" = 37, "1" = 37, "32" = 37, "63" = 37 }, source_units = 45 }
+"0011110011110111100001000000010001110110010000001111000111000111" = { commands_by_row = { "0" = 41, "1" = 41, "32" = 41, "63" = 41 }, source_units = 49 }
 "0110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9 }, source_units = 14 }
 "01101001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 16 }
 "0110100110010110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16, "8" = 16, "9" = 16, "10" = 16, "11" = 16, "12" = 16, "13" = 16, "14" = 16, "15" = 16 }, source_units = 22 }
 "01101001100101101001011001101001100101100110100101101001100101101001011001101001011010011001011001101001100101101001011001101001" = { commands_by_row = { "0" = 19, "1" = 19, "64" = 19, "127" = 19 }, source_units = 28 }
-"11000101000111100100010111000111010101100101010101011000101010010010111101001111110100111111000000000010110001100001011100100101" = { commands_by_row = { "0" = 41, "1" = 41, "64" = 41, "127" = 41 }, source_units = 57 }
-"1101001101101101" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29, "8" = 29, "9" = 29, "10" = 29, "11" = 29, "12" = 29, "13" = 29, "14" = 29, "15" = 29 }, source_units = 32 }
+"11000101000111100100010111000111010101100101010101011000101010010010111101001111110100111111000000000010110001100001011100100101" = { commands_by_row = { "0" = 45, "1" = 45, "64" = 45, "127" = 45 }, source_units = 61 }
+"1101001101101101" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 17, "5" = 17, "6" = 17, "7" = 17, "8" = 17, "9" = 17, "10" = 17, "11" = 17, "12" = 17, "13" = 17, "14" = 17, "15" = 17 }, source_units = 34 }
 "11111110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 14 }
 
 [ablations]
@@ -60,7 +60,7 @@ archive_context = { audited = "2026-10-19" }
 kind = "replay"
 baseline_revision = "5c7f95ec81e9dbcf457576a998efb32e06d6e923"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 880, after = 585, unit = "cells" }
+source = { before = 880, after = 612, unit = "cells" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 seed = 0
@@ -73,7 +73,7 @@ notes = "A cell held six answers at printable ASCII and the default grid was 80 
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 77, unit = "cells" }
+source = { value = 90, unit = "cells" }
 budget = 30
 seed = 0
 band = "fast"
@@ -86,7 +86,7 @@ notes = "A table at most 15 states answer walks three cells a state: its moves o
 kind = "replay"
 baseline_revision = "19369b216abfb793d8de6ba2c3d0959402ad3b15"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 126, after = 77, unit = "cells" }
+source = { before = 126, after = 90, unit = "cells" }
 rows = [0, 85, 170, 255]
 budget = 30
 seed = 0
@@ -100,7 +100,7 @@ notes = "Past three kept inputs a byte holds eight answers (_byte8): the last th
 kind = "replay"
 baseline_revision = "19369b216abfb793d8de6ba2c3d0959402ad3b15"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 690, after = 585, unit = "cells" }
+source = { before = 690, after = 612, unit = "cells" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 seed = 0
@@ -114,7 +114,7 @@ notes = "Past nine kept inputs the byte grid keeps an offset a row (_row_keyed):
 kind = "replay"
 baseline_revision = "19369b216abfb793d8de6ba2c3d0959402ad3b15"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 126, after = 45, unit = "cells" }
+source = { before = 126, after = 49, unit = "cells" }
 rows = [0, 21, 42, 63]
 budget = 30
 seed = 0
@@ -152,7 +152,7 @@ construction = "esolangs.languages.befunge.generator:befunge_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 181
+size = 185
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.befunge.generator:befunge_request"
@@ -161,7 +161,7 @@ construction = "esolangs.languages.befunge.generator:befunge_request"
 arity = 13
 rule = "random"
 seed = 1847
-size = 1124
+size = 1128
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.befunge.generator:befunge_request"

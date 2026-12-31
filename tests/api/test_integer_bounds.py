@@ -145,15 +145,12 @@ def test_validation_uses_backing_types_without_reading_class_properties() -> Non
     assert not debugger.halted
 
 
-def test_large_artifact_and_dialect_metadata_repr() -> None:
+def test_large_artifact_metadata_repr() -> None:
     cap = sys.get_int_max_str_digits()
     try:
         sys.set_int_max_str_digits(sys.int_info.str_digits_check_threshold)
         huge = 10**5000
         literal = hex(huge)
-        schema = esolangs.DialectSchema(REFERENCE, {"mode": (1, huge)}, {"mode": huge})
-        assert repr(schema).count(literal) == 2
-
         limits = esolangs.TextLimits(
             plain_chars=huge, generation_chars=huge, gzip_bytes=huge
         )
@@ -167,7 +164,7 @@ def test_large_artifact_and_dialect_metadata_repr() -> None:
         )
         assert repr(artifact) == (
             f"ProgramArtifact(source=Raster(1x1), language={language!r}, "
-            f"settings=None, scale={literal}, input_arity={literal})"
+            f"scale={literal}, input_arity={literal})"
         )
     finally:
         sys.set_int_max_str_digits(cap)
@@ -183,32 +180,24 @@ def test_large_catalog_metadata_and_backend_request_repr() -> None:
 
     def emit(request):
         # The program fits this width, so the backend is not asked for one.
-        assert (request.width, request.options.integer("mode")) == (None, huge)
+        assert request.width is None
         touched.append(repr(replace(request, width=huge)))
         return generate(request)
 
-    schema = esolangs.DialectSchema(REFERENCE, {"mode": (1, huge)}, {"mode": huge})
-    runtime = replace(
-        original.runtime, dialect=lambda mode=huge: mode, dialect_schema=schema
-    )
     backend = replace(
         original.backend, entrypoint=emit, layout_width=True, max_inputs=huge
     )
-    declaration = replace(original, runtime=runtime, backend=backend)
+    declaration = replace(original, backend=backend)
     bound = esolangs.registry.Catalog([declaration]).bind(REFERENCE)
     try:
         sys.set_int_max_str_digits(sys.int_info.str_digits_check_threshold)
         info = bound.describe()
         assert f"generator_max_inputs={literal}" in repr(info)
-        assert repr(info).count(literal) == 3
+        assert repr(info).count(literal) == 1
         assert f"max_inputs={literal}" in repr(declaration)
         artifact = bound.generate("01", width=huge)
-        assert touched == [
-            f"GenerationRequest(table='01', width={literal}, "
-            f"options=Options(values=(('mode', {literal}),)))"
-        ]
-        generated = replace(artifact, settings=None)
-        assert "".join(generated.evaluate([bit]).answer for bit in (0, 1)) == "01"
+        assert touched == [f"GenerationRequest(table='01', width={literal})"]
+        assert "".join(artifact.evaluate([bit]).answer for bit in (0, 1)) == "01"
     finally:
         sys.set_int_max_str_digits(cap)
 

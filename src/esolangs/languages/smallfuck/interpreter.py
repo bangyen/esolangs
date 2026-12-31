@@ -36,7 +36,7 @@ from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.brackets import match_brackets
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 
 type _State = tuple[int, int, tuple[int, ...], bool]
 
@@ -64,7 +64,8 @@ def _dump(tape: int, width: int, ptr: int) -> str:
     marked = "".join(
         f" [{cell}]" if at == ptr else f" {cell}" for at, cell in enumerate(cells)
     )
-    return f"Tape:{marked}" if ptr < width else f"Tape:{marked}\nPointer: {ptr}"
+    pointer = [] if ptr < width else [f"Pointer: {ptr}"]
+    return dump_text(f"Tape:{marked}", *pointer)
 
 
 def _advance(

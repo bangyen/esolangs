@@ -14,14 +14,14 @@ labels = ["linear lookup"]
 qualification = "array 0's sum names the slot: `DIGEST EXCRETE` doubles it and `ACCEPT` at 48 adds the bit, for eight inputs; one past those moves the pointer to another array on a 0, so that a pool's sum, over 256 slots for each 256 rows in all, is added on a 1 alone; from its slot every later one runs, and the DIGESTs toggle the printed sum. A signed sum indexes modulo 255, and a small state machine is walked a pass an input. From ten to twelve inputs the high inputs instead pick how many SEEDs a jump passes; array 3 records that count and a second jump evens it out; a third jump enters a chain whose links each add one shared pool's sum to array 0, so a row's slot is its low byte plus twice that sum a high unit, and the slots run as before"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 56, "1" = 55, "2" = 55, "3" = 54, "4" = 55, "5" = 54, "6" = 54, "7" = 53 }, source_units = 387 }
-"00001100" = { commands_by_row = { "0" = 58, "1" = 58, "2" = 57, "3" = 57, "4" = 56, "5" = 56, "6" = 55, "7" = 55 }, source_units = 398 }
-"00110110" = { commands_by_row = { "0" = 70, "1" = 69, "2" = 68, "3" = 67, "4" = 66, "5" = 65, "6" = 64, "7" = 63 }, source_units = 495 }
-"0110" = { commands_by_row = { "0" = 55, "1" = 54, "2" = 54, "3" = 53 }, source_units = 371 }
-"01101001" = { commands_by_row = { "0" = 56, "1" = 55, "2" = 55, "3" = 54, "4" = 55, "5" = 54, "6" = 54, "7" = 53 }, source_units = 383 }
-"0110100110010110" = { commands_by_row = { "0" = 58, "1" = 57, "2" = 57, "3" = 56, "4" = 57, "5" = 56, "6" = 56, "7" = 55, "8" = 57, "9" = 56, "10" = 56, "11" = 55, "12" = 56, "13" = 55, "14" = 55, "15" = 54 }, source_units = 388 }
-"1101001101101101" = { commands_by_row = { "0" = 93, "1" = 92, "2" = 91, "3" = 90, "4" = 89, "5" = 88, "6" = 87, "7" = 86, "8" = 85, "9" = 84, "10" = 83, "11" = 82, "12" = 81, "13" = 80, "14" = 79, "15" = 78 }, source_units = 652 }
-"11111110" = { commands_by_row = { "0" = 56, "1" = 55, "2" = 55, "3" = 54, "4" = 55, "5" = 54, "6" = 54, "7" = 53 }, source_units = 385 }
+"00000001" = { commands_by_row = { "0" = 85, "1" = 83, "2" = 83, "3" = 81, "4" = 83, "5" = 81, "6" = 81, "7" = 79 }, source_units = 543 }
+"00001100" = { commands_by_row = { "0" = 95, "1" = 95, "2" = 93, "3" = 93, "4" = 91, "5" = 91, "6" = 89, "7" = 89 }, source_units = 612 }
+"00110110" = { commands_by_row = { "0" = 105, "1" = 103, "2" = 101, "3" = 99, "4" = 97, "5" = 95, "6" = 93, "7" = 91 }, source_units = 684 }
+"0110" = { commands_by_row = { "0" = 83, "1" = 81, "2" = 81, "3" = 79 }, source_units = 520 }
+"01101001" = { commands_by_row = { "0" = 85, "1" = 83, "2" = 83, "3" = 81, "4" = 83, "5" = 81, "6" = 81, "7" = 79 }, source_units = 539 }
+"0110100110010110" = { commands_by_row = { "0" = 88, "1" = 86, "2" = 86, "3" = 84, "4" = 86, "5" = 84, "6" = 84, "7" = 82, "8" = 86, "9" = 84, "10" = 84, "11" = 82, "12" = 84, "13" = 82, "14" = 82, "15" = 80 }, source_units = 555 }
+"1101001101101101" = { commands_by_row = { "0" = 134, "1" = 132, "2" = 130, "3" = 128, "4" = 126, "5" = 124, "6" = 122, "7" = 120, "8" = 118, "9" = 116, "10" = 114, "11" = 112, "12" = 110, "13" = 108, "14" = 106, "15" = 104 }, source_units = 887 }
+"11111110" = { commands_by_row = { "0" = 85, "1" = 83, "2" = 83, "3" = 81, "4" = 83, "5" = 81, "6" = 81, "7" = 79 }, source_units = 545 }
 
 [catalogue]
 folding_constant = "the sum names one fixed-width slot a row, whatever it holds, so no branch skips a span; at n=8 a constant table is 119 chars and one with a constant half 2,905, against 2,789 for random"
@@ -68,7 +68,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 11497
+size = 22411
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -77,7 +77,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 arity = 12
 rule = "random"
 seed = 1847
-size = 30696
+size = 69629
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -93,7 +93,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 426
+size = 621
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -101,49 +101,46 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 442
+size = 633
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 
 [ablations.pooled_inputs]
-kind = "replay"
-baseline_revision = "29a0d0b617ea533bbdb74fc79e179cf621aadab7"
+kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 60888, after = 30696, unit = "chars" }
+source = { value = 69629, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "An input past the eighth added cells solved from array 0's sum, so it came before the sum differed from row to row and could add whole I/O moduli alone: two blocks of 256 rows took 765 slots. It now comes after the doublings. A pool is another array whose cell at the index of its own sum hops to array 0, so DIGEST SPRINT EXCRETE there appends that sum, known, whatever array 0 holds; SPRINT goes back to it, four tokens a time added. The bit's character picks a hop by cell 48 or 49 of array 0: none, or to array 16, whose head is a multiple of 23 then, where the same tokens stay. Blocks abut but for up to 35 slots each. Random tables: 0.71 at n=10, 0.68 at n=12, 0.63 at n=14; no table longer at n=9, 10 and 12, and none changes below nine inputs. The old read chain it comes from (229be464e) banked every weight that way: 1.30, 1.02 packed, and 0.86 at n=14 only with 128s consumed and the cheaper last cells as well."
+notes = "An input past the eighth added cells solved from array 0's sum, so it came before the sum differed from row to row and could add whole I/O moduli alone: two blocks of 256 rows took 765 slots. It now comes after the doublings. A pool is another array whose cell at the index of its own sum hops to array 0, so DIGEST SPRINT EXCRETE there appends that sum, known, whatever array 0 holds; SPRINT goes back to it, four tokens a time added. The bit's character picks a hop by cell 48 or 49 of array 0: none, or to array 16, whose head is a multiple of 23 then, where the same tokens stay. Blocks abut but for up to 35 slots each. Random tables: 0.71 at n=10, 0.68 at n=12, 0.63 at n=14; no table longer at n=9, 10 and 12, and none changes below nine inputs. The old read chain it comes from (229be464e) banked every weight that way: 1.30, 1.02 packed, and 0.86 at n=14 only with 128s consumed and the cheaper last cells as well. Replayed against 29a0d0b61 (60888 chars) until 2026-12-30, when LEAPFROG began resuming at its target, which that baseline's programs do not survive."
 
 [ablations.counted_seeds]
-kind = "replay"
-baseline_revision = "dcb79fca0fcce776844aa9eeda4b96eac930ac5d"
+kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 41535, after = 30696, unit = "chars" }
+source = { value = 69629, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "The answer is whether a run passes an odd number of SEEDs, not DIGESTs: five characters where it turns and seven where it does not. The mask that turns a character into its bit comes from array 2, 3 doubled four times, not array 11, so that array ends with 48 behind a head that is odd as the SEEDs are, and FISSION on a cell of 0 or 1 gives array 0 a known head to reach it by. The tail is 112 characters for 178. Random tables: 0.90 of the size at n=8, 0.82 at 9, 0.89 at 10 and 12, 0.87 at 14; the 12 tables 0.921, and none of 639 tables is longer. The ring, one input and a cell modulus of 255, where a head loses its parity as it wraps, keep the DIGESTs."
+notes = "The answer is whether a run passes an odd number of SEEDs, not DIGESTs: five characters where it turns and seven where it does not. The mask that turns a character into its bit comes from array 2, 3 doubled four times, not array 11, so that array ends with 48 behind a head that is odd as the SEEDs are, and FISSION on a cell of 0 or 1 gives array 0 a known head to reach it by. The tail is 112 characters for 178. Random tables: 0.90 of the size at n=8, 0.82 at 9, 0.89 at 10 and 12, 0.87 at 14; the 12 tables 0.921, and none of 639 tables is longer. The ring, one input and a cell modulus of 255, where a head loses its parity as it wraps, keep the DIGESTs. Replayed against dcb79fca0 (41535 chars) until 2026-12-30, when LEAPFROG began resuming at its target, which that baseline's programs do not survive."
 
 [ablations.seeded_jump]
-kind = "replay"
-baseline_revision = "49de7cc938111be00f2e036961c046cd04f6d518"
+kind = "measurement"
 witness = { arity = 8, rule = "parity" }
-source = { before = 466, after = 426, unit = "chars" }
+source = { value = 621, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 128, 255]
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "LEAPFROG lands at the accumulator less array 0's head, so a SEED between the last DIGEST and LEAPFROG lands the jump a token earlier as the code grows by one: half the fill's SEEDs move there, k = fill//2, only where SEEDs count the answer (a slot answering by DIGEST would read the raised sum), and never so many that array 0's head wraps. A base change, no route: random n=8 0.955 (48 of 48 shorter), n=10..14 1.000; the 12 tables 0.980 at n=8/10/12; no program longer at n=5..14 on random, the 12 tables or the guard set, in both LEAPFROG readings and every moduli pair."
+notes = "LEAPFROG lands at the accumulator less array 0's head, so a SEED between the last DIGEST and LEAPFROG lands the jump a token earlier as the code grows by one: half the fill's SEEDs move there, k = fill//2, only where SEEDs count the answer (a slot answering by DIGEST would read the raised sum), and never so many that array 0's head wraps. A base change, no route: random n=8 0.955 (48 of 48 shorter), n=10..14 1.000; the 12 tables 0.980 at n=8/10/12; no program longer at n=5..14 on random, the 12 tables or the guard set, in both LEAPFROG readings and every moduli pair. Replayed against 49de7cc93 (466 chars) until 2026-12-30, when LEAPFROG began resuming at its target, which that baseline's programs do not survive."
 
 [resource_evidence]
 version = 3
@@ -177,7 +174,7 @@ tests = [
 kind = "replay"
 baseline_revision = "2a44b8928fa1b0fcc2072b5b1add4c82a6907153"
 witness = { arity = 12, rule = "parity" }
-source = { before = 49776, after = 464, unit = "chars" }
+source = { before = 49776, after = 687, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
@@ -187,49 +184,35 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 notes = "The Horner arm doubled array 0's sum before every read, so its 2^n slots wrapped the I/O modulus from nine inputs, and symmetric tables fell to counted leaves at a read node an input (about 4,000 chars each at n=10). Neighbouring inputs the table cannot tell apart (every block's 01 and 10 quarters agree) now append their bits with no doubling between them: one ACCEPT an input on Z at acc 48. The sum doubles before a run until that run's count fits below it, and a slot is a count per run: n + 1 slots when symmetric. With every run of length 1 the loop is the old one token for token. chars at n=4 / 8 / 10 / 12: parity, majority and AND 3500 -> 3221, 6372 -> 3249, 43406 -> 3263, 49776 -> 3277; a table of two runs 3500 -> 3336, 6372 -> 4272, 48865 -> 4286, 84664 -> 4300; random unchanged. Corpus (notes/sacv-count/changed_check.py, step 7): of 10,749 tables 2,602 programs changed, 103,448 rows right, 2,105 shorter (best 92.5%), none longer. Controls: 96 two- and three-run tables at n=3..10, 5,280 rows right (control.py); both I/O moduli and both LEAPFROG readings, about 630 rows each (dialects.py); a slot map shifting one bit a run reads 10001000 row 3 wrong."
 
 [ablations.horner_arm_20261220]
-kind = "replay"
-baseline_revision = "a56a0c8f833911bb001a63fec3044616b363593d"
+kind = "measurement"
 witness = { arity = 8, rule = "parity" }
-source = { before = 31215, after = 426, unit = "chars" }
+source = { value = 621, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 255]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "Through eight inputs a Horner arm races every 256-cell build: DIGEST EXCRETE on array 0 appends its sum (doubling it) and ACCEPT at acc 48, the sum of array 2 doubled four times, appends the bit, so array 0's sum is base + row and the dispatch lands on the row's slot with no read levels or pools (16 tokens an input).  The table leads behind a jump that doubles one array (first doubling past the table and a 48-token tail); the toggle tail dispatches on array 0.  Table-independent: 3,220 chars at n=2 to 6,372 at n=8 (I/O 256: 6,330), against maxima 11,363..32,523; n=7 28,858 -> 5,033 (82.6%), n=8 79.6%.  Every row of two tables run at n=2..8 in all four 256-cell dialects (notes/gap-reattempt/sacv/arm_check.py).  From nine the all-ones row's doubled sums wrap the I/O modulus (258 distinct final sums for 512 rows), so n>=9 keeps the chain. First recorded at 31,215 -> 6,372 chars (2026-12-20, 83924a19a); later changes took the rest."
+notes = "Through eight inputs a Horner arm races every 256-cell build: DIGEST EXCRETE on array 0 appends its sum (doubling it) and ACCEPT at acc 48, the sum of array 2 doubled four times, appends the bit, so array 0's sum is base + row and the dispatch lands on the row's slot with no read levels or pools (16 tokens an input).  The table leads behind a jump that doubles one array (first doubling past the table and a 48-token tail); the toggle tail dispatches on array 0.  Table-independent: 3,220 chars at n=2 to 6,372 at n=8 (I/O 256: 6,330), against maxima 11,363..32,523; n=7 28,858 -> 5,033 (82.6%), n=8 79.6%.  Every row of two tables run at n=2..8 in all four 256-cell dialects (notes/gap-reattempt/sacv/arm_check.py).  From nine the all-ones row's doubled sums wrap the I/O modulus (258 distinct final sums for 512 rows), so n>=9 keeps the chain. First recorded at 31,215 -> 6,372 chars (2026-12-20, 83924a19a); later changes took the rest. Replayed against a56a0c8f8 (31215 chars) until 2026-12-30, when LEAPFROG began resuming at its target, which that baseline's programs do not survive."
 
 [ablations.horner_table_after_20261224]
-kind = "replay"
-baseline_revision = "366ca24a55ecd1e98ae6cec147824df5b3ed969d"
+kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 6372, after = 2666, unit = "chars" }
+source = { value = 6919, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "The Horner loop now runs first and the table follows it, at token 2^k + 47 for the k doublings of a sum that starts at 1; the opening jump, its print plants and the head solve are gone: 23 SEEDs hold SPRINT on array 0 and two fixed hops reach the digits' heads.  chars, random n=4 / 5 / 6 / 7 / 8: 3355 -> 977, 3393 -> 1117, 3586 -> 1694, 4318 -> 2170, 6372 -> 3094; parity n=4 / 8 / 12: 3221 -> 503, 3249 -> 634, 3277 -> 670.  An ignored input is popped as before, from a reduced array when that is shorter; where scattered ones still push the loop past the table (0-3, 5, 7, 9 and 11 of 12), the table goes first as before.  9,524 random tables of 1..14 inputs, 1..8 of them essential, some interchangeable, in all four 256-cell dialects: 103,386 sampled rows right, 9 programs no shorter (at most 0.75%), 4 left to the ring.  notes/benchmark: 0.863 for the same program without the runs."
+notes = "The Horner loop now runs first and the table follows it, at token 2^k + 47 for the k doublings of a sum that starts at 1; the opening jump, its print plants and the head solve are gone: 23 SEEDs hold SPRINT on array 0 and two fixed hops reach the digits' heads.  chars, random n=4 / 5 / 6 / 7 / 8: 3355 -> 977, 3393 -> 1117, 3586 -> 1694, 4318 -> 2170, 6372 -> 3094; parity n=4 / 8 / 12: 3221 -> 503, 3249 -> 634, 3277 -> 670.  An ignored input is popped as before, from a reduced array when that is shorter; where scattered ones still push the loop past the table (0-3, 5, 7, 9 and 11 of 12), the table goes first as before.  9,524 random tables of 1..14 inputs, 1..8 of them essential, some interchangeable, in all four 256-cell dialects: 103,386 sampled rows right, 9 programs no shorter (at most 0.75%), 4 left to the ring.  notes/benchmark: 0.863 for the same program without the runs. Replayed against 366ca24a5 (6372 chars) until 2026-12-30, when LEAPFROG began resuming at its target, which that baseline's programs do not survive."
 
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 12, rule = "and" }
-source = { value = 488, unit = "chars" }
+source = { value = 707, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 notes = "On the 12 benchmark tables at n=8, 10 and 12 the doubled sum, symmetric counts, one ring and one walk stay: symmetric counts 0.832, the ring 0.694, the walk 0.818. The doubled sum now reaches any n in every dialect: an input before the last eight adds whole moduli. Gone, each 1.000 beside those: the read chain with its guarded and packed tables, class counts, the split, the constant half; undoubled runs of neighbours 0.999. The chain, tree and quarter fold for cell modulus 255 went with them. The 36 programs are 18.1% shorter in all, 2.9% longer to 59% shorter each; totals at n=2, 3 and 4 are 0%, 5.6% and 2.3% longer. Half the slots past eight inputs are idle at I/O 255, so a random table is longer from n=13: 115,760 -> 140,033, n=16 575,438 -> 1,059,692."
-
-[ablations.three_jump_dispatch_20261227]
-kind = "measurement"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 30696, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 255, 256, 1365, 2730, 3840, 4095]
-scale = 1
-audited = 2026-12-27
-construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "From ten to twelve inputs a route races the others: the high inputs are read first and pick how many SEEDs a jump passes, array 3 records the count and a second jump into units of two SEEDs evens it out, the low byte is doubled into a fresh array 0, and a third jump enters a chain of links that each add one pool's sum (130 or 132) to array 0, so the high blocks lie twice that sum apart. One pool replaces the pools of every input past eight. Off, n=12 random 1847 is 36,941 chars. Random tables (scripts.plain_audit): n=12 0.830 (3 tables), n=10 0.901 (12), n=8 1.000; the 12 benchmark tables 0.928 at n=12, 0.967 at n=10, no program longer. From 13 inputs the record wraps at 255 and the route stays off. The constants that place each part come from bounded searches run once (notes/size-round-12/slow_acv_mammalian/derive.py) and are kept per n; the build replays them on two rows a high pattern and checks each step. Default dialect only: cell 256, I/O 255, LEAPFROG resuming after."

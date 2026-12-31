@@ -51,7 +51,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.source_hints import syntax_error
 
@@ -177,7 +177,7 @@ def _dump(state: _State, literals: tuple[int, ...]) -> str:
     if rest > 1 or not registers:
         registers.append(format_integer(rest))
     search = "forward" if state.direction > 0 else "reverse"
-    return f"Registers: {' '.join(registers)}\nSearch: {search}\n"
+    return dump_text(f"Registers: {' '.join(registers)}", f"Search: {search}")
 
 
 _WORKSPACE_MODEL = WorkspaceModel(

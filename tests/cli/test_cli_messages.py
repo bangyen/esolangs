@@ -106,9 +106,7 @@ class TestRoundSixQol:
         """`run --help` used to answer this with a `python -c` incantation."""
         for name in _SPELLED:
             zero, one = esolangs.describe(name).input_encoding
-            assert (
-                call_main(["encode-inputs", name, "10"], capsys) == f"{one}\n{zero}\n"
-            )
+            assert call_main(["encode-inputs", name, "10"], capsys) == f"{one}\n{zero}"
 
     @pytest.mark.parametrize("stream", _STREAM)
     def test_encode_then_run_computes_the_table(
@@ -498,34 +496,18 @@ def test_read_answer_refuses_empty_output_as_an_answer(monkeypatch, capsys) -> N
 def test_run_checks_saved_metadata_before_stdin(
     language, tmp_path, monkeypatch, capsys
 ) -> None:
-    original = LANGUAGES[language]
-    schema = esolangs.DialectSchema(language, {"mode": (1, 2)}, {"mode": 1})
-    runtime = replace(
-        original.runtime, dialect=lambda mode=1: mode, dialect_schema=schema
-    )
-    declaration = replace(original, runtime=runtime)
-    scope = Catalog([declaration])
-    bound = scope.bind(language)
+    declaration = LANGUAGES[language]
+    runtime = declaration.runtime
     source = esolangs.ProgramArtifact(
-        esolangs.Raster((((0, 0, 0),),)),
-        language,
-        settings=bound.settings(mode=1),
-        scale=2,
+        esolangs.Raster((((0, 0, 0),),)), language, scale=2
     )
     path = tmp_path / "source.png"
-    bound.to_file(source, path)
+    esolangs.Language(language).to_file(source, path)
 
     def unexpected_read(*_args, **_kwargs):
         pytest.fail("run waited for input despite invalid source metadata")
 
     monkeypatch.setattr("esolangs.cli.run._read_stdin", unexpected_read)
-    monkeypatch.setattr(_table, "CATALOG", scope)
-    with monkeypatch.context() as no_image:
-        no_image.setattr("esolangs.raster.png._require_image", unexpected_read)
-        out, error = _failure(["run", "--set", "mode=2", language, str(path)], capsys)
-        assert not out
-        assert "mode=1, not 2" in error
-
     capabilities = replace(runtime.capabilities, supports_scale=False)
     no_scale = replace(declaration, runtime=replace(runtime, capabilities=capabilities))
     monkeypatch.setattr(_table, "CATALOG", Catalog([no_scale]))
@@ -541,29 +523,30 @@ def test_run_reads_and_executes_in_the_same_catalog(tmp_path, monkeypatch, capsy
     shadow = tmp_path / "shadow"
     shadow.mkdir()
 
+    from esolangs.cli import run as cli_run
+
     checks = []
-    budget = None
+    check_scale = cli_run.check_scale_for
 
-    def validate(**choices):
-        checks.append(choices)
-        if budget is not None and choices:
-            raise budget
+    def moving_check(*args, **kwargs):
+        # Runs after the program's directory is fixed and before it is read.
+        checks.append(args[0])
         monkeypatch.chdir(shadow)
+        return check_scale(*args, **kwargs)
 
-    schema = esolangs.DialectSchema(name, {"mode": (1,)}, {"mode": 1})
-    runtime = replace(original.runtime, dialect=validate, dialect_schema=schema)
-    declaration = replace(original, name=name, id="scoped_runtime", runtime=runtime)
+    monkeypatch.setattr(cli_run, "check_scale_for", moving_check)
+    declaration = replace(original, name=name, id="scoped_runtime")
     scope = Catalog([original, declaration])
     monkeypatch.setattr(_table, "CATALOG", scope)
     path = tmp_path / "source"
     path.write_text(",.")
     (shadow / path.name).write_text("+.")
-    command = ["run", "-s", "{}", name]
+    command = ["run", name]
     for spelling in (str(path), path.name):
         monkeypatch.chdir(tmp_path)
         checks.clear()
         assert call_both([*command, spelling], capsys, stdin="Q") == ("Q", "")
-        assert checks == [{}, {"mode": 1}]
+        assert checks[0] == name
         assert Path.cwd() == shadow
 
     monkeypatch.chdir(tmp_path)
@@ -585,11 +568,7 @@ def test_run_reads_and_executes_in_the_same_catalog(tmp_path, monkeypatch, capsy
         *invalid.value.__notes__,
     ]
 
-    output, diagnostic = _failure(["run", "--set", "mode=2", name, "missing"], capsys)
-    assert not output
-    assert "mode" in diagnostic
-    assert "cannot read" not in diagnostic
-
+    monkeypatch.chdir(tmp_path)
     missing = path.with_name("missing")
     expected = scope.bind(name).run(missing, isolated=True)
     assert expected.status == "rejected"
@@ -604,6 +583,7 @@ def test_run_reads_and_executes_in_the_same_catalog(tmp_path, monkeypatch, capsy
     if sys.platform == "linux":
         worker_options.append(["--max-memory", "100000000"])
     for options in worker_options:
+        monkeypatch.chdir(tmp_path)
         assert _failure(["run", *options, name, str(missing)], capsys) == (
             "",
             f"{expected.error}\n",
@@ -615,49 +595,13 @@ def test_run_reads_and_executes_in_the_same_catalog(tmp_path, monkeypatch, capsy
         ["run", "--isolated", "--scale", "2", "--seed", "1", name, str(missing)],
         capsys,
     ) == ("", f"{expected.error}\n")
+    monkeypatch.chdir(tmp_path)
     assert call_both(
         ["run", "--max-steps", "2", name, str(path)], capsys, stdin="Q"
     ) == ("Q", "")
     assert call_both(
         ["run", "--max-output", "1", REFERENCE, str(path)], capsys, stdin="Q"
     ) == ("Q", "")
-
-    budget = esolangs.ExecutionTimeoutError("dialect validation exceeded its budget")
-    budget.bound = "preparation_timeout"
-    bound = scope.bind(name)
-    checked = esolangs.DialectSettings(schema, mode=1)
-    checks.clear()
-    rejected = bound.run(path, stdin="Q", isolated=True, settings=checked)
-    assert rejected.error is not None
-    assert str(rejected.error) == str(expected.error)
-    for flags, diagnostic in (
-        (["--set", "mode=1"], f"{expected.error}\n"),
-        (["--set", "mode=wrong"], "--set mode needs an integer, got 'wrong'\n"),
-    ):
-        assert _failure(
-            ["run", "--isolated", *flags, name, str(path)], capsys, stdin="Q"
-        ) == ("", diagnostic)
-    assert checks == []
-    for flags, settings in (
-        ([], None),
-        (["--set", "mode=1"], checked),
-    ):
-        outcome = bound.run(path, stdin="Q", settings=settings)
-        assert outcome.status == "limit"
-        assert outcome.bound == "preparation_timeout"
-        assert outcome.error is budget
-        assert not outcome.observation.output
-        with pytest.raises(esolangs.ExecutionTimeoutError) as refused:
-            bound.generate("01", settings=settings)
-        assert refused.value is budget
-        for command in (
-            ["run", *flags, name, str(path)],
-            ["generate", *flags, name, "01"],
-        ):
-            assert _failure(command, capsys, code=124, stdin="Q") == (
-                "",
-                _timeout_text(budget) + "\n",
-            )
 
     _check_run_validates_runtime_before_reading(path, capsys)
     _check_described_input_samples(monkeypatch, capsys, tmp_path)

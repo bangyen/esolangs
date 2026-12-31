@@ -4,9 +4,6 @@ A cell that is written stays, so a tape is the columns of the second grid, and t
 last mark in a column tells what is in it now.  A mark is ``%`` with a ``\\`` below it
 and a ``%`` right of that.  A ``%`` that runs on a mark swaps the grids and comes back,
 and going down it turns right: so a mark is a test, and also joins two ways into one.
-
-``_OldBlock`` is for the reading in which the marker of the grid that ran the swap
-moves.  There a swap back runs the next command, on the far side of the mark.
 """
 
 from __future__ import annotations
@@ -142,60 +139,6 @@ class _Block:
         self.move(-way - 1 if there else -way, -1 if there else 0)
 
 
-class _OldBlock(_Block):
-    """A mark is ``%`` at the top, and this below it, with blanks as dots::
-
-        \\%.
-        \\%.
-        %.%
-
-    A ``%`` on the first ``\\`` leaves right of the first row if it goes down, and of
-    the second if it goes right, and goes on to the right.  On the second ``\\``, going
-    right, it leaves below the ``%`` and goes down.
-    """
-
-    rows: ClassVar[int] = 6
-
-    def seek(self, way: int) -> None:
-        super().seek(way)
-        self.move(0, -way)
-
-    def mark(self) -> None:
-        x = y = 0
-        marks = [(0, 0), (0, 1), (1, 1), (0, 2), (1, 2), (0, 3), (2, 3)]
-        for (to, down), char in zip(marks, "%\\%\\%%%", strict=True):
-            if (to, down) != (x, y):
-                self.move(to - x, down - y)
-            self.right("*" + char)
-            x, y = to, down
-        self.move(-x, -y)
-
-    def enter(self, ways: int) -> None:
-        self.ports.append(self.x)
-        self.right("\\")
-        for _ in range(ways - 1):
-            # One way comes from the left and one from above.  Then both go down to
-            # the last ``%``.
-            self.move(0, 1)
-            self.fresh()
-            self.right("%")
-            self.ports.append(self.x)
-            self.y -= 2
-            self.down("|%\\?")
-            self.right("\\")
-            self.move(-2, -4)
-
-    def branch(self, way: int, there: _Name, gone: _Name) -> None:
-        self.move(way, 2)
-        self.right("%")
-        self.down("\\")
-        self.exits = [(self.y - 1, there), (self.y, gone)]
-        self.right("\\")
-
-    def back(self, way: int, *, there: bool) -> None:
-        self.move(-way, -4 if there else -2)
-
-
 def _blocks(
     steps: list[Step], new: type[_Block], ways: Mapping[_Name, int]
 ) -> dict[_Name, _Block]:
@@ -307,9 +250,9 @@ def compile_machine(
     return "\n".join("".join(line).rstrip() for line in grid)
 
 
-def _stacks(code: str, moves: str) -> str:
+def _stacks(code: str) -> str:
     """Return both stacks from the top, by the last mark in each column."""
-    machine = _Machine(code, ScriptedIO(""), swap_marker=moves)
+    machine = _Machine(code, ScriptedIO(""))
     while not machine.halted:
         machine.step()
     marks = {at for at, char in machine.state.grids[1].snapshot_items() if char == "%"}
@@ -331,19 +274,11 @@ def _stacks(code: str, moves: str) -> str:
     return shown
 
 
-@pytest.mark.parametrize(
-    ("moves", "new"),
-    [
-        pytest.param("new", _Block, marks=pytest.mark.slow),
-        pytest.param("old", _OldBlock, marks=pytest.mark.slow),
-    ],
-)
-def test_compiled_machines_agree_with_a_simulator(
-    moves: str, new: type[_Block]
-) -> None:
+@pytest.mark.slow
+def test_compiled_machines_agree_with_a_simulator() -> None:
     check_stacks(
-        lambda machine, start: compile_machine(machine[:-REPORTING], start, new),
-        lambda code: _stacks(code, moves),
+        lambda machine, start: compile_machine(machine[:-REPORTING], start),
+        _stacks,
         count=4,
         long=3,
         final=lambda a, b: a[::-1] + b[::-1],

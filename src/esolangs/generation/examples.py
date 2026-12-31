@@ -23,7 +23,7 @@ from esolangs._bindings import TEMPLATE_CHAR, Setters, fill_runs
 from esolangs.artifacts import ProgramArtifact, TemplateArtifact
 from esolangs.compressed import CompressedText
 from esolangs.generation.reflow import wrap_program
-from esolangs.generation.requests import GenerationRequest, Options
+from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import TemplateLayout
 from esolangs.generation.wrap import DEFAULT_WIDTH
 from esolangs.raster import Raster
@@ -174,21 +174,20 @@ class BooleanExample:
         language = get_catalog().languages[resolve(self.language)]
         backend = language.backend
         assert backend is not None
-        schema = language.runtime.dialect_schema
-        options = Options(tuple(schema.defaults.items())) if schema else Options()
         generated = self.generator(
-            GenerationRequest(
-                table, width if backend.layout.constructs_width else None, options
-            )
+            GenerationRequest(table, width if backend.layout.constructs_width else None)
         )
         return generated.source if isinstance(generated, TemplateLayout) else generated
 
     @property
     def stdin(self) -> str:
-        """Return the example input with its language-specific separators."""
+        """Return the example input as ``encode_inputs`` writes it.
+
+        Separated, not terminated: a stream keeps its own terminator.
+        """
         if self.input_shape in CHAR_STREAMS:
             return "".join(self.inputs)
-        return "".join(f"{line}\n" for line in self.inputs)
+        return "\n".join(self.inputs)
 
 
 def _contract_fields(interpreter: str, contract: BooleanContract) -> dict[str, Any]:

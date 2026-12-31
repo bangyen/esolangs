@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from esolangs.artifacts import Artifact
 from esolangs.exceptions import GeneratorCapError
 from esolangs.registry._catalog import Catalog
-from esolangs.settings import DialectSettings
 
 __all__ = ["Ready", "Unsupported", "plan_generation"]
 
@@ -40,7 +39,6 @@ def plan_generation(
     width: int | None = None,
     balance: bool = False,
     scale: int | None = None,
-    settings: DialectSettings | None = None,
     catalog: "Catalog | None" = None,
 ) -> Ready | Unsupported:
     """Return a ready plan or the cap that prevents construction.
@@ -64,7 +62,6 @@ def plan_generation(
                 width=width,
                 balance=balance,
                 scale=scale,
-                settings=settings,
                 catalog=catalog,
             )
         )

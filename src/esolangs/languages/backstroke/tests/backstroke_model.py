@@ -124,7 +124,7 @@ def run(source, stdin, max_steps):  # noqa: ARG001 -- Backstroke reads nothing
             if m.steps >= max_steps:
                 return ("cap", "")
             m.step()
-        return ("ok", "Instructions: " + " ".join(m.span()) + "\n")
+        return ("ok", "Instructions: " + " ".join(m.span()))
     except Exception:
         return ("err", "")
 

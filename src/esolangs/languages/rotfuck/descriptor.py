@@ -1,7 +1,5 @@
 """Runtime and compiler capabilities for ROTfuck."""
 
-from esolangs._dialect import DialectSchema
-from esolangs.languages.rotfuck.dialect import ROTATIONS, validate_rotation
 from esolangs.languages.rotfuck.lifecycle import CAPABILITIES
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import (
@@ -10,11 +8,6 @@ from esolangs.registry._language import (
     LanguageDeclaration,
 )
 from esolangs.runtime._definition import RuntimeSpec
-
-
-def _dialect(rotation: str = "backward") -> None:
-    """Validate which way ROTfuck's command cycle turns."""
-    validate_rotation(rotation)
 
 
 def _backend() -> BackendDefinition:
@@ -44,10 +37,6 @@ LANGUAGE = LanguageDeclaration(
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,
         category="tape_based",
-        dialect=_dialect,
-        dialect_schema=DialectSchema(
-            "ROTfuck", {"rotation": ROTATIONS}, {"rotation": "backward"}
-        ),
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(

@@ -63,7 +63,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 
 #: An order: BUY?, symbol index and price, None for MARKET.
 type _Order = tuple[bool, int, int | None]
@@ -310,9 +310,10 @@ def _dump(state: _State, image: _Image) -> str:
         ):
             orders += [f"{side} {c} {s} LIMIT {p}" for p, c in levels]
             orders += [f"{side} {market} {s} MARKET"] * bool(market)
-    lines = [f"Book:{' ' * bool(orders)}{', '.join(orders)}\n"]
-    lines += [f"Price {s}: {p}\n" for s, p in zip(image.symbols, prices, strict=True)]
-    return "".join(lines)
+    return dump_text(
+        f"Book:{' ' * bool(orders)}{', '.join(orders)}",
+        *(f"Price {s}: {p}" for s, p in zip(image.symbols, prices, strict=True)),
+    )
 
 
 _WORKSPACE_MODEL = WorkspaceModel(

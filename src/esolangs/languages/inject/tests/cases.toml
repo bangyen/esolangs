@@ -11,8 +11,7 @@ Hello, world!
 data;
 '''
 expected = '''
-Hello, world!
-'''
+Hello, world!'''
 
 [[examples]]
 id = "truth-0-as-written"
@@ -58,8 +57,7 @@ data;
 '''
 stdin = "1"
 expected = '''
-1
-'''
+1'''
 
 [[examples]]
 id = "cat"
@@ -78,11 +76,11 @@ abc
 
 def
 '''
+# Newlines separate the lines sent, so the input's last one is not copied.
 expected = '''
 abc
 
-def
-'''
+def'''
 
 [[spec_triggers]]
 program = "d;\nd;\ninject d=(/x"

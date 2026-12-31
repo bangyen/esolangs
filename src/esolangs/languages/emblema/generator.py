@@ -19,8 +19,10 @@ the index, and the register it left is set back by ``!*!{!+!}``, or by
 current register is then zeroed, raised to the offset, and each row tests: a
 row that answers 1 names that halt line, taken when the registers are equal,
 and ``+`` moves the count to the next row.  An index that no jump catches ends
-on the halt line of 0.  A halt line leaves both registers at its bit,
-``on*+!*+on`` or ``zr*!*zr``.
+on the halt line of 0.  A halt line zeroes both registers and sets the current
+one to its bit, ``on*!*+on`` or ``zr*!*zr``, so only the answer differs between
+rows; a program that would halt with ``b`` current swaps once more there,
+``*!*!``, so every table halts with ``a`` current (:func:`_on_a`).
 
 The last one to three inputs can be held back until after the count, so that
 a test names 2, 4 or 8 answers ([ablations.held_inputs]).  Each distinct cell
@@ -33,8 +35,8 @@ The template races a shared route (shared.py), one line a level, taken where
 strictly shorter.  It may test two numbers' bits in step.
 
 Whatever ships folds a halt line into the one line ending at it, which
-zeroes or sets both registers and names its own label, so it halts
-(:func:`_self_halted`).
+zeroes both registers, sets the current one to the bit and names its own
+label, so it halts (:func:`_self_halted`).
 
 A table symmetric in its essential inputs needs no index: the inputs
 themselves leave their count in both registers, and the count climbs by
@@ -42,7 +44,7 @@ themselves leave their count in both registers, and the count climbs by
 
 Size:
     Theta(T): 3 chars a test, of 4 rows with two inputs held or 8 with three;
-    n=4 parity: 65 chars, n=10 parity: 137 chars by the count.  The shared
+    n=4 parity: 66 chars, n=10 parity: 138 chars by the count.  The shared
     route is poly n on narrow tables.
 """
 
@@ -74,7 +76,7 @@ _ZERO = "!*!"
 #: Keep the index above 0, in both registers.
 _RAISE = "+!+"
 _NAME = {"0": "zr", "1": "on"}
-_HALT = {"0": "zr*!*zr", "1": "on*+!*+on"}
+_HALT = {"0": "zr*!*zr", "1": "on*!*+on"}
 #: The inputs a held lookup reads after its count.
 _HELD = 1
 #: The most held back: four would need labels for 65,536 cells.
@@ -414,11 +416,12 @@ def _counted(truth_table: str, essential: list[int], n: int) -> list[TemplateLay
 def _self_halted(layout: TemplateLayout) -> TemplateLayout:
     """Return ``layout`` with its halt line folded into the one line naming it.
 
-    A line ending at a halt label nothing else names ends instead by setting
-    both registers to the bit and naming its own label, which halts it.
+    A line ending at a halt label nothing else names ends instead by zeroing
+    both registers, setting the current one to the bit and naming its own
+    label, which halts it.
     """
     lines = layout.source.split("\n")
-    for bit, body in (("zr", "*!*"), ("on", "*+!*+")):
+    for bit, body in (("zr", "*!*"), ("on", "*!*+")):
         own = [i for i, line in enumerate(lines) if _TOKEN.findall(line)[:1] == [bit]]
         if not own:
             continue
@@ -439,6 +442,47 @@ def _self_halted(layout: TemplateLayout) -> TemplateLayout:
         del lines[own[0]]
         break
     source = "\n".join(lines)
+    spans = tuple(match.span() for match in re.finditer(r"\$", source))
+    return TemplateLayout(source, spans, layout.setters)
+
+
+def _ends_on_b(layout: TemplateLayout) -> bool:
+    """Whether ``layout`` halts with ``b`` current.
+
+    Every row of a program halts with the same register current, so the
+    all-zero row decides it.
+    """
+    from esolangs.languages.emblema.interpreter import _advance, _parse, _State
+
+    lines = _parse(layout.source.replace("$", PAIR[0]))
+    state: _State = (0, 0, (0, 0), 0, 0)
+    while not (state[1] == len(lines[state[0]][0]) and lines[state[0]][2] == state[0]):
+        state = _advance(state, lines)
+    return state[3] == 1
+
+
+def _on_a(layout: TemplateLayout, *, swap: bool | None = None) -> TemplateLayout:
+    """Return ``layout`` ending with ``a`` current, so every table dumps alike.
+
+    A program ending on ``b`` (``swap``, else :func:`_ends_on_b`) swaps once
+    more in each halt line, before its bit: ``*!*`` becomes ``*!*!``.
+    """
+    if not (_ends_on_b(layout) if swap is None else swap):
+        return layout
+    out = []
+    for line in layout.source.split("\n"):
+        tokens = _TOKEN.findall(line)
+        swapped = line
+        if tokens[0] == tokens[-1]:
+            head = line[: -len(tokens[0])]
+            for body in ("*!*+", "*!*"):
+                if head.endswith(body):
+                    swapped = head[: -len(body)] + "*!*!" + body[3:] + tokens[0]
+                    break
+            else:
+                raise AssertionError(f"Emblema halt line without a halt body: {line}")
+        out.append(swapped)
+    source = "\n".join(out)
     spans = tuple(match.span() for match in re.finditer(r"\$", source))
     return TemplateLayout(source, spans, layout.setters)
 
@@ -472,7 +516,7 @@ def emblema_request(request: GenerationRequest) -> TemplateLayout:
         shared = shared_emblema(request.table, used, len(lookup.source), halves=halves)
         if shared is not None and len(shared.source) < len(lookup.source):
             lookup = shared
-    return _self_halted(lookup)
+    return _on_a(_self_halted(lookup))
 
 
 def emblema_balance_request(request: BalanceRequest) -> TemplateLayout:
@@ -480,11 +524,14 @@ def emblema_balance_request(request: BalanceRequest) -> TemplateLayout:
     default = request.template_source()
     best, chosen = balance_score(default.source), None
     lookups = _lookups(request.table)
+    # Line breaks move no command, so a lookup ends on one register at every width.
+    swaps = [_ends_on_b(_broken(lookup)) for lookup in lookups]
     width = 1
     # A line past the best side cannot shorten it.
     while width <= best[0]:
-        for lookup in lookups:
-            if (score := balance_score(_broken(lookup, width).source)) < best:
-                best, chosen = score, (lookup, width)
+        for lookup, swap in zip(lookups, swaps, strict=True):
+            layout = _on_a(_broken(lookup, width), swap=swap)
+            if (score := balance_score(layout.source)) < best:
+                best, chosen = score, layout
         width += 1
-    return default if chosen is None else _broken(*chosen)
+    return default if chosen is None else chosen

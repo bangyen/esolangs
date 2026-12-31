@@ -200,3 +200,7 @@ scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.forbin.generator:forbin_request"
 notes = "The mask program defines the last input's complement only where a mask or the list reads it; its name is still taken, so the names after it hold. It only removes characters from a candidate, so no program grows: 0 longer on random n=8..14, the 12 tables and the guard at n=5..12; 12 tables 0.999 (3 shorter)."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries]
+input = "`in` reads the next bit and raises at EOF, as Brainfuck does, so the wiki's cat example prints its input and stops."

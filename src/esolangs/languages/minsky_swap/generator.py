@@ -17,7 +17,7 @@ rows jumps to its leaf.  A symmetric table with every input used adds each bit
 once and jumps a cascade over the count (:func:`_counted`).
 
 A ``width`` switches to RMSN, one command a line (:func:`_rmsn`): there an
-input is a jump to line 5 or 6, a register at 0, and the diagram's node picks
+input is a jump to line 1 or 2, a register at 0, and the diagram's node picks
 the way back.
 
 Size:
@@ -62,11 +62,11 @@ MINSKY_SWAP_PAIR = ("*", "+")
 
 _LEAF = {"1": 2, "0": 3}
 
-#: RMSN's input: a ``decnz`` on a register at 0, so a jump to line 5 (a 0) or 6
+#: RMSN's input: a ``decnz`` on a register at 0, so a jump to line 1 (a 0) or 2
 #: (a 1).  Nine wide, the narrowest pair the notation has with no blank: the
 #: commands are ``inc();`` (6), ``swap();`` (7), ``decnz();`` (8) and
 #: ``decnz(N);`` (9 for one digit), and only the last comes in two texts.
-_RMSN_PAIR = ("decnz(5);", "decnz(6);")
+_RMSN_PAIR = ("decnz(1);", "decnz(2);")
 
 type _Target = int | str
 
@@ -487,14 +487,15 @@ def _diagram(table: str) -> tuple[list[TemplateToken], list[int]]:
 def _rmsn(table: str, n: int) -> TemplateLayout:
     """RMSN: the diagram again, an input a jump to one of two global lines.
 
-    Lines 2 to 4 are the leaves and halt, as in the compact header.  At an
-    input the pointer is on the first register, at 0, so ``decnz(5);`` (a 0)
-    or ``decnz(6);`` (a 1) jumps; line 5 jumps on to the 0's cascade, and line
-    6 swaps to the node and falls into the 1's.  Each cascade over the node
-    jumps into the ladder of ``inc();`` before the child's input, and its
-    ``swap();`` falls into that input.  Node values are unique over the whole
-    diagram, the root 0 and the smaller levels lower, so each ladder is as
-    short as its largest value.
+    At an input the pointer is on the first register, at 0, so ``decnz(1);``
+    (a 0) or ``decnz(2);`` (a 1) jumps; line 1 jumps on to the 0's cascade,
+    and line 2 swaps to the node and falls into the 1's.  Each cascade over
+    the node jumps into the ladder of ``inc();`` before the child's input, or
+    to a leaf, and the ladder's ``swap();`` falls into that input.  Line 1 is
+    also the start, with the node 0, so the start is node 0, whose 0's entry
+    is the root's ladder (its 1's is never taken).  Node values are unique
+    over the whole diagram, the root 1 and the smaller levels lower, so each
+    ladder is as short as its largest value.
     """
     lines: list[TemplateToken] = []
     slot = InputSlot(len(_RMSN_PAIR[0]))
@@ -506,38 +507,41 @@ def _rmsn(table: str, n: int) -> TemplateLayout:
         lines += [f"decnz({end});", *[slot] * n, "swap();"]
         return layout_tokens(lines, 1)
     levels = _levels(table)
-    value = {(0, node): 0 for node in levels[0]}
+    value = {(0, node): 1 for node in levels[0]}
     for d in sorted(range(1, len(levels)), key=lambda d: len(levels[d])):
         for node in levels[d]:
-            value[d, node] = len(value)
-    total = len(value)
-    zero = 8 + total  # the 0's cascade, after its ``swap();``
-    line = zero + total  # level 0's input
-    # Level d's ladder ends at its ``swap();``, ``before[d]``; level 0 has none.
+            value[d, node] = len(value) + 1
+    cascade = len(value) + 1  # each cascade's lines, the start's first
+    leaf = {1: 3 + cascade, 0: 4 + cascade}  # after the 1's cascade
+    zero = 7 + cascade  # the 0's cascade, after its ``swap();``
+    line = zero + cascade - 1
+    # Level d's ladder ends at its ``swap();``, ``before[d]``, its input after.
     before: dict[int, int] = {}
-    tops = [0] + [
-        max(value[d, node] for node in levels[d]) for d in range(1, len(levels))
-    ]
-    for d in range(1, len(levels)):
+    tops = [max(value[d, node] for node in levels[d]) for d in range(len(levels))]
+    for d in range(len(levels)):
         before[d] = line + tops[d] + 1
         line = before[d] + 1
     end = line + n - len(levels) + 1
 
     def entry(d: int, child: int) -> int:
         if child < 2:
-            return _LEAF[str(child)]
+            return leaf[child]
         return before[d + 1] - value[d + 1, child]
 
     by_value = sorted(value, key=value.__getitem__)
+    root = before[0] - value[0, next(iter(levels[0]))]
     cascades = {
-        bit: [f"decnz({entry(d, levels[d][node][bit])});" for d, node in by_value]
+        bit: [
+            f"decnz({root if bit == 0 else 1});",
+            *(f"decnz({entry(d, levels[d][node][bit])});" for d, node in by_value),
+        ]
         for bit in (0, 1)
     }
-    lines += [f"decnz({zero + total});", "inc();", "swap();", f"decnz({end});"]
     lines += [f"decnz({zero - 1});", "swap();", *cascades[1]]
+    lines += ["inc();", "swap();", f"decnz({end});"]
     lines += ["swap();", *cascades[0]]
     for d in range(len(levels)):
-        lines += ["inc();"] * tops[d] + ["swap();"] * (d > 0) + [slot]
+        lines += ["inc();"] * tops[d] + ["swap();", slot]
     lines += [slot] * (n - len(levels)) + ["swap();"]
     return layout_tokens(lines, 1)
 

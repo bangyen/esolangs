@@ -317,9 +317,9 @@ class TestWhatHappensWhenAProgramIsUnderfed:
                 # declare and nothing that could detect it.  Exempted by
                 # its shape rather than by its name.
                 continue
-            if facts.input_shape == "row_number":
-                # The row is one integer: ``1 0`` encodes as row 2's ``3``,
-                # a whole token, so the read never reaches EOF.
+            if facts.input_shape == "row_digits":
+                # The row is one integer: ``1 0`` encodes as ``110``, a whole
+                # token, so the read never reaches EOF.
                 continue
             declared = bool(facts.eof_is_a_value)
             for probe in self.PROBES:

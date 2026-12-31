@@ -17,14 +17,12 @@ from esolangs.runtime._validate import (
     check_width,
 )
 from esolangs.runtime.source_hints import with_hint
-from esolangs.settings import DialectSettings, dialect_options, effective_settings
 
 
 def _is_template_for(
     template: TemplateArtifact,
     name: str,
     truth_table: str,
-    settings: DialectSettings | None,
     *,
     width: int | None,
     catalog: Catalog,
@@ -34,10 +32,8 @@ def _is_template_for(
     Compare wrapping using the language's whitespace rules, with slots
     spelled in the generator's marker.
     """
-    from esolangs.operations.generation import _generate, _generation_settings
+    from esolangs.operations.generation import _generate
 
-    options = {} if settings is None else DialectSettings.options(settings)
-    settings = _generation_settings(name, options, settings, catalog=catalog)
     probes = TemplateProbes()
 
     @cache
@@ -45,8 +41,6 @@ def _is_template_for(
         return _generate(
             name,
             truth_table,
-            options,
-            settings,
             width=layout if isinstance(layout, int) else None,
             balance=layout == "balanced",
             catalog=catalog,
@@ -99,15 +93,12 @@ def instantiate(
     *,
     width: int | None = None,
     truth_table: str | None = None,
-    settings: DialectSettings | None = None,
     catalog: "Catalog | None" = None,
 ) -> ProgramArtifact[str]:
     """Fill a parameterized generator's template with ``bits``.
 
     Hand substitution fails: each language spells a set-input its own way.  A
     TemplateArtifact from :func:`esolangs.generate` retains explicit bindings.
-    Retained dialect choices follow the filled program. Explicit ``settings``
-    can supply choices the template does not retain.
 
     Args:
         template: The TemplateArtifact returned by :func:`esolangs.generate` or
@@ -155,11 +146,10 @@ def instantiate(
     if resolve_origin(template.language, catalog=catalog) != name:
         raise TemplateError(f"template belongs to {template.language}, not {name}")
     bits = _check_template_bits(name, bits, len(template.bindings.setters))
-    settings = effective_settings(name, template, settings, catalog=catalog)
     if truth_table is not None:
         truth_table = check_table_text(truth_table)
         if not _is_template_for(
-            template, name, truth_table, settings, width=width, catalog=catalog
+            template, name, truth_table, width=width, catalog=catalog
         ):
             raise with_hint(
                 TemplateError(
@@ -169,18 +159,7 @@ def instantiate(
                 ),
                 "regenerate the template from the intended language and truth table",
             )
-    else:
-        # With a table, generation validates the effective dialect.
-        dialect_options(
-            name,
-            settings,
-            catalog=catalog,
-            validate_defaults=True,
-            _sparse_validated=True,
-        )
-    return _fill_checked_template(
-        name, template, bits, width=width, settings=settings, catalog=catalog
-    )
+    return _fill_checked_template(name, template, bits, width=width, catalog=catalog)
 
 
 def _fill_checked_template(
@@ -189,18 +168,13 @@ def _fill_checked_template(
     bits: list[int],
     *,
     width: int | None,
-    settings: DialectSettings | None,
     catalog: Catalog,
 ) -> ProgramArtifact[str]:
-    """Fill and wrap a template after its owner, dialect and row are checked."""
+    """Fill and wrap a template after its owner and row are checked."""
     filled = TemplateArtifact.fill(template, bits)
     program = wrap_program(
         filled.source, catalog.languages[name].id, width, catalog=catalog
     )
-    if (
-        program is not filled.source
-        or settings is not filled.settings
-        or filled.language != name
-    ):
-        filled = ProgramArtifact(program, name, settings=settings)
+    if program is not filled.source or filled.language != name:
+        filled = ProgramArtifact(program, name)
     return bind_catalog(filled, catalog)

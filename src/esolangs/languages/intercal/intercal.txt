@@ -1,7 +1,8 @@
-PLEASE : 1 <-
-#8 ~ ' ? #3 $
-" #0 $ #1 " '
+PLEASE WRITE IN
+.1 + .2
+DO : 1 <- #8 ~
+' ? #3 $ " .1 $
+.2 " '
 DO READ OUT #0
 $ " #1 ~ : 1 "
-$ #1
-DO GIVE UP
+$ #1 DO GIVE UP

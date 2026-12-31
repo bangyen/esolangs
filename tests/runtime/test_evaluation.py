@@ -51,7 +51,6 @@ def test_evaluate_files(name: str, tmp_path: Path, *, gzip: bool) -> None:
             name,
             terminating=esolangs.describe(name).answer_mode == "termination",
             isolated=False,
-            settings=program.settings,
             scale=None,
             max_output=None,
             max_memory=None,
@@ -64,9 +63,7 @@ def test_evaluate_files(name: str, tmp_path: Path, *, gzip: bool) -> None:
                 path,
                 gzip=gzip,
             )
-            loaded = esolangs.Language(name).from_file(
-                path, settings=program.settings, normalize=True
-            )
+            loaded = esolangs.Language(name).from_file(path, normalize=True)
             assert answer(loaded, "", 30) == expected
         return
     serialization.to_file(name, program, path, gzip=gzip)
@@ -269,17 +266,20 @@ def test_line_alphabet_accepts_empty_lines_and_distinct_crlf(alphabet, lines) ->
     scoped = _scoped_contract(input_shape="line_per_bit", alphabet=alphabet)
     for first_bit, second_bit in ((0, 1), (1, 0)):
         encoded = scoped.encode_inputs([first_bit, second_bit])
+        # Either alphabet needs the last newline: an empty last line or a CR.
         assert encoded == f"{alphabet[first_bit]}\n{alphabet[second_bit]}\n"
         io = ScriptedIO(encoded)
         assert (io.input_str(), io.input_str()) == (lines[first_bit], lines[second_bit])
         assert io.position() == len(encoded)
 
 
-@pytest.mark.parametrize(("shape", "first"), [("row_index", 1), ("row_number", 2)])
-def test_indexed_rows_ignore_the_alphabet(shape: str, first: int) -> None:
+@pytest.mark.parametrize(
+    ("shape", "encoded"),
+    [("row_index", ("1", "2")), ("row_digits", ("101", "110"))],
+)
+def test_indexed_rows_ignore_the_alphabet(shape: str, encoded: tuple[str, str]) -> None:
     scoped = _scoped_contract(input_shape=shape, alphabet=("x", "xx"))
-    assert scoped.encode_inputs([0, 1]) == f"{first}\n"
-    assert scoped.encode_inputs([1, 0]) == f"{first + 1}\n"
+    assert (scoped.encode_inputs([0, 1]), scoped.encode_inputs([1, 0])) == encoded
 
 
 def test_reversed_termination_contract_uses_its_declared_bit_order() -> None:
@@ -390,32 +390,6 @@ def test_evaluation_requires_unfilled_template_for_embedded_inputs() -> None:
     for target in (filled, api.prepare(filled)):
         with pytest.raises(esolangs.ArgumentError, match="pass the unfilled template"):
             target.evaluate([0])
-
-    declaration = api.catalog.languages[api.name]
-    schema = esolangs.DialectSchema(api.name, {"mode": (0, 1)}, {"mode": 0})
-    refusal = esolangs.ArgumentError("retained dialect refused")
-    calls = []
-
-    def reject(**choices):
-        calls.append(choices)
-        raise refusal
-
-    runtime = replace(declaration.runtime, dialect=reject, dialect_schema=schema)
-    scoped = Catalog([replace(declaration, runtime=runtime)]).bind(api.name)
-    tagged = replace(template, settings=esolangs.DialectSettings(schema, mode=0))
-    for operation in (
-        partial(scoped.instantiate, tagged),
-        partial(tagged.evaluate, catalog=scoped.catalog),
-    ):
-        for row, message in (([2], "each be 0 or 1"), ([0, 1], "1 input")):
-            with pytest.raises(esolangs.ArgumentError, match=message):
-                operation(row)
-            assert calls == []
-        with pytest.raises(esolangs.ArgumentError) as caught:
-            operation([1])
-        assert caught.value is refusal
-        assert calls == [{"mode": 0}]
-        calls.clear()
 
 
 @pytest.mark.medium

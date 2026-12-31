@@ -28,7 +28,6 @@ from esolangs.runtime._source import (
 )
 from esolangs.runtime._validate import _has_backing_type
 from esolangs.runtime.source_hints import display_label, with_hint
-from esolangs.settings import DialectSettings, effective_settings
 
 
 def _terminated_text(
@@ -67,7 +66,6 @@ def _native_file_bytes(
             png.write_source(
                 body,
                 record.language,
-                record.settings,
                 record.scale,
                 input_arity=record.input_arity,
             ),
@@ -95,7 +93,6 @@ def to_file(
     program: ProgramSource,
     path: str | PathLike[str],
     *,
-    settings: DialectSettings | None = None,
     gzip: bool = False,
     normalize: bool = False,
     catalog: Catalog | None = None,
@@ -109,21 +106,18 @@ def to_file(
     including gzip exports. Native import normalizes line endings to LF and
     removes the added terminator.
     An existing file is replaced after encoding and writing succeed.
-    ``settings`` can add choices to an artifact's retained settings.
-    PNG metadata records the result and any input arity.
-    Use :func:`esolangs.serialization.to_json` to retain text artifacts' settings
-    and input arity or to preserve templates with their setters.
+    PNG metadata records the language, scale and any input arity.
+    Use :func:`esolangs.serialization.to_json` to retain text artifacts' input
+    arity or to preserve templates with their setters.
 
     Raises:
         UnknownLanguageError: ``language`` is not registered.
         ArgumentError: ``gzip`` or ``normalize`` is not a Boolean flag,
-            ``path`` is not a str or PathLike, or is empty, or ``settings``
-            is invalid for the language.
+            ``path`` is not a str or PathLike, or is empty.
         TemplateError: ``program`` is an unfilled template.
         ProgramNotFoundError: ``program`` is a Path that does not exist.
-        ProgramError: The record belongs to another language, a supplied
-            setting conflicts with a retained one, the source cannot be read
-            or encoded, or the file cannot be written.
+        ProgramError: The record belongs to another language, the source
+            cannot be read or encoded, or the file cannot be written.
         GeneratorCapError: Plain text exceeds its raw-export budget, or
             adding a native terminator exceeds its generation or gzip budget.
         MissingDependencyError: A raster needs ``esolangs[image]`` for PNG.
@@ -156,7 +150,6 @@ def to_file(
             (str, bytes, Raster, CompressedText, ProgramArtifact, TemplateArtifact),
         )
         if consumes_source and gzip and runtime.source_kind is SourceKind.RASTER:
-            effective_settings(origin, program, settings, catalog=catalog)
             raise ProgramError("gzip export requires text; rasters use PNG")
         publish: Callable[[Iterable[bytes]], None] | None = None
         unavailable: OSError | ValueError | None = None
@@ -164,7 +157,6 @@ def to_file(
             publish = reservation.enter_context(reserve_staged(target))
         except (OSError, ValueError) as error:
             if consumes_source:
-                effective_settings(origin, program, settings, catalog=catalog)
                 raise ProgramError(
                     f"cannot save program to {display_label(target.spelling)}: {error}"
                 ) from error
@@ -173,7 +165,6 @@ def to_file(
         record = read_artifact(
             origin,
             program,
-            settings=settings,
             catalog=catalog,
             preserve_compression=True,
         )

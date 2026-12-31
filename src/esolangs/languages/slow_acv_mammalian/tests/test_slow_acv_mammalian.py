@@ -75,20 +75,16 @@ class TestMammalian:
             monkeypatch=monkeypatch,
         )
 
-    @pytest.mark.parametrize(("io_modulus", "printed"), [(None, "\x01"), (256, "\x00")])
-    def test_printed_values_wrap_at_the_io_modulus(
-        self, io_modulus: int | None, printed: str
-    ) -> None:
-        """PRONOUNCE prints ``acc`` modulo 255 ("modulo 255"), or 256 if asked."""
+    def test_printed_values_wrap_at_the_io_modulus(self) -> None:
+        """PRONOUNCE prints ``acc`` modulo 255 ("modulo 255")."""
         # SEED puts 1 in lst[0]; ACCEPT folds 0xff against acc 0 and appends
         # it; DIGEST xors the accumulator with the sum, giving 256.
         io = ScriptedIO("\xff\n")
-        settings = {} if io_modulus is None else {"io_modulus": io_modulus}
-        machine = _Machine("SEED ACCEPT DIGEST PRONOUNCE", io, **settings)
+        machine = _Machine("SEED ACCEPT DIGEST PRONOUNCE", io)
         while not machine.halted:
             machine.step()
         assert machine.acc == 256
-        assert machine.io.getvalue() == printed
+        assert machine.io.getvalue() == "\x01"
 
     def test_seed_wraps_its_register_at_a_byte(self, monkeypatch) -> None:
         """``SEED``'s addition wraps too, at the same 256."""
@@ -97,19 +93,16 @@ class TestMammalian:
             machine.step()
         assert machine.lst[0] == (0,)
 
-        import esolangs
         from esolangs.languages.slow_acv_mammalian import interpreter
         from tests.support.prepared_support import check_image_reuse
 
-        settings = esolangs.Language("SLOW ACV MAMMALIAN").settings(io_modulus=256)
         check_image_reuse(
             "SLOW ACV MAMMALIAN",
             "SEED ACCEPT\nDIGEST PRONOUNCE",
             interpreter,
             "_prepare_source",
             monkeypatch,
-            cases=(("ÿ", "\x00"), ("A", "B"), ("B", "C")),
-            settings=settings,
+            cases=(("ÿ", "\x01"), ("A", "B"), ("B", "C")),
         )
 
     def test_sprint_needs_a_position_inside_the_array(self) -> None:
@@ -149,16 +142,13 @@ class TestPartial:
         assert after == (6, 10, 14, 6)
 
     def test_excrete_stores_the_accumulator_modulo_the_io_modulus(self) -> None:
-        """``EXCRETE`` appends ``acc % 255`` by default and clears ``acc``."""
+        """``EXCRETE`` appends ``acc % 255`` and clears ``acc``."""
         after, acc = _partial(2, (), 256)
         assert acc == 0
         assert after == (1,)
-        after, acc = _partial(2, (), 256, 256)
+        after, acc = _partial(2, after, 321)
         assert acc == 0
-        assert after == (0,)
-        after, acc = _partial(2, after, 321, 256)
-        assert acc == 0
-        assert after == (0, 65)
+        assert after == (1, 66)
 
 
 class TestTotal:
@@ -213,7 +203,10 @@ class TestLeapfrog:
         assert machine.halted
 
     def test_the_target_subtracts_the_head_from_the_accumulator(self) -> None:
-        """``target`` is ``acc - head - 1``, so a larger head jumps lower."""
+        """The count is ``acc - head``, so a larger head jumps lower.
+
+        8 - 5 names the third instruction, which runs next.
+        """
         machine = _Machine("LEAPFROG PRONOUNCE PRONOUNCE PRONOUNCE", IO())
         machine.lst = (
             *machine.lst[:0],
@@ -223,7 +216,7 @@ class TestLeapfrog:
         machine.acc = 8
         machine.step()
         assert not machine.halted
-        assert machine.ind == 3
+        assert machine.ind == 2
 
     def test_leapfrog_reads_the_last_cell_to_decide_whether_to_jump(self) -> None:
         """The guard is the array's *last* value, not its second."""
@@ -246,46 +239,23 @@ class TestContract(SnapshotContract):
     stepping_program = "SEED PRONOUNCE"
 
 
-@pytest.mark.parametrize("cell_modulus", [255, 256])
-def test_conflagrate_uses_cell_modulus(cell_modulus: int) -> None:
+def test_conflagrate_wraps_at_the_cell_modulus() -> None:
     arrays = ((512, 254),) + ((),) * 22
-    assert _total(1, arrays, cell_modulus)[0] == (510, 256 % cell_modulus)
+    assert _total(1, arrays)[0] == (510, 0)
 
 
-@pytest.mark.parametrize("io_modulus", [255])
-def test_excrete_uses_io_modulus_without_changing_seed(io_modulus: int) -> None:
-    machine = _Machine("EXCRETE SEED", ScriptedIO(), io_modulus=io_modulus)
+def test_excrete_uses_io_modulus_without_changing_seed() -> None:
+    machine = _Machine("EXCRETE SEED", ScriptedIO())
     machine.acc = 256
     machine.step()
-    assert machine.lst[0] == (0, 256 % io_modulus)
+    assert machine.lst[0] == (0, 1)
     assert machine.acc == 0
     machine.step()
-    assert machine.lst[0] == (1, 256 % io_modulus)
-
-
-@pytest.mark.parametrize(
-    "settings",
-    [
-        {"cell_modulus": 254},
-        {"cell_modulus": 256.0},
-        {"io_modulus": 254},
-        {"io_modulus": 255.0},
-    ],
-)
-def test_unsupported_moduli_are_rejected_before_execution(settings) -> None:
-    for entry in (_Machine, run):
-        with pytest.raises(ValueError, match="modulus must"):
-            entry("PRONOUNCE", ScriptedIO(), **settings)
-
-
-def test_unsupported_leapfrog_resume_is_rejected_before_execution() -> None:
-    for entry in (_Machine, run):
-        with pytest.raises(ValueError, match="leapfrog_resume must be after or at"):
-            entry("PRONOUNCE", ScriptedIO(), leapfrog_resume="during")
+    assert machine.lst[0] == (1, 1)
 
 
 @pytest.mark.medium
-def test_leapfrog_resume_readings_diverge_on_a_searched_witness() -> None:
+def test_leapfrog_readings_diverge_on_a_searched_witness() -> None:
     from .oracle_checks import check_raw_slow_acv_mammalian
 
     check_raw_slow_acv_mammalian()
@@ -297,12 +267,20 @@ def test_leapfrog_resume_readings_diverge_on_a_searched_witness() -> None:
     outputs = {}
     for resume in ("after", "at"):
         io = ScriptedIO("")
-        run(program, io, leapfrog_resume=resume)
+        run(program, io, resume_after=resume == "after")
         outputs[resume] = io.getvalue()
     assert outputs == {"after": "\x03\x02", "at": "\x03\x04"}
     io = ScriptedIO("")
     run(program, io)
-    assert io.getvalue() == outputs["after"]
+    assert io.getvalue() == outputs["at"]
+
+
+def test_leapfrog_runs_the_instruction_it_names() -> None:
+    """The page's "jump to the (x - first value in array)th instruction"."""
+    import esolangs
+
+    program = "SEED DIGEST SEED DIGEST PRONOUNCE LEAPFROG"
+    assert esolangs.run("SLOW ACV MAMMALIAN", program).unwrap().output == "\x03\x04"
 
 
 @pytest.mark.medium
@@ -314,7 +292,7 @@ def test_malformed_source_carries_a_repair_hint() -> None:
 
 def test_slow_acv_mammalian_looping_run_is_detected_as_a_cycle() -> None:
     # LEAPFROG jumps back to a point that reproduces the exact same state
-    code = "CONFLAGRATE SEED SEED DIGEST FISSION LEAPFROG"
+    code = "SEED SEED DIGEST FISSION LEAPFROG"
     machine = SlowAcvMammalian(code, ScriptedIO())
     assert run_until_halt_or_cycle(machine) is False
 

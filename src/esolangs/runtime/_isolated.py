@@ -42,7 +42,6 @@ from esolangs.runtime._worker_response import (
     _WorkerResponse,
 )
 from esolangs.runtime.source_hints import with_hint
-from esolangs.settings import DialectSettings
 
 _ACQUISITION_STARTED: ContextVar[float | None] = ContextVar(
     "_ACQUISITION_STARTED", default=None
@@ -103,7 +102,6 @@ def execute_isolated(
     scale: int | None = None,
     max_output: int | None = None,
     max_memory: int | None = None,
-    settings: DialectSettings | None = None,
     max_steps: int | None = None,
     execution_timeout: float | None = None,
     preparation_timeout: float | None = None,
@@ -125,7 +123,6 @@ def execute_isolated(
         scale=scale,
         max_output=max_output,
         max_memory=max_memory,
-        settings=settings,
         max_steps=max_steps,
         execution_timeout=execution_timeout,
         preparation_timeout=preparation_timeout,
@@ -155,7 +152,6 @@ def _invoke_worker(
     scale: int | None = None,
     max_output: int | None = None,
     max_memory: int | None = None,
-    settings: DialectSettings | None = None,
     max_steps: int | None = None,
     execution_timeout: float | None = None,
     preparation_timeout: float | None = None,
@@ -189,8 +185,8 @@ def _invoke_worker(
     timeout = checked_timeout
     name = catalog.resolve(language)
     check_worker_runtime(name, catalog)
-    settings, scale = _check_source_options(
-        name, program, settings, scale, catalog=catalog, _loaded=_loaded
+    scale = _check_source_options(
+        name, program, scale, catalog=catalog, _loaded=_loaded
     )
     seed = check_seed(seed)
     check_seed_for(name, seed, catalog=catalog)
@@ -223,9 +219,7 @@ def _invoke_worker(
                 artifact = check_program(
                     name,
                     program,
-                    settings=settings,
                     catalog=catalog,
-                    _settings_validated=True,
                 )
             if stopped():
                 return None
@@ -237,7 +231,6 @@ def _invoke_worker(
                 name,
                 artifact.source,
                 "",
-                settings=artifact.settings,
                 seed=seed,
                 scale=retained_scale,
                 max_memory=max_memory,
@@ -247,8 +240,6 @@ def _invoke_worker(
                     preparation_deadline is not None or execution_timeout is not None
                 ),
                 termination=termination,
-                catalog=catalog,
-                _settings_validated=True,
                 chunked=True,
                 stopped=stopped,
             )
@@ -393,7 +384,6 @@ def termination_result_isolated(
     stdin: str,
     timeout: float,
     *,
-    settings: DialectSettings | None = None,
     max_output: int | None = None,
     max_memory: int | None = None,
     max_steps: int | None = None,
@@ -407,7 +397,6 @@ def termination_result_isolated(
         source,
         stdin,
         timeout,
-        settings=settings,
         max_output=max_output,
         max_memory=max_memory,
         max_steps=max_steps,

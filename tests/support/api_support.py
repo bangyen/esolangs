@@ -56,7 +56,6 @@ PUBLIC_MEMBERS = {
         "bind",
         "source",
         "language",
-        "settings",
         "scale",
         "input_arity",
         "evaluate",
@@ -66,7 +65,6 @@ PUBLIC_MEMBERS = {
         "source",
         "language",
         "bindings",
-        "settings",
         "fill",
         "evaluate",
         "spans",
@@ -75,9 +73,7 @@ PUBLIC_MEMBERS = {
     },
     esolangs.TemplateBindings: {"char", "setters", "inputs", "fill"},
     esolangs.Language: {
-        "dialect",
         "catalog",
-        "settings",
         "from_source",
         "from_file",
         "prepare",
@@ -102,7 +98,6 @@ PUBLIC_MEMBERS = {
         "to_png",
         "upscaled",
     },
-    esolangs.DialectSettings: {"language", "options"},
     esolangs.BooleanEvaluation: {"answer", "observation", "termination"},
     esolangs.CompressedText: {
         "chunks",
@@ -126,7 +121,6 @@ PUBLIC_MEMBERS = {
         "parameterized",
         "source_suffix",
     },
-    esolangs.DialectSchema: {"language", "choices", "defaults", "validate"},
     debugger_api.Debugger: {
         "read_cell",
         "break_at",

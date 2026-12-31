@@ -70,8 +70,10 @@ class TestParameterizedBack:
                         written.sample(_capture_workspace(machine))
                         assert read_answer("Back", machine.output) == bit
                         if width is None:
+                            # Four more since the row turns down and back west
+                            # onto the halt: a row bit and the beam's turns.
                             assert written.bits == (
-                                n + 3 + (3 * n + int(bit)).bit_length() + n.bit_length()
+                                n + 7 + (3 * n + int(bit)).bit_length() + n.bit_length()
                             )
                     assert len(sizes) == 1
 
@@ -90,7 +92,8 @@ class TestParameterizedBack:
             assert read_answer("Back", machine.output) == expected
             commands = max(commands, steps)
             bits = max(bits, written.bits)
-        assert (commands, bits) == (154, 32)
+        # (154, 32) until the walk cleared its marks and halted west (2026-12-30).
+        assert (commands, bits) == (200, 32)
         _check_preload_witnesses()
 
     def test_a_falling_beam_reuses_the_next_zero_subtree(self) -> None:
@@ -135,7 +138,8 @@ class TestParameterizedBack:
         for n, bit, options, template in constant_artifacts("Back", range(1, 13)):
             assert template.source.count(TEMPLATE_CHAR) == n
             if not options:
-                assert len(template.source) == 3 * n + 1 + int(bit)
+                # The row, a turn down at its end, and the row back to the halt.
+                assert len(template.source) == 6 * n + 3 + 2 * int(bit)
             rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
             for row in rows:
                 bits = list(map(int, format(row, f"0{n}b")))
@@ -145,7 +149,7 @@ class TestParameterizedBack:
                 machine = _Machine(program.source.splitlines(), io)
                 written = WrittenState(machine.workspace_snapshot())
                 steps = 0
-                while not machine.halted and steps < 3 * n + 4:
+                while not machine.halted and steps < 3 * n + 6:
                     machine.step()
                     written.sample(machine.workspace_snapshot())
                     steps += 1
@@ -156,13 +160,14 @@ class TestParameterizedBack:
                 written.sample(machine.workspace_snapshot())
                 assert io.getvalue().split()[1 + n] == f"[{bit}]"
                 if not options:
-                    assert steps + 1 == 3 * n + 2 + int(bit) - row.bit_count()
+                    assert steps + 1 == 3 * n + 4 + int(bit) - row.bit_count()
                     assert (
                         written.bits
-                        == n + 3 + (3 * n + int(bit)).bit_length() + n.bit_length()
+                        == n + 7 + (3 * n + int(bit)).bit_length() + n.bit_length()
                     )
         # 12,681 before the tree cleared the inputs it reads (2026-12-30).
-        assert three_input_corpus_size("Back") == 13299
+        # 13,299 until the constant row turned back west onto its halt (2026-12-30).
+        assert three_input_corpus_size("Back") == 13322
 
     def test_tree_uses_tape_decision_nodes(self) -> None:
         """The reflected decision tree retains its skip and both mirrors."""

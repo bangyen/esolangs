@@ -564,7 +564,6 @@ def test_png_metadata_writer_preserves_data_after_iend(
     metadata = {
         "version": 1,
         "language": api.name,
-        "settings": None,
         "scale": None,
         "input_arity": 1,
     }
@@ -576,7 +575,7 @@ def test_png_metadata_writer_preserves_data_after_iend(
 
     for tagged in (
         png.write_metadata(raw + suffix, metadata),
-        png.attach_source_metadata(raw + suffix, api.name, None, None, input_arity=1),
+        png.attach_source_metadata(raw + suffix, api.name, None, input_arity=1),
     ):
         assert tagged == expected
         path.write_bytes(tagged)
@@ -777,13 +776,6 @@ assert esolangs.Raster.from_png(data).rows == raster.rows
         {"language": True},
         {"scale": 0},
         {"scale": True},
-        {"settings": []},
-        {"settings": {"unknown": "value"}},
-        {"settings": {"cell_modulus": {"integer": "bad-value"}}},
-        {
-            "language": one(source_kind="raster", dialect_settings={})[0],
-            "settings": {"cell_modulus": 2},
-        },
     ],
 )
 def test_bad_source_metadata_is_a_program_error(fields) -> None:
@@ -791,7 +783,7 @@ def test_bad_source_metadata_is_a_program_error(fields) -> None:
 
     data = png.write_rgb((((1, 2, 3),),))
     data = png.write_metadata(
-        data, {"version": 1, "language": None, "scale": None, "settings": None} | fields
+        data, {"version": 1, "language": None, "scale": None} | fields
     )
     with pytest.raises(ProgramError, match="not a readable PNG"):
         read_png_artifact(one(source_kind="raster")[0], data)
@@ -826,10 +818,10 @@ def test_duplicate_source_metadata_is_refused() -> None:
     with pytest.raises(ProgramError, match="duplicate"):
         read_png_artifact(one(source_kind="raster")[0], data)
     with pytest.raises(ProgramError, match="duplicate"):
-        png.attach_source_metadata(data, None, None, 1)
+        png.attach_source_metadata(data, None, 1)
     for body in (
         b'{"version":1,"version":1}',
-        b'{"version":1,"settings":{"cell_modulus":2,"cell_modulus":2}}',
+        b'{"version":1,"extra":{"key":2,"key":2}}',
         b'{"version":1,"input_arity":1,"input_arity":2}',
     ):
         plain = png.write_rgb((((1, 2, 3),),))
@@ -855,7 +847,7 @@ def test_source_metadata_bytes_require_utf8(encoding: str, tmp_path: Path) -> No
     api = esolangs.Language(one(source_kind="raster")[0])
     pixels = esolangs.Raster((((1, 2, 3),),))
     raw = pixels.to_png()
-    body = '{"version":1,"language":null,"settings":null,"scale":4}'.encode(encoding)
+    body = '{"version":1,"language":null,"scale":4}'.encode(encoding)
     data = raw[:-12] + _chunk(b"esOL", body) + raw[-12:]
     path = tmp_path / "source.png"
     path.write_bytes(data)
@@ -881,11 +873,9 @@ def test_source_metadata_ignores_only_valid_json_extensions(
     api = esolangs.Language(one(source_kind="raster")[0])
     pixels = esolangs.Raster((((1, 2, 3),),))
     raw = pixels.to_png()
-    body = (
-        '{"version":1,"language":null,"settings":null,"scale":null,"extra":'
-        + token
-        + "}"
-    ).encode("ascii")
+    body = ('{"version":1,"language":null,"scale":null,"extra":' + token + "}").encode(
+        "ascii"
+    )
     data = raw[:-12] + _chunk(b"esOL", body) + raw[-12:]
     path = tmp_path / "source.png"
     path.write_bytes(data)
@@ -896,7 +886,7 @@ def test_source_metadata_ignores_only_valid_json_extensions(
     assert esolangs.Raster.from_png(data) == pixels
     if token == "1e5000":
         assert api.from_file(path) == api.from_json(document) == api.from_source(pixels)
-        tagged = png.attach_source_metadata(data, api.name, None, None, input_arity=1)
+        tagged = png.attach_source_metadata(data, api.name, None, input_arity=1)
         assert b"1e5000" in tagged
         path.write_bytes(tagged)
         assert api.from_file(path) == replace(api.from_source(pixels), input_arity=1)
@@ -946,14 +936,14 @@ def test_png_operations_use_stored_bytes() -> None:
         png.write_metadata(damaged, metadata)
 
     substitute = other
-    assert png.attach_source_metadata(raw, None, None, None) is raw
-    plain = png.attach_source_metadata(AlternateBytes(raw), None, None, None)
+    assert png.attach_source_metadata(raw, None, None) is raw
+    plain = png.attach_source_metadata(AlternateBytes(raw), None, None)
     assert type(plain) is bytes
     assert plain == raw
     assert png.write_metadata(AlternateBytes(raw), metadata) == tagged
     assert png.attach_source_metadata(
-        AlternateBytes(raw), None, None, None, input_arity=1
-    ) == png.attach_source_metadata(raw, None, None, None, input_arity=1)
+        AlternateBytes(raw), None, None, input_arity=1
+    ) == png.attach_source_metadata(raw, None, None, input_arity=1)
 
 
 @pytest.mark.parametrize("number", [float("nan"), float("inf"), float("-inf")])
@@ -966,16 +956,13 @@ def test_metadata_writer_refuses_nonstandard_json_numbers(number: float) -> None
 
 
 @pytest.mark.parametrize("language", one(source_kind="raster"))
-def test_png_writer_retains_dialect_owner(language: str, tmp_path: Path) -> None:
+def test_png_writer_resolves_a_scoped_owner(language: str, tmp_path: Path) -> None:
     installed = esolangs.Language(language)
     original = installed.catalog.languages[language]
     name, alias = "Scoped Raster", "Private Drawing"
-    schema = esolangs.DialectSchema(name, {"ink": (0, 1)}, {"ink": 0})
-    runtime = replace(original.runtime, dialect=lambda **_: {}, dialect_schema=schema)
     declaration = replace(
         original,
         name=name,
-        runtime=runtime,
         id="",
         aliases=(alias, language),
         backend=None,
@@ -983,100 +970,34 @@ def test_png_writer_retains_dialect_owner(language: str, tmp_path: Path) -> None
     api = Catalog([declaration]).bind(name)
     pixels = esolangs.Raster((((1, 2, 3),),))
     raw = pixels.to_png()
-    settings = api.settings(ink=1)
-    expected = esolangs.ProgramArtifact(pixels, name, settings=settings, scale=1)
-    canonical = png.attach_source_metadata(raw, name, settings, 1)
+    expected = esolangs.ProgramArtifact(pixels, name, scale=1)
+    canonical = png.attach_source_metadata(raw, name, 1)
     path = tmp_path / "source.png"
 
     for owner, options in (
-        (None, {}),
-        (None, {"catalog": api.catalog}),
         (name, {}),
-        ("scoped raster", {}),
+        ("scoped raster", {"catalog": api.catalog}),
         (alias, {"catalog": api.catalog}),
     ):
-        tagged = png.attach_source_metadata(raw, owner, settings, 1, **options)
-        assert tagged == png.write_source(pixels.rows, owner, settings, 1, **options)
+        tagged = png.attach_source_metadata(raw, owner, 1, **options)
+        assert tagged == png.write_source(pixels.rows, owner, 1, **options)
         assert tagged == canonical
         assert png.read_metadata(tagged)["language"] == name
         path.write_bytes(tagged)
         assert api.from_file(path) == expected
 
-    # An installed name can be an alias in a separate catalog. An empty
-    # settings object could otherwise be silently accepted by either owner.
-    empty = api.settings()
+    # An installed name can be an alias in a separate catalog.
     path.write_bytes(
-        png.attach_source_metadata(raw, language, empty, None, catalog=api.catalog)
+        png.attach_source_metadata(raw, language, None, catalog=api.catalog)
     )
-    assert api.from_file(path).settings == empty
+    assert api.from_file(path).language == name
     with pytest.raises(esolangs.ProgramError, match="generated for Scoped Raster"):
         installed.from_file(path)
-    other = Catalog([replace(original, aliases=(name,))])
-    with pytest.raises(esolangs.ArgumentError, match="dialect settings belong to"):
-        png.attach_source_metadata(raw, None, settings, 1, catalog=other)
     with pytest.raises(esolangs.ArgumentError, match="catalog must be a Catalog"):
-        png.attach_source_metadata(raw, name, settings, 1, catalog=object())
+        png.attach_source_metadata(raw, name, 1, catalog=object())
 
-    unscoped = png.attach_source_metadata(raw, alias, None, None)
+    unscoped = png.attach_source_metadata(raw, alias, None)
     assert png.read_metadata(unscoped)["language"] == alias
-
-
-@pytest.mark.parametrize("language", one(source_kind="raster"))
-def test_png_writer_refuses_foreign_dialect_owner(language: str) -> None:
-    pixels = esolangs.Raster((((1, 2, 3),),))
-    raw = pixels.to_png()
-    settings = esolangs.Language(REFERENCE).settings()
-    for write in (
-        lambda: png.attach_source_metadata(raw, language, settings, 1),
-        lambda: png.write_source(pixels.rows, language, settings, 1),
-    ):
-        with pytest.raises(esolangs.ArgumentError, match="dialect settings belong to"):
-            write()
-
-
-@pytest.mark.parametrize(
-    "language", one(source_kind="raster", boolean_generator=True, width_effect="layout")
-)
-@pytest.mark.parametrize("choices", [{}, {"ink": 1}])
-def test_typed_png_writers_validate_dialect_schema(
-    language: str, choices: dict[str, int], tmp_path: Path
-) -> None:
-    api = esolangs.Language(language)
-    original = api.catalog.languages[language]
-    schema = esolangs.DialectSchema(language, {"ink": (0, 1)}, {"ink": 0})
-    runtime = replace(original.runtime, dialect=lambda **_: {}, dialect_schema=schema)
-    scoped = Catalog([replace(original, runtime=runtime, backend=None)]).bind(language)
-    artifact = api.generate("01")
-    assert isinstance(artifact, esolangs.ProgramArtifact)
-    pixels = artifact.source
-    assert isinstance(pixels, esolangs.Raster)
-    raw = pixels.to_png()
-    foreign = scoped.settings(**choices)
-    installed = api.settings()
-    path = tmp_path / "source.png"
-    metadata = {"scale": artifact.scale, "input_arity": artifact.input_arity}
-    for write in (
-        lambda settings, catalog=None: png.attach_source_metadata(
-            raw, language, settings, catalog=catalog, **metadata
-        ),
-        lambda settings, catalog=None: png.write_source(
-            pixels.rows, language, settings, catalog=catalog, **metadata
-        ),
-    ):
-        unscoped = write(foreign)
-        assert write(foreign, scoped.catalog) == unscoped
-        path.write_bytes(unscoped)
-        assert scoped.from_file(path) == replace(artifact, settings=foreign)
-
-        with pytest.raises(esolangs.ArgumentError, match="use a different schema"):
-            write(foreign, api.catalog)
-
-        tagged = write(installed, api.catalog)
-        assert tagged == write(installed)
-        path.write_bytes(tagged)
-        restored = api.from_file(path)
-        assert restored == replace(artifact, settings=installed)
-        assert [restored.evaluate([bit]).answer for bit in (0, 1)] == ["0", "1"]
 
 
 @pytest.mark.parametrize(
@@ -1093,10 +1014,8 @@ def test_typed_png_writers_reject_invalid_numeric_metadata(scale, arity, field) 
     raw = pixels.to_png()
     language = one(source_kind="raster")[0]
     for write in (
-        lambda: png.attach_source_metadata(
-            raw, language, None, scale, input_arity=arity
-        ),
-        lambda: png.write_source(pixels.rows, language, None, scale, input_arity=arity),
+        lambda: png.attach_source_metadata(raw, language, scale, input_arity=arity),
+        lambda: png.write_source(pixels.rows, language, scale, input_arity=arity),
     ):
         with pytest.raises(
             esolangs.ArgumentError, match=f"{field} must be a positive integer"
@@ -1116,8 +1035,8 @@ def test_typed_png_writers_require_a_nonblank_owner(owner, message) -> None:
     pixels = esolangs.Raster((((1, 2, 3),),))
     raw = pixels.to_png()
     for write in (
-        lambda: png.attach_source_metadata(raw, owner, None, 1),
-        lambda: png.write_source(pixels.rows, owner, None, 1),
+        lambda: png.attach_source_metadata(raw, owner, 1),
+        lambda: png.write_source(pixels.rows, owner, 1),
     ):
         with pytest.raises(esolangs.ArgumentError, match=f"PNG language {message}"):
             write()
@@ -1130,60 +1049,14 @@ def test_typed_png_writers_require_a_nonblank_owner(owner, message) -> None:
         read_png_artifact(one(source_kind="raster")[0], tagged)
 
 
-def test_typed_png_writers_reject_untyped_settings() -> None:
-    pixels = esolangs.Raster((((1, 2, 3),),))
-    raw = pixels.to_png()
-    language = one(source_kind="raster")[0]
-    settings = object()
-    for write in (
-        lambda: png.attach_source_metadata(raw, language, settings, 1),
-        lambda: png.write_source(pixels.rows, language, settings, 1),
-    ):
-        with pytest.raises(
-            esolangs.ArgumentError, match="settings must be a DialectSettings or None"
-        ):
-            write()
-
-
 @pytest.mark.parametrize("language", one(source_kind="raster"))
-def test_non_ascii_dialect_metadata_uses_utf8_only_when_needed(
-    language, tmp_path
-) -> None:
+def test_png_metadata_refuses_surrogates(language, tmp_path) -> None:
     pixels = esolangs.Raster((((0, 0, 0),),))
-    original = esolangs.Language(language).catalog.languages[language]
-    note = "é" * 4096
-    schema = esolangs.DialectSchema(language, {"note": ("é", note)}, {"note": "é"})
-    runtime = replace(original.runtime, dialect=lambda **_: {}, dialect_schema=schema)
-    api = Catalog([replace(original, runtime=runtime)]).bind(language)
+    api = esolangs.Language(language)
     path = tmp_path / "source.png"
-    ordinary = api.from_source(pixels, settings=api.settings(note="é"))
-    api.to_file(ordinary, path)
-    assert b'"note":"\\u00e9"' in path.read_bytes()
-
-    large = api.from_source(pixels, settings=api.settings(note=note))
-    api.to_file(large, path)
-    assert note.encode("utf-8") in path.read_bytes()
-    assert api.from_file(path) == large
-    assert api.from_json(api.to_json(large)) == large
-
-
-@pytest.mark.parametrize("language", one(source_kind="raster"))
-def test_declarations_cannot_persist_surrogate_metadata(language, tmp_path) -> None:
-    pixels = esolangs.Raster((((0, 0, 0),),))
-    original = esolangs.Language(language).catalog.languages[language]
-    schema = esolangs.DialectSchema(language, {"note": ("\ud800",)}, {"note": "\ud800"})
-    runtime = replace(original.runtime, dialect=lambda **_: {}, dialect_schema=schema)
-    api = Catalog([replace(original, runtime=runtime)]).bind(language)
-    path = tmp_path / "source.png"
-    record = api.from_source(pixels, settings=api.settings(note="\ud800"))
-    for save in (lambda: api.to_file(record, path), lambda: api.to_json(record)):
-        with pytest.raises(esolangs.ProgramError, match=r"UTF-8.*surrogates"):
-            save()
     raw = pixels.to_png()
     path.write_bytes(
-        raw[:-12]
-        + _chunk(b"esOL", b'{"version":1,"settings":{"note":"\\ud800"}}')
-        + raw[-12:]
+        raw[:-12] + _chunk(b"esOL", b'{"version":1,"extra":"\\ud800"}') + raw[-12:]
     )
     with pytest.raises(esolangs.ProgramError, match=r"UTF-8.*surrogates"):
         api.from_file(path)

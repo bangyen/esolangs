@@ -1,54 +1,28 @@
-r"""The simplest B-tapemark generator: a full decision tree with a halt a leaf.
+r"""The simplest B-tapemark generator: the lockstep lookup at one split and fold.
 
-A node runs west: it leaves ``%`` and ``\`` on the blank grid, reads an input
-above the ``\``, and turns south through ``0``.  A 0 swaps onto the ``\``, whose
-turn east meets the ``%`` that swaps back; a 1 goes on south.  The ``|`` then
-move to cells no node on the path has marked.
+Every input takes a slot, the lighter half columns; the program grid's ops fold
+in rows as wide as the table, their teeth four cells deep at most.
 """
+
+from esolangs.generation.projection import input_weights
+from esolangs.languages.b_tapemark import lockstep
+
+DEPTH = 4
 
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    cells: dict[tuple[int, int], str] = {}
-
-    def put(x: int, y: int, text: str) -> None:
-        cells.update(((x + i, y), char) for i, char in enumerate(text))
-
-    def draw(entries: str, top: int, lane: int) -> tuple[int, int]:
-        """Draw a subtree from row ``top``; return its entry row and the row below."""
-        if len(entries) == 1:
-            put(5, top, "!" + entries)
-            return top, top + 1
-        half = len(entries) // 2
-        zero, top = draw(entries[:half], top, lane - 1)
-        put(0, top, "/\\")
-        put(0, top + 1, "0-||")
-        put(0, top + 2, "||")
-        put(0, top + 3, "|\\\\*|%*")
-        put(0, top + 4, "|")
-        put(0, top + 5, "\\")
-        # A lane east of the subtrees takes each branch to its entry.
-        put(lane, zero, "\\")
-        put(lane, top + 1, "/")
-        put(lane, top + 5, "\\")
-        one, below = draw(entries[half:], top + 6, lane - 1)
-        put(lane, one, "/")
-        return top + 3, below
-
-    entry, height = draw(table, 0, n + 6)
-    put(n + 7, entry, "<")
-    return "\n".join(
-        "".join(cells.get((x, y), " ") for x in range(n + 8)).rstrip()
-        for y in range(height)
-    )
+    lookup = input_weights(table, n, essential=list(range(n)))
+    ops, cells = lockstep._plan(lookup, (n + 1) // 2)
+    wide = max(x for x, _ in cells) + 1
+    return lockstep._folded(ops, cells, max(wide, lockstep._NARROWEST), DEPTH)
 
 
 ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
-    "in-place lookup": ("placed", None),
-    "four rows a cell": ("in_place._quads", None),
-    "stack in two columns": ("in_place._COLUMNS", 1),
-    "state walk": ("walks", ()),
-    "pipe loop": ("pipe_loops", ()),
+    "counts of 1s": ("symmetric_lookup", None),
+    "splits": ("lockstep._splits", lambda used, _width: {(used + 1) // 2}),
+    "fold widths": ("lockstep._folds", lambda wide, _width: {wide}),
+    "fold depths": ("lockstep._DEPTHS", (DEPTH,)),
 }

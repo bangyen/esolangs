@@ -12,9 +12,7 @@ lands on a zero above the selected cell (random n=8 0.790, 2026-12-28).
 ROTfuck turns every command one step around its cycle after each executed
 command, so a character's meaning depends on how many commands have run.
 The generator writes brainfuck and :class:`_Builder` spells each command
-against the cycle in force, backward by default or forward by ``rotation``.
-The two cycles read the eight commands in opposite directions, each keeping
-``[`` and ``]`` adjacent, so the phase arithmetic is the same for both.
+against the cycle, which keeps ``[`` and ``]`` adjacent.
 
 A bracket seeks its partner before rotating, so a loop is sound when its ``[``
 and ``]`` execute at the same rotation modulo eight (the *phase*) and nothing
@@ -34,7 +32,7 @@ Size:
     O(T): one or two ``>`` and on average one ``+`` or ``-`` per pair of rows, the
     rest O(n) plus walk strides; n=10 random 1847: 1,503 chars, n=10 and:
     291 chars.
-    Constants: n+26+b chars, n+106+b commands in either rotation, b the answer.
+    Constants: n+26+b chars, n+106+b commands, b the answer.
 
 Decisions:
     A repeated block is not shared: a brainfuck copy is at least 19 commands
@@ -62,20 +60,14 @@ from esolangs.generation.projection import (
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tape_walk import cancelled
-from esolangs.languages.rotfuck.dialect import (
-    ROTFUCK_CYCLES,
-    validate_rotation,
-)
+from esolangs.languages.rotfuck.cycle import CYCLE
 from esolangs.runtime._program import Program
 
 __all__ = ["rotfuck"]
 
 #: Two net-zero pairs a rotation.  The second command follows the first in the cycle,
 #: so a seek that would see one as a bracket sees both, and no seek sees both pairs.
-_PAIRS = {
-    ROTFUCK_CYCLES["backward"]: ("-+", "<>"),
-    ROTFUCK_CYCLES["forward"]: ("+-", "><"),
-}
+_PAIRS = ("-+", "<>")
 
 #: Add 48 to the entry left of a zero carrier and print it.
 _PRINT = "++++++[<++++++++>-]<."
@@ -104,21 +96,19 @@ type _Select = Callable[[int, list[int], int], str]
 type _Tree = list[str | _Tree]
 
 
-def _rotfuck_rot(char: str, steps: int, cycle: str = ROTFUCK_CYCLES["backward"]) -> str:
+def _rotfuck_rot(char: str, steps: int) -> str:
     """Advance ``char`` ``steps`` steps along the ROTfuck rotation cycle."""
-    index = cycle.index(char)
-    return cycle[(index + steps) % 8]
+    index = CYCLE.index(char)
+    return CYCLE[(index + steps) % 8]
 
 
-def _shows(
-    cmd: str, seek: int, rot: int, cycle: str = ROTFUCK_CYCLES["backward"]
-) -> bool:
+def _shows(cmd: str, seek: int, rot: int) -> bool:
     """Whether ``cmd``, executing at ``rot``, reads as a bracket at ``seek``.
 
     A seek reads the whole program at one rotation, so a command that
     executes ``d`` steps after it shows there as ``rot^-d`` of itself.
     """
-    return _rotfuck_rot(cmd, seek - rot, cycle) in "[]"
+    return _rotfuck_rot(cmd, seek - rot) in "[]"
 
 
 class _UnplaceableError(Exception):
@@ -142,25 +132,24 @@ def _parse(text: str) -> _Tree:
 class _Builder:
     """Emitted source, the rotation it has reached, and the open seeks' phases."""
 
-    def __init__(self, cycle: str = ROTFUCK_CYCLES["backward"]) -> None:
-        """Start empty, at rotation zero, inside no loop, against ``cycle``."""
+    def __init__(self) -> None:
+        """Start empty, at rotation zero, inside no loop."""
         self.src: list[str] = []
         self.rot = 0
         self._seeks: list[int] = []
-        self.cycle = cycle
 
     def _hidden(self, cmd: str, rot: int) -> bool:
         """Whether ``cmd``, executing at ``rot``, shows as no bracket."""
-        return not any(_shows(cmd, seek, rot, self.cycle) for seek in self._seeks)
+        return not any(_shows(cmd, seek, rot) for seek in self._seeks)
 
     def _put(self, cmd: str) -> None:
         """Append the character that reads as ``cmd`` at the current rotation."""
-        self.src.append(_rotfuck_rot(cmd, -self.rot, self.cycle))
+        self.src.append(_rotfuck_rot(cmd, -self.rot))
         self.rot = (self.rot + 1) % 8
 
     def _pair(self, rot: int) -> str | None:
         """The pair for ``rot``: the first unless a seek sees it, then the second."""
-        steps, moves = _PAIRS[self.cycle]
+        steps, moves = _PAIRS
         if self._hidden(steps[0], rot):
             return steps
         return moves if self._hidden(moves[0], rot) else None
@@ -168,7 +157,7 @@ class _Builder:
     def _wrapped(self) -> str:
         """The pair for one command on, inside the other reversed."""
         inner = self._pair(self.rot + 1)
-        first, second = _PAIRS[self.cycle]
+        first, second = _PAIRS
         outer = second if inner == first else first
         if inner is None or not all(
             self._hidden(cmd, self.rot + at)
@@ -208,8 +197,7 @@ class _Builder:
         (the same phase) or as nothing (two to six apart); one apart, one of
         them reads as the other bracket.  Two apart is out too: two seeks
         that far apart ban all of ``+-><`` at one rotation, which no pad
-        crosses.  Both cycles keep ``[`` and ``]`` adjacent, so this set of
-        phases does not depend on the direction.  The body pads to seven
+        crosses.  The body pads to seven
         modulo eight, so its parity has to be odd: a body with an even item
         count opens with a ``[`` that cannot fire, because the cell that
         entered the loop is nonzero and the pads before it preserve that cell.
@@ -495,18 +483,17 @@ def _byte_picks(inputs: int) -> int:
     return max(0, inputs - 8, (inputs - 6) // 2)
 
 
-def rotfuck(truth_table: str, *, rotation: str = "backward") -> str:
-    """Return a ROTfuck program for ``truth_table`` (MSB first) in ``rotation``."""
-    return _program(truth_table, rotation=rotation)
+def rotfuck(truth_table: str) -> str:
+    """Return a ROTfuck program for ``truth_table`` (MSB first)."""
+    return _program(truth_table)
 
 
-def _program(truth_table: str, *, rotation: str = "backward") -> str:
+def _program(truth_table: str) -> str:
     """Build the rotated lookup, including a one-entry constant table."""
-    cycle = ROTFUCK_CYCLES[validate_rotation(rotation)]
     n = _validate_truth_table(truth_table)
 
     if (bit := constant_output(truth_table)) is not None:
-        out = _Builder(cycle)
+        out = _Builder()
         # Fresh cells hold the counter and ASCII 48=6*8; raw reads share cell zero.
         text = "," * n + ">++++++[>++++++++<-]>" + ("+" if bit == "1" else "") + "."
         out.emit(_parse(text))
@@ -526,11 +513,11 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
         ]
     programs = []
     for text in texts:
-        out = _Builder(cycle)
+        out = _Builder()
         out.emit(_parse(text))
         programs.append(out.text())
     for text in unplaced:
-        out = _Builder(cycle)
+        out = _Builder()
         # A byte route no padding places is left out of the race.
         with suppress(_UnplaceableError):
             out.emit(_parse(text))
@@ -545,7 +532,7 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
         # Placing only pads: a walk already past the best cannot win.
         if len(text) >= best:
             continue
-        out = _Builder(cycle)
+        out = _Builder()
         # A walk no padding places is left out of the race.
         with suppress(_UnplaceableError):
             out.emit(_parse(text))
@@ -558,7 +545,7 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
         # Raced last, so a tie keeps the others; pads only lengthen a text.
         if len(text) >= best:
             continue
-        out = _Builder(cycle)
+        out = _Builder()
         with suppress(_UnplaceableError):
             out.emit(_parse(text))
             programs.append(out.text())
@@ -577,4 +564,4 @@ def _summed(lookup: SignedSum) -> str:
 
 def rotfuck_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
-    return rotfuck(request.table, rotation=request.options.text("rotation"))
+    return rotfuck(request.table)

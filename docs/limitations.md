@@ -33,47 +33,113 @@ Unless a language says otherwise:
   few) final values of the depots, excluding depot 0". A result that is the
   whole state is one: in Stisp, "When the call stack is empty, execution is
   complete, and the result of the execution is the current expression."
+- An answer prints with no whitespace around it unless the page's output
+  instruction adds it: Befunge prints a computed bit with `,` of 48 plus the
+  bit, not with `.`, "print a number and a space".
 - A printed answer's two values (the whole token `answer_pattern` captures,
   in output and dump modes) are the same width, with no exceptions, so the
-  output's shape never reveals the answer, as with the setters. The whole
-  dump need not be. Termination mode prints nothing, so it has no shape.
+  output's shape never reveals the answer, as with the setters. So are the
+  two final outputs around them, the whole dump or printed text: a wider one
+  names the answer. A `final_dumps` record exempts the text around the answer.
+  Termination mode prints nothing, so it has no shape.
 - A printed answer is one fixed pair for the language: the token
   `answer_pattern` captures is one of the same two values for every input and
   every input count, and the pattern has no optional part around it, so
-  neither the row nor n changes how the answer is written. The whole dump
-  may vary, since it is state. Sonata writes `=` before the answer at every
+  neither the row nor n changes how the answer is written. Sonata writes `=` before the answer at every
   n: at n=1 no bare answer can negate, since the input `1` would have to be
   rewritten and yet be the answer `1` for the input `0`.
-- Two final outputs: for any one program the final output (dump or printed
-  text) takes exactly two values over its rows, one per answer. Everything
-  but the answer ends the same on every row, so a program cleans up before
-  it halts. A language that cannot records the proof in its `language.toml`
-  (`[answer_shape] final_dumps`): a reversible run is injective on states,
-  so it cannot map the 2^n inputs to two final states.
+- Two final outputs: the final output (dump or printed text) for each
+  answer is one fixed value for the language, the same on every row of every
+  table at every n, so the language has exactly two final outputs. Everything
+  but the answer ends the same on every row, so a program cleans up to one
+  fixed final state before it halts. A language whose page state forces the
+  output to vary between programs records the proof in its `language.toml`
+  (`[answer_shape] dumps_vary_with_n`) and steps down: everything in the
+  final output but the answer is blank (zeros, or the page's empty cell),
+  fixed parts such as a direction or a pointer's label are fixed, and the
+  output's extent is a stated function of the program, so the row changes
+  only the answer. The record `[answer_shape] dumps_extent` states the whole
+  output as a template: `{answer}` is the answer, `{count:text}` repeats
+  `text` (fields may nest, so a grid is rows of cells) count times, with count an expression in `n` and `length` (the
+  program's source length) using integers, `+ - * // %`, `max`, `min` and
+  `**`, whose exponent is over `n` alone and whose power is at most 2^20;
+  `{*:text}` repeats `text` any number of times, for a blank extent that
+  depends on the construction a table takes rather than on `n` or `length`
+  (docs/io.md marks such an extent as stated only up to the count of blank
+  repeats); `{{` and `}}` are braces, the rest is literal. Only a proof that the
+  outputs cannot be stated so exempts a language entirely:
+  `[answer_shape] final_dumps` where even one program cannot end in two
+  outputs (a reversible run is injective on states, so it cannot map the
+  2^n inputs to two final states), else `[answer_shape] dumps_vary_within_n`.
 - Minimal answers: the answer pair is the shortest equal-width pair the
-  page's output can print. A value wider than one character records why no
+  page's output can print, counting only state the program needs for its
+  computation: a cell planted only so the page prints a shorter answer does
+  not count. Turing Code's tape "with leading and trailing zeros removed"
+  and Caballo's stack, where "any zeros at the bottom of the stack
+  disappear", keep `[1]`/`[2]` rather than a 0 held up by a sentinel
+  (`[3,0,0,1,3]`, `[0,1]`). A value wider than one character records why no
   shorter pair works (`[answer_shape] answer_width`).
 - Answer tiebreak: among the pairs of that least width, the one closest to
   0/1 -- 0/1 itself where the page's output can print it, else the smallest
   values, the false answer the smaller (`[1]`/`[2]`, `I`/`V`), so the answer
   reads as the bit; negate in code, never in the reading. Values that are page
-  symbols (`.`/`#`) stay as the page writes them. Any pair but 0/1 records why
+  symbols (Backstroke's instructions `[(0) 1]`/`[0 (1)]`) stay as the page
+  writes them; a page that draws a value only in an image has no symbol for
+  it, and the value prints as stored (A Painter Ant's cells, `0`/`1`). Any pair but 0/1 records why
   each smaller pair fails, or for symbols which one is true and why
   (`[answer_shape] answer_pair`).
   `tests/api/test_answer_shape.py` runs every row of every program at
-  n <= 3 and of the twelve benchmark tables at n = 5, and requires each
-  record exactly where its rule fails.
-- A generated program reads its input and prints its answer through the
-  page's own I/O wherever that I/O can carry the characters `0` and `1`
-  within the caps; a template embed and a halt dump are only the fallback
-  when it cannot. "Can carry" means the instruction is defined on the page
-  (an extension the page only names does not count, even if the
-  interpreter implements it) and the characters `0`/`1` drive it. The I/O
-  route is never a size choice. Verdicts:
-  - INTERCAL stays a template and prints IV/VI: its page's input is
-    "WRITE IN (input, using digits spelled out as words)", its output is
-    "READ OUT (output, in butchered Roman numerals)", and "binary I/O" is
-    only named among "modern extensions".
+  n <= 3 and of the twelve benchmark tables at n = 5, and every row of a
+  fixed table set at n = 1-8 (eight sampled rows a table past 5) for one output per answer (under
+  `dumps_vary_with_n`, each row's output equal to its `dumps_extent`), and
+  requires each record exactly where its rule fails.
+- A generated program reads its bits through the page's input wherever the
+  page defines an input that can carry them, and prints its answer through
+  the page's output where that can carry `0` and `1` within the caps. "Defines"
+  means the page gives the instruction or value as the program's input; an
+  extension the page only names does not count, even if the interpreter
+  implements it. Each bit is written in the page's notation for 0 and 1: the
+  characters `0`/`1` for character or numeral input, INTERCAL's `ZERO`/`ONE`
+  for its spelt digits. A page allowing only one read gets the bits packed in
+  that value in the notation the language reads it in: decimal digits in
+  order, behind a fixed leading `1` where the page's range needs it (1,0,1 is
+  `1101`), where the language does arithmetic on digits; prime exponents
+  where it reads exponents. A template with 0/1 setters is only for where
+  no page input can carry the bits, and a halt dump only where no page output
+  can. The I/O route is never a size choice. Inputs are separated, not
+  terminated: no blank after the last input unless the page's reader needs it
+  (`encode_inputs` writes `1\n0\n1` a line a bit, `101` for a character
+  stream). A line reader needs it to end a framed record before the next
+  one (`frame_stdin`), and an empty last line or one ending in CR. An answer prints with no whitespace around it unless the page's
+  output instruction adds it. Verdicts:
+  - Globe's reader needs a byte after the last input: `?` skips the next
+    "n uses of the ? command" and swaps the 0 and 1 replacements only "if
+    the read did not fail due to end-of-file", so a bit shows only through
+    the read after it; the last one's is the trailing newline
+    (`[stdin_framing] terminator`). Its inputs are a character stream, as
+    nothing between them is needed; a count of the inputs left, n + 2 rules,
+    finds the last, 11.4% longer on the 12 tables than a newline after each
+    (8.3% on the random tables).
+  - Tubes reads a character stream: its read skips input characters until a
+    digit, so no separator is needed.
+  - INTERCAL reads a line `ZERO` or `ONE` a bit with one `WRITE IN`: its
+    page's input is "WRITE IN (input, using digits spelled out as words)".
+    It prints I/V: its output is "READ OUT (output, in butchered Roman
+    numerals)", and "binary I/O" is only named among "modern extensions".
+    READ OUT writes no newline after the last value: the manual prints "one
+    value per line" (4.4.13) and says nothing of a newline ending one.
+  - Blindfolded Arithmetic reads its bits as the digits of its one input
+    behind a leading 1 (1, 0, 1 is `1101`): "Execution takes one input
+    argument, which must be a positive integer".
+  - FRACTRAN and REFRACTRAN have no I/O; the starting value is the input,
+    and each bit is a prime exponent in it, the notation the pages read
+    ("if the input is 2^x 3^y", the multiplication example).
+    Decimal digits would not do: a fraction sees only the exponents of its
+    own primes, and 1101 = 3 * 367, so each row would need its own fraction,
+    about 2^n (n + 3) characters (295,000 at n = 14 against 10,764).
+  - Bitwise Cyclic Tag and Cyclic tag stay templates: their pages never call
+    the starting value the input. BCT runs on an "Initial data-string"; a
+    cyclic tag system's data-string "evolves from a specified initial string".
   - Unary reads with `,` but halts: printing `0`/`1` with `.` fits only the
     copy tables within the caps (`,.` is 108 zeros against 56,471 today).
     An exhaustive search of every balanced Brainfuck program with `,` and
@@ -97,6 +163,7 @@ Unless a language says otherwise:
   page numbers them (`Register 1: 0`, `Register 2: [1]`); then mode and
   flags (direction, `Mode:`). Labels are sentence case (`Tape:`, `Register 1:`):
   only the first word capitalized, values exactly as the page writes them.
+  A dump ends without a newline after its last line (`dump_text`).
   Each label is the shortest page term that is still unambiguous: a symbol
   the page uses when it names the part (`Counter a`, `Register r`); else the
   head noun plus the page's index (`Memory 1`); several words only where
@@ -197,11 +264,14 @@ character is build work. The input text must have:
 - one ordered, constant-width run per input;
 - one uniform `(zero, one)` pair;
 - no blank in a setter unless no blank-free pair exists in the page's notation;
-- a minimal pair: no shorter equal-width pair in the page's notation works.
+- a minimal pair: no shorter equal-width pair in the page's notation works;
+- among minimal pairs, the one closest to 0/1 where the slot is a number or a
+  literal; command pairs are unranked. Never swap a pair: negate in code.
 
 A setter with a blank, or wider than one character, records why in its
 language.toml `[setters]`, with the proof; the width is the slot's fill, not the
-span on which the two programs differ. These hold at every `width=` and under
+span on which the two programs differ. A numeric pair other than 0/1 records
+why in `[setters] closest` (Trill Gag, Minsky Swap's RMSN). These hold at every `width=` and under
 `balance=True`.
 
 The template constructor enforces the shape. `tests/proofs/test_conventions.py`
@@ -270,6 +340,9 @@ per fork (2026-12-12). Clockwise's descent through the countdown cut area
 cheeseburger's index waiting in cell 48 for weights under 5, `~0 1` and an
 increment of cell 48 or 49 a unit (5 + 4w characters against 10 + 3w), shortens
 programs to 0.973 over the 12 tables and 0.983 on random tables at n=8 (2026-12-26).
+SLOW ACV MAMMALIAN's three-jump dispatch from ten to twelve inputs (0.83 at
+n=12 random, 0.90 at n=10) was dropped on 2026-12-30. Its searched constants
+placed landings for one LEAPFROG reading only.
 CreativeScript v2 takes a number only in decimal and has no operator that both
 squares and doubles. One-letter names and `2 - x` for `1 + x`, which needs no 1,
 come to 0.93 of the size on random tables at n = 8, 0.95 at n = 10, 0.98 at
@@ -319,7 +392,7 @@ most one, and a byte gives its bit only against a cell at 48, which the
 write consumes, so each input costs 47-48 writes and the print 46. Its
 pointer walks (1,063 of n = 8's 2,175 chars) are near optimal: cells
 renumbered by use save 1.7% and 1.2% (2026-12-21).
-Blindfolded Arithmetic takes an input's bit in three instructions, its
+Blindfolded Arithmetic takes an input's digit in three instructions, its
 divisor in one, a square a place of its weight and a division. A divisor
 `1 + bit * (Q - 1)` with Q squared an input saves under 3% over the 12
 benchmark tables. Of a random n = 12 program 92% spells the table's integer, 6
@@ -648,10 +721,11 @@ invalid input, the printing format of values and lexical matters. Any
 other call is settled only by a verbatim page quote that states it or a
 page example whose stated output the other reading fails; an inference,
 however natural, is not a statement. Uniquely determined repairs count
-as settled, and so does a call the repository implements both ways as
-dialects with a working generator for each. The test is executed: flip
-an unsettled call in the interpreter and run the generated programs on
-every row through n = 3 plus sampled larger tables; a wrong answer or a
+as settled. A dialect settles a reading only if an author or a public
+specification defines it; a dialect the repository defines does not, so
+its generated programs must answer under every reading. The test is
+executed: flip an unsettled call in the interpreter and run the generated
+programs on every row through n = 3 plus sampled larger tables; a wrong answer or a
 failed run removes the language. The 2026-11-30 audit removed 25:
 AddSubJump, Aprknia,
 ArrowQueue, Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C),
@@ -904,10 +978,15 @@ Ideas tried on 2026-12-26 (notes/scaling-removed-2/), each failing at a recorded
 
 ### Notes on individual languages
 
-- B-tapemark: the spec leaves the marker moved after a swap ambiguous.
-  The alternate reading caused 147 of 218 rows from the default generator
-  to hang. Both readings now have a registered dialect with a generator.
-  They share the lookup, its stages a row and a column out under the alternate.
+- B-tapemark: the spec says only "the position marker" steps after a swap.
+  The interpreter moves the new first grid's; nobody defines the other
+  reading, so it is no setting. Generated programs answer under both anyway
+  (every table at n=1-3 and 28 sampled at n=4-12: 5,104 runs, 0 wrong;
+  without the detour's `|`, 121 of the 336 at n=1, 2, 4, 5 go wrong): every swap
+  but the last swaps straight back, and the last lands on a detour that
+  undoes the other reading's step. By area that costs 2.2-4.2 times the
+  single-reading generator on random tables at n=3-12 and about 6 on parity
+  and `and`, whose walk it lost (2026-12-30).
 - Quassaunt rejects the separate `%%Multithread` extension.
 - SendStuff implements the base language; its separate extended version
   adds `/` commands, node sets, fragments and strings.
@@ -1040,15 +1119,17 @@ is silent or contradictory.
   canonical commands.
 - **SLOW ACV MAMMALIAN.** The interpreter rejects unknown words. Commands
   are uppercase and whitespace-delimited. The Hello World fixture omits
-  prose annotations. Its storage range is `0..255`, but EXCRETE and
-  PRONOUNCE say modulo 255; `cell_modulus` and `io_modulus` select 255 or
-  256; cells default to 256 and I/O to the page's 255.
-- **ROTfuck.** The interpreter defaults to `rotation="backward"` (`+` turns
-  into `]`). The wiki's one-character cat `,[` then echoes. The prose
-  describes `"forward"` rotation (`+` into `-`), under which the cat fires
-  an unmatched `]`. A jump seeks its partner before the rotation ("after the
-  instruction is executed"). The wiki Hello World prints no greeting under
-  any direction or seek timing. The generator targets either direction.
+  prose annotations. Cells wrap at 256 ("any value from 0-255") and EXCRETE
+  and PRONOUNCE at 255 ("modulo 255"). LEAPFROG runs the instruction it names
+  next: the page says "jump to the (x - first value in array)th
+  instruction". Resuming after it was this repo's earlier reading.
+  Generated programs answer under both.
+  Every landing follows a no-op SPRINT, so table rows sit two slots apart.
+- **ROTfuck.** The cycle turns backward (`+` into `]`), as the wiki's
+  one-character cat `,[` needs to echo; the prose's `+` into `-` makes it fire
+  an unmatched `]`, and no example needs the prose's direction. A jump seeks
+  its partner before the rotation ("after the instruction is executed"). The
+  wiki Hello World prints no greeting under any direction or seek timing.
 - **Smu.** The interpreter reads an unset variable as empty, as the wiki cat
   needs at EOF. Bits ride bytes low bit first, so the cat copies bytes;
   output `=` prints nothing, `(` or `)` halts, and an unbalanced program

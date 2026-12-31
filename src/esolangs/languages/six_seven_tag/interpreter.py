@@ -65,7 +65,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 from esolangs.runtime.source_hints import syntax_error
 
 #: ``/`` is stored as -1; every literal is nonnegative.
@@ -83,7 +83,7 @@ type _Move = tuple[_State, int | None, bool]
 def _dump(queue: deque[int], ip: int, skip: int) -> str:
     """Return the queue, front first, then the pointer and the pending skip."""
     items = "".join(f" {item}" for item in queue)
-    return f"Queue:{items}\nPointer: {ip}\nSkip: {skip}\n"
+    return dump_text(f"Queue:{items}", f"Pointer: {ip}", f"Skip: {skip}")
 
 
 class _Image(NamedTuple):

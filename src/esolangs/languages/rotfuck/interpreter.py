@@ -12,18 +12,11 @@ Syntax and execution:
 
 Errors:
     InputExhaustedError: ``,`` at EOF.
-    ArgumentError: A ``rotation`` setting other than ``backward`` or
-        ``forward`` (the interpreter itself raises ValueError).
     HaltError: A partnerless bracket that fires: the run aborts with this
         error (not a clean halt), before that bracket rotates.
 
 Decisions:
-    * Direction (``rotation``).  The prose turns ``+`` into ``-``, but then
-      the wiki's one-character cat ``,[`` fires a ``]`` with no ``[`` and
-      prints nothing.  Turned the other way (``+`` into ``]``) it reads
-      ``<.`` after the ``,`` and echoes one character.  Examples outrank
-      prose, so the default is ``"backward"``; ``"forward"`` follows the
-      prose.  The wiki Hello World prints no greeting in either direction.
+    * The page's cat ``,[`` outranks the prose's ``+`` -> ``-``: it turns backward.
     * The rotation comes "after the instruction is executed", and the jump
       is part of executing it, so a bracket seeks before the rotation.
     * ``<`` at the leftmost cell grows the tape a zero cell on the left (the
@@ -43,7 +36,7 @@ from functools import partial
 from typing import Any
 
 from esolangs.exceptions import HaltError
-from esolangs.languages.rotfuck.dialect import ROTFUCK_CYCLES, validate_rotation
+from esolangs.languages.rotfuck.cycle import CYCLE
 from esolangs.languages.rotfuck.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
@@ -52,9 +45,10 @@ from esolangs.runtime._linked_stack import Stack, from_values, values
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.io import IO, _BufferedOutput
 
-_COMMANDS = frozenset(ROTFUCK_CYCLES["forward"])
+_COMMANDS = frozenset(CYCLE)
 
 
 #: One instant of a run: ``(tape, ptr, ind, rot)`` -- the cells, the cell
@@ -124,8 +118,8 @@ def _jump(chars: tuple[str, ...], rot: int, ind: int, cycle: str) -> int:
 type _Image = tuple[tuple[str, ...], str]
 
 
-def _prepare_source(code: str, rotation: str) -> _Image:
-    return tuple(code), ROTFUCK_CYCLES[validate_rotation(rotation)]
+def _prepare_source(code: str) -> _Image:
+    return tuple(code), CYCLE
 
 
 class _Program:
@@ -215,7 +209,7 @@ def _advance(
     state: _State,
     chars: tuple[str, ...],
     byte: int | None = None,
-    cycle: str = ROTFUCK_CYCLES["backward"],
+    cycle: str = CYCLE,
 ) -> _State:
     """Return the state after executing the command under the cursor.
 
@@ -237,15 +231,11 @@ class _Machine:
     Rotation, tape and cursor determine the next command, so a revisit is a cycle.
     """
 
-    def __init__(
-        self, code: str | _Image, io: IO, *, rotation: str = "backward"
-    ) -> None:
+    def __init__(self, code: str | _Image, io: IO) -> None:
         """Start with an empty tape at the origin and a fresh program."""
         self.io = io
         self._writer = _BufferedOutput()
-        chars, cycle = (
-            _prepare_source(code, rotation) if isinstance(code, str) else code
-        )
+        chars, cycle = _prepare_source(code) if isinstance(code, str) else code
         self.prog = _Program(chars, cycle)
         self._tape: _Tape = (None, 0, None)
         self.ptr = 0
@@ -321,25 +311,19 @@ class _Machine:
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
-    """Retain the source characters and selected rotation cycle."""
-    if not isinstance(source, str):
-        raise TypeError("rotfuck machines require text source")
-    if options.keys() - {"rotation"}:
-        raise TypeError("rotfuck machines accept only the rotation runtime option")
-    image = _prepare_source(source, options.get("rotation", "backward"))
+    """Retain the source characters and the rotation cycle."""
+    image = _prepare_source(require_text_source(source, options, "ROTfuck"))
     return RuntimePlan(lambda io: _Machine(image, io), lambda io: _execute(image, io))
 
 
-def _execute(
-    code: str | _Image, io: IO, *, rotation: str = "backward"
-) -> CompletionReport:
+def _execute(code: str | _Image, io: IO) -> CompletionReport:
     """Run a ROTfuck program to completion."""
-    return drive(_Machine(code, io, rotation=rotation), policy=CAPABILITIES.completion)
+    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
 
 
-def run(code: str, io: IO, *, rotation: str = "backward") -> None:
+def run(code: str, io: IO) -> None:
     """Run a ROTfuck program to completion."""
-    _execute(code, io, rotation=rotation)
+    _execute(code, io)
 
 
 if __name__ == "__main__":

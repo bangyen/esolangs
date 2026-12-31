@@ -59,11 +59,8 @@ from esolangs.cli.args import (
     _normalize_options,
     _pop_flags,
     _pop_options,
-    _pop_set_pairs,
     _pop_width,
     _scale_of,
-    _settings_arguments,
-    _settings_of,
     _split_positional,
 )
 from esolangs.cli.help import COMMANDS, USAGE, help_text
@@ -396,7 +393,6 @@ def _emit(
             png.write_source(
                 program,
                 artifact.language,
-                artifact.settings,
                 artifact.scale,
                 input_arity=artifact.input_arity,
             )
@@ -453,13 +449,11 @@ def _generate(rest: list[str]) -> None:
     """Print a program computing a truth table."""
     from esolangs.operations.generation import _generate_checked
     from esolangs.operations.instantiation import _fill_checked_template
-    from esolangs.settings import DialectSettings
 
-    value_options = _VALUE_OPTIONS["generate"] - {"--set"}
+    value_options = _VALUE_OPTIONS["generate"]
     flag_options = {"--balance", "--plain", "--gzip"}
     before = rest
     rest, width, bare = _pop_width(rest)
-    rest, set_pairs = _pop_set_pairs(rest)
     rest, options = _pop_options(rest, value_options)
     rest, flags = _pop_flags(rest, flag_options)
     balance = "--balance" in flags
@@ -475,41 +469,33 @@ def _generate(rest: list[str]) -> None:
     rest = _split_positional(
         rest,
         set(),
-        value_options | flag_options | {"--width", "--set"},
+        value_options | flag_options | {"--width"},
     )
     eaten = _eaten_width_note(before) if width is not None and not bare else ""
-    settings_arguments = _settings_arguments(options, set_pairs)
     catalog = get_catalog()
     _check_count("generate", rest, 2, bare_width=bare, eaten=eaten, catalog=catalog)
     language, table = rest
     encoding = _display_encoding(sys.stderr)
 
-    def repair_options(target: LanguageDeclaration) -> list[str] | str:
+    def repair_options(_target: LanguageDeclaration) -> list[str] | str:
         tokens = [
             *sorted(flags),
             *(f"{name}={value}" for name, value in options.items()),
-            *(f"--set={pair}" for pair in set_pairs),
         ]
         if width is not None:
             tokens.append(f"--width={format_integer(width)}")
-        return _copyable_generation_options(
-            tokens, settings_arguments, target.runtime.dialect_schema, encoding
-        )
+        return _copyable_generation_options(tokens, encoding)
 
     try:
         declaration = catalog.languages[catalog.resolve(language)]
-        settings = _settings_of(settings_arguments, language=language, catalog=catalog)
         row = _generation_bits(declaration, table, bits, gzip=gzip)
         # Widthed at both ends, and that is not a mistake.  ``generate``
         # wraps the template (or hands the width to a *layout* language,
         # which lays it out), and ``instantiate`` wraps a program
         # filled from an unwrapped template; a wrapped one fills in place.
-        choices = {} if settings is None else DialectSettings.options(settings)
         artifact = _generate_checked(
             declaration.name,
             table,
-            choices,
-            settings,
             width=width,
             balance=balance,
             scale=scale or 1,
@@ -522,7 +508,6 @@ def _generate(rest: list[str]) -> None:
                 artifact,
                 row,
                 width=width,
-                settings=artifact.settings,
                 catalog=catalog,
             )
         program = artifact.source
@@ -623,20 +608,6 @@ def _generator_sentence(facts: LanguageInfo) -> str:
     return "; ".join(parts)
 
 
-def _settings_sentence(facts: LanguageInfo) -> str:
-    """Spell dialect choices as names and defaults, not a Python dict."""
-    settings = facts.dialect_settings
-    if not settings:
-        return "none"
-    rendered = []
-    for key, option in settings.items():
-        text = f"{key}={_printable(option['default'])}"
-        if option["choices"]:
-            text += f" (choices: {', '.join(map(_printable, option['choices']))})"
-        rendered.append(text)
-    return "; ".join(rendered)
-
-
 #: The facts ``describe`` lists under "details:", in order.
 _DETAIL_KEYS = (
     "source_kind",
@@ -718,7 +689,6 @@ def _describe(rest: list[str]) -> None:
         _display(f"input: {input_sentence}")
     _display(f"answer: {_answer_sentence(facts)}")
     _display(f"generator: {_generator_sentence(facts)}")
-    _display(f"settings: {_settings_sentence(facts)}")
     if operand is not None:
         _display(f"spec: esolangs describe --spec {operand}")
     _display()
