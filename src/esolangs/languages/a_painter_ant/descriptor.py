@@ -32,7 +32,7 @@ def _backend() -> BackendDefinition:
         layout=SourceLayout(
             wrap=wrap_chars,
         ),
-        # Not a tree: a scan or a corridor of answers, walked by the inputs' weights.
+        # Not a tree: a scan of the answers, walked by the inputs' weights.
         shape=Shape.LOOKUP,
         template=TemplateSpec(pair=PAIR),
     )
@@ -58,7 +58,5 @@ LANGUAGE = LanguageDeclaration(
         "is the colour of the cell the ant rests on, bracketed in the "
         "grid: '[0]' (black) or '[1]' (white)",
     ),
-    example=Example(
-        expected="Grid:\n 0 0 0 1\n 1 1 1 0\n 0 0 1[0]\n 0 0 0 1\nPointer: 0"
-    ),
+    example=Example(expected="Grid:\n 0[0]0 0 0 0 0 0\n 0 0 0 0 0 0 0 0\nPointer: 0"),
 )

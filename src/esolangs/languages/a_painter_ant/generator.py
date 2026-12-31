@@ -4,19 +4,22 @@ The scan holds the index in the ant's coordinate, one column per row, and
 reads it in one ``w`` a row and a letter a row of a one.  Where shorter, the
 folded scan (folded.py) spreads the index over rows and columns, raced at every
 count of level inputs, and spends a letter only on the rows of ones, its last
-pass walking the ants into the walls; or a corridor holds a white cell an index
-(:func:`_corridor`).
-Scan and corridor also take the inputs' sums that decide the table, by weights of
-either sign or above 0, for the row.  Constant tables restore each input to one
-white origin, then leave it black or white.
+pass walking the ants into the walls.  The scan also takes a sum of the inputs
+that decides the table, by weights of either sign, for the row.  Constant
+tables restore each input to one white origin, then leave it black or white.
 
 Every route ends a pass on one cell Q, white for a one, with the same grid and
 box on every row: each input's gadget erases what it paints, the ant walks the
 box every row reaches, and a gather takes both answers' resting cells to Q.
-The next pass starts there and erases it.
+Then a tour (:func:`_finished`) erases every other white cell and walks to the
+corners of n's box, so the dump is n's box, blank but for Q (docs/limitations.md
+"Two final outputs"; ``[answer_shape] dumps_extent``).  n's box is the folded
+scan's with every input weighted (:func:`_frame`); a route whose box leaves it
+is not raced.  Every pass then starts blank but for Q, which it erases.
 
 Size:
-    O(T) characters. n=10 parity: 118 chars. n=10 and: 106 chars.
+    O(T) characters; the tour O(sqrt T): every program walks n's box.
+    n=10 parity: 599 chars. n=10 and: 587 chars.
 
 Decisions:
     The ant counts through every row, so no subtree folds or is shared.
@@ -55,23 +58,157 @@ def a_painter_ant(truth_table: str) -> str:
 
 
 def _program(truth_table: str) -> TemplateLayout:
-    """Build the shortest scan or corridor, or a constant origin with input resets."""
+    """Build the shortest route that fits n's box, finished blank but for Q."""
     n = _validate_truth_table(truth_table)
+    # Every input weighted, n's own route: its box is n's.
+    reference = _reference(input_weights(truth_table, n, essential=list(range(n))), n)
+    frame = _frame(reference)
+    programs: list[list[TemplateToken] | None] = []
     if (bit := constant_output(truth_table)) is not None:
         # n enters black north; N stays put. S returns to the white origin
-        # in both cases, so the next setter sees the same two neighbours; the
-        # first ``nS`` visits the north cell on every row, so the box is one.
+        # in both cases, so the next setter sees the same two neighbours.
         end = "p" if bit == "0" else ""
-        return layout_fragments(("PnS", *((_INPUT, "S") * n), end))
+        programs.append(["PnS", *((_INPUT, "S") * n), end])
     lookup = input_weights(truth_table, n)
     live = sum(map(bool, lookup.weights))
-    programs = [_folded_scan(lookup, k) for k in range(2, live)]
-    for index in _indexes(lookup):
-        programs += [
-            _scan(index.outputs, index.weights, index.low),
-            _corridor(index, n),
-        ]
-    return layout_fragments(min((p for p in programs if p is not None), key=_size))
+    programs += [_folded_scan(lookup, k) for k in range(2, live)]
+    programs += [
+        _scan(index.outputs, index.weights, index.low) for index in _indexes(lookup)
+    ]
+    programs.append(reference)
+    finished = (_finished(p, frame) for p in programs if p is not None)
+    return layout_fragments(min((p for p in finished if p is not None), key=_size))
+
+
+def _levels(n: int) -> int:
+    """The level inputs of n's box, its folded scan with every input weighted."""
+    return max(2, (n - 1) // 2)
+
+
+def _reference(lookup: WeightedLookup, n: int) -> list[TemplateToken]:
+    """The route whose box is n's: the folded scan at ``_levels``, or the scan."""
+    return _folded_scan(lookup, _levels(n)) or _scan(lookup.table, lookup.weights)
+
+
+type _Frame = tuple[int, int, int, int]
+
+
+def _frame(reference: list[TemplateToken]) -> _Frame:
+    """N's box about Q, the reference route's: west, east, north, south (y south).
+
+    The folded scan's walls climb 6 * 2**k - 4 rows from Q, 2 below, and its
+    columns reach 2**(n - k) west and one more east; the scan's lane, below
+    four inputs, runs from 1 west to 2**n + 2 east over two rows.
+    ``dumps_extent`` states it.
+    """
+    _, visited, _ = _pass(reference)
+    xs = [x for x, _ in visited]
+    ys = [y for _, y in visited]
+    return min(xs), max(xs), min(ys), max(ys)
+
+
+def _finished(parts: list[TemplateToken], frame: _Frame) -> list[TemplateToken] | None:
+    """End ``parts`` on Q with every other cell black and n's box walked, or None.
+
+    One pass from the blank start (every pass starts so, Q erased) gives the
+    cells it leaves white and its box, the same on every row; past its gather
+    a tour erases each white but Q, walks to the box's corners, and steps onto
+    Q by a pair that enters it whatever its colour.  None if the pass leaves
+    the box or does not end on Q.
+    """
+    grid, visited, end = _pass(parts)
+    west, east, north, south = frame
+    xs = [x for x, _ in visited]
+    ys = [y for _, y in visited]
+    if end != (0, 0) or min(xs) < west or max(xs) > east:
+        return None
+    if min(ys) < north or max(ys) > south:
+        return None
+    whites = sorted(cell for cell, colour in grid.items() if colour and cell != end)
+    targets = [*whites]
+    if min(xs) > west or min(ys) > north:
+        targets.append((west, north))
+    if max(xs) < east or max(ys) < south:
+        targets.append((east, south))
+    return [*parts, _tour(grid, targets)]
+
+
+def _pass(
+    parts: list[TemplateToken],
+) -> tuple[dict[tuple[int, int], int], set[tuple[int, int]], tuple[int, int]]:
+    """Run one pass from the blank start, every input 0: grid, visited cells, end."""
+    zero = _INPUT.pair[0] if _INPUT.pair else ""
+    source = "".join(zero if isinstance(p, InputSlot) else p for p in parts)
+    grid: dict[tuple[int, int], int] = {}
+    x = y = 0
+    visited = {(0, 0)}
+    for command in source:
+        if command in "pP":
+            grid[(x, y)] = int(command == "P")
+            continue
+        dx, dy = _STEP[command.lower()]
+        if grid.get((x + dx, y + dy), 0) == int(command.isupper()):
+            x, y = x + dx, y + dy
+            visited.add((x, y))
+    return grid, visited, (x, y)
+
+
+_STEP = {"n": (0, -1), "e": (1, 0), "s": (0, 1), "w": (-1, 0)}
+_HEADING = {step: heading for heading, step in _STEP.items()}
+
+
+def _tour(grid: dict[tuple[int, int], int], targets: list[tuple[int, int]]) -> str:
+    """Visit ``targets`` from Q, erasing each white, and step back onto Q.
+
+    Nearest first; a leg goes along x then y, or y then x where that would
+    cross Q, whose colour is the answer.  Every other cell's colour is known,
+    so each step's letter is the case that moves.  The last step enters Q from
+    the east by ``wW``: one of the two moves, and the cell west of Q is black.
+    """
+    grid = dict(grid)
+    out: list[str] = []
+    here = (0, 0)
+    left = list(targets)
+
+    def walk(to: tuple[int, int]) -> None:
+        nonlocal here
+        paths = (_legs(here, to, x_first=True), _legs(here, to, x_first=False))
+        path = next((p for p in paths if (0, 0) not in p), None)
+        if path is None:  # both on Q's row or column, Q between: step round it
+            aside = (here[0], here[1] + 1) if here[0] else (here[0] + 1, here[1])
+            path = [aside, *_legs(aside, to, x_first=here[0] != 0)]
+        for cell in path:
+            step = (cell[0] - here[0], cell[1] - here[1])
+            letter = _HEADING[step]
+            out.append(letter.upper() if grid.get(cell, 0) else letter)
+            here = cell
+
+    while left:
+        target = min(left, key=lambda c: abs(c[0] - here[0]) + abs(c[1] - here[1]))
+        left.remove(target)
+        walk(target)
+        if grid.get(target, 0):
+            grid[target] = 0
+            out.append("p")
+    walk((1, 0))
+    out.append("wW")
+    return "".join(out)
+
+
+def _legs(
+    start: tuple[int, int], end: tuple[int, int], *, x_first: bool
+) -> list[tuple[int, int]]:
+    """The cells after ``start`` on an L path to ``end``."""
+    (x, y), (tx, ty) = start, end
+    cells = []
+    for axis in "xy" if x_first else "yx":
+        while axis == "x" and x != tx:
+            x += 1 if tx > x else -1
+            cells.append((x, y))
+        while axis == "y" and y != ty:
+            y += 1 if ty > y else -1
+            cells.append((x, y))
+    return cells
 
 
 def _folded_scan(lookup: WeightedLookup, k: int) -> list[TemplateToken] | None:
@@ -84,25 +221,16 @@ def _size(parts: Sequence[TemplateToken]) -> int:
 
 
 def _indexes(lookup: WeightedLookup) -> Iterator[SignedSum]:
-    """Yield the row number and each sum of the inputs that decides the table."""
+    """Yield the row number and a sum of the inputs that decides the table."""
     yield SignedSum(lookup.weights, 0, lookup.table)
-    for found in (_signed(lookup), _positive(lookup)):
-        if found is not None:
-            yield found
+    if (found := _signed(lookup)) is not None:
+        yield found
 
 
 def _signed(lookup: WeightedLookup) -> SignedSum | None:
-    return _summed(lookup, negative=True)
-
-
-def _positive(lookup: WeightedLookup) -> SignedSum | None:
-    return _summed(lookup, negative=False)
-
-
-def _summed(lookup: WeightedLookup, *, negative: bool) -> SignedSum | None:
     """Weigh the live inputs, an ignored one 0, or None without fewer sums than rows."""
     live = [at for at, weight in enumerate(lookup.weights) if weight]
-    if (found := signed_sum(lookup.table, len(live), negative=negative)) is None:
+    if (found := signed_sum(lookup.table, len(live), negative=True)) is None:
         return None
     weights = [0] * len(lookup.weights)
     for at, weight in zip(live, found.weights, strict=True):
@@ -161,34 +289,6 @@ def _step(weight: int) -> list[TemplateToken]:
     if weight < 0:
         return ["P", _INPUT, "pSw" + "e" * (1 - weight) + "Ep"]
     return ["P", _INPUT, "Sp"]
-
-
-def _corridor(index: SignedSum, n: int) -> list[TemplateToken] | None:
-    """Walk a white corridor over the answers, or None with a weight below 0.
-
-    From Q, the pass start, the build paints walls at (0,1) and (0,-2) and the
-    corridor westward from (-1,-1) on row -1, its answers on row 0; row -2 is
-    the lane.  Each input is ``n`` (into the lane) or ``N`` (blocked), then
-    ``E`` by its weight, which only the corridor allows, then ``SN``.  ``S``
-    then drops a one onto its answer, ``n`` lifts a zero into the lane and ``s``
-    drops the one to row 1; both walk east to the walls, and ``SEnEPss`` takes
-    them to Q, white for a one.
-
-    None too past ``2T/n`` painted cells from six inputs: the scans leave
-    O(sqrt T) bits, and a corridor's cells take more.
-    """
-    weights, _, answers = index
-    if min(weights) < 0:
-        return None
-    paints = len(answers) + answers.count("1")
-    if n >= 6 and paints > 2 * (1 << n) // n:
-        return None
-    # ``sPN`` paints an answer on pass 1 and is harmless later.
-    cells = "wPW".join("sPN" * (bit == "1") for bit in reversed(answers))
-    out: list[TemplateToken] = ["psSPnnnNPwsSP" + cells]
-    for weight in weights:
-        out += [_INPUT, "E" * weight + "SN"]
-    return [*out, "Sns" + "e" * (len(answers) - 1) + "SEnEPss"]
 
 
 def a_painter_ant_request(request: GenerationRequest) -> TemplateLayout:

@@ -7,17 +7,17 @@ admitted = 2026-08-13T22:20:56-04:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "embedded inputs walk by weight in gadgets that erase what they paint; lookups scan the answers in source, one row or folded over rows and columns, or paint them beside a corridor; the folded scan runs mirrored so its last pass, at a second white cell in the walls' rows, also walks every ant into one solid white wall; every route walks the box all rows reach and gathers both answers onto one cell, white for a one, which the next pass erases"
+qualification = "embedded inputs walk by weight in gadgets that erase what they paint; lookups scan the answers in source, one row or folded over rows and columns; the folded scan runs mirrored so its last pass, at a second white cell in the walls' rows, also walks every ant into one solid white wall; every route walks the box all rows reach and gathers both answers onto one cell, white for a one, which the next pass erases; a tour then erases every other white cell and walks n's box, the folded scan's"
 
 [generator_sizes]
-"00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 50 }
-"00001100" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 50 }
-"00110110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 58 }
-"0110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3], source_units = 42 }
-"01101001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 53 }
-"0110100110010110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 61 }
-"1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 83 }
-"11111110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 56 }
+"00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 76 }
+"00001100" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 77 }
+"00110110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 79 }
+"0110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3], source_units = 57 }
+"01101001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 79 }
+"0110100110010110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 247 }
+"1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 249 }
+"11111110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 82 }
 
 [catalogue]
 folding_constant_local = "_program"  # restore inputs and leave one answer cell
@@ -44,18 +44,18 @@ archive_context = { audited = "2026-11-02" }
 [ablations.unit_pitch_scan_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "parity" }
-source = { value = 118, unit = "chars" }
+source = { value = 599, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
-notes = "the scan at one column per row instead of two: the input marks move off the lane (a one climbs onto its mark, a zero walks the lane), and the parking fixture loses (0,-1), so no letter before arrival moves the ant.  3T+11n+37 against 5T+10n+50 for every full-support table: 31.4% n=6, 34.5% n=7, 36.7% n=8, 38.9% n=10, 39.7% n=12 (200 random tables each, notes/bar-audit/pa_size.py); racing from n=5 wins 192 of 200 tables there.  5,270 -> 3,219 here. Since 2026-12-29 (two final dumps) every route cleans up: inputs are gadgets that leave no paint, the ant walks the box every row reaches, and a gather takes both answers to one cell Q, white for a one, where the pass starts and erases it: 98 -> 118."
+notes = "the scan at one column per row instead of two: the input marks move off the lane (a one climbs onto its mark, a zero walks the lane), and the parking fixture loses (0,-1), so no letter before arrival moves the ant.  3T+11n+37 against 5T+10n+50 for every full-support table: 31.4% n=6, 34.5% n=7, 36.7% n=8, 38.9% n=10, 39.7% n=12 (200 random tables each, notes/bar-audit/pa_size.py); racing from n=5 wins 192 of 200 tables there.  5,270 -> 3,219 here. Since 2026-12-29 (two final dumps) every route cleans up: inputs are gadgets that leave no paint, the ant walks the box every row reaches, and a gather takes both answers to one cell Q, white for a one, where the pass starts and erases it: 98 -> 118.  Since 2026-12-30 (the dump blank but for the answer, in n's box) a tour erases the scan's paint and walks the folded scan's box: 118 -> 599."
 
 [ablations.folded_scan_20261220]
 kind = "replay"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 3219, after = 1777, unit = "chars" }
+source = { before = 3219, after = 2035, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
@@ -63,12 +63,12 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-notes = "the index over 2^k levels and 2^(n-k) columns, read back and forth past one cell, against one column a row: the index runs fall from T characters to about 17 sqrt T and only one answer's rows need a letter.  Random tables: 7.7% n=7, 16.9% n=8, 32.3% n=10, 41.3% n=12, 45.4% n=14; nothing at n<=6, where it ships only sparse or dense tables. Since 2026-12-29 (two final dumps) every route cleans up: inputs are gadgets that leave no paint, the ant walks the box every row reaches, and a gather takes both answers to one cell Q, white for a one, where the pass starts and erases it: 1,396 -> 1,777."
+notes = "the index over 2^k levels and 2^(n-k) columns, read back and forth past one cell, against one column a row: the index runs fall from T characters to about 17 sqrt T and only one answer's rows need a letter.  Random tables: 7.7% n=7, 16.9% n=8, 32.3% n=10, 41.3% n=12, 45.4% n=14; nothing at n<=6, where it ships only sparse or dense tables. Since 2026-12-29 (two final dumps) every route cleans up: inputs are gadgets that leave no paint, the ant walks the box every row reaches, and a gather takes both answers to one cell Q, white for a one, where the pass starts and erases it: 1,396 -> 1,777.  Since 2026-12-30 (the dump blank but for the answer, in n's box) a tour erases the scan's paint and walks the box: 1,777 -> 2,035."
 
 [ablations.two_levels_a_pass]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 7359, after = 5498, unit = "chars" }
+source = { before = 7359, after = 6004, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -76,12 +76,12 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
 baseline_revision = "2387f7b418374b4cdddf12c77147b066f889e0fb"
-notes = "The folded scan walked one level a pass under the white cell, a step a row. The next level, two rows up, passes above the cell at the same step, so an S drops its ants onto it as an N lifts the lower ones: a step serves two rows, 1 character a row on random tables instead of 1.5. Random tables: 17% shorter at n=8, 24% at n=10, 28% at n=12, 30% at n=14 and 32% at n=16; none longer. It needs an even number of passes, so five live inputs. Since 2026-12-29 (two final dumps) every route cleans up: inputs are gadgets that leave no paint, the ant walks the box every row reaches, and a gather takes both answers to one cell Q, white for a one, where the pass starts and erases it: 4,744 -> 5,498."
+notes = "The folded scan walked one level a pass under the white cell, a step a row. The next level, two rows up, passes above the cell at the same step, so an S drops its ants onto it as an N lifts the lower ones: a step serves two rows, 1 character a row on random tables instead of 1.5. Random tables: 17% shorter at n=8, 24% at n=10, 28% at n=12, 30% at n=14 and 32% at n=16; none longer. It needs an even number of passes, so five live inputs. Since 2026-12-29 (two final dumps) every route cleans up: inputs are gadgets that leave no paint, the ant walks the box every row reaches, and a gather takes both answers to one cell Q, white for a one, where the pass starts and erases it: 4,744 -> 5,498.  Since 2026-12-30 (the dump blank but for the answer, in n's box) a tour erases the scan's paint and walks the box: 5,498 -> 6,004."
 
 [ablations.walls_under_a]
 kind = "replay"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 619, after = 669, unit = "chars" }
+source = { before = 619, after = 803, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -89,19 +89,19 @@ scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
 baseline_revision = "7eb38a6bd0fafae53bd892e949168cff9aae5bc0"
-notes = "The folded scan's walls moved under A, in rows no pass walks, and its column inputs east, away from A, so a pass walks the width twice, not five times; a level input that is a one erases its mark; raced at every count of level inputs from 2.  Random tables (48/12/3/3): 0.880 n=8, 0.912 n=10, 0.945 n=12, 0.969 n=14; the 12 tables 0.956, none longer (notes/size-round-5/a_painter_ant/). Since 2026-12-29 (two final dumps) every route cleans up: inputs are gadgets that leave no paint, the ant walks the box every row reaches, and a gather takes both answers to one cell Q, white for a one, where the pass starts and erases it: 473 -> 669."
+notes = "The folded scan's walls moved under A, in rows no pass walks, and its column inputs east, away from A, so a pass walks the width twice, not five times; a level input that is a one erases its mark; raced at every count of level inputs from 2.  Random tables (48/12/3/3): 0.880 n=8, 0.912 n=10, 0.945 n=12, 0.969 n=14; the 12 tables 0.956, none longer (notes/size-round-5/a_painter_ant/). Since 2026-12-29 (two final dumps) every route cleans up: inputs are gadgets that leave no paint, the ant walks the box every row reaches, and a gather takes both answers to one cell Q, white for a one, where the pass starts and erases it: 473 -> 669. Since 2026-12-30 (the dump blank but for the answer, in n's box) a tour erases the scan's paint and walks the box: 669 -> 803."
 
 [ablations.last_pass_gathers_20261227]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 669, unit = "chars" }
+source = { value = 803, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 170, 254, 255]
 scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
-notes = "The folded scan is laid out mirrored (_FOLDED = folded.py gathered), still raced at every count of level inputs: column inputs walk west and A stands east, so pass 0 runs east and the last pass (an even count) west at a second white cell A' in the walls' rows; the same w steps that read the last two levels walk every ant into the wall, so the gather walk of the width goes. Ants step only onto white, so the walls are one solid white column with pattern cells beside it on the hop rows; the readout Ww leaves a hopped ant on the wall, and the restart E plus a run south down the wall reaches the origin with no floor cell. Off (_FOLDED = folded), n=8 random 1847 is 545 chars; the old layout was never strictly shorter on the benchmark, guard and 20 random tables an arity, n=5..14, so it no longer races (the plain audit priced it 1.000). Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.868, n=10 0.912, n=12 0.949, n=14 0.972; the 12 tables 0.951, 17 of 36 shorter, none longer; guard n=5..12 worst 1.000. Rows through the public API: every row of the 99 changed programs at n=5..8 (19,264 rows) and 128 sampled at each of n=10, 12, 14, 0 wrong; a readout Ww -> WW fails 692/1,088 at n=6 and 8,472/16,128 at n=8. The box stays O(cols) by O(rows), so workspace stays sqrt T and the program O(T) characters. Prototype: notes/size-round-16/a_painter_ant/ (r13-pricing worktree). Since 2026-12-29 (two final dumps) every route cleans up: inputs are gadgets that leave no paint, the ant walks the box every row reaches, and a gather takes both answers to one cell Q, white for a one, where the pass starts and erases it: 473 -> 669; the old layout (_FOLDED = folded) is gone with its switch, as it did not clean up."
+notes = "The folded scan is laid out mirrored (_FOLDED = folded.py gathered), still raced at every count of level inputs: column inputs walk west and A stands east, so pass 0 runs east and the last pass (an even count) west at a second white cell A' in the walls' rows; the same w steps that read the last two levels walk every ant into the wall, so the gather walk of the width goes. Ants step only onto white, so the walls are one solid white column with pattern cells beside it on the hop rows; the readout Ww leaves a hopped ant on the wall, and the restart E plus a run south down the wall reaches the origin with no floor cell. Off (_FOLDED = folded), n=8 random 1847 is 545 chars; the old layout was never strictly shorter on the benchmark, guard and 20 random tables an arity, n=5..14, so it no longer races (the plain audit priced it 1.000). Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.868, n=10 0.912, n=12 0.949, n=14 0.972; the 12 tables 0.951, 17 of 36 shorter, none longer; guard n=5..12 worst 1.000. Rows through the public API: every row of the 99 changed programs at n=5..8 (19,264 rows) and 128 sampled at each of n=10, 12, 14, 0 wrong; a readout Ww -> WW fails 692/1,088 at n=6 and 8,472/16,128 at n=8. The box stays O(cols) by O(rows), so workspace stays sqrt T and the program O(T) characters. Prototype: notes/size-round-16/a_painter_ant/ (r13-pricing worktree). Since 2026-12-29 (two final dumps) every route cleans up: inputs are gadgets that leave no paint, the ant walks the box every row reaches, and a gather takes both answers to one cell Q, white for a one, where the pass starts and erases it: 473 -> 669; the old layout (_FOLDED = folded) is gone with its switch, as it did not clean up. Since 2026-12-30 (the dump blank but for the answer, in n's box) a tour erases the scan's paint and walks the box: 669 -> 803."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -123,7 +123,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 118
+size = 599
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
@@ -131,7 +131,7 @@ construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 106
+size = 587
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
@@ -142,13 +142,13 @@ construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request
 
 [resource_evidence.execution]
 # The ant runs its loop-free source whole each pass, two passes to the answer,
-# and every candidate (corridor, coordinate or folded scan) is O(T) characters.
+# and every candidate (scan or folded scan) is O(T) characters; the tour O(sqrt T).
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# A corridor ships only if its cells and answers stay under a third of the
-# folded scan's O(sqrt T) overhead; the scans paint O(sqrt T) cells, inputs none.
+# The scans paint O(sqrt T) cells, inputs none; the tour only erases, and n's
+# box is four coordinates.
 growth = "sqrt T"
 unit = "bits"
 
@@ -169,7 +169,8 @@ tests = [
 pair = "Moves, not digits: any character but nsew, NSEW, pP and whitespace is refused. `n` steps north only onto black, `N` only onto white; with the north cell black a 0 climbs and a 1 stays."
 
 [answer_shape]
-owed_constant_output = "3.0.0: the final output still differs between tables (docs/limitations.md \"Two final outputs\"); the fix drops this line"
+dumps_vary_with_n = "A proof. The dump is the bounding box of every cell the ant has stood on (interpreter.py: visited only grows), so one dump for every n would hold every run in one box B. A configuration between instructions is then the ant's cell in B, B's colours and the visited set: |S| <= |B| * 4^|B| of them. A pass reads each input once, in slot order (one setter a slot, n or N), so it is a product M_n s_{n-1}(x_{n-1}) ... s_0(x_0) M_0 of maps S -> S, and the passes iterate that product from the blank start until a pass start repeats, so the dump is fixed by it. The answer then depends on the first k inputs only through their partial product, one of at most |S|^|S| maps, while a table can give its 2^k prefixes 2^k distinct functions of the other n - k inputs (2^k <= 2^(2^(n-k)) for k = n/2). So B serves n only while 2^(n/2) <= |S|^|S|, i.e. n <= 2 |S| log2 |S|: a box of 4 cells has |S| <= 1,024 and fails past n = 20,480, and every fixed box fails at some n. The step-down extent: every table of n walks n's box, the folded scan's at k = max(2, (n - 1) // 2) level inputs (2^(n-k) columns either side of Q, its walls 6 * 2^k - 4 rows north, 2 rows south) or, below 4 inputs, the scan's lane (1 column west, 2^n + 2 east, 1 row south); every other route that fits erases its paint and walks to that box's corners, and all end on Q, the one cell not blank."
+dumps_extent = "Grid:\n{min(max(n - 3, 0), 1) * (6 * 2 ** max(2, (n - 1) // 2) - 4):{min(max(n - 3, 0), 1) * 2 ** max(0, n - max(2, (n - 1) // 2)) + 1 - min(max(n - 3, 0), 1) + 1 + min(max(n - 3, 0), 1) * (2 ** max(0, n - max(2, (n - 1) // 2)) + 1) + (1 - min(max(n - 3, 0), 1)) * (2 ** n + 2): 0}\n}{min(max(n - 3, 0), 1) * 2 ** max(0, n - max(2, (n - 1) // 2)) + 1 - min(max(n - 3, 0), 1): 0}[{answer}]0{min(max(n - 3, 0), 1) * (2 ** max(0, n - max(2, (n - 1) // 2)) + 1) + (1 - min(max(n - 3, 0), 1)) * (2 ** n + 2) - 1: 0}\n{1 + min(max(n - 3, 0), 1):{min(max(n - 3, 0), 1) * 2 ** max(0, n - max(2, (n - 1) // 2)) + 1 - min(max(n - 3, 0), 1) + 1 + min(max(n - 3, 0), 1) * (2 ** max(0, n - max(2, (n - 1) // 2)) + 1) + (1 - min(max(n - 3, 0), 1)) * (2 ** n + 2): 0}\n}Pointer: 0"
 
 # docs/io.md's one-sentence form of each reason over 25 words.
 [summaries.setters]
