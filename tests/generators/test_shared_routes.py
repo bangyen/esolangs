@@ -30,7 +30,7 @@ _SIZES = {
     Emblema: 1369; Subleq: 704
     """,
     "machine": """
-    1 + i: 88; 1-866-025-4037: 141; 3x: 225; 6-5: 85; _@/": 455; Back: 156; Bifunge:
+    1 + i: 88; 1-866-025-4037: 141; 3x: 225; 6-5: 85; _@/": 455; Back: 240; Bifunge:
     917; Bitdeque: 822; Bleh: 144; Boolfuck: 180; brainfuck: 126; BrainIf: 557;
     Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 760; Container: 165; Decleq:
     238; EGL: 115; Emblema: 607; Eval: 159; FALSE: 32; Flipscript: 169; Forbin: 110;

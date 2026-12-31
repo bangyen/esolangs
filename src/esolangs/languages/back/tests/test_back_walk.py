@@ -47,7 +47,8 @@ def test_every_grid_walk_is_right_on_every_row() -> None:
 def test_few_states_ship_a_grid_walk() -> None:
     table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
     artifact = esolangs.generate("Back", table)
-    assert grid_area(artifact.source) == 144
+    # 144 until the walk cleared its marks and halted west (2026-12-30).
+    assert grid_area(artifact.source) == 231
     for row in (0, 65, 2080, 4095):
         bits = [row >> (11 - at) & 1 for at in range(12)]
         assert artifact.evaluate(bits).answer == table[row]

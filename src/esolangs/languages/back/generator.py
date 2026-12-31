@@ -7,9 +7,9 @@ The last tested input is held in answer cell ``n``; earlier tested cells feed
 apart. Equal halves advance without a test and clear their cell with ``+-``,
 as does a leaf for each input it skips. Pair leaves then preserve, complement,
 clear or set the held bit. The halt's dump is 0 but for the answer, under
-the head, and every program halts heading west (docs/limitations.md, two final
-outputs): a leaf drawn down a column turns onto its halt, as do the constant
-and parity columns, and a constant row turns down and back west.
+the head, and every default layout halts heading west (docs/limitations.md,
+two final outputs): a constant row turns down and back west.  A width request's
+column halts heading down: at width 1 no cell lies west of its foot.
 Width requests retain the descending layout or one-column full parity reader.
 A chunk route races the tree: a top tree writes each leaf's ``2^m`` table bits,
 two a cell, and the inputs left, read only then, slide the pointer to the row's
@@ -71,6 +71,7 @@ from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
     TemplateToken,
+    layout_tokens,
 )
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.back.descriptor import PAIR
@@ -166,8 +167,7 @@ def _back_parity(truth_table: str, n: int) -> TemplateLayout | None:
     rows: list[TemplateToken] = ["\\", *(">" * n), *(["-"] if bias else [])]
     for _ in range(n):
         rows.extend(("-", _BACK_INPUT, " "))
-    # The column, one in, turns west onto the halt at its foot.
-    return _render([{1: "\\"}, *({1: unit} for unit in rows[1:]), {0: "*", 1: "/"}])
+    return layout_tokens([*rows, "*"], 1)
 
 
 #: A loop that walks the pointer left to a cell of 1 beside another and stops on
@@ -401,14 +401,9 @@ def _layout(
         )
         if not balance and (width is None or width >= grid_width(flat.source)):
             return flat
-        # The column, one in, turns west onto the halt at its foot.
-        vertical = _render(
-            [
-                {1: "\\"},
-                *({1: unit} for unit in units),
-                {0: "*", 1: "/"},
-            ]
-        )
+        # A width of one has no cell west of the foot, so the column halts
+        # heading down, as every width request's layout may.
+        vertical = layout_tokens(["\\", *units, "*"], 1)
         if balance:
             return min(
                 flat,
@@ -511,15 +506,9 @@ class _BackContext:
         code = _leaf_code(self.levels, level, self.n, value)
         if self.vertical:
             # Reserved DFS rows turn leaf finishers down without widening the tree.
-            # Its foot turns east onto the halt, which the layout's reflection
-            # makes west, the way every Back program ends.  The halt is two on:
-            # the column between, 4k + 2, is a fall's.
             self.grid[(row, col)] = "\\"
-            for k, ch in enumerate(code[:-1], 1):
+            for k, ch in enumerate(code, 1):
                 self.grid[(row + k, col)] = ch
-            self.grid[(row + len(code), col)] = "\\"
-            assert (row + len(code), col + 2) not in self.grid
-            self.grid[(row + len(code), col + 2)] = "*"
             self.next_row = max(self.next_row, row + len(code) + 1)
         else:
             for k, ch in enumerate(code):
