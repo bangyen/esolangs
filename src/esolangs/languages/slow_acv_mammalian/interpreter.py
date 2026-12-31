@@ -16,15 +16,15 @@ Errors:
 
 Decisions:
     * LEAPFROG "jump[s] to the (x - first value in array)th instruction"
-      counting from 1, and execution resumes after that instruction: the
-      page does not say whether at it or after it, and after is the
-      behaviour shipped since the first release.  A count of 0 or past the
-      end halts.  Generated programs answer under the other reading too:
-      every landing follows a SPRINT that the jump's accumulator -- a token
-      address, beyond every array's length -- makes a no-op, so table rows
-      sit two slots apart.  The private ``resume_at`` seam runs that
-      reading; every table at n=1-3 and sampled rows at n=4-14 answer under
-      both (notes/sacv/sweep.py, exhaust.py).
+      counting from 1, so that instruction runs next.  Resuming after it
+      was this repo's earlier reading; the page links no other
+      implementation.  A count of 0 or past the end halts.  Generated
+      programs answer under both readings: every landing follows a SPRINT
+      that the jump's accumulator -- a token address, beyond every array's
+      length -- makes a no-op, so table rows sit two slots apart.  The
+      private ``resume_after`` seam runs the earlier reading; every table at
+      n=1-3 and sampled rows at n=4-14 answer under both
+      (notes/sacv/sweep.py, exhaust.py).
     * SEED skips an empty array and CONSUME, FISSION and LEAPFROG ignore one.
     * A CONFLAGRATE pair with a zero divisor is left alone.
     * Cells wrap at 256 ("any value from 0-255"; overflow is a limit), EXCRETE
@@ -181,17 +181,15 @@ def _advance(
     n: int,
     byte: int | None = None,
     *,
-    resume_at: bool = False,
+    resume_after: bool = False,
 ) -> _State:
     """Return the state after executing the token with opcode ``n``.
 
     Pure; PRONOUNCE changes only the cursor and ACCEPT's byte arrives as
-    ``byte``.  Two positional rules from the original are required: SPRINT's
-    guard ``acc < len(curr)`` passes a negative accumulator, which then
-    indexes from the far end; LEAPFROG jumps to ``acc - head - 1`` and then
-    takes the trailing advance, so the cursor ends at ``target + 1`` --
-    under ``resume_at`` it lands one token earlier, on the target
-    instruction itself.
+    ``byte``.  SPRINT's guard ``acc < len(curr)`` passes a negative
+    accumulator, which then indexes from the far end, as in the earlier
+    loop.  LEAPFROG's cursor ends on the target instruction, ``acc - head -
+    1`` counted from 0, or under ``resume_after`` one token later.
     """
     arrays, ptr, acc, ind, halted = state
     curr = arrays[ptr]
@@ -212,7 +210,7 @@ def _advance(
         target = acc - curr[0] - 1
         if target < 0:
             return (arrays, ptr, acc, ind, True)
-        ind = target - resume_at
+        ind = target - 1 + resume_after
     elif n == 8 and byte is not None:
         head = (*arrays[0], _accepted(byte, acc))
         arrays = (head, *arrays[1:])
@@ -227,12 +225,12 @@ _WORKSPACE_MODEL = WorkspaceModel(
 
 
 class _Image(NamedTuple):
-    resume_at: bool
+    resume_after: bool
     tokens: tuple[str, ...]
 
 
-def _prepare_source(code: str, *, resume_at: bool = False) -> _Image:
-    return _Image(resume_at, _tokens(code))
+def _prepare_source(code: str, *, resume_after: bool = False) -> _Image:
+    return _Image(resume_after, _tokens(code))
 
 
 class _Machine:
@@ -245,14 +243,14 @@ class _Machine:
         code: str | _Image,
         io: IO,
         *,
-        resume_at: bool = False,
+        resume_after: bool = False,
     ) -> None:
         image = (
-            _prepare_source(code, resume_at=resume_at)
+            _prepare_source(code, resume_after=resume_after)
             if isinstance(code, str)
             else code
         )
-        self.resume_at, self.tokens = image
+        self.resume_after, self.tokens = image
         self.io = io
         self.lst = tuple((0,) for _ in range(_ARRAYS))
         self.ind = self.ptr = self.acc = 0
@@ -395,7 +393,7 @@ class _Machine:
             self.ind += 1
             return
 
-        self._restore(_advance(self._state, n, resume_at=self.resume_at))
+        self._restore(_advance(self._state, n, resume_after=self.resume_after))
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
@@ -409,18 +407,18 @@ def _execute(
     code: str | _Image,
     io: IO,
     *,
-    resume_at: bool = False,
+    resume_after: bool = False,
 ) -> CompletionReport:
-    """Run, resuming after a LEAPFROG's target or, by ``resume_at``, at it."""
+    """Run, resuming at a LEAPFROG's target or, by ``resume_after``, after it."""
     return drive(
-        _Machine(code, io, resume_at=resume_at),
+        _Machine(code, io, resume_after=resume_after),
         policy=CAPABILITIES.completion,
     )
 
 
-def run(code: str, io: IO, *, resume_at: bool = False) -> None:
-    """Run, resuming after a LEAPFROG's target or, by ``resume_at``, at it."""
-    _execute(code, io, resume_at=resume_at)
+def run(code: str, io: IO, *, resume_after: bool = False) -> None:
+    """Run, resuming at a LEAPFROG's target or, by ``resume_after``, after it."""
+    _execute(code, io, resume_after=resume_after)
 
 
 if __name__ == "__main__":

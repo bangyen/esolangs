@@ -47,7 +47,7 @@ def test_doublings_turn_through_every_weight() -> None:
             source = ringed(lookup)
             assert source is not None
             rows = list(range(1 << len(weights)))
-            _check(source, lookup, rows, resume_at=resume == "at")
+            _check(source, lookup, rows, resume_after=resume == "after")
 
 
 def test_an_odd_factor_adds_the_input_so_many_times() -> None:
@@ -65,7 +65,7 @@ def test_an_odd_factor_adds_the_input_so_many_times() -> None:
             source = ringed(lookup)
             assert source is not None
             rows = list(range(1 << len(weights)))
-            _check(source, lookup, rows, resume_at=resume == "at")
+            _check(source, lookup, rows, resume_after=resume == "after")
 
 
 def test_what_the_ring_cannot_index_is_declined() -> None:
@@ -82,7 +82,7 @@ def test_a_comparison_of_two_numbers_ships_the_ring() -> None:
     for row in random.Random(1847).sample(range(1 << 10), 24):
         for resume in ("at", "after"):
             io = ScriptedIO(f"{row:010b}")
-            run(source, io, resume_at=resume == "at")
+            run(source, io, resume_after=resume == "after")
             assert io.getvalue() == table[row]
             assert io.reads == 10
 
@@ -96,4 +96,4 @@ def test_six_unlike_inputs_fit_the_ring() -> None:
     assert source is not None
     for resume in ("at", "after"):
         rows = list(range(64))
-        _check(source, input_weights(table, 6), rows, resume_at=resume == "at")
+        _check(source, input_weights(table, 6), rows, resume_after=resume == "after")

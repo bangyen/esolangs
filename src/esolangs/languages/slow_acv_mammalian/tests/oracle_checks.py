@@ -99,7 +99,7 @@ def _model(code, stdin, resume):
 
 def _check(factory, code, stdin, resume):
     def build(source, io, resume=resume):
-        return factory(source, io, resume_at=resume == "at")
+        return factory(source, io, resume_after=resume == "after")
 
     workspace.agrees(
         _model(code, stdin, resume),

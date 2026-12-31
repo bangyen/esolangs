@@ -203,7 +203,10 @@ class TestLeapfrog:
         assert machine.halted
 
     def test_the_target_subtracts_the_head_from_the_accumulator(self) -> None:
-        """``target`` is ``acc - head - 1``, so a larger head jumps lower."""
+        """The count is ``acc - head``, so a larger head jumps lower.
+
+        8 - 5 names the third instruction, which runs next.
+        """
         machine = _Machine("LEAPFROG PRONOUNCE PRONOUNCE PRONOUNCE", IO())
         machine.lst = (
             *machine.lst[:0],
@@ -213,7 +216,7 @@ class TestLeapfrog:
         machine.acc = 8
         machine.step()
         assert not machine.halted
-        assert machine.ind == 3
+        assert machine.ind == 2
 
     def test_leapfrog_reads_the_last_cell_to_decide_whether_to_jump(self) -> None:
         """The guard is the array's *last* value, not its second."""
@@ -264,12 +267,20 @@ def test_leapfrog_readings_diverge_on_a_searched_witness() -> None:
     outputs = {}
     for resume in ("after", "at"):
         io = ScriptedIO("")
-        run(program, io, resume_at=resume == "at")
+        run(program, io, resume_after=resume == "after")
         outputs[resume] = io.getvalue()
     assert outputs == {"after": "\x03\x02", "at": "\x03\x04"}
     io = ScriptedIO("")
     run(program, io)
-    assert io.getvalue() == outputs["after"]
+    assert io.getvalue() == outputs["at"]
+
+
+def test_leapfrog_runs_the_instruction_it_names() -> None:
+    """The page's "jump to the (x - first value in array)th instruction"."""
+    import esolangs
+
+    program = "SEED DIGEST SEED DIGEST PRONOUNCE LEAPFROG"
+    assert esolangs.run("SLOW ACV MAMMALIAN", program).unwrap().output == "\x03\x04"
 
 
 @pytest.mark.medium
@@ -281,7 +292,7 @@ def test_malformed_source_carries_a_repair_hint() -> None:
 
 def test_slow_acv_mammalian_looping_run_is_detected_as_a_cycle() -> None:
     # LEAPFROG jumps back to a point that reproduces the exact same state
-    code = "CONFLAGRATE SEED SEED DIGEST FISSION LEAPFROG"
+    code = "SEED SEED DIGEST FISSION LEAPFROG"
     machine = SlowAcvMammalian(code, ScriptedIO())
     assert run_until_halt_or_cycle(machine) is False
 

@@ -23,7 +23,7 @@ def _check(source: str, table: str, rows, *, at: bool = False) -> None:
     n = len(table).bit_length() - 1
     for row in rows:
         io = ScriptedIO(f"{row:0{n}b}")
-        run(source, io, resume_at=at)
+        run(source, io, resume_after=not at)
         assert io.getvalue() == table[row], row
         assert io.reads == n
 
