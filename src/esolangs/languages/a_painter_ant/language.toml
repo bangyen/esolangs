@@ -175,3 +175,7 @@ dumps_extent = "Grid:\n{min(max(n - 3, 0), 1) * (6 * 2 ** max(2, (n - 1) // 2) -
 # docs/io.md's one-sentence form of each reason over 25 words.
 [summaries.setters]
 pair = "Moves, not digits: digits are refused, and with the north cell black, `n` (onto black only) climbs for 0 while `N` stays for 1."
+
+[summaries.answer_shape]
+dumps_vary_with_n = "The dump is the box the ant visited, and a fixed box has too few configurations to compute every table as n grows."
+dumps_extent = "An all-blank grid, the box of the folded scan at n (lane below 4 inputs), with the answer at Q and Pointer: 0."
