@@ -700,10 +700,11 @@ invalid input, the printing format of values and lexical matters. Any
 other call is settled only by a verbatim page quote that states it or a
 page example whose stated output the other reading fails; an inference,
 however natural, is not a statement. Uniquely determined repairs count
-as settled, and so does a call the repository implements both ways as
-dialects with a working generator for each. The test is executed: flip
-an unsettled call in the interpreter and run the generated programs on
-every row through n = 3 plus sampled larger tables; a wrong answer or a
+as settled. A dialect settles a reading only if an author or a public
+specification defines it; a dialect the repository defines does not, so
+its generated programs must answer under every reading. The test is
+executed: flip an unsettled call in the interpreter and run the generated
+programs on every row through n = 3 plus sampled larger tables; a wrong answer or a
 failed run removes the language. The 2026-11-30 audit removed 25:
 AddSubJump, Aprknia,
 ArrowQueue, Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C),
