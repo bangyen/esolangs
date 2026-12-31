@@ -61,7 +61,10 @@ Unless a language says otherwise:
   `text` (fields may nest, so a grid is rows of cells) count times, with count an expression in `n` and `length` (the
   program's source length) using integers, `+ - * // %`, `max`, `min` and
   `**`, whose exponent is over `n` alone and whose power is at most 2^20;
-  `{{` and `}}` are braces, the rest is literal. Only a proof that the
+  `{*:text}` repeats `text` any number of times, for a blank extent that
+  depends on the construction a table takes rather than on `n` or `length`
+  (docs/io.md marks such an extent as stated only up to the count of blank
+  repeats); `{{` and `}}` are braces, the rest is literal. Only a proof that the
   outputs cannot be stated so exempts a language entirely:
   `[answer_shape] final_dumps` where even one program cannot end in two
   outputs (a reversible run is injective on states, so it cannot map the

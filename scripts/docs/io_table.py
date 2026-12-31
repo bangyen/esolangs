@@ -36,6 +36,17 @@ _ANSWER_KEYS = (
 )
 
 
+#: An extent's any-count field, ``{*:text}`` (tests/api/test_answer_shape.py).
+_ANY_COUNT = re.compile(r"(?<!\{)\{\s*\*\s*:")
+
+
+def _shape_cell(key: str, value: str) -> str:
+    """Return an ``[answer_shape]`` record, an extent marked when it fixes no count."""
+    if key == "dumps_extent" and _ANY_COUNT.search(value.replace("{{", "")):
+        return f"{value} (stated up to the count of blank repeats)"
+    return value
+
+
 def _code(text: str) -> str:
     """Return ``text`` as a Markdown code span."""
     fence = "``" if "`" in text else "`"
@@ -153,7 +164,7 @@ def _row(name: str) -> str:
     shape = data.get("answer_shape", {})
     short = summaries.get("answer_shape", {})
     why = "<br>".join(
-        f"**{key}:** {shown(shape[key], short.get(key), package)}"
+        f"**{key}:** {shown(_shape_cell(key, shape[key]), short.get(key), package)}"
         for key in _ANSWER_KEYS
         if key in shape
     )

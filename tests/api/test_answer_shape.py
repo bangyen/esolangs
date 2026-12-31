@@ -267,6 +267,14 @@ def _count(expression: str, n: int, length: int | None) -> int:
     return value(ast.parse(expression.strip(), mode="eval").body)
 
 
+#: The any-count field's head: ``{*:text}`` repeats ``text`` any number of times.
+ANY = "*"
+
+
+class AnyCountError(ValueError):
+    """An extent with an any-count field states a set of outputs, not one."""
+
+
 def expected_output(template: str, answer: str, n: int, length: int | None) -> str:
     """Expand a ``dumps_extent`` template for one row.
 
@@ -274,23 +282,46 @@ def expected_output(template: str, answer: str, n: int, length: int | None) -> s
     times, count an expression in n and length (the program's source length),
     and ``text`` may hold fields itself, so a grid is rows of cells; ``{{`` and
     ``}}`` are literal braces, so a nested field cannot end where its parent
-    does.  Everything else is literal.
+    does.  Everything else is literal.  ``{*:text}`` repeats ``text`` any
+    number of times, so it has no one expansion: it raises ``AnyCountError``, and
+    ``extent_matches`` reads it.
     """
-    text, end = _expand(template, 0, answer, n, length)
+    text, end = _expand(template, 0, answer, n, length, pattern=False)
     if end != len(template):
         raise ValueError(f"not an extent field: a stray }} at {end}")
     return text
 
 
+def extent_matches(
+    template: str, output: str, answer: str, n: int, length: int | None
+) -> bool:
+    """Whether ``output`` is one the template states: every part pinned exactly,
+    an any-count field zero or more whole repeats of its text."""
+    regex, end = _expand(template, 0, answer, n, length, pattern=True)
+    if end != len(template):
+        raise ValueError(f"not an extent field: a stray }} at {end}")
+    return re.fullmatch(regex, output, re.DOTALL) is not None
+
+
 def _expand(
-    template: str, at: int, answer: str, n: int, length: int | None
+    template: str,
+    at: int,
+    answer: str,
+    n: int,
+    length: int | None,
+    *,
+    pattern: bool,
 ) -> tuple[str, int]:
-    """Expand from ``at`` to the ``}`` closing this level; return text and its index."""
+    """Expand from ``at`` to the ``}`` closing this level; return text and its index.
+
+    With ``pattern`` the text is a regular expression matching the outputs.
+    """
+    literal = re.escape if pattern else str
     out: list[str] = []
     while at < len(template):
         pair = template[at : at + 2]
         if pair in ("{{", "}}"):
-            out.append(pair[0])
+            out.append(literal(pair[0]))
             at += 2
         elif template[at] == "}":
             return "".join(out), at
@@ -299,18 +330,27 @@ def _expand(
             body = head.group(0) if head else ""
             after = at + 1 + len(body)
             if body == "answer" and template[after : after + 1] == "}":
-                out.append(answer)
+                out.append(literal(answer))
                 at = after + 1
                 continue
             if template[after : after + 1] != ":":
                 raise ValueError(f"not an extent field: {{{body}")
-            inner, close = _expand(template, after + 1, answer, n, length)
+            inner, close = _expand(
+                template, after + 1, answer, n, length, pattern=pattern
+            )
             if close >= len(template):
                 raise ValueError(f"not an extent field: {{{body}: unclosed")
-            out.append(inner * max(_count(body, n, length), 0))
+            if body.strip() == ANY:
+                if not pattern:
+                    raise AnyCountError(f"{{{body}:...}} has no one expansion")
+                out.append(f"(?:{inner})*")
+            elif pattern:
+                out.append(f"(?:{inner}){{{max(_count(body, n, length), 0)}}}")
+            else:
+                out.append(inner * max(_count(body, n, length), 0))
             at = close + 1
         else:
-            out.append(template[at])
+            out.append(literal(template[at]))
             at += 1
     return "".join(out), at
 
@@ -337,9 +377,12 @@ def _constancy_problem(rows: list[Row], records: dict[str, str | None]) -> str |
     if not varies:
         return f"a {WITH_N} record, yet every n ends alike"
     for n, length, answer, output in rows:
-        expected = expected_output(extent or "", answer or "", n, length)
-        if output != expected:
-            return f"n={n} length={length}: {output!r}, the extent says {expected!r}"
+        if not extent_matches(extent or "", output, answer or "", n, length):
+            try:
+                expected = repr(expected_output(extent or "", answer or "", n, length))
+            except AnyCountError:
+                expected = f"one of {extent!r}"
+            return f"n={n} length={length}: {output!r}, the extent says {expected}"
     return None
 
 
@@ -398,6 +441,24 @@ def test_one_differing_dump_breaks_the_constant_output(
     within = final_rows(monkeypatch, name, tables[:2], skew=True)
     assert _constancy_problem(within, {}), "a dump apart within one n passes"
     assert _constancy_problem(within, {WITHIN_N: "why"}) is None
+
+
+def test_an_any_count_field_matches_only_whole_blank_repeats() -> None:
+    """Positive control: ``{*:0 }`` matches any run of blank cells, never a cell
+    that is not blank, and pins everything around it exactly."""
+    extent = "Tape: {*:0 }[{answer}]"
+    for blanks in ("", "0 ", "0 0 0 "):
+        assert extent_matches(extent, f"Tape: {blanks}[1]", "1", 3, None), blanks
+    for wrong in ("Tape: 0 1 0 [1]", "Tape: 0 0 [0]", "Tape: 0 0[1]", "Tape: 0 [1] "):
+        assert not extent_matches(extent, wrong, "1", 3, None), wrong
+    assert extent_matches("{n:{*:.}|}", "..||.|", "1", 3, None)
+    assert not extent_matches("{n:{*:.}|}", "..|.|", "1", 3, None)
+    with pytest.raises(AnyCountError):
+        expected_output(extent, "1", 3, None)
+    rows: list[Row] = [(n, None, "1", "Tape: " + "0 " * n * 2 + "[1]") for n in (1, 2)]
+    assert _constancy_problem(rows, {WITH_N: "why", EXTENT: extent}) is None
+    rows.append((3, None, "1", "Tape: 0 1 0 [1]"))
+    assert _constancy_problem(rows, {WITH_N: "why", EXTENT: extent})
 
 
 def test_the_step_down_refuses_a_cell_beyond_its_extent() -> None:
