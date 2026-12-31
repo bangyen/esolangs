@@ -2,11 +2,13 @@
 
 A frame is a mark, one cell a state and the input's slot.  Frames are written
 rightward and walked leftward, so the slots' order reads the last input
-first; one loop flips the next frame's cell for the new state, and the frame
-past the first input is marked 0 on the answer's cell, where the pointer
-returns.  Every state cell and slot is cleared on the way, so only the
-answer differs between rows.  The step's text is stored once: n=12 two
-adjacent ones, 916 -> 217 chars (2026-12-26), 220 with the return.
+first; one loop flips the next frame's cell for the new state and clears the
+mark it stands on, and the frame past the first input, at cell 2, is marked
+0.  Every state cell and slot is cleared on the way, and the answer is copied
+to cell 0, where the pointer returns, so the tape is 0 but for the answer.
+The step's text is stored once: n=12 two adjacent ones, 916 -> 217 chars
+(2026-12-26), 220 with the return, 238 with the marks cleared and the answer
+on cell 0 (2026-12-30).
 """
 
 from __future__ import annotations
@@ -76,14 +78,16 @@ def walk(table: str, n: int, used: list[int]) -> TemplateLayout | None:
         body.append(_go(cursor, here) + "]")
         at = here
     body.append(_go(at, -width))
-    parts.append("[" + "".join(body) + "]")
+    # Each pass clears the mark it stands on, which nothing after reads.
+    parts.append("[*" + "".join(body) + "]")
 
     at = 0
-    # The state's cell is cleared, and copied to the answer's first if it answers 1.
+    # The walk ends on the frame at cell 2.  The state's cell is cleared, and
+    # copied to cell 0, the answer's, if it answers 1.
     for state, answer in enumerate(found.answers):
         here = 1 + state
-        copy = _go(here, 0) + "*" + _go(0, here) if answer else ""
+        copy = _go(here, -2) + "*" + _go(-2, here) if answer else ""
         parts.append(_go(at, here) + "[*" + copy + "]")
         at = here
-    parts.append(_go(at, 0))
+    parts.append(_go(at, -2))
     return layout_fragments(parts)
