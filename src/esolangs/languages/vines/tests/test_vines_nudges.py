@@ -108,9 +108,15 @@ _WEEKLY = (
         "a feeder ending in its ^ at a size the per-push tables miss, n=5-14"
     ),
 )
+#: Past n=10 the one-memory layout is the same blocks repeated (6 random tables
+#: at n=11 and 12 are one size each), so six cover it: 48 at n=14 took 83 s.
+_LARGE = 6
 _SIZES = [
     (8, 4),
-    *(pytest.param(n, _FULL, marks=_WEEKLY) for n in range(5, 15)),
+    *(
+        pytest.param(n, _FULL if n <= 10 else _LARGE, marks=_WEEKLY)
+        for n in range(5, 15)
+    ),
 ]
 
 
