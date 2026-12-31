@@ -16,8 +16,10 @@ nonzero item the period-12 readout allows (``[setters]`` in language.toml).
   K-sets, and ``s_K = cum_K - K // 2``, cum_K the rows with fewer 1s and K's
   parity, makes ``j = 2 (rank + cum_K) + K mod 2``: even K fill the even
   indices, odd K the odd ones, so ``j`` is a bijection onto ``[0, T)``.
-- A table whose answer depends only on K (``_by_count``) zeroes every band
-  copy and every ``s_K``, so ``j = K`` and the table holds n + 1 entries.
+- A table whose answer depends only on K (``_by_count``) has no weights and
+  every ``s_K`` 0, so ``j = K`` and the table holds n + 1 entries.  Its
+  inputs copy only zeros, so they need no bands of their own: one zero parts
+  two inputs, and the last keeps its band's room, which holds every copy.
 - The zeros the weights copied shift the pointer by a multiple of 12, so the
   entry e, at 2 mod 12, is read alone at 4.  Every other even value is 4 at
   10 mod 12 and 0 at 0, 4, 6 and 8: there e = 4 repeats as ``0 0 0 0 4`` at
@@ -30,8 +32,9 @@ A nonzero front never stands on the last value, and the queue never
 empties: neither of the page's open cases runs.
 
 Size:
-    ``12 T`` table values and ``4 n^2`` band values and zeros: ``T``.
-    n=4 parity: 640 chars (counted; ranked 910), n=10 random 1847:
+    ``12 T`` table values and ``4 n^2`` band values and zeros: ``T``; a
+    counted table, ``48 n`` zeros and values.
+    n=4 parity: 496 chars (counted; ranked 910), n=10 random 1847:
     26,819 chars, n=12 random 1847: 101,426 chars.
 """
 
@@ -100,17 +103,20 @@ def _indices(n: int, *, counted: bool) -> tuple[list[int], list[int]]:
 
 
 def _built(truth_table: str, *, counted: bool) -> TemplateLayout:
-    """The template; ``counted`` indexes by the count of 1s alone."""
+    """The template; ``counted`` indexes by the count of 1s alone, with no bands."""
     n = len(truth_table).bit_length() - 1
     indices, lanes = _indices(n, counted=counted)
     cells: dict[int, int] = {}
     offset = lead = 1
     queue: list[str | InputSlot] = ["0 " * lead]
     for i in range(n):
-        for k in range(i + 1):
-            # The rank's share of a 1 at input i after k 1s, 12 C(i, k + 1).
-            cells[offset + 8 * k] = 0 if counted else 12 * comb(i, k + 1)
-        zeros = 8 * (i + 1) - 1
+        if not counted:
+            for k in range(i + 1):
+                # The rank's share of a 1 at input i after k 1s, 12 C(i, k + 1).
+                cells[offset + 8 * k] = 12 * comb(i, k + 1)
+        # One zero keeps the next input odd; the last input's copies end by
+        # 8 n - 2 past it, short of the constant band.
+        zeros = 1 if counted and i < n - 1 else 8 * (i + 1) - 1
         queue += [_INPUT, " " + "0 " * zeros]
         offset += 1 + zeros
     for k in range(n + 1):
