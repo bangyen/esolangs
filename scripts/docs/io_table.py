@@ -61,7 +61,16 @@ def answer_mode(record: esolangs.LanguageInfo) -> str:
     label = _LABELLED.match(record.answer_pattern or "")
     if label is None:
         return PAGE_OUTPUT
-    return f"dump ({_code(label.group(1).replace(chr(92), '') + ':')} line)"
+    # Emblema's `Counter [ab]:` is a regex class; show the labels it names.
+    text = label.group(1).replace(chr(92), "")
+    cls = re.search(r"\[(\w+)\]", text)
+    labels = (
+        [text[: cls.start()] + c + text[cls.end() :] for c in cls.group(1)]
+        if cls
+        else [text]
+    )
+    spans = " or ".join(_code(one + ":") for one in labels)
+    return f"dump ({spans} line)"
 
 
 def _printed(name: str, record: esolangs.LanguageInfo) -> tuple[str, str]:

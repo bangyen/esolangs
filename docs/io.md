@@ -1,9 +1,10 @@
 # Generated programs' I/O
 
-A row per language with a Boolean generator: its inputs for 1, 0, 1 (stdin as
-`encode_inputs` builds it, or a template's setter pair), everything the
-one-input programs answering 0 and 1 print at input 0, how the answer is read
-from that, the `language.toml` records behind each, and the
+A row per language with a Boolean generator: how inputs arrive (stdin for
+1, 0, 1 as `encode_inputs` builds it, or the setter pair spliced in for 0 and
+1), everything the one-input programs answering 0 and 1 print at input 0, how
+the answer is read from that, the reasons behind each (the interpreter's
+`Input/output:` docstring for stdin, `language.toml` otherwise), and the
 generator's recorded input cap (`describe().generator_max_inputs`). Generated
 by `python scripts/docs/generate.py docs`.
 
@@ -51,7 +52,7 @@ by `python scripts/docs/generate.py docs`.
 | Cyclic tag | setters `0` / `1` | — | `0` | `1` | printed | — | — |
 | Decleq | `'101'` (`char_stream`) | page input: `a = -2` prints `memory[b]` as a byte, `a = -1` reads one Unicode character code; both ignore `c` and fall through. | `0` | `1` | printed | — | — |
 | EGL | `'101'` (`char_stream`) | page input: `x` reads a character code. | `0` | `1` | printed | — | — |
-| Emblema | setters `!` / `+` | Commands, not digits: alphanumeric runs are labels. Read while a = b, `!` swaps the equal registers, so the jump is taken; `+` puts the current one ahead and `!+` raises the other to it, so a 1 leaves the index one higher. | `Counter a: [0]`<br>`Counter b: 0`<br>`Register r: 0` | `Counter a: [1]`<br>`Counter b: 0`<br>`Register r: 0` | dump (`Counter [ab]:` line) | — | — |
+| Emblema | setters `!` / `+` | Commands, not digits: alphanumeric runs are labels. Read while a = b, `!` swaps the equal registers, so the jump is taken; `+` puts the current one ahead and `!+` raises the other to it, so a 1 leaves the index one higher. | `Counter a: [0]`<br>`Counter b: 0`<br>`Register r: 0` | `Counter a: [1]`<br>`Counter b: 0`<br>`Register r: 0` | dump (`Counter a:` or `Counter b:` line) | — | — |
 | Eval | setters `0` / `` ` `` | `1` is no command; `0` pushes 0, and the backquote pushes the index of the stack that is not current, 1 on the first stack, the only one-character push of 1. | `0` | `1` | printed | — | — |
 | FALSE | `'101'` (`char_stream`) | page input: `^` consumes the next Unicode character, including newlines; end of input is the spec's `-1`, which the shell reaches by catching the port's `EOFError`. | `0` | `1` | printed | — | — |
 | Fish | `'101'` (`char_stream`) | page input: `i` pushes -1 at EOF and the run goes on. | `0` | `1` | printed | — | — |
