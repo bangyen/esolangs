@@ -20,7 +20,7 @@ don't edit by hand.
 | --- | --- | --- | --- | --- | --- |
 | `dragon_eater_67_loves_eating_children/!dragon!eater!67!loves!eating!children!.txt` | !dragon!eater!67!loves!eating!children! | `0001` | `01` | embedded 01 | 'Queue: [[[]]]\nPointer: 1' |
 | `one_866_025_4037/1-866-025-4037.txt` | 1-866-025-4037 | `0001` | `01` | 01 | '0' |
-| `two_d_reverse/2d-reverse.txt` | 2D-Reverse | `0001` | `01` | embedded 01 | 'Memory 1: [(1,0)=(0,0)]\nMemory 2: [(0,0)=(0,0)]\nDirection: E' |
+| `two_d_reverse/2d-reverse.txt` | 2D-Reverse | `0001` | `01` | embedded 01 | 'Memory 1: [(-1,0)=(0,0)]\nMemory 2: [(-1,0)=(0,0)]\nDirection: W' |
 | `three_x/3x.txt` | 3x | `0001` | `01` | 0 1 | '0' |
 | `six_five/6-5.txt` | 6-5 | `0001` | `01` | 01 | '0' |
 | `six_seven_tag/67tag.txt` | 67tag | `0001` | `01` | embedded 01 | 'Queue: 0\nPointer: 0\nSkip: 0' |

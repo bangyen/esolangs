@@ -158,6 +158,3 @@ unit = "cells"
 [setters]
 # tests/proofs/test_conventions.py: a pair other than 0/1 says why.
 pair = "Commands, not digits: `0` is refused as no command and `1` moves memory pointer 1. On the input row heading east `.` does nothing and `+` adds 1 to memory 1's cell, so the cell holds the bit."
-
-[answer_shape]
-owed_constant_output = "3.0.0: the final output still differs between tables (docs/limitations.md \"Two final outputs\"); the fix drops this line"
