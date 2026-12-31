@@ -61,6 +61,35 @@ def _answer_mode(record: esolangs.LanguageInfo) -> str:
     return f"dump ({_code(label.group(1).replace(chr(92), '') + ':')} line)"
 
 
+def _printed(name: str, record: esolangs.LanguageInfo) -> tuple[str, str]:
+    """Return what the one-input programs answering 0 and 1 print at input 0.
+
+    A termination answer prints nothing, so its cells name the answer itself.
+    """
+    if record.answer_mode == "termination":
+        return record.answer_encoding
+    language = esolangs.Language(name)
+    outputs = []
+    for table in ("00", "11"):
+        artifact = language.generate(table)
+        if record.parameterized:
+            artifact = artifact.fill([0])
+        stdin = language.encode_inputs([0]) if record.reads_input else ""
+        outputs.append(language.run(artifact, stdin=stdin).unwrap().output)
+    return outputs[0], outputs[1]
+
+
+def _lines(text: str) -> str:
+    """Return ``text`` as one code span per line, spacing kept, for a cell."""
+    if not text:
+        return "(nothing)"
+    body = text.removesuffix("\n")
+    shown = [_code(line) if line else "(blank line)" for line in body.split("\n")]
+    if body != text:
+        shown.append("(then a newline)")
+    return "<br>".join(shown).replace("|", "\\|")
+
+
 def _row(name: str) -> str:
     record = esolangs.describe(name)
     data = _toml(name)
@@ -80,16 +109,18 @@ def _row(name: str) -> str:
         stdin = repr(esolangs.encode_inputs(name, _SAMPLE_BITS))
         given = f"{_code(stdin)} ({_code(str(record.input_shape))})"
         reason = _page_input(record.spec)
-    zero, one = record.answer_encoding
-    answer = f"{_code(zero)} / {_code(one)}"
+    zero, one = _printed(name, record)
     shape = data.get("answer_shape", {})
     why = "<br>".join(
         f"**{key}:** {shape[key]}" for key in _ANSWER_KEYS if key in shape
     )
     mode = _answer_mode(record)
     cap = record.generator_max_inputs
-    cells = (name, given, reason, answer, mode, why or "—", str(cap or "—"))
-    return "| " + " | ".join(map(_cell, cells)) + " |"
+    head = (name, given, reason)
+    tail = (mode, why or "—", str(cap or "—"))
+    # The printed cells keep their spacing and line breaks: they are the output.
+    cells = [*map(_cell, head), _lines(zero), _lines(one), *map(_cell, tail)]
+    return "| " + " | ".join(cells) + " |"
 
 
 def render() -> str:
@@ -100,9 +131,9 @@ def render() -> str:
     )
     return "\n".join(
         [
-            "| Language | Input | Input reason | Output | Answer mode"
-            " | Output reason | Max n |",
-            "| --- | --- | --- | --- | --- | --- | --- |",
+            "| Language | Input | Input reason | Prints for 0 | Prints for 1"
+            " | Answer mode | Output reason | Max n |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- |",
             *(_row(name) for name in names),
         ]
     )
