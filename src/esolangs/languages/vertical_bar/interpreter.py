@@ -47,6 +47,7 @@ Decisions:
 """
 
 from collections.abc import Mapping
+from functools import lru_cache
 from typing import Any, NamedTuple
 
 from esolangs.languages.vertical_bar.lifecycle import CAPABILITIES
@@ -86,6 +87,8 @@ def _parse(code: str) -> _Grid:
     if not width:
         raise syntax_error("an empty grid", "write at least one instruction")
     for y, line in enumerate(lines):
+        if _COMMANDS.issuperset(line):
+            continue
         for x, c in enumerate(line):
             if c not in _COMMANDS:
                 raise syntax_error(
@@ -215,6 +218,23 @@ class _Machine:
         else:
             self._seen.add(key)
 
+    def finish(self) -> None:
+        """Run to the first repeated configuration, print it and halt.
+
+        As :meth:`step` until it halts, from a machine that has not stepped, and
+        by it where :func:`_first_repeat` gives up.
+        """
+        if self.halted:
+            return
+        state = _first_repeat(self.grid)
+        if state is None:
+            while not self.halted:
+                self.step()
+            return
+        self._state = state
+        self._writer.write(self.io, self.render())
+        self.halted = True
+
     def render(self) -> str:
         """``Tape:`` and the cells as 0s and 1s, the pointer's bracketed.
 
@@ -240,9 +260,218 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
     return RuntimePlan(lambda io: _Machine(grid, io), lambda io: _execute(grid, io))
 
 
+#: A straight run's effect: its steps, the pointer's move, the least and most
+#: offsets it reaches, and the runs of cells it writes, by offset.
+type _Effect = tuple[int, int, int, int, tuple[tuple[int, bytes], ...]]
+
+
+@lru_cache(maxsize=4096)
+def _effect(commands: str) -> _Effect:
+    """Return the effect of ``commands``, a run with no ``?``."""
+    offset = least = most = 0
+    written: dict[int, int] = {}
+    for c in commands:
+        if c == ">":
+            offset += 1
+            most = max(most, offset)
+        elif c == "<":
+            offset -= 1
+            least = min(least, offset)
+        elif c != " ":
+            written[offset] = c == "1"
+    runs: list[tuple[int, bytearray]] = []
+    for at in sorted(written):
+        if runs and runs[-1][0] + len(runs[-1][1]) == at:
+            runs[-1][1].append(written[at])
+        else:
+            runs.append((at, bytearray([written[at]])))
+    return (
+        len(commands),
+        offset,
+        least,
+        most,
+        tuple((at, bytes(cells)) for at, cells in runs),
+    )
+
+
+class _Tape:
+    """The tape as bytes, cell ``pointer`` at ``base + pointer``."""
+
+    def __init__(self, cells: bytes = b"", first: int = 0) -> None:
+        self.base = 16 - first
+        self.cells = bytearray(16) + bytearray(cells) + bytearray(16)
+
+    def reach(self, least: int, most: int) -> None:
+        """Make cells ``least`` to ``most`` exist."""
+        if least + self.base < 0:
+            grow = len(self.cells) - least - self.base
+            self.cells[:0] = bytes(grow)
+            self.base += grow
+        if most + self.base >= len(self.cells):
+            self.cells.extend(bytes(most + self.base + len(self.cells)))
+
+    def key(self) -> tuple[int, bytes]:
+        """The first 1's cell and the cells from it to the last 1."""
+        cells = bytes(self.cells)
+        trimmed = cells.lstrip(b"\0")
+        if not trimmed:
+            return 0, b""
+        return len(cells) - len(trimmed) - self.base, trimmed.rstrip(b"\0")
+
+
+#: The tape :func:`_first_repeat` holds, and the cells its keys hold in all.
+_FAST_CELLS = 1 << 16
+_FAST_BYTES = 1 << 24
+
+#: The counter's row, column and heading, the pointer, then the tape's key.
+type _Key = tuple[int, int, int, int, int, bytes]
+
+
+def _straight(line: str, at: int, *, forward: bool) -> tuple[str, int] | None:
+    """The commands along ``line`` from ``at`` to the next kept cell, and its place.
+
+    None where ``at`` is kept: a ``?``, or the start of a line with none.
+    """
+    if line[at] == "?":
+        return None
+    if "?" not in line:
+        if not at:
+            return None
+        return (line[at:] if forward else line[1 : at + 1][::-1]), 0
+    if forward:
+        end = line.find("?", at)
+        if end >= 0:
+            return line[at:end], end
+        end = line.find("?")
+        return line[at:] + line[:end], end
+    end = line.rfind("?", 0, at)
+    if end >= 0:
+        return line[end + 1 : at + 1][::-1], end
+    end = line.rfind("?")
+    return (line[end + 1 :] + line[: at + 1])[::-1], end
+
+
+class _Runner:
+    """One configuration over a byte tape: the fast path of :class:`_Machine`."""
+
+    def __init__(self, grid: _Grid, at: _Key) -> None:
+        self.rows, self.width = grid.rows, grid.width
+        #: The grid's columns, each cut at its first step, from the rows joined.
+        self.columns: dict[int, str] = {}
+        self.cells = ""
+        self.y, self.x, self.heading, self.pointer, lead, cells = at
+        self.tape = _Tape(cells, lead)
+        self.tape.reach(self.pointer, self.pointer)
+
+    def key(self) -> _Key:
+        """Return a key equal exactly when the configurations are."""
+        return self.y, self.x, self.heading, self.pointer, *self.tape.key()
+
+    def step(self) -> None:
+        """Take one step."""
+        c, tape = self.rows[self.y][self.x], self.tape
+        if c == ">":
+            self.pointer += 1
+            tape.reach(self.pointer, self.pointer)
+        elif c == "<":
+            self.pointer -= 1
+            tape.reach(self.pointer, self.pointer)
+        elif c in "01":
+            tape.cells[tape.base + self.pointer] = c == "1"
+        elif c == "?" and tape.cells[tape.base + self.pointer]:
+            self.heading = (self.heading + 1) % 4
+        dy, dx = _HEADINGS[self.heading]
+        self.y = (self.y + dy) % len(self.rows)
+        self.x = (self.x + dx) % self.width
+
+    def run(self) -> int:
+        """Run straight to the next kept cell; return the steps taken."""
+        if self.heading % 2:
+            line = self.columns.get(self.x)
+            if line is None:
+                if not self.cells:
+                    self.cells = "".join(self.rows)
+                line = self.columns[self.x] = self.cells[self.x :: self.width]
+            found = _straight(line, self.y, forward=self.heading < 2)
+        else:
+            found = _straight(self.rows[self.y], self.x, forward=self.heading < 2)
+        if found is None:
+            return 0
+        commands, end = found
+        if self.heading % 2:
+            self.y = end
+        else:
+            self.x = end
+        steps, move, least, most, writes = _effect(commands)
+        tape = self.tape
+        tape.reach(self.pointer + least, self.pointer + most)
+        for at, cells in writes:
+            start = tape.base + self.pointer + at
+            tape.cells[start : start + len(cells)] = cells
+        self.pointer += move
+        return steps
+
+    def state(self) -> _State:
+        """Return the configuration as :class:`_Machine` keeps it."""
+        tape = self.tape
+        at = tape.base + self.pointer
+        left: _Side = None
+        for value in tape.cells[:at].lstrip(b"\0"):
+            left = value, left
+        right: _Side = None
+        for value in reversed(tape.cells[at + 1 :].rstrip(b"\0")):
+            right = value, right
+        cell = tape.cells[at]
+        return self.y, self.x, self.heading, self.pointer, left, cell, right
+
+
+def _first_repeat(grid: _Grid) -> _State | None:
+    """Return the first configuration that repeats an earlier one.
+
+    The fast path of :meth:`_Machine.step`'s loop, the same configuration.  Only
+    the configurations on a ``?`` are kept, and on a row or column with none, the
+    ones at its start heading along it: every cycle passes one, as a cycle with a
+    turn turns on a ``?`` and one without runs round its line.  The first
+    configuration is kept too.  Between two kept cells the counter runs straight,
+    one :func:`_effect`.  The first kept one seen again, at step k and first at
+    step s, gives the period p = k - s; the cycle starts after the kept step
+    before s, as a repeat from there would have been seen sooner.  Two runs p
+    steps apart from there meet at the first repeat.
+
+    A key holds the tape, so None past :data:`_FAST_CELLS` cells or
+    :data:`_FAST_BYTES` kept: :meth:`_Machine.step`'s keys stay O(1) a step.
+    """
+    runner = _Runner(grid, (0, grid.width - 1, 0, 0, 0, b""))
+    #: Each kept configuration's key and step, in the order first seen.
+    stops: list[tuple[_Key, int]] = [(runner.key(), 0)]
+    seen = {stops[0][0]: 0}
+    count = kept = 0
+    while True:
+        runner.step()
+        count += 1 + runner.run()
+        now = runner.key()
+        first = seen.setdefault(now, len(stops))
+        if first < len(stops):
+            break
+        stops.append((now, count))
+        kept += len(now[-1])
+        if kept > _FAST_BYTES or len(runner.tape.cells) > _FAST_CELLS:
+            return None
+    start = stops[max(first - 1, 0)][0]
+    behind, ahead = _Runner(grid, start), _Runner(grid, start)
+    for _ in range(count - stops[first][1]):
+        ahead.step()
+    while behind.key() != ahead.key():
+        behind.step()
+        ahead.step()
+    return ahead.state()
+
+
 def _execute(code: str | _Grid, io: IO) -> CompletionReport:
     """Step to the first repeated configuration, which prints the tape."""
-    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+    machine = _Machine(code, io)
+    machine.finish()
+    return drive(machine, policy=CAPABILITIES.completion)
 
 
 def run(code: str, io: IO) -> None:

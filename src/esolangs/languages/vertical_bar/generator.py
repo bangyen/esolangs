@@ -39,7 +39,7 @@ Size:
 """
 
 from collections.abc import Callable, Sequence
-from functools import cache
+from functools import cache, lru_cache
 from typing import NamedTuple
 
 from esolangs.generation.grid import grid_rank
@@ -215,8 +215,15 @@ def _banded(
     the page, on cells 0 to its size - 1, and the strip.  None where an input
     is ignored: the reading of every input draws it.
     """
-    if len(used) < n:
-        return None
+    return _banded_table(table, n, clear=clear) if len(used) == n else None
+
+
+@lru_cache(maxsize=256)
+def _banded_table(table: str, n: int, *, clear: bool) -> TemplateLayout | None:
+    """:func:`_banded` of a table that reads every input, kept for the next call.
+
+    A table is drawn once at every width and balance, the same drawing each time.
+    """
     best, area = None, 0
     # Square pages first: the smallest grid, whose area stops the other widths.
     for front in sorted(range(1, n - 1), key=lambda front: abs(2 * front - n)):
@@ -247,7 +254,7 @@ def _banded(
             bands = _bands(items, width)
             if bands is None or (best and width * (1 + len(bands) + pages) * 2 >= area):
                 continue
-            drawn = _band_grid(table, width, head, bands, sweep)
+            drawn = _band_grid(table, width, head, bands, sweep, area if best else None)
             if drawn and (best is None or grid_rank(drawn.source)[0] < area):
                 best, area = drawn, grid_rank(drawn.source)[0]
     return best
@@ -301,22 +308,48 @@ def _run(
 
     Column ``held`` stays blank: an item steps over it.  ``held`` -1 holds none.
     """
-    path, under = laid
+    path, under = list(laid[0]), list(laid[1])
     for _, top, low in items:
         for char, below in zip(top, low, strict=True):
             if (start - len(path)) % width == held:
-                path, under = path + " ", under + " "
-            path, under = path + char, under + below
-    return path, under
+                path.append(" ")
+                under.append(" ")
+            path.append(char)
+            under.append(below)
+    return "".join(path), "".join(under)
 
 
 def _bent(laid: tuple[str, str], width: int, start: int, held: int) -> tuple[str, str]:
     """End ``laid`` in a bend that clears column ``held`` whole, with a margin."""
     path, under = laid
-    margin = range(-1, len(_BEND[0]) + 2)
-    while held in {(start - len(path) - at) % width for at in margin}:
-        path, under = path + " ", under + " "
-    return path + _BEND[0], under + _BEND[1]
+    pad = _bend_pad(len(path), width, start, held)
+    return path + " " * pad + _BEND[0], under + " " * pad + _BEND[1]
+
+
+def _bend_pad(length: int, width: int, start: int, held: int) -> int:
+    """Return the blanks a bend after ``length`` cells needs to clear ``held``."""
+    if not 0 <= held < width:
+        return 0
+    # The bend and its margin cover ``before`` + 1 cells left of the next one, and
+    # one right of it.
+    before = len(_BEND[0]) + 1
+    if width <= before + 3:
+        pad, margin = 0, range(-1, before + 1)
+        while held in {(start - length - pad - at) % width for at in margin}:
+            pad += 1
+        return pad
+    gap = (start - length - held) % width
+    gap = -1 if gap == width - 1 else gap
+    return gap + 2 if gap <= before else 0
+
+
+def _built(
+    band: tuple[str, str], added: Sequence[str], count: int, pad: int
+) -> tuple[str, str]:
+    """``band`` with the first ``count`` of ``added``, ``pad`` blanks and a bend."""
+    path, under = band
+    path += "".join(added[:count]) + " " * pad + _BEND[0]
+    return path, under + " " * (count + pad) + _BEND[1]
 
 
 class _Laid(NamedTuple):
@@ -352,6 +385,8 @@ def _lay(
     """
     on_read = _on_read(sweep)
     after = ">>" if turned else ""
+    shown = sweep.translate(_TURNED) if turned else sweep
+    open_lanes = frozenset(lanes)
     rows: list[tuple[int, str, str]] = []
     done, prefix, at = 0, "", 0
 
@@ -365,28 +400,38 @@ def _lay(
             if len(path) > limit:
                 return None
         else:
+            # Each take adds one character to the band, then tries the bend: the
+            # band's text is kept as its length and the characters added, and
+            # built only for the take that is kept.
+            added: list[str] = []
+            length = len(band[0])
             fits = None
-            left = sweep[done:].translate(_TURNED) if turned else sweep[done:]
-            for take, char in enumerate([prefix, *left.ljust(width)[: width - 1]]):
-                piece = None, char, " " * len(char)
-                band = _run(band, [piece], width, start, column)
-                if done + take in on_read:
+            chars = [prefix, *shown[done:].ljust(width)[: width - 1]]
+            fixed, corner = len(landing) + len(after), len(CORNER) + 1
+            for take, char in enumerate(chars):
+                if char:
+                    if (start - length) % width == column:
+                        added.append(" ")
+                        length += 1
+                    added.append(char)
+                    length += 1
+                spent = done + take
+                if spent in on_read:
                     continue
-                path, under = _bent(band, width, start, column)
-                if len(path) > limit:
+                pad = _bend_pad(length, width, start, column)
+                if length + pad + len(_BEND[0]) > limit:
                     break
-                lane = (start - len(path) + len(_BEND[0])) % width
-                rest = sweep[done + take :].translate(_TURNED if turned else {})
-                rest = landing + rest + after
-                room = lane - 1 - len(CORNER)
-                if lane in lanes and len(rest) <= room:
-                    rows.append((start, path, under))
-                    return _Laid(rows, lane, rest)
-                if done + take < len(sweep):
-                    fits = take, path, under
+                lane = (start - length - pad) % width
+                rest = fixed + max(len(sweep) - spent, 0)
+                if lane in open_lanes and rest <= lane - corner:
+                    rows.append((start, *_built(band, added, len(added), pad)))
+                    return _Laid(rows, lane, landing + shown[spent:] + after)
+                if spent < len(sweep):
+                    fits = take, len(added), pad
             if fits is None or (not fits[0] and not items):
                 return None
-            take, path, under = fits
+            take, count, pad = fits
+            path, under = _built(band, added, count, pad)
             done += take
             prefix = "0"
         rows.append((start, path, under))
@@ -407,8 +452,12 @@ def _band_grid(
     head: Sequence[_Item],
     bands: Sequence[Sequence[_Item]],
     sweep: str,
+    bound: int | None = None,
 ) -> TemplateLayout | None:
-    """Draw the pages and bands ``width`` wide, or None where a band would not fit."""
+    """Draw the pages and bands ``width`` wide, or None where a band would not fit.
+
+    None too where the grid would cover ``bound`` cells or more.
+    """
     pages = 1 << len(head)
     size = len(table) // pages
     strip = _writes("1" * (pages - 1) + "0")
@@ -426,6 +475,8 @@ def _band_grid(
     if laid is None:
         return None
     height = 2 * (2 + len(laid.rows) + pages)
+    if bound is not None and width * height >= bound:
+        return None
     grid = [[" "] * width for _ in range(height)]
     #: Each slot's row, column and place in the read order.
     slots: list[tuple[int, int, int]] = []

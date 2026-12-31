@@ -116,3 +116,42 @@ def test_random_programs_match_the_model() -> None:
         # The control never turns.
         caught += state_after(code.replace("?", "!"), 60) != state_after(code, 60)
     assert caught > 50
+
+
+def test_a_run_stops_where_stepping_does() -> None:
+    """``run`` keeps only some configurations, then steps back to the first repeat."""
+    rng = random.Random(1847)
+    entered = 0
+    for _ in range(400):
+        rows = [
+            "".join(rng.choices("><10? ", [3, 3, 3, 3, 4, 1], k=rng.randint(1, 8)))
+            for _ in range(rng.randint(1, 5))
+        ]
+        stepped = _Machine("\n".join(rows), ScriptedIO())
+        for _ in range(500):
+            if stepped.halted:
+                break
+            stepped.step()
+        else:
+            continue
+        ran = _Machine("\n".join(rows), ScriptedIO())
+        ran.finish()
+        assert (ran._state, ran.io.getvalue()) == (
+            stepped._state,
+            stepped.io.getvalue(),
+        ), rows
+        # The control: the first repeat off a ``?``, which the run steps back to.
+        y, x = stepped.ip
+        entered += stepped.grid.rows[y][x] != "?"
+    assert entered > 50
+
+
+def test_a_long_tape_steps_instead(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Past the cells its keys may hold, the run steps, to the same print."""
+    from esolangs.languages.vertical_bar import interpreter
+
+    code = ">" * 60 + "1" + "<" * 60 + "?"
+    printed = _out(code)
+    monkeypatch.setattr(interpreter, "_FAST_CELLS", 40)
+    assert interpreter._first_repeat(interpreter._parse(code)) is None
+    assert _out(code) == printed == "Tape: [1]\nCounter: 0 61\nDirection: right"

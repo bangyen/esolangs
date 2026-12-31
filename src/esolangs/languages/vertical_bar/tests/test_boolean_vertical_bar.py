@@ -1,8 +1,7 @@
 """| generator tests."""
 
 import random
-
-import pytest
+from functools import cache
 
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
@@ -17,11 +16,14 @@ from esolangs.runtime.io import ScriptedIO
 from tests.support.witness_tables import parity, row_bits
 
 
+@cache
+def _layout(table: str) -> str:
+    return generator._layout(table).source
+
+
 def _source(table: str, row: int) -> str:
     n = len(table).bit_length() - 1
-    return fill_runs(
-        generator._layout(table).source, TEMPLATE_CHAR, [PAIR] * n, row_bits(row, n)
-    )
+    return fill_runs(_layout(table), TEMPLATE_CHAR, [PAIR] * n, row_bits(row, n))
 
 
 def _answer(table: str, row: int) -> str:
@@ -31,7 +33,6 @@ def _answer(table: str, row: int) -> str:
     return out[out.index("[") + 1]
 
 
-@pytest.mark.medium  # 4.3 s on CI (weekly 53021055816): every row of every small table
 def test_every_small_table_is_right_on_every_row() -> None:
     for n in (1, 2, 3):
         for code in range(1 << (1 << n)):
@@ -72,10 +73,9 @@ def test_the_balanced_layout_is_the_squarest_route() -> None:
     assert _dumps(drawn, even) == {answer: {dump} for answer, dump in DUMPS.items()}
 
 
-@pytest.mark.medium  # 7.5 s on CI (weekly 53021055816): an n=12 grid walk
 def test_few_states_ship_a_grid_walk() -> None:
     table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
-    assert grid_area(generator.vertical_bar(table)) == 700
+    assert grid_area(_layout(table)) == 700
     for row in (0, 65, 2080, 4095):
         assert _answer(table, row) == table[row]
 
@@ -137,7 +137,6 @@ DUMPS = {
 }
 
 
-@pytest.mark.medium  # 5.6 s on CI (weekly 53021055816): every route at n=3, 5, 8
 def test_every_route_ends_in_the_same_two_dumps() -> None:
     """Whatever the route, table and n, the run ends in the corner's two loops."""
     drawn = []
