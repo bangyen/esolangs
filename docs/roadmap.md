@@ -68,7 +68,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | EGL | 4.2 / 3.8 / 3.7 | | |
 | Qrain | 3.7 / 3.3 / 3.2 | | |
 | 6-5 | 3.9 / 3.6 / 3.5 | | |
-| Smallfuck | 6.7 / 6.6 / 6.6 | | |
+| Smallfuck | 10.2 / 8.1 / 7.0 | | |
 | INTERCAL | 4.0 / 3.8 / 3.7 | | |
 | SLOW ACV MAMMALIAN | 31.2 / 30.5 / 30.2 | 3.3 / 3.2 / 3.2 | `slow_acv.py`, `slow_acv_check.py` |
 | Blindfolded Arithmetic | 9.0 / 8.8 / 8.7 | 3.83 / 3.71 / 3.67 | `blindfolded.v2.py`, `blindfolded_check.v2.py` |

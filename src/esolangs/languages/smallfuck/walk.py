@@ -1,11 +1,12 @@
 """Smallfuck that walks a state machine along one frame of tape an input.
 
-A frame is a mark, one cell a state and the input's slot.  Frames are written
-rightward and walked leftward, so the slots' order reads the last input
-first; one loop flips the next frame's cell for the new state and clears the
-mark it stands on, and the frame past the first input, at cell 2, is marked
-0.  Every state cell and slot is cleared on the way, and the answer is copied
-to cell 0, where the pointer returns, so the tape is 0 but for the answer.
+A frame is a mark, one cell a state and the input's slot, where the input moves
+from its own cell first. Frames are written rightward and walked leftward, so
+the slots' order reads the last input first; one loop flips the next frame's
+cell for the new state and clears the mark it stands on, and the frame past the
+first input, at cell 2, is marked 0. Every state cell and slot is cleared on
+the way, and the answer is copied to cell 0, where the pointer returns, so the
+tape is 0 but for the answer.
 The step's text is stored once: n=12 two adjacent ones, 916 -> 217 chars
 (2026-12-26), 220 with the return, 238 with the marks cleared and the answer
 on cell 0 (2026-12-30).
@@ -17,13 +18,10 @@ from esolangs.generation.helpers import move_text
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import read_at
 from esolangs.generation.template import (
-    InputSlot,
     TemplateLayout,
     TemplateToken,
     layout_fragments,
 )
-
-SLOT = InputSlot(1, ("x", "*"))
 
 
 def _go(at: int, to: int) -> str:
@@ -44,18 +42,24 @@ def walk(table: str, n: int, used: list[int]) -> TemplateLayout | None:
     states = len(found.answers)
     bit, width = states + 1, states + 2
 
-    # An ignored slot flips a cell no frame reaches, cell 0 or one past all,
-    # and ``[*]`` clears it.
-    parts: list[TemplateToken] = [*(SLOT,) * first, "[*]" * bool(first)]
+    # The inputs start on cells 0 to n - 1.  Each read one moves to its frame's
+    # slot, the last first, so it lands past every input not yet moved; an
+    # ignored one is cleared where it stands.
+    slots = {first + frame: 2 + (frame + 1) * width + bit for frame in range(passes)}
+    parts: list[TemplateToken] = [_go(0, n - 1)]
+    for i in range(n - 1, -1, -1):
+        if i in slots:
+            hop = slots[i] - i
+            parts.append("[*" + ">" * hop + "*" + "<" * hop + "]")
+        else:
+            parts.append("[*]")
+        parts.append("<" * (i > 0))
     at = 0
     for frame in range(passes):
         base = 2 + (frame + 1) * width
-        parts += [_go(at, base), "*", ">" * bit, SLOT]
-        at = base + bit
+        parts += [_go(at, base), "*"]
+        at = base
     last = 2 + passes * width
-    if stop := n - first - passes:
-        parts += [_go(at, last + width), *(SLOT,) * stop, "[*]"]
-        at = last + width
     parts.append(_go(at, last + 1 + found.start) + "*" + _go(1 + found.start, 0))
 
     body = []

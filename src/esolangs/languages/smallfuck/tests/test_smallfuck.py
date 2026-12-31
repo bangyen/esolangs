@@ -10,7 +10,7 @@ from esolangs.languages.smallfuck.interpreter import _advance, _Machine, run
 from esolangs.languages.smallfuck.tests.oracle_checks import _WORKSPACE, check, oracle
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
-from tests.interpreters.semantic_oracles import STDINS, agrees
+from tests.interpreters.semantic_oracles import agrees
 from tests.support.prepared_support import check_image_reuse
 from tests.support.vm_support import assert_rejected_output_retry
 from tests.support.workspace_oracle import charged_bits, check_erasures
@@ -19,10 +19,16 @@ _run = native_runner(run)
 
 
 @pytest.mark.parametrize(
-    ("source", "memory"), [("*>*[*]", [1, 0, 0, 0, 0, 0]), ("*x", [1, 0])]
+    ("source", "stdin", "memory"),
+    [
+        ("*>*[*]", "", [1, 0, 0, 0, 0, 0]),
+        ("*x", "", [1]),
+        ("*x>x>", "01\n", [1, 1, 0]),
+    ],
 )
-def test_flip_move_loop_and_final_tape(source, memory) -> None:
-    machine = _Machine(source, ScriptedIO(""))
+def test_flip_move_loop_and_final_tape(source, stdin, memory) -> None:
+    """A comment is no cell; stdin sets the first cells, one trailing newline off."""
+    machine = _Machine(source, ScriptedIO(stdin))
     while not machine.halted:
         machine.step()
     assert machine.memory == memory
@@ -91,6 +97,10 @@ def _corpus():
         yield "".join(rng.choices(["*", "<", ">", "[**]", "[>*<*]", "[]"], k=8))
 
 
+#: Empty, bits, a trailing newline, more bits than most tapes, and a non-bit.
+STDINS = ["", "1", "01", "110\n", "10110", "2"]
+
+
 @pytest.mark.parametrize("stdin", STDINS)
 def test_bounded_programs_match_the_oracle(stdin) -> None:
     for code in _corpus():
@@ -110,7 +120,7 @@ def test_bounded_programs_match_the_oracle(stdin) -> None:
     ],
 )
 def test_oracle_controls(code, output) -> None:
-    result = agrees(_Machine, oracle, code, "\x81", dump=True)
+    result = agrees(_Machine, oracle, code, "", dump=True)
     assert result.output == output if output else isinstance(result, ValueError)
     assert not agrees(_Machine, oracle, "*[]", "", dump=True).halted
     if code == ">>*":
@@ -120,10 +130,10 @@ def test_oracle_controls(code, output) -> None:
             ("<", 2),
             (">", 3),
             ("*", 3),
-            ("*x", 5),
+            ("*x", 4),  # the comment widens the instruction, not the tape
             (">>*", 8),
         ):
-            rows = check(_Machine, source, "untouched")
+            rows = check(_Machine, source, "")
             assert charged_bits(_WORKSPACE, (row[0] for row in rows)) == bits
 
 

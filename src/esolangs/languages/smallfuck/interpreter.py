@@ -1,19 +1,27 @@
 r"""Interpreter for Smallfuck.
 
 Syntax and execution:
-    The tape starts at zero and has one cell per source character. ``*`` flips a
-    bit, ``<>`` move, and ``[]`` loop. Moving beyond either end halts.
+    ``*`` flips a bit, ``<>`` move, and ``[]`` loop; every other character is
+    a comment. The tape has one cell per command. Moving beyond either end
+    halts.
 
 Input/output:
-    No input.  Smallfuck does not define I/O, so this implementation prints
-    its whole final state at halt, the tape the page calls the data storage:
-    ``Tape:`` and every cell in order, space-separated, the cell under the
-    memory pointer in brackets, e.g. ``Tape: [0] 0 1``.
+    The page leaves I/O undefined but says "it is generally assumed that
+    input is encoded in the initial state of the data storage, and that
+    output must be decoded from the final state", so stdin is the initial
+    tape: one character ``0`` or ``1`` a cell from cell 0, the rest zero, one
+    trailing newline dropped.  At halt the whole final state prints: ``Tape:``
+    and every cell in order, space-separated, the cell under the memory
+    pointer in brackets, e.g. ``Tape: [0] 0 1``.
 
 Errors:
     ProgramError: Unbalanced brackets.
+    ArgumentError: An input character other than ``0`` and ``1``, or more
+    input than the tape has cells.
 
 Decisions:
+    * The page makes the last cell implementation-defined; here the tape has a
+      cell a command, so a comment adds none.
     * The dump is the tape and pointer, the state the page leaves for output
       to be "decoded from".  A run that walks off the right end leaves the
       pointer past the last cell, so a ``Pointer: <position>`` line follows
@@ -24,9 +32,11 @@ Decisions:
 from __future__ import annotations
 
 from collections.abc import Mapping
+from functools import cache
 from types import MappingProxyType
 from typing import Any
 
+from esolangs.exceptions import ArgumentError
 from esolangs.languages.smallfuck.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
@@ -85,14 +95,14 @@ def _advance_bits(
     ind, ptr, tape, dumped = state
     if ind >= len(code):
         if not dumped:
-            return (ind, ptr, tape, True), _dump(tape, len(code), ptr)
+            return (ind, ptr, tape, True), _dump(tape, _width(code), ptr)
         return state, None
     command = code[ind]
     if command == "*":
         tape ^= 1 << ptr
     elif command == ">":
         ptr += 1
-        if ptr >= len(code):
+        if ptr >= _width(code):
             ind = len(code)
     elif command == "<":
         if ptr == 0:
@@ -113,9 +123,27 @@ _WORKSPACE_MODEL = WorkspaceModel(
 
 type _SourceImage = tuple[str, Mapping[int, int]]
 
+_COMMANDS = "*<>[]"
+
+
+@cache
+def _width(code: str) -> int:
+    """Return the tape's cells: one a command (cached: every step asks)."""
+    return sum(map(code.count, _COMMANDS))
+
 
 def _prepare_source(code: str) -> _SourceImage:
     return code, MappingProxyType(match_brackets(code))
+
+
+def _initial(text: str, width: int) -> int:
+    """Return the tape stdin's ``text`` sets: a ``0`` or ``1`` a cell from cell 0."""
+    text = text.removesuffix("\n")
+    if text.strip("01"):
+        raise ArgumentError(f"the tape reads 0 and 1, not {text.strip('01')[0]!r}")
+    if len(text) > width:
+        raise ArgumentError(f"{len(text)} input bits for a tape of {width} cells")
+    return int(text[::-1] or "0", 2)
 
 
 class _Machine:
@@ -130,7 +158,8 @@ class _Machine:
         self.io = io
         self._writer = _BufferedOutput()
         self.size = len(self.code)
-        self._core: _Core = (0, 0, 0, False)
+        self.width = _width(self.code)
+        self._core: _Core = (0, 0, _initial(io.input_all(), self.width), False)
         self._flat_bits = -1
         self._flat: tuple[int, ...] = ()
 
@@ -160,7 +189,7 @@ class _Machine:
     def tape(self) -> tuple[int, ...]:
         bits = self._core[2]
         if bits != self._flat_bits:
-            self._flat = _unpack(bits, self.size)
+            self._flat = _unpack(bits, self.width)
             self._flat_bits = bits
         return self._flat
 

@@ -5,6 +5,15 @@ public API; see [the compatibility policy](usage.md#compatibility).
 Releases before 0.10.0 are described on the
 [GitHub releases page](https://github.com/bangyen/esolangs/releases).
 
+## Unreleased
+
+- **Smallfuck reads its input.** The page assumes input is "encoded in the
+  initial state of the data storage", so stdin's `0`s and `1`s now set the
+  first tape cells, and generated programs read them there instead of being
+  templates with `x`/`*` setters. The tape has one cell a command (`*<>[]`),
+  not a cell a source character: a comment is no longer a cell. Programs grow
+  1.6x on random tables at n=8 and 1.2x at n=12.
+
 ## 3.0.0
 
 - **Removed languages.** Curation now refuses a language that is a superset,
