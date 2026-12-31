@@ -287,7 +287,10 @@ class TestWhatHappensWhenAProgramIsUnderfed:
         n = len(table).bit_length() - 1
         short = esolangs.encode_inputs(name, list(probe[1][: n - 1])) if n > 1 else ""
         try:
-            output = run_observed(name, program, stdin=short, timeout=10).output
+            # 3 s, not 10: the slowest probe that halts takes 0.47 s (Malbolge),
+            # and a hang is "language error" either way; Globe reads the
+            # newline as a third input and loops, which cost 2 x 10 s.
+            output = run_observed(name, program, stdin=short, timeout=3).output
         except esolangs.InputExhaustedError:
             return "raised", None
         except esolangs.EsolangError:
