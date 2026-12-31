@@ -25,10 +25,10 @@ Decisions:
       marker": ``"new"`` (the default) moves the new first grid's
       marker, ``"old"`` the marker of the grid that executed the
       symbol.  The wiki and its revision history do not settle which,
-      so both are registered and the generator builds for the chosen
-      one; a program built for one dialect is not claimed under the
-      other (the default dialect's n=2 ``0110`` hangs on every row
-      under ``"old"``; 2026-10-30).
+      so both stay run-time settings and the generator ignores them:
+      every generated program answers the same under both
+      (``generator.py``).  Other programs need not: ``>?`` moves a
+      different marker under each.
     * An input symbol that is no command runs as a blank once a swap puts it
       on the first grid: the wiki rejects other symbols only "when the
       program is loaded".

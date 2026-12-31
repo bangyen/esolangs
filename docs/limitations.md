@@ -957,10 +957,12 @@ Ideas tried on 2026-12-26 (notes/scaling-removed-2/), each failing at a recorded
 
 ### Notes on individual languages
 
-- B-tapemark: the spec leaves the marker moved after a swap ambiguous.
-  The alternate reading caused 147 of 218 rows from the default generator
-  to hang. Both readings now have a registered dialect with a generator.
-  They share the lookup, its stages a row and a column out under the alternate.
+- B-tapemark: the spec leaves the marker moved after a swap ambiguous, so
+  `swap_marker` stays a run-time setting and the generator ignores it: every
+  swap but the last swaps straight back, and the last lands on a detour that
+  undoes the other reading's step. By area that costs 2.2-4.2 times the
+  single-reading generator on random tables at n=3-12 and about 6 on parity
+  and `and`, whose walk it lost (2026-12-30).
 - Quassaunt rejects the separate `%%Multithread` extension.
 - SendStuff implements the base language; its separate extended version
   adds `/` commands, node sets, fragments and strings.

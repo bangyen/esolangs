@@ -360,13 +360,16 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
         # A random table takes the halving, which bands; parity takes the tree.
         tables = {**tables, "random5": "11011111100100101001101110111000"}
     if name == "b_tapemark":
-        # The other tables fit every tested width.
-        tables = {**tables, "random5": "11011111100100101001101110111000"}
+        # Its layouts stand 5 to 9 columns wide, so only 5 relays them.
+        random6 = "1001001011100101110111111110100011001011000110000101010111111110"
+        tables = {**tables, "random6": random6}
     if name == "thue":
         # Few-state tables are walked and fit; the last is laid out in chunks.
         dense5 = "11011111100100101001101110111000"
         tables = {**tables, "parity4": parity(4), "dense5": dense5}
-    widths = (1, *_HONOUR_WIDTHS) if name == "container" else _HONOUR_WIDTHS
+    widths = _HONOUR_WIDTHS
+    if name in ("container", "b_tapemark"):
+        widths = (1 if name == "container" else 5, *widths)
     for label, table in tables.items():
         emitted = {width: example.emit(table, width=width) for width in (None, *widths)}
         arity = len(table).bit_length() - 1

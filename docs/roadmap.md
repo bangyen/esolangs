@@ -58,7 +58,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Boolfuck | 4.4 / 4.3 / 4.2 | | |
 | im a queue | 4.8 / 4.6 / 4.6 | | |
 | Emblema | 5.0 / 3.7 / 3.3 | | |
-| B-tapemark | 4.5 / 2.3 / 1.6 | | |
+| B-tapemark | 14.1 / 9.1 / 7.4 | | |
 | Bitwise Cyclic Tag | 4.3 / 4.2 / 4.1 | | |
 | 67tag | 4.1 / 3.5 / 3.3 | | |
 | Container | 4.3 / 3.2 / 2.8 | | |

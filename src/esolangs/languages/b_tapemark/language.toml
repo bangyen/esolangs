@@ -14,17 +14,17 @@ folding_constant = "a constant table reads its inputs and prints a literal in 2n
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the table stays on the program grid, a cell a row or, folded over the first two inputs, a letter for four, which a ring of compares on the second grid finds; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell, or, raced, each stage only moves the second grid's pointer a row a pipe and one loop walks it back writing them; a table few states answer is a loop, a block of cells a state, that reads each input onto the second grid until it meets the end's mark; the old swap_marker dialect runs the same lookup, its stages a row and a column out, and a decision tree to two inputs; verified by execution over the generated corpus at n=1..3 with a swap witness distinguishing the readings"
+qualification = "the table stays on the program grid, a cell a row or, for a table read by its count of 1s, a cell a count; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; every swap but the last swaps straight back and the last lands on a detour that undoes the other reading's step, so one program answers under both swap_marker readings; verified by execution of every table at n=1..3 and sampled tables at n=4..12, sparse ones included, under both readings"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 152, "1" = 151, "2" = 151, "3" = 150, "4" = 149, "5" = 148, "6" = 146, "7" = 138 }, source_units = 162 }
-"00001100" = { commands_by_row = { "0" = 152, "1" = 157, "2" = 163, "3" = 162, "4" = 170, "5" = 169, "6" = 162, "7" = 167 }, source_units = 242 }
-"00110110" = { commands_by_row = { "0" = 148, "1" = 153, "2" = 158, "3" = 169, "4" = 167, "5" = 156, "6" = 176, "7" = 185 }, source_units = 255 }
-"0110" = { commands_by_row = { "0" = 116, "1" = 120, "2" = 122, "3" = 125 }, source_units = 153 }
-"01101001" = { commands_by_row = { "0" = 152, "1" = 156, "2" = 158, "3" = 161, "4" = 160, "5" = 163, "6" = 161, "7" = 165 }, source_units = 171 }
-"0110100110010110" = { commands_by_row = { "0" = 188, "1" = 192, "2" = 194, "3" = 197, "4" = 196, "5" = 199, "6" = 197, "7" = 201, "8" = 198, "9" = 201, "10" = 199, "11" = 203, "12" = 197, "13" = 201, "14" = 203, "15" = 206 }, source_units = 189 }
-"1101001101101101" = { commands_by_row = { "0" = 188, "1" = 193, "2" = 199, "3" = 198, "4" = 206, "5" = 215, "6" = 198, "7" = 203, "8" = 213, "9" = 222, "10" = 234, "11" = 229, "12" = 198, "13" = 203, "14" = 209, "15" = 208 }, source_units = 325 }
-"11111110" = { commands_by_row = { "0" = 152, "1" = 151, "2" = 151, "3" = 150, "4" = 149, "5" = 148, "6" = 146, "7" = 138 }, source_units = 162 }
+"00000001" = { commands_by_row = { "0" = 432, "1" = 432, "2" = 432, "3" = 432, "4" = 432, "5" = 432, "6" = 432, "7" = 432 }, source_units = 603 }
+"00001100" = { commands_by_row = { "0" = 437, "1" = 437, "2" = 437, "3" = 437, "4" = 437, "5" = 437, "6" = 437, "7" = 437 }, source_units = 606 }
+"00110110" = { commands_by_row = { "0" = 622, "1" = 622, "2" = 622, "3" = 622, "4" = 620, "5" = 620, "6" = 620, "7" = 620 }, source_units = 831 }
+"0110" = { commands_by_row = { "0" = 344, "1" = 344, "2" = 344, "3" = 344 }, source_units = 480 }
+"01101001" = { commands_by_row = { "0" = 432, "1" = 432, "2" = 432, "3" = 432, "4" = 432, "5" = 432, "6" = 432, "7" = 432 }, source_units = 603 }
+"0110100110010110" = { commands_by_row = { "0" = 504, "1" = 504, "2" = 504, "3" = 504, "4" = 504, "5" = 504, "6" = 504, "7" = 504, "8" = 504, "9" = 504, "10" = 504, "11" = 504, "12" = 504, "13" = 504, "14" = 504, "15" = 504 }, source_units = 722 }
+"1101001101101101" = { commands_by_row = { "0" = 862, "1" = 862, "2" = 862, "3" = 862, "4" = 860, "5" = 860, "6" = 860, "7" = 860, "8" = 860, "9" = 860, "10" = 860, "11" = 860, "12" = 858, "13" = 858, "14" = 858, "15" = 858 }, source_units = 1149 }
+"11111110" = { commands_by_row = { "0" = 432, "1" = 432, "2" = 432, "3" = 432, "4" = 432, "5" = 432, "6" = 432, "7" = 432 }, source_units = 603 }
 
 [schemes]
 folds_without_tree = true
@@ -46,17 +46,6 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
-[ablations.state_machine]
-kind = "measurement"
-witness = { arity = 12, rule = "parity" }
-source = { value = 320, unit = "cells" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "A block of cells a state reads an input at run time and its exits lead to the next state's (walk.py): 0.437 of the lookup's area over the 12 benchmark tables, six of them smaller. Cells at n=8 / 12: parity 256 / 320, multiples of three 288 / 342, three 1s in a row 352 / 416, majority 350 / 490, balanced brackets 550 / 748, one input selecting another 1,144 / 2,550, against 1,392 / 4,860 for a random table's lookup."
-
 [audits]
 trick_prototype = 2026-11-02
 blind_reimplementation = 2026-10-30
@@ -77,7 +66,7 @@ version = 1
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 242
+size = 1382
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -85,7 +74,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 297
+size = 1769
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -94,7 +83,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2093
+size = 6507
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -103,7 +92,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 14
 rule = "random"
 seed = 1847
-size = 7248
+size = 36170
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -112,7 +101,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 16
 rule = "random"
 seed = 1847
-size = 21784
+size = 105817
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -122,23 +111,21 @@ version = 3
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 
 [resource_evidence.execution]
-# A box has R rows of C columns, RC = T.  Its stack's height and every block's
-# path are linear in R + C, and the least area has both in O(sqrt T).  A walk
-# crosses its fixed blocks once an input.  The pipe loop's row takes O(R + C)
-# too, but its least area may take C a small constant, so R and its steps are
-# linear in T.
+# The beam crosses the fold once, then the second grid's pipes: O(sqrt T)
+# stage ops at a balanced split, but a width may force C a small constant,
+# which puts O(T) pipes on the row stages.
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# Every layout writes O(T) marks in a grid of side O(T), each charged its two
-# coordinates and glyph, O(log T) bits; T table bits need Omega(T) marks.
+# The program grid holds the table's T marks in a grid of side O(T), each
+# charged its two coordinates and glyph, O(log T) bits; the stages write fewer.
 growth = "T log T"
 unit = "bits"
 
 [resource_evidence.scaling]
-# swap_marker="old", random tables: 6.23, 3.11, 1.71 and 1.33 cells a row at
-# n=8, 10, 12 and 14 by the lookup; 112, 126, 140 and 154 by the tree alone.
+# Random tables, seed 1847, by area: 7,429 cells at n=10, 16,137 at 12,
+# 41,470 at 14, 118,164 at 16 (2026-12-30): the table and O(sqrt T) stages.
 growth = "linear"
 unit = "cells"
 
@@ -149,55 +136,3 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/b_tapemark/tests/oracle_checks.py::check_raw_b_tapemark",
 ]
-
-[ablations.table_in_place_20261220]
-kind = "replay"
-baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 14410, after = 3836, unit = "cells" }
-budget = 30
-band = "fast"
-rows = [0, 193, 604, 1949, 3383, 4095]
-scale = 1
-audited = 2026-12-20
-construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "After a swap the second grid's | moves the program grid's marker, so the table stays put at one cell an entry and the stages write about sqrt T pipes. Over the 12 benchmark tables 0.281 of the state walk and decision tree alone, six of them smaller. Random tables, seed 1847, cells: 1,392 at n=8, 2,324 at 10, 4,860 at 12, 13,676 at 14, 42,772 at 16. The baseline copied the table to the second grid, three cells an entry."
-
-[ablations.cut_20261224]
-kind = "replay"
-baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 7975, after = 3836, unit = "cells" }
-budget = 30
-band = "fast"
-rows = [0, 193, 604, 1949]
-scale = 1
-audited = 2026-12-25
-construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "The stack stands in two columns: switched off alone 0.863 on three random tables at n=12, 0.943 over the 12 benchmark tables. A third and more add 0.978 at n=12. The baseline held a row a cell too."
-
-[ablations.pipe_loop_20261227]
-kind = "replay"
-baseline_revision = "343816959da8ce87dae289c3158c5e0cba05f530"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 1512, after = 1339, unit = "cells" }
-budget = 30
-band = "fast"
-rows = [0, 37, 128, 200, 255]
-scale = 1
-audited = 2026-12-27
-construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "A row stage's 0 only moves the second grid's pointer south, a plain | a row, where it wrote |*|, three cells a pipe; one fixed loop walks the pointer back up to a stopper the start wrote and leaves a pipe a row, and its exit crosses blanks to a % the runway wrote. Raced: random tables 0.837 at n=7, 0.886 at n=8, all 48 shorter, 1.000 at n=9 to 12; the 12 benchmark tables 0.941 at n=8, unchanged at 10 and 12. A route row's steps rise, 1,754 against 728 at n=8, linear in T. Built only where a box of its least size could beat the other routes, which keeps n=16 generation under a second."
-
-[ablations.four_rows_a_cell_20261225]
-kind = "replay"
-baseline_revision = "418f3fe5dce30a7b9f805d2d3141951b28591407"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 4860, after = 3836, unit = "cells" }
-budget = 30
-band = "fast"
-rows = [0, 193, 604, 1949]
-scale = 1
-audited = 2026-12-25
-construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "A cell held the first input's both answers, and a compare for each complement a column could hold stood on the second grid, 132 cells of a stack of 216 rows by 9. A cell now holds four rows as a letter, which a ring of sixteen compares finds however often its column repeats it; the letter's place in the ring is its answers' in a string of every four bits. Random tables at n=12 are 0.781 by area, at n=14 0.578, the 12 benchmark tables 0.966. Two rows a cell saved 1.7% beside it and went, so random tables at n=7 and 8 are 16 and 9% larger. Switched off alone against a row a cell: 0.579 and 0.867."
