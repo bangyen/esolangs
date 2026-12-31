@@ -153,7 +153,6 @@ PENDING = frozenset(
         "Back",
         "Combientièm",
         "Emblema",
-        "Lorry",
         "Markont",
         "Retrograde",
         "Smallfuck",
@@ -163,26 +162,27 @@ PENDING = frozenset(
 
 
 def _constant_tables() -> list[tuple[int, str]]:
-    """Constants, the identity and its negation, four seeded tables each at n=2..5."""
+    """Constants, the identity and its negation, eight seeded tables each at n=2..5."""
     import random
 
     rng = random.Random(5)
     seeded = [
         (n, "".join(rng.choice("01") for _ in range(1 << n)))
         for n in (2, 3, 4, 5)
-        for _ in range(4)
+        for _ in range(8)
     ]
     return [(1, table) for table in ("00", "11", "01", "10")] + seeded
 
 
 def final_outputs(
     monkeypatch: pytest.MonkeyPatch, name: str, tables: list[tuple[int, str]]
-) -> dict[str | None, set[str]]:
-    """Every final output each answer ends in, over every row of ``tables``."""
+) -> dict[tuple[int, str | None], set[str]]:
+    """Each answer's final outputs at each n, over every row of ``tables``."""
     import tests.support.evaluation as evaluation
     from esolangs.operations.boolean_io import _answer_token, _read_output_answer
 
-    seen: dict[str | None, set[str]] = {}
+    seen: dict[tuple[int, str | None], set[str]] = {}
+    inputs = 0
 
     def record(
         name: str,
@@ -191,11 +191,13 @@ def final_outputs(
         pattern: re.Pattern[str] | None,
         note: str,
     ) -> str:
-        seen.setdefault(_answer_token(output, pattern), set()).add(output)
+        key = (inputs, _answer_token(output, pattern))
+        seen.setdefault(key, set()).add(output)
         return _read_output_answer(name, output, values, pattern, note)
 
     monkeypatch.setattr(evaluation, "_read_output_answer", record)
     for n, table in tables:
+        inputs = n
         program = esolangs.generate(name, table)
         assert evaluation._evaluate(name, program, inputs=n) == table, (name, table)
     return seen
@@ -216,6 +218,7 @@ def _constant_params() -> list[object]:
 
 
 # Priced 2026-12-30: the census on these tables ran under a minute a language.
+# Outputs may differ between n, never between tables of one n.
 @pytest.mark.slow
 @pytest.mark.parametrize("name", _constant_params())
 def test_each_answer_has_one_final_output_for_the_language(
@@ -235,12 +238,13 @@ def test_each_answer_has_one_final_output_for_the_language(
 def test_one_differing_dump_breaks_the_constant_output(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Positive control: Minsky Swap ends alike everywhere until one dump differs."""
+    """Positive control: Minsky Swap ends alike at each n until one dump differs,
+    and two n apart are never compared."""
     from esolangs.languages.minsky_swap import interpreter
 
-    tables = [(1, "01"), (2, "0110")]
+    tables = [(1, "01"), (1, "10"), (2, "0110")]
     seen = final_outputs(monkeypatch, "Minsky Swap", tables)
-    assert sorted(map(len, seen.values())) == [1, 1]
+    assert sorted(map(len, seen.values())) == [1, 1, 1, 1]
     calls = itertools.count()
     dump_text = interpreter.dump_text
     monkeypatch.setattr(
@@ -249,7 +253,7 @@ def test_one_differing_dump_breaks_the_constant_output(
         lambda *lines: ("" if next(calls) else "\n") + dump_text(*lines),
     )
     seen = final_outputs(monkeypatch, "Minsky Swap", tables)
-    assert sorted(map(len, seen.values())) == [1, 2]
+    assert sorted(map(len, seen.values())) == [1, 1, 1, 2]
 
 
 #: One-character Roman numerals, read as numbers (INTERCAL's READ OUT).

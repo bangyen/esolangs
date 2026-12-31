@@ -46,16 +46,18 @@ Unless a language says otherwise:
   neither the row nor n changes how the answer is written. Sonata writes `=` before the answer at every
   n: at n=1 no bare answer can negate, since the input `1` would have to be
   rewritten and yet be the answer `1` for the input `0`.
-- Two final outputs: the final output (dump or printed text) for each
-  answer is one fixed value for the language, the same on every row of every
-  table at every n, so the language has exactly two final outputs. Everything
-  but the answer ends the same on every row, so a program cleans up to one
-  fixed final state before it halts. A language that cannot records the proof
-  in its `language.toml`: `[answer_shape] final_dumps` where even one program
-  cannot end in two outputs (a reversible run is injective on states, so it
-  cannot map the 2^n inputs to two final states), which implies the rest;
-  `[answer_shape] constant_dumps` where each program can, but the page's
-  state forces the outputs to differ between programs.
+- Two final outputs: at each n, the final output (dump or printed text) for
+  each answer is one fixed value, the same on every row of every table of
+  that n, so the n-input programs have exactly two final outputs between
+  them. The outputs may differ between one n and another. Everything but the
+  answer ends the same on every row, so a program cleans up to the fixed
+  final state of its n before it halts. A language that cannot records the
+  proof in its `language.toml`: `[answer_shape] final_dumps` where even one
+  program cannot end in two outputs (a reversible run is injective on states,
+  so it cannot map the 2^n inputs to two final states), which implies the
+  rest; `[answer_shape] constant_dumps` where each program can, but the
+  page's state forces two programs of the same n to end apart. A proof that
+  only shows the output must grow with n does not count.
 - Minimal answers: the answer pair is the shortest equal-width pair the
   page's output can print, counting only state the program needs for its
   computation: a cell planted only so the page prints a shorter answer does
@@ -75,7 +77,7 @@ Unless a language says otherwise:
   (`[answer_shape] answer_pair`).
   `tests/api/test_answer_shape.py` runs every row of every program at
   n <= 3 and of the twelve benchmark tables at n = 5, and every row of a
-  fixed table set at n = 1-5 for one output per answer across programs, and
+  fixed table set at each n = 1-5 for one output per answer per n, and
   requires each record exactly where its rule fails.
 - A generated program reads its bits through the page's input wherever the
   page defines an input that can carry them, and prints its answer through
