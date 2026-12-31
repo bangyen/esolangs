@@ -36,7 +36,7 @@ _SIZES = {
     238; EGL: 115; Emblema: 607; Eval: 159; FALSE: 32; Flipscript: 169; Forbin: 110;
     IEBEL: 156; Inject: 141; INTERCAL: 467; Lorry: 662; Nandypants:
     103; oBrainfuck: 160; Pilas: 106; Qrain: 217; ROTfuck: 1004; SLOW
-    ACV MAMMALIAN: 5416; Smallfuck: 231; Sonata: 130; StackFlow: 758; Subleq: 133;
+    ACV MAMMALIAN: 5416; Smallfuck: 238; Sonata: 130; StackFlow: 758; Subleq: 133;
     Suffolk: 428; Taglate: 140; Tubes: 119; Unsquare: 160; Very logical esolang:
     267; Would you rather read IRC logs while dying in a trench or die in a trench
     while reading IRC logs?: 119
