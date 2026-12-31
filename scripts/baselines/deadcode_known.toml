@@ -355,6 +355,12 @@
     "line: return _shared_plan(bits, (\"qA\", \"qB\"))",
 ]
 
+"slow_acv_mammalian/generator.py" = [
+    # guard: a doubling would take some row's sum past the I/O modulus; another route ships
+    "line: except WrappedError:",
+    # guard: a doubling would take some row's sum past the I/O modulus; another route ships
+    "line: return None",
+]
 "smu/generator.py" = [
     # guard: a delimiter definition that would not pay for itself
     "arm: if whole.count(text) > len(text) + 2: -> for name, text in _DELIMITERS:",

@@ -126,6 +126,20 @@ def test_balancing_an_empty_program_returns_it() -> None:
 
 
 @pytest.mark.medium
+def test_a_table_past_the_code_retries_with_a_lead_and_a_raise() -> None:
+    """Five inputs among twelve: the first layout overlaps the table.
+
+    The loop adds a doubling of lead, then raises the sum a modulus.
+    """
+    table = _on([1, 3, 6, 8, 10], 12, "01000110100011111100001010110000")
+    rows = [0, len(table) - 1, *random.Random(1847).sample(range(1 << 12), 12)]
+    source = boolean._doubled(input_weights(table, 12))
+    assert source is not None
+    for dialect in DIALECTS:
+        _check(source, table, rows, at=dialect)
+
+
+@pytest.mark.medium
 def test_symmetric_inputs_add_undoubled() -> None:
     """One program a table, which answers whether LEAPFROG resumes at or after."""
     language = esolangs.Language("SLOW ACV MAMMALIAN")
