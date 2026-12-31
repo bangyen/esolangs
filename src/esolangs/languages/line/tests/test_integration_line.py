@@ -56,18 +56,13 @@ def test_cli_scaled_raster(capsysbinary, scale) -> None:
 @pytest.mark.medium
 @pytest.mark.parametrize("scale", [1, 2])
 def test_raw_png_round_trip_executes(scale, tmp_path) -> None:
-    settings = esolangs.Language("Line").settings()
-    source = esolangs.generate("Line", "01", scale=scale, settings=settings)
+    source = esolangs.generate("Line", "01", scale=scale)
     path = tmp_path / "program.png"
     serialization.to_file("Line", source, path)
     raw = esolangs.Language("Line").from_file(path)
-    assert raw.settings == settings
     assert raw.scale == scale
     assert Raster.from_png(path.read_bytes()).rows == raw.source.rows
-    assert not hasattr(raw.source, "settings")
-    restored = serialization.from_json(
-        "Line", serialization.to_json("Line", raw, settings=settings)
-    )
+    restored = serialization.from_json("Line", serialization.to_json("Line", raw))
     assert isinstance(restored, esolangs.ProgramArtifact)
     assert restored.source.rows == source.source.rows
     assert _evaluate("Line", restored, inputs=1) == "01"

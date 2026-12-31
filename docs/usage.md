@@ -26,8 +26,6 @@ See each command’s `--help` for option details.
 | `--plain` | generate | write compressed text as plain text instead of gzip |
 | `--gzip` | generate | compress any text export; excludes `--plain` and raster PNGs |
 | `--scale N` | generate, run | enlarge raster pixels after layout; on `run`, override the detected scale |
-| `-s`, `--settings JSON` | generate, run | dialect overrides as JSON |
-| `--set KEY=VALUE` | generate, run | one dialect override, repeatable, applied after `--settings` |
 | `--execution-timeout SECONDS` | run | stop the run after this long; unbounded by default |
 | `--total-timeout SECONDS` | run | bound input acquisition, worker startup, preparation, and execution |
 | `--preparation-timeout SECONDS` | run | bound loading the program, before it runs |
@@ -296,8 +294,8 @@ layout. Rendering more than 2^28 pixels raises `ArgumentError`.
 `describe(language).dialect_settings` lists a language's choices and
 defaults; no registered language has one now. Create overrides with
 `esolangs.Language(name).settings(...)`, then pass
-them as `settings=` to `generate`, `run` or `make_debugger`. On the CLI, use
-`--settings JSON` or the repeatable `--set KEY=VALUE`.
+them as `settings=` to `generate`, `run` or `make_debugger`. The CLI has no
+settings options since 3.0.0.
 
 Generated artifacts retain dialect defaults and overrides. Explicit
 `settings=` can add choices. A conflicting choice raises `ProgramError`.

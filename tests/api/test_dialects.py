@@ -16,7 +16,6 @@ from esolangs.registry._functions import FunctionRef
 from esolangs.runtime import _execution
 from esolangs.runtime._artifact_source import read_png_artifact
 from esolangs.vm import complete_vm, make_vm
-from tests.support.cli_support import _failure, call_both
 from tests.support.dialect_support import (
     Unreadable,
     foreign_settings,
@@ -167,28 +166,12 @@ def test_invalid_settings_fail_before_reading(language, settings, options) -> No
 
 
 @pytest.mark.parametrize(
-    ("command", "operation"),
-    [
-        ("run", lambda *args, **opts: esolangs.run(*args, **opts).unwrap()),
-        ("generate", esolangs.generate),
-    ],
+    "operation",
+    [lambda *args, **opts: esolangs.run(*args, **opts).unwrap(), esolangs.generate],
 )
-def test_settings_require_the_public_object(command, operation, capsys) -> None:
+def test_settings_require_the_public_object(operation) -> None:
     with pytest.raises(esolangs.ArgumentError, match="DialectSettings"):
         operation(REFERENCE, Unreadable(), settings={})
-    from esolangs.cli.args import _settings_arguments, _settings_of
-
-    for value in (2, 3):
-        document = '{"cell_modulus":2,"cell_modulus":' + str(value) + "}"
-        _, error = _failure([command, "--settings", document, REFERENCE, "01"], capsys)
-        assert "duplicate field" in error
-    language, key, first, last = _two_choices()
-    assert _settings_of(
-        _settings_arguments(
-            {"--settings": json.dumps({key: first})}, [f"{key}={last}"]
-        ),
-        language=language,
-    ) == esolangs.Language(language).settings(**{key: last})
 
 
 def _two_choices() -> tuple[str, str, object, object]:
@@ -218,36 +201,6 @@ def test_bound_dialect_yields_to_retained_choices() -> None:
     )
     with pytest.raises(esolangs.ProgramError, match=f"written with {key}="):
         bound.run(row.program, settings=bound.dialect).unwrap()
-
-
-def test_cli_help_shows_literal_settings_json(capsys) -> None:
-    with pytest.raises(SystemExit) as caught:
-        call_both(["generate", "--help"], capsys)
-    assert caught.value.code == 0
-    help_text = capsys.readouterr().out
-    from esolangs.cli.help import _capability_examples
-
-    _template, dialects = _capability_examples()
-    assert dialects
-    assert dialects in help_text
-
-
-@pytest.mark.parametrize("constant", ["NaN", "Infinity", "-Infinity"])
-def test_cli_rejects_nonstandard_json_before_applying_set(capsys, constant) -> None:
-    language = one_where(lambda info: bool(info.dialect_settings))[0]
-    key, option = next(iter(esolangs.describe(language).dialect_settings.items()))
-    command = [
-        "generate",
-        "--settings",
-        "{" + json.dumps(key) + ":" + constant + "}",
-        "--set",
-        f"{key}={option['default']}",
-        language,
-        "01",
-    ]
-    out, error = _failure(command, capsys)
-    assert not out
-    assert f"invalid JSON constant {constant}" in error
 
 
 @pytest.mark.parametrize("key", ["index_base", "eof", "input_framing"])

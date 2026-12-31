@@ -300,13 +300,12 @@ class TestInProcess:
         program = tmp_path / "prog.txt"
         program.write_text("anything")
         for command, args in (("run", [str(program)]), ("generate", ["01"])):
-            for options in ([], ["--set", "mode=1"], ["--settings", '{"mode":1}']):
-                with pytest.raises(SystemExit) as exc:
-                    call_main([command, "NoSuchLanguage", *args, *options], capsys)
-                assert exc.value.code == 2
-                error = capsys.readouterr().err
-                assert "unknown language" in error
-                assert "internal error" not in error
+            with pytest.raises(SystemExit) as exc:
+                call_main([command, "NoSuchLanguage", *args], capsys)
+            assert exc.value.code == 2
+            error = capsys.readouterr().err
+            assert "unknown language" in error
+            assert "internal error" not in error
 
     def test_no_arguments(self, capsys: pytest.CaptureFixture[str]) -> None:
         with pytest.raises(SystemExit) as exc:
@@ -508,7 +507,7 @@ class TestOutputAndAbridging:
 
     @pytest.mark.medium
     def test_template_fill_hint_keeps_export_flags(
-        self, capsysbinary, tmp_path, monkeypatch
+        self, capsysbinary, tmp_path
     ) -> None:
         language = first(parameterized=True, answer_mode="output")
         original = ["--gzip", "--width=3", language, "01"]
@@ -536,8 +535,6 @@ class TestOutputAndAbridging:
             result = run_cli("run", language, str(path))
             assert result.returncode == 0, result.stderr
             assert esolangs.read_answer(language, result.stdout) == bit
-
-        _check_dialect_repair(language, capsysbinary, monkeypatch)
 
     def test_a_trailing_newline_is_added_only_for_a_terminal(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -614,90 +611,6 @@ class TestOutputAndAbridging:
         bound = scope.bind(text.id)
         result = bound.run(source, stdin=bound.encode_inputs([1])).unwrap()
         assert bound.read_answer(result.output) == "1"
-
-
-def _check_dialect_repair(language, capsysbinary, monkeypatch) -> None:
-    original = esolangs.Language(language)
-    declaration = original.catalog.languages[language]
-    schema = esolangs.DialectSchema(
-        language,
-        {"mode": ("plain", "é", "été"), "radix": (1, 2)},
-        {"mode": "plain", "radix": 1},
-    )
-    observed = []
-
-    def validate(**choices):
-        observed.append(choices)
-
-    runtime = replace(declaration.runtime, dialect_schema=schema, dialect=validate)
-    scope = Catalog([replace(declaration, runtime=runtime)])
-    monkeypatch.setattr(_table, "CATALOG", scope)
-
-    class Diagnostic(StringIO):
-        def __init__(self, codec, declared):
-            super().__init__()
-            self.codec = codec
-            self.declared = declared
-
-        @property
-        def encoding(self):
-            return self.declared
-
-        def write(self, data):
-            data.encode(self.codec)
-            return super().write(data)
-
-    for codec, declared in (("ascii", "ascii"), ("ascii", None), ("utf-8", "utf-8")):
-        for values, expected in (
-            (["--settings", '{"mode":"é"}'], {"mode": "é", "radix": 1}),
-            (
-                [
-                    "--settings",
-                    '{"mode":"plain"}',
-                    "--set",
-                    "mode=é",
-                    "--set",
-                    "radix=0x2",
-                    "--set",
-                    "mode=été",
-                ],
-                {"mode": "été", "radix": 2},
-            ),
-        ):
-            for swapped in (False, True):
-                stderr = Diagnostic(codec, declared)
-                with monkeypatch.context() as active:
-                    active.setattr(sys, "stderr", stderr)
-                    if swapped:
-                        with pytest.raises(SystemExit) as exited:
-                            _generate(["--bits", "1", *values, "01", language])
-                        assert exited.value.code == 2
-                        prefix = "first: "
-                    else:
-                        _generate([*values, language, "01"])
-                        prefix = "fill them with: "
-                capsysbinary.readouterr()
-                advice = stderr.getvalue().split(prefix, 1)[1]
-                repaired = [
-                    "1" if arg == "<bits>" else arg for arg in shlex.split(advice)
-                ]
-                assert repaired[:2] == ["esolangs", "generate"]
-                if codec == "ascii":
-                    assert advice.isascii()
-                observed.clear()
-                _generate(repaired[2:])
-                assert observed[-1] == expected
-                source = capsysbinary.readouterr().out
-                assert original.read_answer(original.run(source).unwrap().output) == "1"
-
-    with monkeypatch.context() as active:
-        stderr = Diagnostic("ascii", None)
-        active.setattr(sys, "stderr", stderr)
-        with pytest.raises(SystemExit) as exited:
-            _generate(["--scale", "\u0661", "01", language])
-        assert exited.value.code == 2
-        assert "first: esolangs generate" not in stderr.getvalue()
-        assert ascii("--scale=\u0661") in stderr.getvalue()
 
 
 class TestGenerateArgumentTypes:
@@ -783,11 +696,7 @@ _REFUSALS = {
 }
 
 
-def test_option_passes_cannot_steal_another_options_value(capsys, tmp_path) -> None:
-    for options in (["--settings", "--set"], ["--settings=--set"], ["-s", "--set"]):
-        _, error = _failure(["generate", *options, REFERENCE, "01"], capsys)
-        assert "--settings is not valid JSON" in error
-
+def test_option_passes_cannot_steal_another_options_value(capsys) -> None:
     for command, operands in (
         ("list", []),
         ("describe", [REFERENCE]),
@@ -797,7 +706,7 @@ def test_option_passes_cannot_steal_another_options_value(capsys, tmp_path) -> N
         for args in (["-s", "{}"], ["-s={}"]):
             assert _failure([command, *args, *operands], capsys) == (
                 "",
-                f"unknown option: {args[0]}\n",
+                "unknown option: -s (dialect settings were removed in 3.0.0)\n",
             )
     assert _failure(["help", "-s"], capsys) == ("", "unknown command: -s\n")
     bad_option = "--oops\x1b[2J\nfield"
@@ -806,43 +715,19 @@ def test_option_passes_cannot_steal_another_options_value(capsys, tmp_path) -> N
         r"unknown option: --oops\x1b[2J\nfield" + "\n",
     )
 
-    path = _program(tmp_path, ",.")
-    for args in (["--settings", "{}"], ["-s", "{}"], ["-s={}"]):
-        program = call_main(["generate", *args, REFERENCE, "01"], capsys)
-        assert esolangs.run(REFERENCE, program, stdin="1").unwrap().output == "1"
-        assert call_main(["run", *args, REFERENCE, path], capsys, stdin="Q") == "Q"
-
 
 @pytest.mark.parametrize(("command", "operand"), [("generate", "01"), ("run", "p.txt")])
-@pytest.mark.parametrize(
-    ("option", "message"),
-    [
-        ("--settings", "--settings is not valid JSON"),
-        ("-s", "--settings is not valid JSON"),
-        ("--set", "--set needs KEY=VALUE"),
-    ],
-)
-def test_settings_operand_error_precedes_arity(
-    capsys: pytest.CaptureFixture[str],
-    command: str,
-    operand: str,
-    option: str,
-    message: str,
+@pytest.mark.parametrize("option", ["--settings", "-s", "--set"])
+def test_removed_settings_options_say_why(
+    capsys: pytest.CaptureFixture[str], command: str, operand: str, option: str
 ) -> None:
-    stdout, error = _failure([command, option, REFERENCE, operand], capsys)
-    assert stdout == ""
-    assert error.startswith(message)
-
-
-@pytest.mark.medium
-def test_deep_settings_document_is_a_usage_error() -> None:
-    document = '{"setting":' + "[" * 10_000 + "0" + "]" * 10_000 + "}"
-    result = run_cli("generate", "--settings", document, REFERENCE, "01")
-    assert result.returncode == 2
-    assert (
-        "--settings is not valid JSON" in result.stderr
-        or "dialect setting" in result.stderr
-    )
+    """A 2.x command line is refused before its operands are counted."""
+    for args in ([option, "{}"], [f"{option}={{}}"], [option]):
+        stdout, error = _failure([command, *args, REFERENCE, operand], capsys)
+        assert stdout == ""
+        assert error == (
+            f"unknown option: {option} (dialect settings were removed in 3.0.0)\n"
+        )
 
 
 @pytest.mark.parametrize(
@@ -860,7 +745,7 @@ def test_bare_flags_refuse_repeats(capsys, command, flag, arguments) -> None:
     assert f"{flag} given more than once" in error
 
 
-@pytest.mark.parametrize("option", [["--plain"], ["--settings", "{}"]])
+@pytest.mark.parametrize("option", [["--plain"], ["--scale", "1"]])
 def test_bare_width_does_not_consume_a_table_past_another_option(
     capsys, option: list[str]
 ) -> None:

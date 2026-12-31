@@ -11,25 +11,18 @@ import re
 from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 
-from esolangs._dialect import DialectSchema
-from esolangs._language import Language
 from esolangs.cli.help import command_synopsis
 from esolangs.cli.hints import (
-    _TIMEOUT_EXIT,
     _as_argument,
     _cli_error_text,
     _did_you_mean,
-    _timeout_text,
 )
 from esolangs.cli.io import _fail
-from esolangs.exceptions import EsolangError, ExecutionBudgetError
-from esolangs.registry import Catalog, get_catalog
-from esolangs.runtime._execution import check_worker_runtime
-from esolangs.runtime._json import record_dumps, record_loads
+from esolangs.exceptions import EsolangError
+from esolangs.registry import Catalog
 from esolangs.runtime._validate import check_scale, check_timeout
-from esolangs.runtime.memory import _hit_digit_cap, format_integer, parse_integer
+from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.source_hints import can_render_argument, display_label, is_option
-from esolangs.settings import DialectSettings
 
 #: Flags every subcommand accepts, so a near miss on one of them is
 #: suggested by whichever subcommand it was typed after.
@@ -47,11 +40,16 @@ _ARGUMENTS = {
 }
 
 
-_SHORT_OPTIONS = {"-s": "--settings"}
+_SHORT_OPTIONS: dict[str, str] = {}
+
+#: Options a 2.x command line may still carry, and why they are gone.
+_REMOVED_OPTIONS = dict.fromkeys(
+    ("--settings", "-s", "--set"), "dialect settings were removed in 3.0.0"
+)
 
 #: Required-value options, excluding the optional value on ``--width``.
 _VALUE_OPTIONS = {
-    "generate": {"--bits", "--scale", "--settings", "--set"},
+    "generate": {"--bits", "--scale"},
     "list": {"--grep", "--inputs", "--source-kind", "--input-shape", "--answer-mode"},
     "run": {
         "--execution-timeout",
@@ -62,8 +60,6 @@ _VALUE_OPTIONS = {
         "--max-output",
         "--max-memory",
         "--max-steps",
-        "--settings",
-        "--set",
     },
 }
 
@@ -117,15 +113,6 @@ def _scan_values(
             _fail(f"{name} needs a value")
 
 
-def _pop_set_pairs(rest: list[str]) -> tuple[list[str], list[str]]:
-    """Remove repeatable ``--set KEY=VALUE`` options before ``--``."""
-    args: list[str] = []
-    pairs: list[str] = []
-    for name, value in _scan_values(rest, {"--set"}):
-        (args if name is None else pairs).append(value)
-    return args, pairs
-
-
 def _integer_spelling(value: str) -> bool:
     """Recognize the optional decimal operand of ``--width``."""
     return re.fullmatch(r"[+-]?\d(?:_?\d)*", value.strip()) is not None
@@ -158,6 +145,8 @@ def _split_positional(
         # negative number can still be an argument.
         if is_option(arg) and arg.partition("=")[0] not in known:
             name = arg.partition("=")[0]
+            if name in _REMOVED_OPTIONS:
+                _fail(f"unknown option: {name} ({_REMOVED_OPTIONS[name]})")
             suggest = set(known) | set(vocabulary) | _GLOBAL_FLAGS
             _fail(f"unknown option: {display_label(arg)}{_did_you_mean(name, suggest)}")
         args.append(arg)
@@ -408,120 +397,11 @@ def _scale_of(options: dict[str, str]) -> int | None:
         _fail(f"--scale must be a positive integer, got {options['--scale']!r}")
 
 
-def _set_value(key: str, raw: str, schema: DialectSchema | None) -> int | str:
-    """Read one ``--set`` value using its declared scalar type."""
-    if (
-        schema is not None
-        and key in schema.choices
-        and type(schema.choices[key][0]) is int
-    ):
-        return _base_zero_integer(raw)
-    return raw
-
-
-def _base_zero_integer(raw: str) -> int:
-    """Parse base-0 operands without capping their decimal digits."""
-    try:
-        return int(raw, 0)
-    except ValueError as exc:
-        if not _hit_digit_cap(exc):
-            raise
-        value = _decimal_integer(raw)
-        # CPython's digit cap can fire before it rejects a nonzero decimal
-        # starting with zero. Preserve that base-0 restriction on retry.
-        if value and int(raw.strip().lstrip("+-")[0]) == 0:
-            raise
-        return value
-
-
-type _SettingsArguments = tuple[dict[str, object], dict[str, str]]
-
-
-def _settings_arguments(
-    options: dict[str, str],
-    set_pairs: list[str],
-) -> _SettingsArguments | None:
-    """Check settings operand syntax before counting positionals."""
-    if "--settings" not in options and not set_pairs:
-        return None
-    values: dict[str, object] = {}
-    if "--settings" in options:
-        try:
-            parsed = record_loads(options["--settings"])
-        except (ValueError, RecursionError) as exc:
-            _fail(f"--settings is not valid JSON ({exc}); pass a JSON object")
-        if not isinstance(parsed, dict):
-            _fail("--settings must be a JSON object")
-        values.update(parsed)
-    pairs: dict[str, str] = {}
-    for pair in set_pairs:
-        key, sep, raw = pair.partition("=")
-        if not sep or not key:
-            _fail(f"--set needs KEY=VALUE, got {pair!r}")
-        pairs[key] = raw
-    return values, pairs
-
-
-def _settings_of(
-    arguments: _SettingsArguments | None,
-    *,
-    language: str,
-    catalog: Catalog | None = None,
-    worker: bool = False,
-) -> DialectSettings | None:
-    """Parse choice operands before checking runtime eligibility and semantics."""
-    if arguments is None and not worker:
-        return None
-    try:
-        catalog = get_catalog(catalog)
-        bound = Language(language, catalog=catalog)
-        choices = None
-        if arguments is not None:
-            values, pairs = arguments
-            schema = catalog.languages[bound.name].runtime.dialect_schema
-            overrides = {}
-            for key, raw in pairs.items():
-                try:
-                    overrides[key] = _set_value(key, raw, schema)
-                except ValueError:
-                    _fail(f"--set {display_label(key)} needs an integer, got {raw!r}")
-            choices = values | overrides
-        if worker:
-            check_worker_runtime(bound.name, catalog)
-        return None if choices is None else bound.settings(**choices)  # type: ignore[arg-type]
-    except ExecutionBudgetError as exc:
-        _fail(_timeout_text(exc), _TIMEOUT_EXIT)
-    except EsolangError as exc:
-        _fail(exc)
-
-
-def _copyable_generation_options(
-    options: list[str],
-    settings: _SettingsArguments | None,
-    schema: DialectSchema | None,
-    encoding: str,
-) -> list[str] | str:
+def _copyable_generation_options(options: list[str], encoding: str) -> list[str] | str:
     """Keep runnable flags or explain why the original option must be reused."""
     hidden = [
         argument for argument in options if not can_render_argument(argument, encoding)
     ]
     if not hidden:
         return options
-    guidance = f"Keep the original option {hidden[0]!a} when rerunning the command."
-    if settings is None or any(
-        not argument.startswith(("--settings=", "--set=")) for argument in hidden
-    ):
-        return guidance
-    values, overrides = settings
-    replaced: tuple[str, ...] = ("--settings=",)
-    try:
-        if any(argument.startswith("--set=") for argument in hidden):
-            # The parser has already applied last-wins to each key.
-            values = values | {
-                key: _set_value(key, raw, schema) for key, raw in overrides.items()
-            }
-            replaced = ("--settings=", "--set=")
-        encoded = f"--settings={record_dumps(values)}"
-    except (ValueError, RecursionError):
-        return guidance
-    return [*(arg for arg in options if not arg.startswith(replaced)), encoded]
+    return f"Keep the original option {hidden[0]!a} when rerunning the command."

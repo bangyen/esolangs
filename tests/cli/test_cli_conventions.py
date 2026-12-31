@@ -13,14 +13,13 @@ from pathlib import Path
 import pytest
 
 import esolangs
-from esolangs import cli, serialization
-from esolangs._dialect import DialectSchema
+from esolangs import cli
 from esolangs.cli.help import COMMANDS, USAGE, help_text
 from esolangs.registry import LANGUAGES, Catalog, _table, wiki_url
 from esolangs.registry._backend import BooleanBackend
 from esolangs.runtime._capabilities import MachineCapabilities
-from esolangs.runtime._definition import RuntimeSpec, VerbatimSourcePolicy
-from esolangs.runtime.memory import format_integer, parse_integer
+from esolangs.runtime._definition import RuntimeSpec
+from esolangs.runtime.memory import parse_integer
 from tests.support.cli_support import _failure, call_both, call_main
 from tests.support.pick import first, one_where
 from tests.support.reference import REFERENCE
@@ -48,65 +47,29 @@ def test_help_examples_follow_remaining_capabilities(monkeypatch, capsys) -> Non
                 entrypoint=build, template=TemplateSpec(pair=("0", "1"))
             ),
         ),
-        "Dialect Choice": LanguageDeclaration(
-            "Dialect Choice",
-            RuntimeSpec(
-                "dialect_choice",
-                machine_preparation="prepare_machine",
-                completion_entrypoint="_execute",
-                capabilities=MachineCapabilities(),
-                dialect=lambda mode="plain": mode,
-                dialect_schema=DialectSchema(
-                    "Dialect Choice",
-                    {"mode": ("plain", "é with spaces")},
-                    {"mode": "plain"},
-                ),
-            ),
-            backend=BooleanBackend(entrypoint=build),
-        ),
     }
 
-    def examples() -> tuple[str, str]:
+    def examples() -> str:
         return help_module._capability_examples(Catalog(languages.values()))
 
-    template, dialect = examples()
+    template = examples()
     assert shlex.split(template)[-2:] == ["Template Choice", "0110"]
-    commands = dialect.replace("\\\n", "").splitlines()  # Shell-joined.
-    assert shlex.split(commands[1])[3] == "mode=é with spaces"
-    _, ascii_dialect = help_module._capability_examples(
-        Catalog(languages.values()), encoding="ascii"
-    )
-    assert ascii_dialect == commands[0]
-    assert json.loads(shlex.split(ascii_dialect)[3]) == {"mode": "é with spaces"}
-
-    declaration = languages["Dialect Choice"]
-    nul_value = "raw\0value"
-    schema = DialectSchema(
-        declaration.name, {"mode": ("plain", nul_value)}, {"mode": "plain"}
-    )
-    runtime = replace(declaration.runtime, dialect_schema=schema)
-    nul_scope = Catalog([replace(declaration, runtime=runtime)])
-    _, nul_example = help_module._capability_examples(nul_scope)
-    assert "\0" not in nul_example
-    assert len(nul_example.splitlines()) == 1
-    assert json.loads(shlex.split(nul_example)[3]) == {"mode": nul_value}
 
     unreachable = replace(
         languages["Template Choice"], name="Raw\0Template", id="raw\0template"
     )
-    assert help_module._capability_examples(Catalog([unreachable])) == ("", "")
+    assert help_module._capability_examples(Catalog([unreachable])) == ""
 
-    name = "A {_DIALECT_EXAMPLES} Compiler"
+    name = "A {_TEMPLATE_EXAMPLE} Compiler"
     original = LANGUAGES[
         first(parameterized=True, source_kind="text", answer_mode="output")
     ]
-    scoped = Catalog([replace(original, name=name, id="scoped_template"), declaration])
+    scoped = Catalog([replace(original, name=name, id="scoped_template")])
     with monkeypatch.context() as active:
         active.setattr(_table, "CATALOG", scoped)
         for invocation in (["generate", "--help"], ["help", "generate"]):
             page, diagnostic = _failure(invocation, capsys, code=0)
             assert not diagnostic
-            assert dialect in page
             command = shlex.split(
                 next(
                     line
@@ -140,7 +103,6 @@ def test_help_examples_follow_remaining_capabilities(monkeypatch, capsys) -> Non
             output = capsys.readouterr()
             assert not output.err
             assert template in output.out
-            assert dialect in output.out
         assert broken.name in json.loads(call_main(["list", "--json"], capsys))
         expected = "", "\n".join((str(error), *error.__notes__, ""))
         for flags in ([], ["--json"]):
@@ -155,7 +117,7 @@ def test_help_examples_follow_remaining_capabilities(monkeypatch, capsys) -> Non
         assert diagnostic.endswith("missing <truth-table>\n")
 
     del languages["Template Choice"]
-    assert examples()[0] == ""
+    assert examples() == ""
     # A cap below two inputs is not a runnable example.
     languages.clear()
     languages["Capped"] = LanguageDeclaration(
@@ -168,17 +130,12 @@ def test_help_examples_follow_remaining_capabilities(monkeypatch, capsys) -> Non
         ),
         backend=BooleanBackend(entrypoint=build, max_inputs=1),
     )
-    assert examples() == ("", "")
+    assert examples() == ""
     languages.clear()
-    assert examples() == ("", "")
+    assert examples() == ""
 
 
-def test_catalog_displays_and_help_keep_large_integer_settings(
-    monkeypatch, capsys
-) -> None:
-    from esolangs.cli import help as help_module
-    from esolangs.cli.args import _settings_arguments, _settings_of
-
+def test_catalog_displays_keep_large_integer_caps(monkeypatch, capsys) -> None:
     threshold = sys.int_info.str_digits_check_threshold
     previous_limit = sys.get_int_max_str_digits()
     sys.set_int_max_str_digits(threshold)
@@ -186,136 +143,18 @@ def test_catalog_displays_and_help_keep_large_integer_settings(
         large = 1 << (threshold * 4)
         original = LANGUAGES[REFERENCE]
         scope = Catalog(
-            [
-                replace(
-                    original,
-                    backend=replace(original.backend, max_inputs=large),
-                    runtime=replace(
-                        original.runtime,
-                        dialect=lambda mode=large: mode,
-                        dialect_schema=DialectSchema(
-                            REFERENCE, {"mode": (1, large)}, {"mode": large}
-                        ),
-                    ),
-                )
-            ]
+            [replace(original, backend=replace(original.backend, max_inputs=large))]
         )
         monkeypatch.setattr(_table, "CATALOG", scope)
 
-        description = call_main(["describe", REFERENCE], capsys)
         summary = f"<integer with {large.bit_length()} bits>"
-        assert f"mode={summary}" in description
         assert f"max-inputs={summary}" in call_main(["list", "--details"], capsys)
-        details = json.loads(
-            call_main(["describe", "--json", REFERENCE], capsys),
-            parse_int=parse_integer,
-        )
-        assert details["dialect_settings"]["mode"]["default"] == large
         rows = json.loads(
             call_main(["list", "--json", "--details"], capsys), parse_int=parse_integer
         )
         assert rows[0]["generator_max_inputs"] == large
-
-        help_commands = help_module._capability_examples()[1].splitlines()
-        json_option = shlex.split(help_commands[0])[3]
-        pair = shlex.split(help_commands[1])[3]
-        assert pair.startswith("mode=0x")
-        decimal = format_integer(large)
-        for settings in (
-            _settings_of(
-                _settings_arguments({"--settings": json_option}, []),
-                language=REFERENCE,
-            ),
-            _settings_of(_settings_arguments({}, [pair]), language=REFERENCE),
-            _settings_of(
-                _settings_arguments({}, [f"mode= +{decimal} "]), language=REFERENCE
-            ),
-        ):
-            assert settings is not None
-            assert settings.options()["mode"] == large
-        for invalid in ("012", f"0{decimal}", f"-\u0660{decimal}"):
-            _, error = _failure(
-                ["generate", "--set", f"mode={invalid}", REFERENCE, "01"], capsys
-            )
-            assert error.startswith("--set mode needs an integer")
-        _, error = _failure(
-            ["generate", "--set", "mode=" + "0" * len(decimal), REFERENCE, "01"], capsys
-        )
-        assert error.startswith("invalid value for dialect setting mode: 0")
     finally:
         sys.set_int_max_str_digits(previous_limit)
-
-
-def test_set_accepts_null_as_a_declared_string_choice(
-    monkeypatch, capsys, tmp_path: Path
-) -> None:
-    native = esolangs.generate(REFERENCE, "01").source
-    original = LANGUAGES[REFERENCE]
-    observed = []
-
-    def build(request):
-        observed.append(request.options.text("mode"))
-        return native
-
-    runtime = replace(
-        original.runtime,
-        source_policy=VerbatimSourcePolicy(),
-        dialect=lambda mode="plain": mode,
-        dialect_schema=DialectSchema(
-            REFERENCE, {"mode": ("plain", "null")}, {"mode": "plain"}
-        ),
-    )
-    scope = Catalog(
-        [replace(original, runtime=runtime, backend=BooleanBackend(entrypoint=build))]
-    )
-    monkeypatch.setattr(_table, "CATALOG", scope)
-    command = ["generate", REFERENCE, "01"]
-    set_source = call_main([*command, "--set", "mode=null"], capsys)
-    json_source = call_main([*command, "--settings", '{"mode":"null"}'], capsys)
-    assert set_source == json_source == native
-    path = tmp_path / "program"
-    serialization.to_file(REFERENCE, set_source, path, normalize=True, catalog=scope)
-    assert path.read_bytes() == set_source.encode()
-    assert observed == ["null", "null"]
-    _, error = _failure([*command, "--settings", '{"mode":null}'], capsys)
-    assert "invalid value for dialect setting mode: None" in error
-
-    bad_key = "oops\x1b[2J\nfield"
-    bad_label = r"oops\x1b[2J\nfield"
-    key_json = json.dumps(bad_key)
-    for flags in (
-        ["--set", f"{bad_key}=null"],
-        ["--settings", json.dumps({bad_key: "null"})],
-    ):
-        _, error = _failure([*command, *flags], capsys)
-        assert error == (
-            f"unknown dialect setting for {REFERENCE}: {bad_label}; "
-            "known settings: mode\n"
-        )
-    _, error = _failure(
-        [*command, "--settings", f"{{{key_json}: 1, {key_json}: 2}}"], capsys
-    )
-    assert error == (
-        f"--settings is not valid JSON (duplicate field: {bad_label}); "
-        "pass a JSON object\n"
-    )
-
-    settings = [
-        '--settings={"mode":"plain"}',
-        "--set=mode=ignored value",
-        "--set=mode=null",
-    ]
-    _, error = _failure(["generate", *settings, "01", REFERENCE], capsys)
-    repaired = shlex.split(error.split("first: ", 1)[1])
-    assert repaired == ["esolangs", "generate", *settings, REFERENCE, "01"]
-    assert call_main(repaired[1:], capsys) == native
-    assert observed == ["null", "null", "null"]
-    _, error = _failure(["generate", "--settings={", "01", REFERENCE], capsys)
-    assert "--settings is not valid JSON" in error
-    assert "looks like a truth table" not in error
-
-    result = esolangs.run(REFERENCE, set_source, stdin="1").unwrap()
-    assert esolangs.read_answer(REFERENCE, result.output) == "1"
 
 
 class TestExamplesShipWithThePackage:
@@ -525,16 +364,6 @@ def test_describe_quotes_shell_metacharacters_in_its_spec_command(
         ("Raw\0Scoped name", "raw\0id", ("raw_scoped_alias",)),
     ):
         local = replace(original, name=name, id=id_, aliases=aliases)
-        if not name.isascii():
-            schema = DialectSchema(name, {"mode": ("plain", "é")}, {"mode": "plain"})
-            local = replace(
-                local,
-                runtime=replace(
-                    local.runtime,
-                    dialect=lambda mode="plain": mode,
-                    dialect_schema=schema,
-                ),
-            )
         scope = Catalog([local])
         bound = scope.bind(name)
         spelling = aliases[0] if aliases else id_
@@ -605,17 +434,6 @@ def test_describe_quotes_shell_metacharacters_in_its_spec_command(
                         program = call_main(example[1:], capsys)
                         assert (
                             bound.read_answer(bound.run(program).unwrap().output) == "1"
-                        )
-                        json_line = next(
-                            line
-                            for line in page.splitlines()
-                            if line.startswith("  esolangs generate --settings ")
-                        )
-                        command = shlex.split(json_line)
-                        assert json.loads(command[3]) == {"mode": "é"}
-                        assert command[-2] == expected
-                        assert ("  esolangs generate --set " in page) == (
-                            expected == name
                         )
             command = next(
                 line for line in text.splitlines() if line.startswith("spec: ")

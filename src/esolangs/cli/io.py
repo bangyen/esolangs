@@ -72,7 +72,6 @@ from esolangs.runtime._source import _FileSource, _open_program_path
 from esolangs.runtime._validate import _has_backing_type
 from esolangs.runtime._wait import wait_slice
 from esolangs.runtime.source_hints import display_label, source_read_error
-from esolangs.settings import DialectSettings
 
 #: How long a blocking stdin read waits before it says that it is waiting.
 #: Shorter than the run notice: a read that has not finished is far more
@@ -141,9 +140,7 @@ def _read_program(
     language: str,
     timeout_flag: str = "",
     directory: _SourceDirectory | None = None,
-    settings: DialectSettings | None = None,
     catalog: Catalog | None = None,
-    _settings_validated: bool = False,
 ) -> ProgramArtifact[Program]:
     """Read a native source snapshot under the acquisition deadline."""
     deadline = None if timeout is None else monotonic() + timeout
@@ -165,9 +162,7 @@ def _read_program(
                 language,
                 _FileSource(label, data),
                 normalize=True,
-                settings=settings,
                 catalog=catalog,
-                _settings_validated=_settings_validated,
             )
 
     try:
