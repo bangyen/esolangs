@@ -14,7 +14,7 @@ folding_constant = "a constant table reads its inputs and prints a literal in 2n
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the table stays on the program grid, a cell a row or, for a table read by its count of 1s, a cell a count; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; every swap but the last swaps straight back and the last lands on a detour that undoes the other reading's step, so one program answers under both swap_marker readings; verified by execution of every table at n=1..3 and sampled tables at n=4..12, sparse ones included, under both readings"
+qualification = "the table stays on the program grid, a cell a row or, for a table read by its count of 1s, a cell a count; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; every swap but the last swaps straight back and the last lands on a detour that undoes the other reading's step, so one program answers under both readings of the step after a swap; verified by execution of every table at n=1..3 and sampled tables at n=4..12, sparse ones included, under both readings"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 432, "1" = 432, "2" = 432, "3" = 432, "4" = 432, "5" = 432, "6" = 432, "7" = 432 }, source_units = 603 }

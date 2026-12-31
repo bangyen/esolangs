@@ -16,19 +16,14 @@ Errors:
     requires), a missing or repeated start marker, an unmatched quote.
     InputExhaustedError: ``-`` on a blank data cell at EOF, following the
     package convention.
-    ArgumentError: A ``swap_marker`` setting other than ``"new"`` or
-        ``"old"``.
 
 Decisions:
-    * The ``swap_marker`` dialect names which grid's marker takes the
-      step after a swap, where the wiki says only "the position
-      marker": ``"new"`` (the default) moves the new first grid's
-      marker, ``"old"`` the marker of the grid that executed the
-      symbol.  The wiki and its revision history do not settle which,
-      so both stay run-time settings and the generator ignores them:
-      every generated program answers the same under both
-      (``generator.py``).  Other programs need not: ``>?`` moves a
-      different marker under each.
+    * After a swap the new first grid's marker takes the step.  The wiki
+      says only "the position marker", and neither it nor its revision
+      history says which grid's; no author or specification defines the
+      other reading (the old grid's marker), so it is no setting.  Every
+      generated program answers under both (``generator.py``); ``>?``
+      moves a different marker under each.
     * An input symbol that is no command runs as a blank once a swap puts it
       on the first grid: the wiki rejects other symbols only "when the
       program is loaded".
@@ -48,7 +43,6 @@ from dataclasses import dataclass
 from functools import lru_cache, partial
 from typing import Any
 
-from esolangs.languages.b_tapemark.dialect import validate_swap_marker
 from esolangs.languages.b_tapemark.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
@@ -57,6 +51,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._snapshot import SnapshotCodec
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.source_hints import syntax_error
 
@@ -210,7 +205,6 @@ class _State:
     direction: int
     grids: _Grids
     halted: bool = False
-    swap_marker: str = "new"
 
 
 def _move(point: _Point, direction: int) -> _Point:
@@ -219,7 +213,7 @@ def _move(point: _Point, direction: int) -> _Point:
     return point[0] + dx, point[1] + dy
 
 
-def _load(source: str, swap_marker: str = "new") -> _State:
+def _load(source: str) -> _State:
     """Validate and load ``source`` into an initial immutable state."""
     cells: dict[tuple[int, int], str] = {}
     starts: list[tuple[_Point, int]] = []
@@ -256,13 +250,7 @@ def _load(source: str, swap_marker: str = "new") -> _State:
             "keep exactly one direction start marker outside comments",
         )
     point, direction = starts[0]
-    return _State(
-        0,
-        (point, point),
-        direction,
-        (_Grid(cells), _Grid({})),
-        swap_marker=validate_swap_marker(swap_marker),
-    )
+    return _State(0, (point, point), direction, (_Grid(cells), _Grid({})))
 
 
 def _advance(
@@ -282,17 +270,7 @@ def _advance(
     output = None
 
     if command == "!":
-        return (
-            _State(
-                program,
-                positions,
-                direction,
-                grids,
-                halted=True,
-                swap_marker=state.swap_marker,
-            ),
-            None,
-        )
+        return _State(program, positions, direction, grids, halted=True), None
     if command in _MIRRORS:
         direction = _MIRRORS[command][direction]
     elif command == "+":
@@ -325,16 +303,16 @@ def _advance(
         elif data_symbol == command:
             program = data
 
-    # A swap hands execution to the other grid; which marker takes the
-    # step is the dialect: the new first grid's (``new``) or the grid
-    # that executed the symbol (``old``).
-    stepped = state.program if state.swap_marker == "old" else program
+    # A swap hands execution to the other grid, whose marker takes the step.
+    stepped = _stepped(state.program, program)
     moved = _move(positions[stepped], direction)
     positions = (moved, positions[1]) if stepped == 0 else (positions[0], moved)
-    return (
-        _State(program, positions, direction, grids, swap_marker=state.swap_marker),
-        output,
-    )
+    return _State(program, positions, direction, grids), output
+
+
+def _stepped(executed: int, now: int) -> int:  # noqa: ARG001 - the old reading
+    """The grid whose marker steps: the one now first (tests patch the other)."""
+    return now
 
 
 # The n=8 probe spent 99% rewalking unchanged grids; retain only eight views.
@@ -351,10 +329,8 @@ class _Machine:
 
     ip_shape = "grid"
 
-    def __init__(
-        self, source: str | _State, io: IO, *, swap_marker: str = "new"
-    ) -> None:
-        self.state = _load(source, swap_marker) if isinstance(source, str) else source
+    def __init__(self, source: str | _State, io: IO) -> None:
+        self.state = _load(source) if isinstance(source, str) else source
         self.io = io
         self._writer = _BufferedOutput()
 
@@ -411,11 +387,7 @@ class _Machine:
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
     """Share the initial grids while each run owns its transitions."""
-    if not isinstance(source, str):
-        raise TypeError("b_tapemark machines require text source")
-    if options.keys() - {"swap_marker"}:
-        raise TypeError("b_tapemark machines accept only the swap_marker option")
-    initial = _load(source, swap_marker=options.get("swap_marker", "new"))
+    initial = _load(require_text_source(source, options, "B-tapemark"))
 
     def build(io: IO) -> _Machine:
         return _Machine(initial, io)
@@ -423,17 +395,14 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
     return RuntimePlan(build, lambda io: _execute(initial, io))
 
 
-def _execute(
-    source: str | _State, io: IO, *, swap_marker: str = "new"
-) -> CompletionReport:
+def _execute(source: str | _State, io: IO) -> CompletionReport:
     """Run a B-tapemark program until ``!`` executes."""
-    machine = _Machine(source, io, swap_marker=swap_marker)
-    return drive(machine, policy=CAPABILITIES.completion)
+    return drive(_Machine(source, io), policy=CAPABILITIES.completion)
 
 
-def run(source: str, io: IO, *, swap_marker: str = "new") -> None:
+def run(source: str, io: IO) -> None:
     """Run a B-tapemark program until ``!`` executes."""
-    _execute(source, io, swap_marker=swap_marker)
+    _execute(source, io)
 
 
 SNAPSHOT_RECORDS = (_State,)

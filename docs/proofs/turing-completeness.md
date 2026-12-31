@@ -675,8 +675,3 @@ is one more mark, below all others in its column.
 - *The tape's end.* The last cell has a mark on its left. When the head gets there, it makes that a 0 and the next one the last.
 - *Joining.* The same `%` leaves to the right whether it was reached going down on the mark's first
   cell, or going right on its second. So it joins two ways, which wires with mirrors lead to.
-
-This is for the default reading of which marker moves after a swap. In the other one it is the
-marker of the grid that ran the swap. Then a swap back runs the next command, on the far side of
-the mark. So a mark has two more rows, marks in a column are six rows apart, and a swap at the end of a join
-leads both ways to the same cell.

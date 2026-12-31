@@ -24,6 +24,9 @@ from tests.support.dialect_support import (
 from tests.support.pick import languages, one_where
 from tests.support.reference import REFERENCE
 
+if not one_where(lambda info: bool(info.dialect_settings)):
+    pytest.skip("no registered language has a dialect setting", allow_module_level=True)
+
 
 def _out_of_range() -> list[tuple[str, str, int | str]]:
     """A choice outside each dialect setting of every language."""

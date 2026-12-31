@@ -16,39 +16,32 @@ from tests.support.analysis_support import assert_analysis_complement
 from tests.support.generator_support import assert_constant_roots
 from tests.support.witness_tables import witnesses
 
-READINGS = ("new", "old")
+from .readings import READINGS, reading
 
 
-def execute(program: str, bits: str, swap_marker: str = "new") -> tuple[str, int]:
-    """Run ``program`` with one input line per bit."""
+def execute(program: str, bits: str, marker: str = "new") -> tuple[str, int]:
+    """Run ``program`` with one input line per bit, under reading ``marker``."""
     io = ScriptedIO(bits)
-    run(program, io, swap_marker=swap_marker)
+    with reading(marker):
+        run(program, io)
     return io.getvalue(), io.reads
 
 
-def _answers(program: str, table: str, rows, swap_marker: str) -> bool:
+def _answers(program: str, table: str, rows, marker: str) -> bool:
     n = len(table).bit_length() - 1
     return all(
-        execute(program, f"{row:0{n}b}", swap_marker) == (table[row], n) for row in rows
+        execute(program, f"{row:0{n}b}", marker) == (table[row], n) for row in rows
     )
 
 
 def test_both_readings_answer_every_program() -> None:
-    """One program, generated under either setting, answers under both readings."""
+    """Every program answers under both readings of the step after a swap."""
     assert_analysis_complement("B-tapemark", "input_weights", "00001010")
     tables = [table for n in (1, 2, 3) for table in witnesses(n)]
     tables += ["01101001", "0110100110010110"]
     language = esolangs.Language("B-tapemark")
     for table in tables:
-        programs = {
-            str(
-                language.generate(
-                    table, settings=language.settings(swap_marker=marker)
-                ).source
-            )
-            for marker in READINGS
-        }
-        (program,) = programs
+        program = str(language.generate(table).source)
         for marker in READINGS:
             assert _answers(program, table, range(len(table)), marker)
 
@@ -63,11 +56,6 @@ def test_the_detour_is_what_the_old_reading_needs(monkeypatch) -> None:
     broken = tools.b_tapemark(table)
     assert _answers(broken, table, range(16), "new")
     assert not _answers(broken, table, range(16), "old")
-
-
-def test_swap_marker_must_be_a_registered_value() -> None:
-    with pytest.raises(esolangs.ArgumentError):
-        esolangs.Language("B-tapemark").settings(swap_marker="sideways")
 
 
 @pytest.mark.medium

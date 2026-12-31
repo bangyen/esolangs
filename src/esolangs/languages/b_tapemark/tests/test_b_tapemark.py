@@ -46,32 +46,30 @@ def test_copy_and_character_input(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.medium
-def test_the_swap_marker_dialect_names_the_marker_that_moves(monkeypatch) -> None:
-    """A swap moves the marker named by the dialect on each execution route."""
+def test_a_swap_moves_the_new_first_grids_marker(monkeypatch) -> None:
+    """After ``?`` swaps, the second grid's marker steps, on each execution route."""
     import esolangs
     from tests.support.prepared_support import check_image_reuse
 
     from .oracle_checks import check_raw_b_tapemark
+    from .readings import reading
 
     check_raw_b_tapemark()
-    for dialect, positions in (
+    for marker, positions in (
         ("new", ((1, 0), (1, 0))),
         ("old", ((2, 0), (0, 0))),
     ):
-        state = native._load(">?", dialect)
-        state = native._advance(native._advance(state)[0])[0]
+        with reading(marker):
+            state = native._advance(native._advance(native._load(">?"))[0])[0]
         assert state.program == 1
         assert state.positions == positions
 
-        api = esolangs.Language("B-tapemark")
-        settings = api.settings(swap_marker=dialect)
-        check_image_reuse(
-            api.name, ">-+!", native, "_load", monkeypatch, settings=settings
-        )
-        machine = api.prepare(">?", settings=settings).make_vm()
-        machine.step()
-        machine.step()
-        assert machine.ip == positions[1]
+    api = esolangs.Language("B-tapemark")
+    check_image_reuse(api.name, ">-+!", native, "_load", monkeypatch)
+    machine = api.prepare(">?").make_vm()
+    machine.step()
+    machine.step()
+    assert machine.ip == (1, 0)
 
 
 def test_quoted_text_is_blank() -> None:
@@ -190,10 +188,8 @@ def test_the_data_tape_can_run_a_dash_command() -> None:
     assert machine.ip == (1, 0)
 
 
-def test_workspace_ignores_grid_hash_caches_and_readonly_dialect(monkeypatch):
+def test_workspace_ignores_grid_hash_caches(monkeypatch):
     machine = native._Machine(">*A+!", ScriptedIO())
-    alternate = native._Machine(">*A+!", ScriptedIO(), swap_marker="old")
-    assert machine.workspace_snapshot() == alternate.workspace_snapshot()
     written = WrittenState(machine.workspace_snapshot())
     monkeypatch.setattr(native._Machine, "snapshot", lambda _self: ())
     while not machine.halted:

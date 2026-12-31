@@ -957,9 +957,12 @@ Ideas tried on 2026-12-26 (notes/scaling-removed-2/), each failing at a recorded
 
 ### Notes on individual languages
 
-- B-tapemark: the spec leaves the marker moved after a swap ambiguous, so
-  `swap_marker` stays a run-time setting and the generator ignores it: every
-  swap but the last swaps straight back, and the last lands on a detour that
+- B-tapemark: the spec says only "the position marker" steps after a swap.
+  The interpreter moves the new first grid's; nobody defines the other
+  reading, so it is no setting. Generated programs answer under both anyway
+  (every table at n=1-3 and 28 sampled at n=4-12: 5,104 runs, 0 wrong;
+  without the detour's `|`, 121 of the 336 at n=1, 2, 4, 5 go wrong): every swap
+  but the last swaps straight back, and the last lands on a detour that
   undoes the other reading's step. By area that costs 2.2-4.2 times the
   single-reading generator on random tables at n=3-12 and about 6 on parity
   and `and`, whose walk it lost (2026-12-30).

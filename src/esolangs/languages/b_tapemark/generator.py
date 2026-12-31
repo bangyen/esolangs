@@ -1,8 +1,9 @@
 r"""B-tapemark Boolean program generator: a lookup both readings run alike.
 
-The page leaves open whose marker steps after a swap (``swap_marker``), so
-every program answers under both: its swaps swap straight back but the last,
-which lands on a detour that undoes the other reading's step (:mod:`.lockstep`).
+The page leaves open whose marker steps after a swap; the interpreter moves the
+new first grid's, and every program also answers when the old grid's moves: its
+swaps swap straight back but the last, which lands on a detour that undoes the
+other reading's step (:mod:`.lockstep`).
 The table stays on the program grid, a cell a row, and the second grid's pipes
 move the program grid's marker to the row's cell.
 Constants read every input and print a literal; they never swap.
@@ -62,10 +63,7 @@ def b_tapemark(
 
 
 def b_tapemark_request(request: GenerationRequest) -> Program:
-    """Emit source through the declared generation request interface.
-
-    ``swap_marker`` is not read: the program is the same under either reading.
-    """
+    """Emit source through the declared generation request interface."""
     return b_tapemark(
         request.table,
         None if request.balance else request.width,
