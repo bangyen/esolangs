@@ -144,6 +144,114 @@ def test_the_census_refuses_a_second_output_for_one_answer(
     assert mixed_programs(monkeypatch, REFERENCE, two) == []
 
 
+#: Languages whose final output still differs between programs: the 3.0.0 fix
+#: of each drops its name (the rule: docs/limitations.md "Two final outputs").
+PENDING = frozenset(
+    {
+        "2D-Reverse",
+        "A Painter Ant",
+        "Back",
+        "Combientièm",
+        "Emblema",
+        "Lorry",
+        "Markont",
+        "Retrograde",
+        "Smallfuck",
+        "Vines",
+    }
+)
+
+
+def _constant_tables() -> list[tuple[int, str]]:
+    """Constants, the identity and its negation, four seeded tables each at n=2..5."""
+    import random
+
+    rng = random.Random(5)
+    seeded = [
+        (n, "".join(rng.choice("01") for _ in range(1 << n)))
+        for n in (2, 3, 4, 5)
+        for _ in range(4)
+    ]
+    return [(1, table) for table in ("00", "11", "01", "10")] + seeded
+
+
+def final_outputs(
+    monkeypatch: pytest.MonkeyPatch, name: str, tables: list[tuple[int, str]]
+) -> dict[str | None, set[str]]:
+    """Every final output each answer ends in, over every row of ``tables``."""
+    import tests.support.evaluation as evaluation
+    from esolangs.operations.boolean_io import _answer_token, _read_output_answer
+
+    seen: dict[str | None, set[str]] = {}
+
+    def record(
+        name: str,
+        output: str,
+        values: tuple[str, str],
+        pattern: re.Pattern[str] | None,
+        note: str,
+    ) -> str:
+        seen.setdefault(_answer_token(output, pattern), set()).add(output)
+        return _read_output_answer(name, output, values, pattern, note)
+
+    monkeypatch.setattr(evaluation, "_read_output_answer", record)
+    for n, table in tables:
+        program = esolangs.generate(name, table)
+        assert evaluation._evaluate(name, program, inputs=n) == table, (name, table)
+    return seen
+
+
+def _constant_params() -> list[object]:
+    params = []
+    for name in _printing():
+        marks = []
+        if name in PENDING:
+            marks.append(
+                pytest.mark.skip(reason="constant final output pending (3.0.0)")
+            )
+        elif _record(name, "final_dumps"):
+            marks.append(pytest.mark.skip(reason="final_dumps: no program ends in two"))
+        params.append(pytest.param(name, marks=marks, id=name))
+    return params
+
+
+# Priced 2026-12-30: the census on these tables ran under a minute a language.
+@pytest.mark.slow
+@pytest.mark.parametrize("name", _constant_params())
+def test_each_answer_has_one_final_output_for_the_language(
+    monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    seen = final_outputs(monkeypatch, name, _constant_tables())
+    varied = {answer: len(outputs) for answer, outputs in seen.items()}
+    if _record(name, "constant_dumps") is None:
+        assert all(count == 1 for count in varied.values()), varied
+    else:
+        assert any(count > 1 for count in varied.values()), (
+            f"{name}: a constant_dumps record where every answer ends alike"
+        )
+
+
+@pytest.mark.medium
+def test_one_differing_dump_breaks_the_constant_output(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Positive control: Minsky Swap ends alike everywhere until one dump differs."""
+    from esolangs.languages.minsky_swap import interpreter
+
+    tables = [(1, "01"), (2, "0110")]
+    seen = final_outputs(monkeypatch, "Minsky Swap", tables)
+    assert sorted(map(len, seen.values())) == [1, 1]
+    calls = itertools.count()
+    dump_text = interpreter.dump_text
+    monkeypatch.setattr(
+        interpreter,
+        "dump_text",
+        lambda *lines: ("" if next(calls) else "\n") + dump_text(*lines),
+    )
+    seen = final_outputs(monkeypatch, "Minsky Swap", tables)
+    assert sorted(map(len, seen.values())) == [1, 2]
+
+
 #: One-character Roman numerals, read as numbers (INTERCAL's READ OUT).
 _ROMAN = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
 

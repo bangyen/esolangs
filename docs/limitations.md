@@ -38,21 +38,24 @@ Unless a language says otherwise:
   bit, not with `.`, "print a number and a space".
 - A printed answer's two values (the whole token `answer_pattern` captures,
   in output and dump modes) are the same width, with no exceptions, so the
-  output's shape never reveals the answer, as with the setters. The whole
-  dump need not be. Termination mode prints nothing, so it has no shape.
+  output's shape never reveals the answer, as with the setters. Termination
+  mode prints nothing, so it has no shape.
 - A printed answer is one fixed pair for the language: the token
   `answer_pattern` captures is one of the same two values for every input and
   every input count, and the pattern has no optional part around it, so
-  neither the row nor n changes how the answer is written. The whole dump
-  may vary, since it is state. Sonata writes `=` before the answer at every
+  neither the row nor n changes how the answer is written. Sonata writes `=` before the answer at every
   n: at n=1 no bare answer can negate, since the input `1` would have to be
   rewritten and yet be the answer `1` for the input `0`.
-- Two final outputs: for any one program the final output (dump or printed
-  text) takes exactly two values over its rows, one per answer. Everything
-  but the answer ends the same on every row, so a program cleans up before
-  it halts. A language that cannot records the proof in its `language.toml`
-  (`[answer_shape] final_dumps`): a reversible run is injective on states,
-  so it cannot map the 2^n inputs to two final states.
+- Two final outputs: the final output (dump or printed text) for each
+  answer is one fixed value for the language, the same on every row of every
+  table at every n, so the language has exactly two final outputs. Everything
+  but the answer ends the same on every row, so a program cleans up to one
+  fixed final state before it halts. A language that cannot records the proof
+  in its `language.toml`: `[answer_shape] final_dumps` where even one program
+  cannot end in two outputs (a reversible run is injective on states, so it
+  cannot map the 2^n inputs to two final states), which implies the rest;
+  `[answer_shape] constant_dumps` where each program can, but the page's
+  state forces the outputs to differ between programs.
 - Minimal answers: the answer pair is the shortest equal-width pair the
   page's output can print, counting only state the program needs for its
   computation: a cell planted only so the page prints a shorter answer does
@@ -71,8 +74,9 @@ Unless a language says otherwise:
   each smaller pair fails, or for symbols which one is true and why
   (`[answer_shape] answer_pair`).
   `tests/api/test_answer_shape.py` runs every row of every program at
-  n <= 3 and of the twelve benchmark tables at n = 5, and requires each
-  record exactly where its rule fails.
+  n <= 3 and of the twelve benchmark tables at n = 5, and every row of a
+  fixed table set at n = 1-5 for one output per answer across programs, and
+  requires each record exactly where its rule fails.
 - A generated program reads its bits through the page's input wherever the
   page defines an input that can carry them, and prints its answer through
   the page's output where that can carry `0` and `1` within the caps. "Defines"

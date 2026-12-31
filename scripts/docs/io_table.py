@@ -23,7 +23,7 @@ _SAMPLE_BITS = [1, 0, 1]
 _LABELLED = re.compile(r"(?:\(\?m\))?(?:\^|\\A)([A-Z][^:]*):")
 PAGE_OUTPUT = "page output at halt"
 _MODES = {"output": "printed", "termination": "halt/diverge"}
-_ANSWER_KEYS = ("answer_pair", "answer_width", "final_dumps")
+_ANSWER_KEYS = ("answer_pair", "answer_width", "final_dumps", "constant_dumps")
 
 
 def _code(text: str) -> str:
