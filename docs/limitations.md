@@ -51,13 +51,20 @@ Unless a language says otherwise:
   table at every n, so the language has exactly two final outputs. Everything
   but the answer ends the same on every row, so a program cleans up to one
   fixed final state before it halts. A language whose page state forces the
-  output to vary with n records the proof in its `language.toml`
-  (`[answer_shape] dumps_vary_with_n`) and steps down: each answer still has
-  one final output over every table of each single n. Only a proof that two
-  programs of the same n must end apart exempts it entirely:
+  output to vary between programs records the proof in its `language.toml`
+  (`[answer_shape] dumps_vary_with_n`) and steps down: everything in the
+  final output but the answer is blank (zeros, or the page's empty cell),
+  fixed parts such as a direction or a pointer's label are fixed, and the
+  output's extent is a stated function of the program, so the row changes
+  only the answer. The record `[answer_shape] dumps_extent` states the whole
+  output as a template: `{answer}` is the answer, `{count:text}` repeats
+  `text` count times, with count an expression in `n` and `length` (the
+  program's source length) using integers, `+ - * // %`, `max` and `min`;
+  `{{` and `}}` are braces, the rest is literal. Only a proof that the
+  outputs cannot be stated so exempts a language entirely:
   `[answer_shape] final_dumps` where even one program cannot end in two
-  outputs (a reversible run is injective on states, so it cannot map the 2^n
-  inputs to two final states), else `[answer_shape] dumps_vary_within_n`.
+  outputs (a reversible run is injective on states, so it cannot map the
+  2^n inputs to two final states), else `[answer_shape] dumps_vary_within_n`.
 - Minimal answers: the answer pair is the shortest equal-width pair the
   page's output can print, counting only state the program needs for its
   computation: a cell planted only so the page prints a shorter answer does
@@ -77,8 +84,8 @@ Unless a language says otherwise:
   (`[answer_shape] answer_pair`).
   `tests/api/test_answer_shape.py` runs every row of every program at
   n <= 3 and of the twelve benchmark tables at n = 5, and every row of a
-  fixed table set at n = 1-5 for one output per answer (per n under
-  `dumps_vary_with_n`), and
+  fixed table set at n = 1-5 for one output per answer (under
+  `dumps_vary_with_n`, each row's output equal to its `dumps_extent`), and
   requires each record exactly where its rule fails.
 - A generated program reads its bits through the page's input wherever the
   page defines an input that can carry them, and prints its answer through

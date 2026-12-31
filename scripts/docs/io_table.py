@@ -28,6 +28,7 @@ _ANSWER_KEYS = (
     "answer_width",
     "final_dumps",
     "dumps_vary_with_n",
+    "dumps_extent",
     "dumps_vary_within_n",
 )
 

@@ -145,11 +145,17 @@ def test_the_census_refuses_a_second_output_for_one_answer(
     assert mixed_programs(monkeypatch, REFERENCE, two) == []
 
 
-#: The constancy rule's records (docs/limitations.md "Two final outputs"): a
-#: proof that the output varies with n steps the language down to one output
-#: per n; one that it varies within an n (or ``final_dumps``) exempts it.
+#: The constancy rule's records (docs/limitations.md "Two final outputs"). A
+#: proof that the output must vary with n steps the language down: its
+#: ``dumps_extent`` template then states the whole output, blank but for the
+#: answer. A proof that it varies within an n (or ``final_dumps``) exempts it.
 WITH_N = "dumps_vary_with_n"
+EXTENT = "dumps_extent"
 WITHIN_N = "dumps_vary_within_n"
+
+#: One row's final output: its n, its program's source length, the answer
+#: token ``answer_pattern`` read, and the whole output.
+Row = tuple[int, int | None, str | None, str]
 
 
 def _constant_tables() -> list[tuple[int, str]]:
@@ -165,23 +171,23 @@ def _constant_tables() -> list[tuple[int, str]]:
     return [(1, table) for table in ("00", "11", "01", "10")] + seeded
 
 
-def final_outputs(
+def final_rows(
     monkeypatch: pytest.MonkeyPatch,
     name: str,
     tables: list[tuple[int, str]],
     *,
     skew: bool = False,
-) -> dict[tuple[int, str | None], set[str]]:
-    """Each answer's final outputs at each n, over every row of ``tables``.
+) -> list[Row]:
+    """Every row's final output over ``tables``, each table checked computed.
 
-    ``skew`` records the first row's output with a newline in front, as if
-    that one program had ended apart: the positive controls' fault.
+    ``skew`` puts a newline in front of the first row's output, as if that one
+    program had ended apart: the positive controls' fault.
     """
     import tests.support.evaluation as evaluation
     from esolangs.operations.boolean_io import _answer_token, _read_output_answer
 
-    seen: dict[tuple[int, str | None], set[str]] = {}
-    inputs = 0
+    rows: list[Row] = []
+    inputs, length = 0, None
 
     def record(
         name: str,
@@ -190,39 +196,104 @@ def final_outputs(
         pattern: re.Pattern[str] | None,
         note: str,
     ) -> str:
-        first = skew and not seen
-        key = (inputs, _answer_token(output, pattern))
-        seen.setdefault(key, set()).add("\n" * first + output)
+        answer = _answer_token(output, pattern)
+        rows.append((inputs, length, answer, "\n" * (skew and not rows) + output))
         return _read_output_answer(name, output, values, pattern, note)
 
     monkeypatch.setattr(evaluation, "_read_output_answer", record)
     for n, table in tables:
-        inputs = n
         program = esolangs.generate(name, table)
+        source = program.source
+        inputs, length = n, len(source) if isinstance(source, str) else None
         assert evaluation._evaluate(name, program, inputs=n) == table, (name, table)
-    return seen
+    return rows
 
 
-def _constancy_problem(
-    seen: dict[tuple[int, str | None], set[str]],
-    with_n: str | None,
-    within_n: str | None,
-) -> str | None:
-    """Why these outputs break the constancy rule under these records, or None."""
-    per_n = any(len(outputs) > 1 for outputs in seen.values())
-    merged: dict[str | None, set[str]] = {}
-    for (_, answer), outputs in seen.items():
-        merged.setdefault(answer, set()).update(outputs)
-    every_n = any(len(outputs) > 1 for outputs in merged.values())
-    if with_n and within_n:
-        return f"{WITH_N} and {WITHIN_N}: one record at most"
+def _count(expression: str, n: int, length: int | None) -> int:
+    """Evaluate an extent's count: integers, n, length, + - * // %, max, min."""
+    import ast
+    import operator
+
+    binary = {
+        ast.Add: operator.add,
+        ast.Sub: operator.sub,
+        ast.Mult: operator.mul,
+        ast.FloorDiv: operator.floordiv,
+        ast.Mod: operator.mod,
+    }
+    names = {"n": n, "length": length}
+
+    def value(node: ast.expr) -> int:
+        if isinstance(node, ast.Constant) and type(node.value) is int:
+            return node.value
+        if isinstance(node, ast.Name) and names.get(node.id) is not None:
+            return names[node.id]  # type: ignore[return-value]
+        if isinstance(node, ast.BinOp) and type(node.op) in binary:
+            return binary[type(node.op)](value(node.left), value(node.right))
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+            return -value(node.operand)
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id in {"max", "min"}
+            and node.args
+            and not node.keywords
+        ):
+            pick = max if node.func.id == "max" else min
+            return pick(value(arg) for arg in node.args)
+        raise ValueError(f"not an extent count: {ast.unparse(node)}")
+
+    return value(ast.parse(expression.strip(), mode="eval").body)
+
+
+def expected_output(template: str, answer: str, n: int, length: int | None) -> str:
+    """Expand a ``dumps_extent`` template for one row.
+
+    ``{answer}`` is the answer token; ``{count:text}`` repeats ``text`` count
+    times, count an expression in n and length (the program's source length);
+    ``{{`` and ``}}`` are literal braces. Everything else is literal.
+    """
+
+    def field(match: re.Match[str]) -> str:
+        if match.group(0) in ("{{", "}}"):
+            return match.group(0)[0]
+        body = match.group(1)
+        if body == "answer":
+            return answer
+        count, colon, text = body.partition(":")
+        if not colon:
+            raise ValueError(f"not an extent field: {{{body}}}")
+        return text * max(_count(count, n, length), 0)
+
+    return re.sub(r"\{\{|\}\}|\{([^{}]*)\}", field, template)
+
+
+def _constancy_problem(rows: list[Row], records: dict[str, str | None]) -> str | None:
+    """Why these rows break the constancy rule under these records, or None."""
+    per_n: dict[tuple[int, str | None], set[str]] = {}
+    every_n: dict[str | None, set[str]] = {}
+    for n, _, answer, output in rows:
+        per_n.setdefault((n, answer), set()).add(output)
+        every_n.setdefault(answer, set()).add(output)
+    varies = any(len(outputs) > 1 for outputs in every_n.values())
+    with_n, extent, within_n = (records.get(k) for k in (WITH_N, EXTENT, WITHIN_N))
     if within_n:
-        return None if per_n else f"a {WITHIN_N} record, yet each n ends alike"
-    if with_n:
-        if per_n:
-            return f"{WITH_N}: an answer ends apart within one n"
-        return None if every_n else f"a {WITH_N} record, yet every n ends alike"
-    return "an answer ends apart across tables" if every_n else None
+        if with_n or extent:
+            return f"{WITHIN_N} exempts: no {WITH_N} or {EXTENT} beside it"
+        if any(len(outputs) > 1 for outputs in per_n.values()):
+            return None
+        return f"a {WITHIN_N} record, yet each n ends alike"
+    if bool(with_n) != bool(extent):
+        return f"{WITH_N} and {EXTENT} come together"
+    if not with_n:
+        return "an answer ends apart across tables" if varies else None
+    if not varies:
+        return f"a {WITH_N} record, yet every n ends alike"
+    for n, length, answer, output in rows:
+        expected = expected_output(extent or "", answer or "", n, length)
+        if output != expected:
+            return f"n={n} length={length}: {output!r}, the extent says {expected!r}"
+    return None
 
 
 def _constant_params() -> list[object]:
@@ -242,17 +313,15 @@ def _constant_params() -> list[object]:
 def test_each_answer_has_one_final_output_for_the_language(
     monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:
-    seen = final_outputs(monkeypatch, name, _constant_tables())
-    records = _record(name, WITH_N), _record(name, WITHIN_N)
-    assert _constancy_problem(seen, *records) is None, {
-        key: len(outputs) for key, outputs in seen.items()
-    }
+    rows = final_rows(monkeypatch, name, _constant_tables())
+    records = {key: _record(name, key) for key in (WITH_N, EXTENT, WITHIN_N)}
+    assert _constancy_problem(rows, records) is None, rows[:4]
 
 
 def _control_dumper() -> tuple[str, ModuleType]:
     """A dump language held to every rule, and the interpreter it dumps through."""
 
-    records = (OWED + "constant_output", "final_dumps", WITH_N, WITHIN_N)
+    records = (OWED + "constant_output", "final_dumps", WITH_N, EXTENT, WITHIN_N)
     for name in _dumping():
         if not any(_record(name, key) for key in records):
             package = f"esolangs.languages.{LANGUAGES[name].id}.interpreter"
@@ -266,32 +335,48 @@ def _control_dumper() -> tuple[str, ModuleType]:
 def test_one_differing_dump_breaks_the_constant_output(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Positive control: a dump that differs between two n fails the default and
-    passes the step-down; one that differs within an n fails both."""
+    """Positive control: a dump that differs between programs fails the default,
+    and each record is refused where its rule does not fail."""
     name, _ = _control_dumper()
-    across = [(1, "01"), (2, "0110")]
-    within = [(1, "01"), (1, "10")]
-    clean = final_outputs(monkeypatch, name, across + within)
-    assert _constancy_problem(clean, None, None) is None
-    assert _constancy_problem(clean, "why", None), "a stale step-down passes"
-    assert _constancy_problem(clean, None, "why"), "a stale exemption passes"
-    assert _constancy_problem(clean, "why", "why"), "two records pass"
-    seen = final_outputs(monkeypatch, name, across, skew=True)
-    assert _constancy_problem(seen, None, None)
-    assert _constancy_problem(seen, "why", None) is None
+    tables = [(1, "01"), (1, "10"), (2, "0110")]
+    clean = final_rows(monkeypatch, name, tables)
+    assert _constancy_problem(clean, {}) is None
+    step_down = {WITH_N: "why", EXTENT: "{answer}"}
+    assert _constancy_problem(clean, step_down), "a stale step-down passes"
+    assert _constancy_problem(clean, {WITHIN_N: "why"}), "a stale exemption passes"
+    assert _constancy_problem(clean, {WITH_N: "why"}), "a step-down with no extent"
+    assert _constancy_problem(clean, {**step_down, WITHIN_N: "why"})
+    across = final_rows(monkeypatch, name, tables[:1] + tables[2:], skew=True)
+    assert _constancy_problem(across, {}), "a dump apart between two n passes"
+    within = final_rows(monkeypatch, name, tables[:2], skew=True)
+    assert _constancy_problem(within, {}), "a dump apart within one n passes"
+    assert _constancy_problem(within, {WITHIN_N: "why"}) is None
 
 
-@pytest.mark.medium
-def test_one_differing_dump_within_an_n_breaks_the_step_down(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Positive control: two tables of one n ending apart fail the step-down;
-    only an exemption passes them."""
-    name, _ = _control_dumper()
-    seen = final_outputs(monkeypatch, name, [(1, "01"), (1, "10")], skew=True)
-    assert _constancy_problem(seen, None, None)
-    assert _constancy_problem(seen, "why", None)
-    assert _constancy_problem(seen, None, "why") is None
+def test_the_step_down_refuses_a_cell_beyond_its_extent() -> None:
+    """Positive control: rows that match their extent pass; a non-blank cell
+    besides the answer, a missing cell or a wrong label fails."""
+    extent = "Tape: {n + 1:0 }[{answer}]{length // 10 - 1: 0}\nDirection: forward"
+    rows: list[Row] = [
+        (n, length, answer, expected_output(extent, answer, n, length))
+        for n, length in ((1, 20), (2, 10), (3, 30))
+        for answer in "01"
+    ]
+    assert rows[0][3] == "Tape: 0 0 [0] 0\nDirection: forward"
+    assert rows[2][3] == "Tape: 0 0 0 [0]\nDirection: forward"
+    records = {WITH_N: "why", EXTENT: extent}
+    assert _constancy_problem(rows, records) is None
+    for wrong in (
+        "Tape: 0 1 [0] 0\nDirection: forward",
+        "Tape: 0 [0] 0\nDirection: forward",
+        "Tape: 0 0 [0] 0\nDirection: reverse",
+    ):
+        assert _constancy_problem([(1, 20, "0", wrong), *rows[1:]], records), wrong
+    assert expected_output("{{{answer}}}{2*n:-}", "1", 2, None) == "{1}----"
+    with pytest.raises(ValueError, match="extent count"):
+        expected_output("{length:0}", "1", 2, None)
+    with pytest.raises(ValueError, match="extent count"):
+        expected_output("{__import__('os'):0}", "1", 2, None)
 
 
 #: One-character Roman numerals, read as numbers (INTERCAL's READ OUT).
