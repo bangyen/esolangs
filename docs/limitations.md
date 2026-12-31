@@ -319,6 +319,9 @@ per fork (2026-12-12). Clockwise's descent through the countdown cut area
 cheeseburger's index waiting in cell 48 for weights under 5, `~0 1` and an
 increment of cell 48 or 49 a unit (5 + 4w characters against 10 + 3w), shortens
 programs to 0.973 over the 12 tables and 0.983 on random tables at n=8 (2026-12-26).
+SLOW ACV MAMMALIAN's three-jump dispatch from ten to twelve inputs (0.83 at
+n=12 random, 0.90 at n=10) was dropped on 2026-12-30. Its searched constants
+placed landings for one LEAPFROG reading only.
 CreativeScript v2 takes a number only in decimal and has no operator that both
 squares and doubles. One-letter names and `2 - x` for `1 + x`, which needs no 1,
 come to 0.93 of the size on random tables at n = 8, 0.95 at n = 10, 0.98 at
@@ -1090,7 +1093,10 @@ is silent or contradictory.
 - **SLOW ACV MAMMALIAN.** The interpreter rejects unknown words. Commands
   are uppercase and whitespace-delimited. The Hello World fixture omits
   prose annotations. Cells wrap at 256 ("any value from 0-255") and EXCRETE
-  and PRONOUNCE at 255 ("modulo 255").
+  and PRONOUNCE at 255 ("modulo 255"). LEAPFROG resumes after its target by
+  default, or at it (`leapfrog_resume`): the page says "jump to the (x -
+  first value in array)th instruction". Generated programs answer under both readings. Every landing
+  follows a no-op SPRINT, so table rows sit two slots apart.
 - **ROTfuck.** The interpreter defaults to `rotation="backward"` (`+` turns
   into `]`). The wiki's one-character cat `,[` then echoes. The prose
   describes `"forward"` rotation (`+` into `-`), under which the cat fires

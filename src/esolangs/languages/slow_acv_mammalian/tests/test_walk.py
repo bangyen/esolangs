@@ -19,12 +19,15 @@ def _machine(states: int, rng: random.Random) -> Machine:
 @pytest.mark.medium
 @pytest.mark.parametrize("resume", ["at", "after"])
 def test_walks_any_small_machine(resume: str) -> None:
-    """Every state count that fits, with ignored inputs before and after."""
+    """Every state count that fits, with ignored inputs before and after.
+
+    One program answers under both readings of LEAPFROG.
+    """
     rng = random.Random(1847)
-    for states in range(2, 12):
+    for states in range(2, 11):
         found = _machine(states, rng)
         for n, early, late in ((3, 2, 1), (7, 0, 0), (12, 0, 2)):
-            source = walk(found, n, early, late, resume)
+            source = walk(found, n, early, late)
             assert source is not None
             for _ in range(4):
                 bits = [rng.randrange(2) for _ in range(early + n + late)]
@@ -38,7 +41,7 @@ def test_walks_any_small_machine(resume: str) -> None:
 
 
 def test_walk_declines_what_does_not_fit() -> None:
-    """Twelve states overrun a slot, and one answer needs no loop."""
-    assert walk(_machine(12, random.Random(1)), 8, 0, 0, "after") is None
+    """Eleven states overrun a slot, and one answer needs no loop."""
+    assert walk(_machine(11, random.Random(1)), 8, 0, 0) is None
     one = Machine(((0, 0), (1, 1)), (True, True), 0)
-    assert walk(one, 8, 0, 0, "after") is None
+    assert walk(one, 8, 0, 0) is None

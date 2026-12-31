@@ -68,7 +68,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 11497
+size = 22411
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -77,7 +77,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 arity = 12
 rule = "random"
 seed = 1847
-size = 30696
+size = 69629
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -93,7 +93,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 426
+size = 621
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -101,7 +101,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 442
+size = 633
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -110,7 +110,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 kind = "replay"
 baseline_revision = "29a0d0b617ea533bbdb74fc79e179cf621aadab7"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 60888, after = 30696, unit = "chars" }
+source = { before = 60888, after = 69629, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -123,7 +123,7 @@ notes = "An input past the eighth added cells solved from array 0's sum, so it c
 kind = "replay"
 baseline_revision = "dcb79fca0fcce776844aa9eeda4b96eac930ac5d"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 41535, after = 30696, unit = "chars" }
+source = { before = 41535, after = 69629, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -136,7 +136,7 @@ notes = "The answer is whether a run passes an odd number of SEEDs, not DIGESTs:
 kind = "replay"
 baseline_revision = "49de7cc938111be00f2e036961c046cd04f6d518"
 witness = { arity = 8, rule = "parity" }
-source = { before = 466, after = 426, unit = "chars" }
+source = { before = 466, after = 621, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 128, 255]
@@ -177,7 +177,7 @@ tests = [
 kind = "replay"
 baseline_revision = "2a44b8928fa1b0fcc2072b5b1add4c82a6907153"
 witness = { arity = 12, rule = "parity" }
-source = { before = 49776, after = 464, unit = "chars" }
+source = { before = 49776, after = 687, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
@@ -190,7 +190,7 @@ notes = "The Horner arm doubled array 0's sum before every read, so its 2^n slot
 kind = "replay"
 baseline_revision = "a56a0c8f833911bb001a63fec3044616b363593d"
 witness = { arity = 8, rule = "parity" }
-source = { before = 31215, after = 426, unit = "chars" }
+source = { before = 31215, after = 621, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 255]
@@ -203,7 +203,7 @@ notes = "Through eight inputs a Horner arm races every 256-cell build: DIGEST EX
 kind = "replay"
 baseline_revision = "366ca24a55ecd1e98ae6cec147824df5b3ed969d"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 6372, after = 2666, unit = "chars" }
+source = { before = 6372, after = 6919, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -214,22 +214,10 @@ notes = "The Horner loop now runs first and the table follows it, at token 2^k +
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 12, rule = "and" }
-source = { value = 488, unit = "chars" }
+source = { value = 707, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 notes = "On the 12 benchmark tables at n=8, 10 and 12 the doubled sum, symmetric counts, one ring and one walk stay: symmetric counts 0.832, the ring 0.694, the walk 0.818. The doubled sum now reaches any n in every dialect: an input before the last eight adds whole moduli. Gone, each 1.000 beside those: the read chain with its guarded and packed tables, class counts, the split, the constant half; undoubled runs of neighbours 0.999. The chain, tree and quarter fold for cell modulus 255 went with them. The 36 programs are 18.1% shorter in all, 2.9% longer to 59% shorter each; totals at n=2, 3 and 4 are 0%, 5.6% and 2.3% longer. Half the slots past eight inputs are idle at I/O 255, so a random table is longer from n=13: 115,760 -> 140,033, n=16 575,438 -> 1,059,692."
-
-[ablations.three_jump_dispatch_20261227]
-kind = "measurement"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 30696, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 255, 256, 1365, 2730, 3840, 4095]
-scale = 1
-audited = 2026-12-27
-construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "From ten to twelve inputs a route races the others: the high inputs are read first and pick how many SEEDs a jump passes, array 3 records the count and a second jump into units of two SEEDs evens it out, the low byte is doubled into a fresh array 0, and a third jump enters a chain of links that each add one pool's sum (130 or 132) to array 0, so the high blocks lie twice that sum apart. One pool replaces the pools of every input past eight. Off, n=12 random 1847 is 36,941 chars. Random tables (scripts.plain_audit): n=12 0.830 (3 tables), n=10 0.901 (12), n=8 1.000; the 12 benchmark tables 0.928 at n=12, 0.967 at n=10, no program longer. From 13 inputs the record wraps at 255 and the route stays off. The constants that place each part come from bounded searches run once (notes/size-round-12/slow_acv_mammalian/derive.py) and are kept per n; the build replays them on two rows a high pattern and checks each step. Default dialect only: cell 256, I/O 255, LEAPFROG resuming after."

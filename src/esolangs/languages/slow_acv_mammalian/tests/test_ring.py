@@ -7,7 +7,6 @@ import pytest
 from esolangs.generation.projection import WeightedLookup, input_weights
 from esolangs.languages.slow_acv_mammalian import generator as boolean
 from esolangs.languages.slow_acv_mammalian._ring import ringed
-from esolangs.languages.slow_acv_mammalian.dialect import MammalianDialect
 from esolangs.languages.slow_acv_mammalian.interpreter import run
 from esolangs.runtime.io import ScriptedIO
 
@@ -39,13 +38,13 @@ def test_doublings_turn_through_every_weight() -> None:
     for weights in (
         (1, 2, 4, 8),
         (-4, -2, -1, 4, 2, 1),
-        (1, -128, 2),
+        (1, -64, 2),
         (0, 0, 2, 0, -1, 1, 0),
         (-1,),
     ):
         lookup = _lookup(weights, 1847)
         for resume in ("at", "after"):
-            source = ringed(lookup, MammalianDialect(leapfrog_resume=resume))
+            source = ringed(lookup)
             assert source is not None
             rows = list(range(1 << len(weights)))
             _check(source, lookup, rows, leapfrog_resume=resume)
@@ -63,35 +62,37 @@ def test_an_odd_factor_adds_the_input_so_many_times() -> None:
     ):
         lookup = _lookup(weights, 1847)
         for resume in ("at", "after"):
-            source = ringed(lookup, MammalianDialect(leapfrog_resume=resume))
+            source = ringed(lookup)
             assert source is not None
             rows = list(range(1 << len(weights)))
             _check(source, lookup, rows, leapfrog_resume=resume)
 
 
 def test_what_the_ring_cannot_index_is_declined() -> None:
-    """More sums than residues."""
-    assert ringed(_lookup((128, 64, 32, 16, 8, 4, 2, 1), 7), MammalianDialect()) is None
+    """More slots than residues: 128 sums, two apart."""
+    assert ringed(_lookup((64, 32, 16, 8, 4, 2, 1), 7)) is None
 
 
 @pytest.mark.medium
 def test_a_comparison_of_two_numbers_ships_the_ring() -> None:
-    """``a < b`` on 12 inputs needs 127 sums: 60,888 by row."""
-    table = "".join(str(int(row >> 6 < row & 63)) for row in range(1 << 12))
+    """``a < b`` on 10 inputs needs 63 sums, 125 slots two apart."""
+    table = "".join(str(int(row >> 5 < row & 31)) for row in range(1 << 10))
     source = boolean.slow_acv_mammalian(table)
-    assert len(source) == 4629
-    for row in random.Random(1847).sample(range(1 << 12), 24):
-        io = ScriptedIO(f"{row:012b}")
-        run(source, io)
-        assert io.getvalue() == table[row]
-        assert io.reads == 12
+    assert len(source) == 2897
+    for row in random.Random(1847).sample(range(1 << 10), 24):
+        for resume in ("at", "after"):
+            io = ScriptedIO(f"{row:010b}")
+            run(source, io, leapfrog_resume=resume)
+            assert io.getvalue() == table[row]
+            assert io.reads == 10
 
 
 @pytest.mark.medium
-def test_seven_unlike_inputs_fit_the_ring() -> None:
-    """A random table's 128 rows are 128 sums."""
+def test_six_unlike_inputs_fit_the_ring() -> None:
+    """A random table's 64 rows are 64 sums, two slots apart."""
     rng = random.Random(1847)
-    table = "".join(rng.choice("01") for _ in range(128))
-    source = ringed(input_weights(table, 7), MammalianDialect())
+    table = "".join(rng.choice("01") for _ in range(64))
+    source = ringed(input_weights(table, 6))
     assert source is not None
-    _check(source, input_weights(table, 7), list(range(128)))
+    for resume in ("at", "after"):
+        _check(source, input_weights(table, 6), list(range(64)), leapfrog_resume=resume)

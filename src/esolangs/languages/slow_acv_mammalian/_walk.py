@@ -11,6 +11,9 @@ cell a pass.  The pop lowers the landing, so passes land down a sled; the last
 but one is ``v``, a stub's length, and the last lands on the stub, which jumps
 by state onto a print: an answer's states share a side of ``y`` more SEEDs.
 
+Every landing follows a SPRINT that does nothing there, so a LEAPFROG resuming
+at its target runs as one resuming after it.
+
 In order: the print arrays' setup and a jump, the print, the stub, the sled
 and the pass, the slots, ``T``'s setup and the first pass.
 """
@@ -149,14 +152,14 @@ def _merge(
     return sum(pops)
 
 
-def walk(found: Machine, n: int, early: int, late: int, resume: str) -> str | None:
+def walk(found: Machine, n: int, early: int, late: int) -> str | None:
     """Return the shortest loop over ``found``'s ``n`` inputs, or None.
 
     ``early`` and ``late`` ignored inputs are read before and after them.
     """
     if n < 3 or len(set(found.answers) - {None}) < 2:
         return None
-    programs = (_loop(found, n, early, late, resume, *merge) for merge in _MERGES)
+    programs = (_loop(found, n, early, late, *merge) for merge in _MERGES)
     return min(filter(None, programs), key=len, default=None)
 
 
@@ -165,19 +168,21 @@ def _loop(
     n: int,
     early: int,
     late: int,
-    resume: str,
     array: int,
     routes: int,
 ) -> str | None:
     """Return the loop that merges on ``array``, or None where it does not fit."""
     order = sorted(range(len(found.answers)), key=lambda s: bool(found.answers[s]))
-    code = {state: array + at for at, state in enumerate(order)}
-    if len(order) > _STATES:
+    # A code is skipped between the 0s and the 1s, so the print's SEEDs fit
+    # between their landings past a SPRINT.
+    zeros = sum(not found.answers[state] for state in order)
+    code = {state: array + at + (at >= zeros) for at, state in enumerate(order)}
+    if len(order) >= _STATES:
         return None
 
     # From ``[0]`` and the state in the accumulator to its slot.
     index = ["EXCRETE", *["SEED"] * array, *_DOUBLE, "ACCEPT"]
-    index += [*_DOUBLE * (3 if len(order) <= 4 else 4), *_JUMP]
+    index += [*_DOUBLE * (3 if len(order) <= 2 else 4), *_JUMP]
     tokens: dict[int, str] = {}
     size = 0
     for state in order:
@@ -189,14 +194,13 @@ def _loop(
             to = found.moves[bit][state]
             slot = ["DIGEST", "EXCRETE", "SPRINT"]
             slot += ["SEED"] * (0 if to is None else code[to] - array) + _JUMP
-            if not _put(tokens, st.landing(), slot):
+            if not _put(tokens, st.landing() - 1, ["SPRINT", *slot]):
                 return None
     first, end = min(tokens), max(tokens) + 1
     clear = ["CONSUME", "SPRINT", *["CONSUME"] * (size - 1)]
 
     setup = _Arrays()
     _prints(setup)
-    zeros = sum(not found.answers[state] for state in order)
     for seeds in range(1, _ARRAYS):
         st = _Arrays()
         lands = []
@@ -208,24 +212,26 @@ def _loop(
         # The first side's extra SEEDs send it to the 0's array.
         extra = (_DIGITS[0] - _DIGITS[1]) % _ARRAYS
         side = lands[zeros] - lands[zeros - 1]
-        if side < extra or lands != sorted(lands):
+        if side <= extra or lands != sorted(lands):
             continue
+        # A SPRINT before every landing, the 1s' first too.
         shown = ["SPRINT"] * (lands[zeros] - lands[0] - extra) + ["SEED"] * extra
-        shown += ["SPRINT"] * (lands[-1] - lands[zeros] + 1) + ["EXCRETE"]
+        shown += ["SPRINT"] * (lands[-1] - lands[zeros] + 2) + ["EXCRETE"]
         shown += ["ACCEPT"] * late + ["SEED"] * ((_DIGITS[1] - seeds) % _ARRAYS)
         shown += ["SPRINT", "CONSUME", "PRONOUNCE", *["CONSUME"] * 3, "LEAPFROG"]
         if lands[0] > len(setup.out) + 45:
             break
     else:
         return None
-    at, stub = lands[0], [*clear, *onto]
-    if not _put(tokens, at, shown):
+    # The stub ends on a SPRINT too, before the sled's first landing.
+    at, stub = lands[0], [*clear, *onto, "SPRINT"]
+    if not _put(tokens, at - 1, shown):
         return None
     low, high = at + len(shown) + len(stub), first - len(clear) - len(index)
     programs = (
         _laid(
             setup, jump, tokens, end, (low, high), (array, routes, n),
-            (stub, [*clear, *index]), (code[found.start], early, index), resume,
+            (stub, [*clear, *index]), (code[found.start], early, index),
         )
         for jump in _JUMPS
     )  # fmt: skip
@@ -241,7 +247,6 @@ def _laid(
     merge: tuple[int, int, int],
     passes: tuple[list[str], list[str]],
     begin: tuple[int, int, list[str]],
-    resume: str,
 ) -> str | None:
     """Jump from array ``jump`` past the slots, and set the merge array up there."""
     st = _Arrays()
@@ -253,7 +258,6 @@ def _laid(
     tokens = dict(slots)
     if not _put(tokens, 0, [*st.out, "LEAPFROG"]):
         return None
-    opening = len(tokens) - len(slots)
     target = st.landing()
     st.out = []
     st.run(["EXCRETE"])
@@ -269,14 +273,11 @@ def _laid(
     st.run(["ACCEPT"] * early + ["EXCRETE", *["CONSUME"] * (early + 1), "EXCRETE"])
     st.run(["SEED"] * start + ["EXCRETE", "CONSUME", "CONSUME", *index])
     if not (
-        _put(tokens, lands - len(stub), stub)
+        _put(tokens, lands - len(stub) - 1, ["SPRINT", *stub])
         and _put(tokens, lands, ["SPRINT"] * sled + body)
-        and _put(tokens, target, st.out)
+        and _put(tokens, target - 1, ["SPRINT", *st.out])
     ):
         return None
-    # The other reading resumes one token earlier; only landings may move.
-    if resume == "at":
-        tokens = {at if at < opening else at - 1: t for at, t in tokens.items()}
     return " ".join(tokens.get(at, "SEED") for at in range(max(tokens) + 1))
 
 

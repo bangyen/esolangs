@@ -15,7 +15,6 @@ from esolangs.languages.slow_acv_mammalian.dialect import (
     ARRAYS,
     CELL_MODULUS,
     IO_MODULUS,
-    MammalianDialect,
 )
 
 #: After one SEED array k's head is k + 1, so SPRINT from k reaches 2k + 1.
@@ -31,12 +30,17 @@ _TWICE = ["DIGEST", "EXCRETE", "CONSUME", "CONSUME", "EXCRETE"] * 2
 _ONCE = ["EXCRETE", "DIGEST", "EXCRETE", *["CONSUME"] * 3]
 
 
-def ringed(lookup: WeightedLookup, dialect: MammalianDialect) -> str | None:
+def ringed(lookup: WeightedLookup) -> str | None:
     """Return the program that indexes by the ring's sum, or None.
 
     Its SEEDs are the fewest that leave room: more were shorter for no lookup.
+    The weights are doubled, so rows land two slots apart, each past a SPRINT
+    that does nothing there: a LEAPFROG resuming at its target answers as one
+    resuming after it.
     """
-    weights, table = lookup
+    weights = tuple(2 * weight for weight in lookup[0])
+    # An idle slot answers as the row after it.
+    table = "".join(answer * 2 for answer in lookup[1])[1:]
     if len(table) >= IO_MODULUS:
         return None
     late = next(k for k, weight in enumerate(reversed(weights)) if weight)
@@ -47,15 +51,17 @@ def ringed(lookup: WeightedLookup, dialect: MammalianDialect) -> str | None:
         st.seed(seeds - st.seeds)
         _reduce(st)
         rows = answers(table, late, st)
-        end = st.rest + len(rows) + 1
+        # A SPRINT at least between the last LEAPFROG and the ring.
+        end = st.rest + len(rows) + 2
         opening = min(
             (_opening(array, end) for array in _LAUNCH), key=lambda jump: jump[1]
         )
-        first = st.rest - (dialect.leapfrog_resume == "at")
+        first = st.rest
         if len(opening[0]) >= first or st.rest + len(table) > st.io:
             continue
         # The digit's array is its head alone, so the last LEAPFROG halts.
-        tokens = [*opening[0], *["SEED"] * (first - len(opening[0])), *rows]
+        tokens = [*opening[0], *["SEED"] * (first - len(opening[0]) - 1), "SPRINT"]
+        tokens += rows
         tokens.append("LEAPFROG")
         tokens += ["SPRINT"] * (opening[1] - len(tokens))
         hops = len(_CYCLE) - _CYCLE.index(opening[2])

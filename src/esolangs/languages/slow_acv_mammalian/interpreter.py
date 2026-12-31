@@ -21,12 +21,12 @@ Decisions:
       counting from 1: the page does not say whether execution resumes at
       that instruction or after it, so the two readings are a registered
       dialect, ``leapfrog_resume`` -- ``after`` (the default; the shipped
-      behaviour before the dialect existed) or ``at``.  A count of 0 or
-      past the end halts under both.  Generated programs are built for
-      the reading they are given: the toggle table's slots sit where a
-      landing starts, and every other jump target follows a SPRINT that
-      the jump's accumulator -- a token address, beyond every array's
-      length -- makes a no-op.
+      behaviour before the dialect existed) or ``at``, the jump read
+      literally, so it stays a run-time choice.  A count of 0 or past the
+      end halts under both.  Generated programs
+      answer alike under both: every landing follows a SPRINT that the
+      jump's accumulator -- a token address, beyond every array's length
+      -- makes a no-op, so table rows sit two slots apart.
     * SEED skips an empty array and CONSUME, FISSION and LEAPFROG ignore one.
     * A CONFLAGRATE pair with a zero divisor is left alone.
     * Cells wrap at 256 ("any value from 0-255"; overflow is a limit), EXCRETE

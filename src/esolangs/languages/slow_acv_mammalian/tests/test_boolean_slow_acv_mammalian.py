@@ -7,7 +7,6 @@ import pytest
 import esolangs
 from esolangs.generation.projection import input_weights
 from esolangs.languages.slow_acv_mammalian import generator as boolean
-from esolangs.languages.slow_acv_mammalian._dispatch import dispatched
 from esolangs.languages.slow_acv_mammalian.dialect import (
     DEFAULT_DIALECT,
     MammalianDialect,
@@ -18,7 +17,7 @@ from esolangs.languages.slow_acv_mammalian.wrapping import (
     _mammalian,
 )
 from esolangs.runtime.io import ScriptedIO
-from tests.support.witness_tables import parity, row_bits
+from tests.support.witness_tables import parity
 
 DIALECTS = [MammalianDialect(resume) for resume in ("at", "after")]
 
@@ -50,7 +49,7 @@ def test_every_dialect_answers_every_small_table(dialect) -> None:
     for table in ("01", "10", "0010", "0110", "00101101", _dense(5)):
         lookup = input_weights(table, len(table).bit_length() - 1)
         for source in (
-            boolean._doubled(lookup, dialect),
+            boolean._doubled(lookup),
             boolean.slow_acv_mammalian(table, leapfrog_resume=dialect.leapfrog_resume),
         ):
             _check(source, table, range(len(table)), dialect)
@@ -62,7 +61,7 @@ def test_inputs_past_eight_add_whole_moduli(dialect) -> None:
     """The last row's low half fills the modulus: at a sum of 2 it wrapped."""
     for n in (9, 10):
         table = _dense(n)
-        source = boolean._doubled(input_weights(table, n), dialect)
+        source = boolean._doubled(input_weights(table, n))
         rows = [0, 255, 256, 511, (1 << n) - 1, 1 << n - 1, (1 << n - 1) - 1]
         _check(source, table, rows, dialect)
 
@@ -72,7 +71,7 @@ def test_no_input_pops_more_cells_than_the_zeros_before_it() -> None:
     """The least arity where the pops ran past the zeros into the sum."""
     n = 14
     table = _dense(n)
-    source = boolean._doubled(input_weights(table, n), DEFAULT_DIALECT)
+    source = boolean._doubled(input_weights(table, n))
     rows = random.Random(n).sample(range(1 << n - 1, 1 << n), 8)
     _check(source, table, [0, *rows])
 
@@ -82,9 +81,7 @@ def test_no_input_pops_more_cells_than_the_zeros_before_it() -> None:
 def test_the_seed_count_finds_what_it_needs_after_the_table(used: list[int]) -> None:
     """At the jump array 2 ends in 48, and a sum past every length holds SPRINT."""
     n = used[-1] + 1
-    source = boolean._doubled(
-        input_weights(_on(used, n, _dense(len(used))), n), DEFAULT_DIALECT
-    )
+    source = boolean._doubled(input_weights(_on(used, n, _dense(len(used))), n))
     # Every set of the inputs past the eighth, which add a pool or go to another array.
     high = range(1 << max(len(used) - 8, 0))
     for row in {bits << 1 | low for bits in high for low in (0, 1, (1 << n) - 2)}:
@@ -115,8 +112,8 @@ def test_ignored_inputs_leave_the_sum_alone() -> None:
         n = used[-1] + 1 + used[0] % 2
         table = _on(used, n, _dense(len(used)))
         rows = [0, len(table) - 1, *(rng.randrange(1 << n) for _ in range(12))]
+        source = boolean._doubled(input_weights(table, n))
         for dialect in DIALECTS:
-            source = boolean._doubled(input_weights(table, n), dialect)
             _check(source, table, rows, dialect)
 
 
@@ -137,39 +134,19 @@ def test_balancing_an_empty_program_returns_it() -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("leapfrog_resume", ["after", "at"])
-def test_symmetric_inputs_add_undoubled(leapfrog_resume: str) -> None:
+def test_symmetric_inputs_add_undoubled() -> None:
+    """One program a table, which answers under both readings of LEAPFROG."""
     language = esolangs.Language("SLOW ACV MAMMALIAN")
-    settings = language.settings(leapfrog_resume=leapfrog_resume)
-    sizes = {"after": (426, 442), "at": (428, 440)}[leapfrog_resume]
-    for table, size in zip((parity(8), "0" * 255 + "1"), sizes, strict=True):
+    for table, size in zip((parity(8), "0" * 255 + "1"), (621, 633), strict=True):
         # The Horner arm's inputs are one undoubled run.
-        program = language.generate(table, settings=settings)
-        assert len(program.source) == size
-        for row in (*(1 << count for count in range(8)), 0, 85, 170, 255):
-            assert program.evaluate(row_bits(row, 8)).answer == table[row]
-
-
-@pytest.mark.parametrize("n", [10, 11, 12])
-def test_the_three_jumps_place_every_high_block(n: int) -> None:
-    """Each block's first and last rows, and a sparse table's ones, print their bit."""
-    rng = random.Random(n)
-    sparse = "".join("1" if rng.random() < 1 / 64 else "0" for _ in range(1 << n))
-    for table in (_dense(n), sparse):
-        source = dispatched(table, n, DEFAULT_DIALECT)
-        assert source is not None
-        blocks = range(0, 1 << n, 256)
-        ones = [row for row, bit in enumerate(table) if bit == "1"][:8]
-        rows = {*blocks, *(row + 255 for row in blocks), *ones, (1 << n) // 3}
-        _check(source, table, sorted(rows))
-
-
-def test_the_three_jumps_serve_the_default_dialect_alone() -> None:
-    """Elsewhere, and from 13 inputs, the other routes are raced without it."""
-    table = _dense(10)
-    others = [dialect for dialect in DIALECTS if dialect != DEFAULT_DIALECT]
-    assert all(dispatched(table, 10, dialect) is None for dialect in others)
-    assert dispatched(_dense(13), 13, DEFAULT_DIALECT) is None
-    assert len(boolean.slow_acv_mammalian(table)) == len(
-        dispatched(table, 10, DEFAULT_DIALECT) or ""
-    )
+        sources = {
+            resume: language.generate(
+                table, settings=language.settings(leapfrog_resume=resume)
+            ).source
+            for resume in ("after", "at")
+        }
+        assert sources["after"] == sources["at"]
+        assert len(sources["at"]) == size
+        rows = [*(1 << count for count in range(8)), 0, 85, 170, 255]
+        for dialect in DIALECTS:
+            _check(sources["at"], table, rows, dialect)
