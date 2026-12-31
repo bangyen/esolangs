@@ -157,7 +157,7 @@ pair = "Commands, not digits: characters other than `\\/<>-+*` do nothing. After
 
 [answer_shape]
 dumps_vary_with_n = "A proof. The dump prints every tape cell, and the tape never shrinks: `<` at the leftmost cell and `>` past the rightmost add a zero cell, and no command removes one (interpreter.py, runtime/_focused_tape.py), so a run's dump has one cell for each cell it ever reached. Say every program's dump were the same for its answer: every run would stay on W cells. A template embeds each input once, one grid cell whose `-` or `+` is the only command the input changes, so between slots the beam's path does not depend on the input, and as the beam enters a slot the machine is one of at most N = 4 n W 2^W configurations (slot, direction, pointer, tape). From each, the input's bit fixes the next slot configuration or the halt: a branching program of N + 1 nodes, at most (N + 2)^(2N + 2) of them, which for any fixed W is fewer than the 2^(2^n) tables at large n (W = 2, the n = 1 programs' tape: from n = 13). So the tape every table needs grows with n, and the dump with it."
-dumps_extent = "Tape: {*:0 }[{answer}]\nDirection: left"
+dumps_extent = "Tape: {*:0 }[{answer}]{*: 0}\nDirection: left"
 
 # docs/io.md's one-sentence form of each reason over 25 words.
 [summaries.setters]
