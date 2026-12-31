@@ -181,3 +181,41 @@ def test_the_tiebreak_refuses_an_inverted_or_unexplained_pair() -> None:
     assert _pair_problem(("0", "1"), "why")
     assert _pair_problem(("0", "1"), None) is None
     assert _pair_problem((".", "#"), "white is painted") is None
+
+
+def _printed(name: str) -> tuple[str, str]:
+    """Raw output of the one-input programs answering 0 and 1, read at input 0."""
+    language = esolangs.Language(name)
+    describe = esolangs.describe(name)
+    outputs = []
+    for table in ("00", "11"):
+        artifact = language.generate(table)
+        if describe.parameterized:
+            artifact = artifact.fill([0])
+        stdin = language.encode_inputs([0]) if describe.reads_input else ""
+        outputs.append(language.run(artifact, stdin=stdin).unwrap().output)
+    return outputs[0], outputs[1]
+
+
+def _padding(printed: tuple[str, str], pair: tuple[str, str]) -> str | None:
+    if printed != pair:
+        return f"printed {printed!r}, the answers are {pair!r}"
+    return None
+
+
+# Priced 2026-12-30: 74 printing generators, all bare (census on 93c11dff9).
+@pytest.mark.parametrize(
+    "name",
+    [n for n in _printing() if esolangs.describe(n).answer_mode == "output"],
+)
+def test_an_answer_prints_with_nothing_around_it(name: str) -> None:
+    """An output answer prints bare: no whitespace or separator around it."""
+    pair = tuple(LANGUAGES[name].contract.answer_values)
+    assert _padding(_printed(name), pair) is None, name
+
+
+def test_the_padding_check_refuses_a_newline_or_a_space() -> None:
+    """Positive control: a trailing newline or a leading space fails."""
+    assert _padding(("0\n", "1\n"), ("0", "1"))
+    assert _padding((" 0", "1"), ("0", "1"))
+    assert _padding(("0", "1"), ("0", "1")) is None
