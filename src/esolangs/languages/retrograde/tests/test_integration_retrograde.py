@@ -25,13 +25,14 @@ def test_language_contract(monkeypatch: pytest.MonkeyPatch) -> None:
         source = language.instantiate(template, (1,) * n)
         vm = make_vm(language.name, source)
         steps = 0
-        for _ in range(23 * n + 9):
+        for _ in range(25 * n + 11):
             if vm.halted:
                 break
             vm.step()
             steps += 1
         assert vm.halted
-        # The tree run, back and forward again, then the walk to cell n + 1.
-        assert steps == 23 * n + 8
-        assert vm.ptr == n + 1
+        # The shift west, the tree run, back and forward again, then the walk
+        # east clearing each cell to the copy on the origin.
+        assert steps == 25 * n + 10
+        assert vm.ptr == 0
         assert esolangs.read_answer("Retrograde", vm.output) == "1"

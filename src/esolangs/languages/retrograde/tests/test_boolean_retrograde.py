@@ -75,7 +75,8 @@ def check_boolean_tables() -> None:
             assert evaluate_generated("Retrograde", table) == table
             if n == 3:
                 n3_source += len(esolangs.generate("Retrograde", table).source)
-    assert n3_source == 18147
+    # 8 a table more since the walk clears the tape to the origin (2026-12-30).
+    assert n3_source == 20195
     from esolangs.languages.retrograde.descriptor import PAIR
     from esolangs.languages.retrograde.generator import _tree
 
