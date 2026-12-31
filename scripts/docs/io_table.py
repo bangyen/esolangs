@@ -75,7 +75,7 @@ def _printed(name: str, record: esolangs.LanguageInfo) -> tuple[str, str]:
     outputs = []
     for table in ("00", "11"):
         artifact = language.generate(table)
-        if record.parameterized:
+        if isinstance(artifact, esolangs.TemplateArtifact):
             artifact = artifact.fill([0])
         stdin = language.encode_inputs([0]) if record.reads_input else ""
         outputs.append(language.run(artifact, stdin=stdin).unwrap().output)

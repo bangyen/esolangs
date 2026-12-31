@@ -14,14 +14,14 @@ labels = ["linear lookup"]
 qualification = "array 0's sum names the slot: `DIGEST EXCRETE` doubles it and `ACCEPT` at 48 adds the bit, for eight inputs; one past those moves the pointer to another array on a 0, so that a pool's sum, over 256 slots for each 256 rows in all, is added on a 1 alone; from its slot every later one runs, and the DIGESTs toggle the printed sum. A signed sum indexes modulo 255, and a small state machine is walked a pass an input. From ten to twelve inputs the high inputs instead pick how many SEEDs a jump passes; array 3 records that count and a second jump evens it out; a third jump enters a chain whose links each add one shared pool's sum to array 0, so a row's slot is its low byte plus twice that sum a high unit, and the slots run as before"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 56, "1" = 55, "2" = 55, "3" = 54, "4" = 55, "5" = 54, "6" = 54, "7" = 53 }, source_units = 387 }
-"00001100" = { commands_by_row = { "0" = 58, "1" = 58, "2" = 57, "3" = 57, "4" = 56, "5" = 56, "6" = 55, "7" = 55 }, source_units = 398 }
-"00110110" = { commands_by_row = { "0" = 70, "1" = 69, "2" = 68, "3" = 67, "4" = 66, "5" = 65, "6" = 64, "7" = 63 }, source_units = 495 }
-"0110" = { commands_by_row = { "0" = 55, "1" = 54, "2" = 54, "3" = 53 }, source_units = 371 }
-"01101001" = { commands_by_row = { "0" = 56, "1" = 55, "2" = 55, "3" = 54, "4" = 55, "5" = 54, "6" = 54, "7" = 53 }, source_units = 383 }
-"0110100110010110" = { commands_by_row = { "0" = 58, "1" = 57, "2" = 57, "3" = 56, "4" = 57, "5" = 56, "6" = 56, "7" = 55, "8" = 57, "9" = 56, "10" = 56, "11" = 55, "12" = 56, "13" = 55, "14" = 55, "15" = 54 }, source_units = 388 }
-"1101001101101101" = { commands_by_row = { "0" = 93, "1" = 92, "2" = 91, "3" = 90, "4" = 89, "5" = 88, "6" = 87, "7" = 86, "8" = 85, "9" = 84, "10" = 83, "11" = 82, "12" = 81, "13" = 80, "14" = 79, "15" = 78 }, source_units = 652 }
-"11111110" = { commands_by_row = { "0" = 56, "1" = 55, "2" = 55, "3" = 54, "4" = 55, "5" = 54, "6" = 54, "7" = 53 }, source_units = 385 }
+"00000001" = { commands_by_row = { "0" = 85, "1" = 83, "2" = 83, "3" = 81, "4" = 83, "5" = 81, "6" = 81, "7" = 79 }, source_units = 543 }
+"00001100" = { commands_by_row = { "0" = 95, "1" = 95, "2" = 93, "3" = 93, "4" = 91, "5" = 91, "6" = 89, "7" = 89 }, source_units = 612 }
+"00110110" = { commands_by_row = { "0" = 105, "1" = 103, "2" = 101, "3" = 99, "4" = 97, "5" = 95, "6" = 93, "7" = 91 }, source_units = 684 }
+"0110" = { commands_by_row = { "0" = 83, "1" = 81, "2" = 81, "3" = 79 }, source_units = 520 }
+"01101001" = { commands_by_row = { "0" = 85, "1" = 83, "2" = 83, "3" = 81, "4" = 83, "5" = 81, "6" = 81, "7" = 79 }, source_units = 539 }
+"0110100110010110" = { commands_by_row = { "0" = 88, "1" = 86, "2" = 86, "3" = 84, "4" = 86, "5" = 84, "6" = 84, "7" = 82, "8" = 86, "9" = 84, "10" = 84, "11" = 82, "12" = 84, "13" = 82, "14" = 82, "15" = 80 }, source_units = 555 }
+"1101001101101101" = { commands_by_row = { "0" = 134, "1" = 132, "2" = 130, "3" = 128, "4" = 126, "5" = 124, "6" = 122, "7" = 120, "8" = 118, "9" = 116, "10" = 114, "11" = 112, "12" = 110, "13" = 108, "14" = 106, "15" = 104 }, source_units = 887 }
+"11111110" = { commands_by_row = { "0" = 85, "1" = 83, "2" = 83, "3" = 81, "4" = 83, "5" = 81, "6" = 81, "7" = 79 }, source_units = 545 }
 
 [catalogue]
 folding_constant = "the sum names one fixed-width slot a row, whatever it holds, so no branch skips a span; at n=8 a constant table is 119 chars and one with a constant half 2,905, against 2,789 for random"
