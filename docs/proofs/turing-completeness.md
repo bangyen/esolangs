@@ -561,8 +561,7 @@ loop on each flag.
 - **Circlefuck**'s tape is its own source, which is a circle. It can put cells in, so the flags lie between the tops of
   the two stacks, which have a cell for each item.
 - **ROTfuck** shifts each command as it runs. Each is spelled as eight steps, so that a
-  character is always read at the same turn of the eight. Both directions work. In the forward one
-  eight moves and changes never add up to a single one, so a bracket that does not jump is one of them.
+  character is always read at the same turn of the eight.
 - **Back**, **LaserFuck** and **Tubes** are grids.
   Loops nest, with a way back below each body. In the first two a mirror joins two ways:
   the cell tells them apart ([`mirror_loops.py`](../../tests/support/mirror_loops.py)).

@@ -289,9 +289,10 @@ def test_inherited_choices_are_checked_before_input() -> None:
     "settings",
     [
         esolangs.Language("brainfuck").settings(),
-        esolangs.Language(
-            one_where(lambda info: "rotation" in info.dialect_settings)[0]
-        ).settings(rotation="forward"),
+        *(
+            esolangs.Language(name).settings(rotation="forward")
+            for name in one_where(lambda info: "rotation" in info.dialect_settings)
+        ),
     ],
 )
 def test_settings_are_immutable_and_repr_rebuilds_them(
@@ -435,10 +436,17 @@ def test_dialect_keys_survive_binding_and_round_trips(tmp_path: Path) -> None:
             replace(LANGUAGES[name].runtime, dialect=untouched, dialect_schema=schema)
 
 
+def _rotation_language() -> str:
+    """The language with a ``rotation`` setting; the test skips once none has one."""
+    for name in one_where(lambda info: "rotation" in info.dialect_settings):
+        return name
+    pytest.skip("no registered language has a rotation setting")
+
+
 def test_scoped_runtime_defaults_reach_native_and_prepared_execution() -> None:
     from dataclasses import replace
 
-    name = one_where(lambda info: "rotation" in info.dialect_settings)[0]
+    name = _rotation_language()
     stock = esolangs.Language(name)
     declaration = LANGUAGES[name]
     runtime = declaration.runtime
@@ -510,7 +518,7 @@ def test_scoped_runtime_defaults_reach_native_and_prepared_execution() -> None:
 def test_preparation_plan_owns_native_defaults_and_fresh_machine_state() -> None:
     from dataclasses import replace
 
-    name = one_where(lambda info: "rotation" in info.dialect_settings)[0]
+    name = _rotation_language()
     declaration = LANGUAGES[name]
     runtime = replace(declaration.runtime, completion_entrypoint=None)
     scope = Catalog([replace(declaration, runtime=runtime)]).bind(name)

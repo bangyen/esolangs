@@ -24,8 +24,9 @@ def _partner(code, pc):
     return None if span is None else pc + (span if token == "[" else -span)
 
 
-def _model(source, stdin, direction):
-    order = _COMMANDS if direction == "forward" else _COMMANDS[::-1]
+def _model(source, stdin):
+    # Each command turns into the one before it in the prose's order.
+    order = _COMMANDS[::-1]
     rewrite = str.maketrans(order, order[1:] + order[0])
     tape = bytearray(1)
     pc = ptr = cursor = 0
@@ -87,15 +88,15 @@ def _parts(expected):
         yield rotation, state[2], state[1], state[0], row[-1]
 
 
-def _check(factory, source, stdin, direction):
+def _check(factory, source, stdin):
     def machine(code, io):
-        return factory(code, io, rotation=direction)
+        return factory(code, io)
 
     def state(vm):
         effective = "".join(vm.prog.at(i) for i in range(len(source)))
         return vm.ind, vm.ptr, vm.tape, effective
 
-    expected = _model(source, stdin, direction)
+    expected = _model(source, stdin)
     parts = iter(_parts(expected))
     workspace.agrees(
         expected,
@@ -103,22 +104,22 @@ def _check(factory, source, stdin, direction):
         (_WORKSPACE, lambda _row: next(parts)),
         state,
         cap=24,
-        context=(source, stdin, direction),
+        context=(source, stdin),
     )
 
 
 def check_raw_rotfuck():
     corpus = ["".join(chars) for chars in product(_COMMANDS + "x", repeat=3)]
     corpus += ["", ",[", "[[--]]", "+x +x +x +x +x +x +x +x +"]
-    for source, stdin, direction in product(corpus, ("", "Ł"), ("forward", "backward")):
-        _check(_Machine, source, stdin, direction)
+    for source, stdin in product(corpus, ("", "Ł")):
+        _check(_Machine, source, stdin)
 
     # Each effective command is +, including the ninth after a full rotation.
-    _check(_Machine, "+][.,<>-+", "", "forward")
+    _check(_Machine, "+-><,.[]+", "")
 
     no_rotation = after_step(_Machine, lambda self: self.prog.set_rotation(0))
 
     with pytest.raises(AssertionError):
-        _check(no_rotation, "++", "", "forward")
+        _check(no_rotation, "++", "")
 
-    workspace.check_erasures(_WORKSPACE, _check, _Machine, ",-<+", "Ł", "forward")
+    workspace.check_erasures(_WORKSPACE, _check, _Machine, ",-<+", "Ł")

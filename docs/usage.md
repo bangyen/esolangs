@@ -295,7 +295,7 @@ layout. Rendering more than 2^28 pixels raises `ArgumentError`.
 
 `describe(language).dialect_settings` lists a language's choices and
 defaults. Create overrides with
-`esolangs.Language("ROTfuck").settings(rotation="forward")`, then pass
+`esolangs.Language("B-tapemark").settings(swap_marker="old")`, then pass
 them as `settings=` to `generate`, `run` or `make_debugger`. On the CLI, use
 `--settings JSON` or the repeatable `--set KEY=VALUE`.
 

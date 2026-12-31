@@ -1101,12 +1101,11 @@ is silent or contradictory.
   instruction". Resuming after it was this repo's earlier reading.
   Generated programs answer under both.
   Every landing follows a no-op SPRINT, so table rows sit two slots apart.
-- **ROTfuck.** The interpreter defaults to `rotation="backward"` (`+` turns
-  into `]`). The wiki's one-character cat `,[` then echoes. The prose
-  describes `"forward"` rotation (`+` into `-`), under which the cat fires
-  an unmatched `]`. A jump seeks its partner before the rotation ("after the
-  instruction is executed"). The wiki Hello World prints no greeting under
-  any direction or seek timing. The generator targets either direction.
+- **ROTfuck.** The cycle turns backward (`+` into `]`), as the wiki's
+  one-character cat `,[` needs to echo; the prose's `+` into `-` makes it fire
+  an unmatched `]`, and no example needs the prose's direction. A jump seeks
+  its partner before the rotation ("after the instruction is executed"). The
+  wiki Hello World prints no greeting under any direction or seek timing.
 - **Smu.** The interpreter reads an unset variable as empty, as the wiki cat
   needs at EOF. Bits ride bytes low bit first, so the cat copies bytes;
   output `=` prints nothing, `(` or `)` halts, and an unbalanced program

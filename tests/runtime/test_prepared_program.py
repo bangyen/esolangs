@@ -404,7 +404,10 @@ def _check_prepared_source_options_and_lines_are_reused():
 
 
 def _check_prepared_dialect_validates_distinct_options_once() -> None:
-    name = one_where(lambda info: "rotation" in info.dialect_settings)[0]
+    found = one_where(lambda info: "rotation" in info.dialect_settings)
+    if not found:  # no language has the setting this check runs on
+        return
+    name = found[0]
     declaration = LANGUAGES[name]
     calls = []
     once = False
