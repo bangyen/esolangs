@@ -271,22 +271,48 @@ def expected_output(template: str, answer: str, n: int, length: int | None) -> s
     """Expand a ``dumps_extent`` template for one row.
 
     ``{answer}`` is the answer token; ``{count:text}`` repeats ``text`` count
-    times, count an expression in n and length (the program's source length);
-    ``{{`` and ``}}`` are literal braces. Everything else is literal.
+    times, count an expression in n and length (the program's source length),
+    and ``text`` may hold fields itself, so a grid is rows of cells; ``{{`` and
+    ``}}`` are literal braces, so a nested field cannot end where its parent
+    does.  Everything else is literal.
     """
+    text, end = _expand(template, 0, answer, n, length)
+    if end != len(template):
+        raise ValueError(f"not an extent field: a stray }} at {end}")
+    return text
 
-    def field(match: re.Match[str]) -> str:
-        if match.group(0) in ("{{", "}}"):
-            return match.group(0)[0]
-        body = match.group(1)
-        if body == "answer":
-            return answer
-        count, colon, text = body.partition(":")
-        if not colon:
-            raise ValueError(f"not an extent field: {{{body}}}")
-        return text * max(_count(count, n, length), 0)
 
-    return re.sub(r"\{\{|\}\}|\{([^{}]*)\}", field, template)
+def _expand(
+    template: str, at: int, answer: str, n: int, length: int | None
+) -> tuple[str, int]:
+    """Expand from ``at`` to the ``}`` closing this level; return text and its index."""
+    out: list[str] = []
+    while at < len(template):
+        pair = template[at : at + 2]
+        if pair in ("{{", "}}"):
+            out.append(pair[0])
+            at += 2
+        elif template[at] == "}":
+            return "".join(out), at
+        elif template[at] == "{":
+            head = re.match(r"[^{}:]*", template[at + 1 :])
+            body = head.group(0) if head else ""
+            after = at + 1 + len(body)
+            if body == "answer" and template[after : after + 1] == "}":
+                out.append(answer)
+                at = after + 1
+                continue
+            if template[after : after + 1] != ":":
+                raise ValueError(f"not an extent field: {{{body}")
+            inner, close = _expand(template, after + 1, answer, n, length)
+            if close >= len(template):
+                raise ValueError(f"not an extent field: {{{body}: unclosed")
+            out.append(inner * max(_count(body, n, length), 0))
+            at = close + 1
+        else:
+            out.append(template[at])
+            at += 1
+    return "".join(out), at
 
 
 def _constancy_problem(rows: list[Row], records: dict[str, str | None]) -> str | None:
@@ -401,6 +427,10 @@ def test_the_step_down_refuses_a_cell_beyond_its_extent() -> None:
     assert expected_output("{2 ** n:0}|{2 ** (n - 1) * 3:1}", "1", 3, None) == (
         "00000000|111111111111"
     )
+    grid = "{n: {2 ** n:0}|\n}."
+    assert expected_output(grid, "1", 2, None) == " 0000|\n 0000|\n."
+    with pytest.raises(ValueError, match="extent field"):
+        expected_output("{n:{n:0}", "1", 2, None)
     with pytest.raises(ValueError, match="too large"):
         expected_output("{2 ** (n + 18):0}", "1", 3, None)
     with pytest.raises(ValueError, match="extent count"):
