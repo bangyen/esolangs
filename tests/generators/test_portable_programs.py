@@ -47,7 +47,7 @@ def test_portable_record_round_trips_and_refuses_damage() -> None:
 def test_invalid_json(document) -> None:
     with pytest.raises(esolangs.ProgramError):
         serialization.from_json("Brainfuck", document)
-    for duplicated in ('{"format":1,"format":1}', '{"settings":{"key":1,"key":2}}'):
+    for duplicated in ('{"format":1,"format":1}', '{"extra":{"key":1,"key":2}}'):
         with pytest.raises(esolangs.ProgramError, match="duplicate field"):
             serialization.from_json("Brainfuck", duplicated)
 
@@ -70,7 +70,7 @@ def test_portable_document_uses_the_backing_text() -> None:
 @pytest.mark.parametrize("constant", ["NaN", "Infinity", "-Infinity"])
 def test_portable_record_refuses_nonstandard_json_constants(constant: str) -> None:
     document = json.loads(serialization.to_json(REFERENCE, "+."))
-    document["settings"] = float(constant)
+    document["extra"] = float(constant)
     with pytest.raises(
         esolangs.ProgramError, match=f"invalid JSON constant {constant}"
     ):
@@ -99,7 +99,6 @@ def test_portable_gzip_rejects_raster_language_before_expansion(monkeypatch) -> 
         ("version", 2),
         ("source", 1),
         ("kind", "other"),
-        ("settings", []),
         ("extra", None),
     ],
 )

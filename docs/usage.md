@@ -557,9 +557,9 @@ the supported tag version.
 Version 3.0 removes dialect settings: each language has one reading.
 `settings=`, `Language(name, dialect=...)`, `Language.settings`,
 `DialectSchema`, `DialectSettings`, `describe(...).dialect_settings` and the
-CLI's `--settings`/`--set` are gone. Portable JSON and PNG tags still write
-`"settings": null` for 2.x readers. A saved record whose `settings` is null,
-`{}` or missing loads; one carrying choices is refused.
+CLI's `--settings`/`--set` are gone, and so is the `settings` key of
+portable JSON and PNG source tags. A 2.x portable record, which carries it,
+does not load.
 
 The 1.x source facade is removed. Retain artifacts through generation, filling
 and execution; use `.source` for native measurements and portable JSON to

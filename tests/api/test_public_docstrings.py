@@ -153,9 +153,9 @@ def _no_docstrings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(interpreter_module(REFERENCE), "__doc__", None)
 
 
-def _portable(settings: dict[str, object]) -> str:
+def _portable(extra: dict[str, object]) -> str:
     document = json.loads(serialization.to_json(REFERENCE, "+."))
-    document["settings"] = settings
+    document["extra"] = extra
     return json.dumps(document)
 
 

@@ -90,22 +90,7 @@ def _origin(language: str) -> str:
     return language
 
 
-#: Why a 2.x record carrying dialect choices no longer loads.
-REMOVED_SETTINGS = "dialect settings were removed in 3.0.0"
-
-
-def check_no_settings(value: object) -> None:
-    """Accept a 2.x record's null or empty settings; refuse real choices."""
-    if value is not None and value != {}:
-        raise ValueError(f"{REMOVED_SETTINGS}; this record carries {value!r}")
-
-
 def _restore_artifact_slots(artifact: Artifact, state: list[object]) -> None:
-    names = [item.name for item in fields(artifact)]
-    if len(state) == len(names) + 1:
-        # A 2.x pickle held settings after the language.
-        check_no_settings(state[2])
-        state = [*state[:2], *state[3:]]
     for item, value in zip(fields(artifact), state, strict=True):
         object.__setattr__(artifact, item.name, value)
 
@@ -361,9 +346,6 @@ class TemplateArtifact(_CatalogOwner):
         """Restore exactly the fields of the template being unpickled."""
         if isinstance(state, dict) and "generation_balance" not in state:
             state = {**state, "generation_balance": None}
-        if isinstance(state, dict) and "settings" in state:
-            state = dict(state)
-            check_no_settings(state.pop("settings"))
         if not isinstance(state, dict) or state.keys() != {
             item.name for item in fields(self)
         }:

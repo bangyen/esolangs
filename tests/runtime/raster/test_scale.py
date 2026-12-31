@@ -32,7 +32,6 @@ def test_bad_native_arity_is_refused_before_decoding(arity, monkeypatch) -> None
         {
             "version": 1,
             "language": language,
-            "settings": None,
             "scale": None,
             "input_arity": arity,
         },
@@ -55,7 +54,7 @@ def test_source_png_requires_all_metadata_fields_when_tagged() -> None:
     data = raster.to_png()
     assert read_png_artifact(api.name, data).source == raster
     document = json.loads(api.to_json(raster))
-    complete = {"version": 1, "language": api.name, "settings": None, "scale": None}
+    complete = {"version": 1, "language": api.name, "scale": None}
     for field in ("language", "scale"):
         tagged = png.write_metadata(
             data, {key: value for key, value in complete.items() if key != field}
@@ -218,7 +217,7 @@ def test_png_owner_matches_lexically(tmp_path: Path) -> None:
     for spelling in (" SCOPED-DRAWING! ", " scoped_drawing! "):
         tagged = png.write_metadata(
             raster.to_png(),
-            {"version": 1, "language": spelling, "settings": None, "scale": None},
+            {"version": 1, "language": spelling, "scale": None},
         )
         assert (
             png.attach_source_metadata(tagged, api.name, None, catalog=catalog)
@@ -230,7 +229,7 @@ def test_png_owner_matches_lexically(tmp_path: Path) -> None:
         path.write_bytes(
             png.write_metadata(
                 raster.to_png(),
-                {"version": 1, "language": spelling, "settings": None, "scale": None},
+                {"version": 1, "language": spelling, "scale": None},
             )
         )
         with pytest.raises(esolangs.ProgramError, match="generated for"):

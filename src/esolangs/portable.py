@@ -13,7 +13,6 @@ from esolangs.artifacts import (
     TemplateArtifact,
     TemplateBindings,
     bind_catalog,
-    check_no_settings,
 )
 from esolangs.compressed import (
     CompressedText,
@@ -55,8 +54,7 @@ def to_json(
 
     Raster pixels are embedded as base64 PNG.  If the PNG metadata exceeds
     its native limit, the document carries any explicit scale alongside an
-    untagged image.  ``settings`` is always null, so 2.x readers still load
-    the record.
+    untagged image.
 
     Raises:
         UnknownLanguageError: ``language`` is not registered.
@@ -76,7 +74,6 @@ def to_json(
         "format": _FORMAT,
         "version": 1,
         "language": name,
-        "settings": None,
     }
     if not _has_backing_type(artifact, ProgramArtifact):
         _require_template_capability(name, catalog=catalog)
@@ -270,8 +267,7 @@ def from_json(
         UnknownLanguageError: ``language`` is not registered.
         ArgumentError: ``document`` is not a string.
         ProgramError: ``document`` is not a valid version-1 program for
-            ``language``, including a 2.x record that carries dialect
-            settings (a null or missing ``settings`` field loads).
+            ``language``.
         MissingDependencyError: A PNG source needs ``esolangs[image]``.
     """
     from esolangs.registry._catalog import get_catalog, resolve_origin
@@ -287,9 +283,6 @@ def from_json(
         if not isinstance(value, dict):
             raise ValueError("document must be an object")
         fields = {"format", "version", "language", "kind", "source"}
-        if "settings" in value:
-            check_no_settings(value["settings"])
-            fields.add("settings")
         kind = value.get("kind")
         if kind == "gzip":
             fields.add("limits")

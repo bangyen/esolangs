@@ -53,16 +53,9 @@ def _check_version(metadata: dict[str, Any]) -> None:
 
 
 def check_source_fields(metadata: dict[str, Any]) -> None:
-    """Require the claims present on every source tag, including null values.
-
-    ``settings`` is written null for 2.x readers; a tag may omit it, and one
-    carrying dialect choices is refused.
-    """
-    from esolangs.artifacts import check_no_settings
-
+    """Require the claims present on every source tag, including null values."""
     if not {"language", "scale"} <= metadata.keys():
         raise ValueError("esolangs PNG metadata requires language and scale")
-    check_no_settings(metadata.get("settings"))
 
 
 def read_metadata(data: Buffer) -> dict[str, Any] | None:
@@ -300,8 +293,6 @@ def _source_claims(
     metadata: dict[str, Any] = {
         "version": 1,
         "language": language,
-        # Always null: 2.x readers require the claim.
-        "settings": None,
         "scale": None if scale is None else check_scale(scale),
     }
     if input_arity is not None:

@@ -564,7 +564,6 @@ def test_png_metadata_writer_preserves_data_after_iend(
     metadata = {
         "version": 1,
         "language": api.name,
-        "settings": None,
         "scale": None,
         "input_arity": 1,
     }
@@ -784,7 +783,7 @@ def test_bad_source_metadata_is_a_program_error(fields) -> None:
 
     data = png.write_rgb((((1, 2, 3),),))
     data = png.write_metadata(
-        data, {"version": 1, "language": None, "scale": None, "settings": None} | fields
+        data, {"version": 1, "language": None, "scale": None} | fields
     )
     with pytest.raises(ProgramError, match="not a readable PNG"):
         read_png_artifact(one(source_kind="raster")[0], data)
@@ -848,7 +847,7 @@ def test_source_metadata_bytes_require_utf8(encoding: str, tmp_path: Path) -> No
     api = esolangs.Language(one(source_kind="raster")[0])
     pixels = esolangs.Raster((((1, 2, 3),),))
     raw = pixels.to_png()
-    body = '{"version":1,"language":null,"settings":null,"scale":4}'.encode(encoding)
+    body = '{"version":1,"language":null,"scale":4}'.encode(encoding)
     data = raw[:-12] + _chunk(b"esOL", body) + raw[-12:]
     path = tmp_path / "source.png"
     path.write_bytes(data)
@@ -874,11 +873,9 @@ def test_source_metadata_ignores_only_valid_json_extensions(
     api = esolangs.Language(one(source_kind="raster")[0])
     pixels = esolangs.Raster((((1, 2, 3),),))
     raw = pixels.to_png()
-    body = (
-        '{"version":1,"language":null,"settings":null,"scale":null,"extra":'
-        + token
-        + "}"
-    ).encode("ascii")
+    body = ('{"version":1,"language":null,"scale":null,"extra":' + token + "}").encode(
+        "ascii"
+    )
     data = raw[:-12] + _chunk(b"esOL", body) + raw[-12:]
     path = tmp_path / "source.png"
     path.write_bytes(data)

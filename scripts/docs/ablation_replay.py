@@ -271,10 +271,10 @@ def _baseline(
         check=True,
         timeout=_remaining(deadline),
     )
-    # Dialect settings were removed in 3.0.0; a baseline's default choices are
-    # now each language's one fixed reading.
+    # A pre-3.0.0 baseline writes a settings field the reader no longer knows;
+    # its default choices are now each language's one fixed reading.
     document = json.loads(generated.stdout)
-    document["settings"] = None
+    document.pop("settings", None)
     return serialization.from_json(language, json.dumps(document))
 
 
