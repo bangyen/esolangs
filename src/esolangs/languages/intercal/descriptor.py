@@ -23,7 +23,6 @@ def _backend() -> BackendDefinition:
         ConstructedLayout,
         Shape,
     )
-    from esolangs.registry._functions import FunctionRef
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
@@ -32,11 +31,6 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.intercal.generator", "intercal_request"
         ),
         layout=ConstructedLayout(
-            same_layout=FunctionRef(
-                "esolangs.languages.intercal.generator",
-                "_same_layout",
-                ("template", "plain", "_layout"),
-            ),
             balance=OperationRef[BalanceRequest, Program](
                 "esolangs.languages.intercal.generator", "intercal_balance_request"
             ),

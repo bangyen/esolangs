@@ -291,11 +291,13 @@ def _held_lines(cells: dict[str, str], default: str, held: int) -> list[_Line]:
 def _labels() -> Iterator[str]:
     """Yield the labels frames and breaks take, two characters first."""
     tails = string.ascii_letters + string.digits
-    for size in range(2, 5):
+    size = 2
+    while True:
         for first in string.ascii_lowercase:
             for rest in product(tails, repeat=size - 1):
                 if (label := first + "".join(rest)) not in _FIXED:
                     yield label
+        size += 1
 
 
 def _gap(before: str | InputSlot, after: str | InputSlot) -> bool:

@@ -205,7 +205,11 @@
 
 "emblema/generator.py" = [
     # guard: no halt line folds, the layout ships unfolded
-    "arm: for bit, body in ((\"zr\", \"*!*\"), (\"on\", \"*+!*+\")): -> source = \"\\n\".join(lines)",
+    "arm: for bit, body in ((\"zr\", \"*!*\"), (\"on\", \"*!*+\")): -> source = \"\\n\".join(lines)",
+    # guard: a rise between two names at one place is empty (size() skips it too)
+    "arm: if not part: -> continue",
+    # guard: a rise between two names at one place is empty (size() skips it too)
+    "line: continue",
 ]
 
 "eval/generator.py" = [
@@ -379,6 +383,17 @@
 
 "turing_code/generator.py" = [
     "arm: for size in itertools.count(1): -> <exit>",
+]
+
+"two_d_reverse/generator.py" = [
+    # guard: a reflecting loop's cells are taken, so the route does not fit
+    "arm: if any(cell in canvas for cell in cells): -> return False",
+    # guard: a reflecting loop's cells are taken, so the route does not fit
+    "arm: if not (_reflect(canvas, x, top, high) and _reflect(canvas, x, low, deep)): -> return None",
+    # guard: a reflecting loop's cells are taken, so the route does not fit
+    "line: return False",
+    # guard: a reflecting loop's cells are taken, so the route does not fit
+    "line: return None",
 ]
 
 "vertical_bar/generator.py" = [

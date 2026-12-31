@@ -116,8 +116,8 @@ def _read_in(layout: TemplateLayout) -> TemplateLayout:
     every other slot becomes a onespot variable of its own, the least numbers
     the program leaves free.  Politeness is marked anew.
     """
-    if not layout.spans:
-        return layout
+    # n >= 1, and a table that is not constant has an input its answer reads.
+    assert layout.spans
     marked, last = [], 0
     for i, (start, end) in enumerate(layout.spans):
         marked.append(f"{layout.source[last:start]}\0{i}\0")
@@ -612,10 +612,9 @@ def _wrap_layout(program: TemplateLayout, width: int) -> TemplateLayout:
                 continue
             tokens: list[TemplateToken] = []
             for part in line.fragments():
-                if isinstance(part, InputSlot):
-                    tokens.append(part)
-                else:
-                    tokens.extend(_intercal_tokens(part))
+                # _read_in leaves no slot: every input is read by WRITE IN.
+                assert isinstance(part, str)
+                tokens.extend(_intercal_tokens(part))
             yield from layout_tokens(
                 tokens, width, char=descriptor.TEMPLATE_CHAR
             ).fragments()
@@ -638,11 +637,6 @@ def _polite(statements: list[_Statement]) -> TemplateLayout:
                 yield from statement
 
     return layout_fragments(parts(), char=descriptor.TEMPLATE_CHAR)
-
-
-def _same_layout(template: str, plain: str, _layout: object) -> bool:
-    """Compare whole statements in the supplied layout."""
-    return _intercal_tokens(template) == _intercal_tokens(plain)
 
 
 def intercal_request(request: GenerationRequest) -> str:
