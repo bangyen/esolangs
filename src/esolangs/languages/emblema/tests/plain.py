@@ -28,8 +28,11 @@ def plain(table: str) -> str:
         offset = _number(1 << (n - 1)) if n >= 2 else ""
         tests = "+".join({"0": "", "1": "on"}[bit] for bit in table.rstrip("0"))
         line += "*" + offset + tests
+    # Each input swaps once, and +!+ once: a halt that would end on b swaps
+    # again, so every table ends with a current.
+    halt = "*!*!" if (n + (n >= 2)) % 2 == 0 else "*!*"
     # The line halts itself at 0: both registers zeroed, its own label.
-    return f"{line}*!*{label}\non*!*+on"
+    return f"{line}{halt}{label}\non{halt}+on"
 
 
 ROUTES = {

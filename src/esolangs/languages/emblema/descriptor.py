@@ -63,5 +63,5 @@ LANGUAGE = LanguageDeclaration(
         "generated programs leave the current counter at the answer and "
         "the other at 0",
     ),
-    example=Example(expected="Counter a: 0\nCounter b: [0]\nRegister r: 0"),
+    example=Example(expected="Counter a: [0]\nCounter b: 0\nRegister r: 0"),
 )

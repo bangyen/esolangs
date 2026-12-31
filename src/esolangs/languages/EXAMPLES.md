@@ -56,7 +56,7 @@ don't edit by hand.
 | `cyclic_tag/cyclic-tag.txt` | Cyclic tag | `0001` | `01` | embedded 01 | '0' |
 | `decleq/decleq.txt` | Decleq | `0001` | `01` | 01 | '0' |
 | `egl/egl.txt` | EGL | `0001` | `01` | 01 | '0' |
-| `emblema/emblema.txt` | Emblema | `0001` | `01` | embedded 01 | 'Counter a: 0\nCounter b: [0]\nRegister r: 0' |
+| `emblema/emblema.txt` | Emblema | `0001` | `01` | embedded 01 | 'Counter a: [0]\nCounter b: 0\nRegister r: 0' |
 | `eval/eval.txt` | Eval | `0001` | `01` | embedded 01 | '0' |
 | `false/false.txt` | FALSE | `0001` | `01` | 01 | '0' |
 | `fish/fish.txt` | Fish | `0001` | `01` | 01 | '0' |

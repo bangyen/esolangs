@@ -14,7 +14,7 @@ folds_without_tree = true
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "an input is one command read while both registers are equal, on a line that names the next line mid-line and ends there: ! (0) swaps the equal registers and jumps, + (1) then !+ leaves both one higher, and the other register current either way; the first one to three essential inputs weigh 4, 2, 1, then +!+ keeps the index above 0 and {+!+!} doubles both registers before each further one, so the index is 2^(m-g) + row in both; an ignored input leaves the register it was read on one ahead, set back by zeroing it and copying the other; a register is zeroed and counts up to the index, one a row, from the offset; each row that answers 1 jumps to that halt line when the registers are equal; an index no jump catches falls to the halt line of 0; a halt line leaves both registers at its bit; the last one to three inputs may wait until after the count, whose jumps then name cells of 2, 4 or 8 answers, each a place in a de Bruijn sequence that a cell line, directly or through a chain of rises, leaves in one register, and a shared line copies to the other, reads the held inputs weighing 4, 2, 1 and counts along; where shorter, a shared route keeps a code for the subtable in both registers, reads an input onto it and counts one register up through the points code and code + 1, jumping on equality to the child's line, or falls through to the child at the largest point; a table symmetric in its essential inputs skips the doubling, so both registers hold the count; every route reads each input on its own frame, so every row halts with the same register current; the line ending at a halt label nothing else names zeroes or sets both registers and names itself, which halts"
+qualification = "an input is one command read while both registers are equal, on a line that names the next line mid-line and ends there: ! (0) swaps the equal registers and jumps, + (1) then !+ leaves both one higher, and the other register current either way; the first one to three essential inputs weigh 4, 2, 1, then +!+ keeps the index above 0 and {+!+!} doubles both registers before each further one, so the index is 2^(m-g) + row in both; an ignored input leaves the register it was read on one ahead, set back by zeroing it and copying the other; a register is zeroed and counts up to the index, one a row, from the offset; each row that answers 1 jumps to that halt line when the registers are equal; an index no jump catches falls to the halt line of 0; a halt line leaves both registers at its bit, swapping once more where it would end with b current, so a is current on every table; the last one to three inputs may wait until after the count, whose jumps then name cells of 2, 4 or 8 answers, each a place in a de Bruijn sequence that a cell line, directly or through a chain of rises, leaves in one register, and a shared line copies to the other, reads the held inputs weighing 4, 2, 1 and counts along; where shorter, a shared route keeps a code for the subtable in both registers, reads an input onto it and counts one register up through the points code and code + 1, jumping on equality to the child's line, or falls through to the child at the largest point; a table symmetric in its essential inputs skips the doubling, so both registers hold the count; every route reads each input on its own frame, so every row halts with the same register current; the line ending at a halt label nothing else names zeroes or sets both registers and names itself, which halts"
 
 [ablations]
 version = 1
@@ -152,7 +152,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 64
+size = 66
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.emblema.generator:emblema_request"
@@ -160,7 +160,7 @@ construction = "esolangs.languages.emblema.generator:emblema_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 136
+size = 138
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.emblema.generator:emblema_request"
@@ -201,11 +201,11 @@ tests = [
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 15, "1" = 18, "2" = 18, "3" = 21, "4" = 18, "5" = 21, "6" = 21, "7" = 25 }, source_units = 52 }
-"00001100" = { commands_by_row = { "0" = 15, "1" = 17, "2" = 18, "3" = 20, "4" = 21, "5" = 23, "6" = 23, "7" = 25 }, source_units = 53 }
+"00001100" = { commands_by_row = { "0" = 16, "1" = 18, "2" = 19, "3" = 21, "4" = 22, "5" = 24, "6" = 24, "7" = 26 }, source_units = 55 }
 "00110110" = { commands_by_row = { "0" = 21, "1" = 24, "2" = 20, "3" = 25, "4" = 30, "5" = 32, "6" = 36, "7" = 38 }, source_units = 69 }
-"0110" = { commands_by_row = { "0" = 11, "1" = 15, "2" = 15, "3" = 17 }, source_units = 40 }
+"0110" = { commands_by_row = { "0" = 12, "1" = 16, "2" = 16, "3" = 18 }, source_units = 42 }
 "01101001" = { commands_by_row = { "0" = 16, "1" = 17, "2" = 17, "3" = 22, "4" = 17, "5" = 22, "6" = 22, "7" = 26 }, source_units = 54 }
-"0110100110010110" = { commands_by_row = { "0" = 18, "1" = 19, "2" = 19, "3" = 24, "4" = 19, "5" = 24, "6" = 24, "7" = 28, "8" = 19, "9" = 24, "10" = 24, "11" = 28, "12" = 24, "13" = 28, "14" = 28, "15" = 30 }, source_units = 64 }
+"0110100110010110" = { commands_by_row = { "0" = 19, "1" = 20, "2" = 20, "3" = 25, "4" = 20, "5" = 25, "6" = 25, "7" = 29, "8" = 20, "9" = 25, "10" = 25, "11" = 29, "12" = 25, "13" = 29, "14" = 29, "15" = 31 }, source_units = 66 }
 "1101001101101101" = { commands_by_row = { "0" = 26, "1" = 31, "2" = 57, "3" = 42, "4" = 64, "5" = 67, "6" = 58, "7" = 63, "8" = 78, "9" = 72, "10" = 79, "11" = 89, "12" = 89, "13" = 94, "14" = 101, "15" = 105 }, source_units = 111 }
 "11111110" = { commands_by_row = { "0" = 13, "1" = 18, "2" = 18, "3" = 23, "4" = 18, "5" = 23, "6" = 23, "7" = 25 }, source_units = 55 }
 
