@@ -11,7 +11,12 @@ from collections.abc import Sequence
 
 from esolangs.generation.projection import WeightedLookup
 from esolangs.languages.slow_acv_mammalian._sums import DOUBLE, Sum, answers
-from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS, MammalianModuli
+from esolangs.languages.slow_acv_mammalian.dialect import (
+    ARRAYS,
+    CELL_MODULUS,
+    IO_MODULUS,
+    MammalianDialect,
+)
 
 #: After one SEED array k's head is k + 1, so SPRINT from k reaches 2k + 1.
 _CYCLE = (0, 1, 3, 7, 15, 8, 17, 12, 2, 5, 11)
@@ -26,20 +31,18 @@ _TWICE = ["DIGEST", "EXCRETE", "CONSUME", "CONSUME", "EXCRETE"] * 2
 _ONCE = ["EXCRETE", "DIGEST", "EXCRETE", *["CONSUME"] * 3]
 
 
-def ringed(lookup: WeightedLookup, moduli: MammalianModuli) -> str | None:
+def ringed(lookup: WeightedLookup, dialect: MammalianDialect) -> str | None:
     """Return the program that indexes by the ring's sum, or None.
 
     Its SEEDs are the fewest that leave room: more were shorter for no lookup.
     """
-    if (moduli.cell_modulus, moduli.io_modulus) != (256, 255):
-        return None
     weights, table = lookup
-    if len(table) >= moduli.io_modulus:
+    if len(table) >= IO_MODULUS:
         return None
     late = next(k for k, weight in enumerate(reversed(weights)) if weight)
     # The table runs with array 0's head, the SEEDs so far, a multiple of 23.
-    for seeds in range(ARRAYS, moduli.cell_modulus, ARRAYS):
-        st = Sum(moduli)
+    for seeds in range(ARRAYS, CELL_MODULUS, ARRAYS):
+        st = Sum()
         _read(st, weights)
         st.seed(seeds - st.seeds)
         _reduce(st)
@@ -48,7 +51,7 @@ def ringed(lookup: WeightedLookup, moduli: MammalianModuli) -> str | None:
         opening = min(
             (_opening(array, end) for array in _LAUNCH), key=lambda jump: jump[1]
         )
-        first = st.rest - (moduli.leapfrog_resume == "at")
+        first = st.rest - (dialect.leapfrog_resume == "at")
         if len(opening[0]) >= first or st.rest + len(table) > st.io:
             continue
         # The digit's array is its head alone, so the last LEAPFROG halts.

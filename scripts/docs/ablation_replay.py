@@ -271,7 +271,16 @@ def _baseline(
         check=True,
         timeout=_remaining(deadline),
     )
-    return serialization.from_json(language, generated.stdout)
+    # A setting the catalog has since retired is now its one fixed reading: the
+    # SLOW ACV MAMMALIAN moduli left at their defaults, 256 and 255.
+    document = json.loads(generated.stdout)
+    schema = LANGUAGES[language].runtime.dialect_schema
+    known = schema.choices.keys() if schema else ()
+    if isinstance(document.get("settings"), dict):
+        document["settings"] = {
+            key: value for key, value in document["settings"].items() if key in known
+        }
+    return serialization.from_json(language, json.dumps(document))
 
 
 def _source_size(artifact: Artifact, unit: str) -> int:

@@ -76,8 +76,7 @@ def add_pooled(st: Sum, ignored: int, least: int, later: int, more: int) -> int:
     # The character was the middle cell and only zeros came after it; as many cells
     # went from there as came since, so on either bit the middle one is a zero.
     st.bits = {st.size // 2}
-    # At a cell modulus of 255 no head leads from array 14 to array 0.
-    while st.onto(0) != st.onto(_IDLE) or st.onto(0) == 14:
+    while st.onto(0) != st.onto(_IDLE):
         st.seed()
     st.at = st.onto(0)
     st.out.append("SPRINT")

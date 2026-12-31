@@ -6,8 +6,8 @@ inputs read most significant first spell their row.  Each input past those adds
 another array's sum, 254 at most, as often as it takes (:mod:`._pools`).
 From its slot on, a run turns the answer at each SEED, and SPRINT does nothing
 under a sum past every length.  The tail prints 48 and the low bit of a head that
-is odd as the SEEDs are (:func:`._sums.counted`).  The ring, one input and a cell
-modulus of 255 turn the accumulator between the sum and 0 at each DIGEST instead:
+is odd as the SEEDs are (:func:`._sums.counted`).  The ring and one input turn the
+accumulator between the sum and 0 at each DIGEST instead:
 the tail sends 0 to an array whose head is the digit 1, all else to a 0.
 
 A signed sum the table is a function of replaces the row: doubled where its
@@ -45,8 +45,8 @@ from esolangs.languages.slow_acv_mammalian._sums import DOUBLE, Sum, answers, co
 from esolangs.languages.slow_acv_mammalian._walk import walk
 from esolangs.languages.slow_acv_mammalian.dialect import (
     ARRAYS,
-    DEFAULT_MODULI,
-    MammalianModuli,
+    DEFAULT_DIALECT,
+    MammalianDialect,
 )
 from esolangs.runtime._program import Program
 
@@ -61,34 +61,32 @@ _DISPATCH = True
 def slow_acv_mammalian(
     truth_table: str,
     *,
-    cell_modulus: int = DEFAULT_MODULI.cell_modulus,
-    io_modulus: int = DEFAULT_MODULI.io_modulus,
-    leapfrog_resume: str = DEFAULT_MODULI.leapfrog_resume,
+    leapfrog_resume: str = DEFAULT_DIALECT.leapfrog_resume,
 ) -> str:
     """Return the shortest of the doubled sum, the ring, the walk and the dispatch."""
-    moduli = MammalianModuli(cell_modulus, io_modulus, leapfrog_resume)
+    dialect = MammalianDialect(leapfrog_resume)
     n = _validate_truth_table(truth_table)
     if (constant := constant_output(truth_table)) is not None:
         return _constant_read(constant, n)
     programs: list[str | None] = []
     for used in readings(truth_table, n):
         projected = input_weights(truth_table, n, essential=used)
-        programs.append(_doubled(projected, moduli))
-        programs += [ringed(lookup, moduli) for lookup in signed_lookups(projected)]
-        programs.append(_walked(truth_table, n, used, moduli))
+        programs.append(_doubled(projected, dialect))
+        programs += [ringed(lookup, dialect) for lookup in signed_lookups(projected)]
+        programs.append(_walked(truth_table, n, used, dialect))
         if (counted := symmetric_lookup(projected)) is not None:
-            programs.append(_doubled(counted, moduli))
+            programs.append(_doubled(counted, dialect))
     if _DISPATCH:
-        programs.append(dispatched(truth_table, n, moduli))
+        programs.append(dispatched(truth_table, n, dialect))
     return min(filter(None, programs), key=len)
 
 
-def _counts_seeds(moduli: MammalianModuli, reads: int) -> bool:
+def _counts_seeds(reads: int) -> bool:
     """Return whether a SEED turns the answer: heads keep its parity, and 48 is made."""
-    return moduli.cell_modulus % 2 == 0 and reads > 1
+    return reads > 1
 
 
-def _doubled(lookup: WeightedLookup, moduli: MammalianModuli) -> str:
+def _doubled(lookup: WeightedLookup, dialect: MammalianDialect) -> str:
     """Return the program that doubles its sum between reads.
 
     Each weight is a power of two, and none is over the one before it.
@@ -105,9 +103,9 @@ def _doubled(lookup: WeightedLookup, moduli: MammalianModuli) -> str:
         table = read_at(table, order, len(reads))
     turns = [one - other for one, other in pairwise(low)]
     late = len(weights) - 1 - reads[-1]
-    counts = _counts_seeds(moduli, len(reads))
+    counts = _counts_seeds(len(reads))
     lead = raised = first = 0
-    st = Sum(moduli, counts=counts)
+    st = Sum(counts=counts)
     # The table has to start past the code: the sum doubles up to seven times
     # in all, then takes whole moduli, or a pool's sum so often.
     while not first or max(len(st.out), st.size) > first:
@@ -117,7 +115,7 @@ def _doubled(lookup: WeightedLookup, moduli: MammalianModuli) -> str:
             lead += 1
         elif first:
             raised += -((first - len(st.out)) // st.io)
-        st = Sum(moduli, counts=counts)
+        st = Sum(counts=counts)
         if count:
             open_pools(st)
         else:
@@ -136,7 +134,7 @@ def _doubled(lookup: WeightedLookup, moduli: MammalianModuli) -> str:
             # With array 0's head at 23 SPRINT stays there once the sum is 0.
             st.seed(st.head(0) // -ARRAYS * -ARRAYS - st.head(0))
         st.out += ["DIGEST", "LEAPFROG"]
-        first = st.rest + ord("0") - (moduli.leapfrog_resume == "at")
+        first = st.rest + ord("0") - (dialect.leapfrog_resume == "at")
     if counts:
         first -= _seed_the_jump(st, first - len(st.out))
     st.out += ["SEED"] * (first - len(st.out))
@@ -151,9 +149,7 @@ def _seed_the_jump(st: Sum, fill: int) -> int:
     has fixed the accumulator, so each SEED there lands the jump a token earlier
     as the code grows by one.  Only where SEEDs count the answer: a slot that
     answers by DIGEST turns the accumulator by array 0's sum, which the moved
-    SEEDs would raise past the one accumulated (at a cell modulus of 255 that is
-    every doubled program, so this applies to cell modulus 256 alone).  The head
-    may not wrap.
+    SEEDs would raise past the one accumulated.  The head may not wrap.
     """
     moved = min(fill // 2, st.cell - 1 - st.head(0))
     st.out[-1:-1] = ["SEED"] * moved
@@ -204,16 +200,14 @@ def _slots(table: str, adds: Sequence[int]) -> list[str]:
 
 
 def _walked(
-    truth_table: str, n: int, used: list[int], moduli: MammalianModuli
+    truth_table: str, n: int, used: list[int], dialect: MammalianDialect
 ) -> str | None:
     """Return the walk over the inputs from the first ``used`` one to the last."""
-    if (moduli.cell_modulus, moduli.io_modulus) != (256, 255):
-        return None
     first, end = min(used, default=0), max(used, default=0) + 1
     found = machine(read_at(truth_table, list(range(first, end)), n))
     if found is None:
         return None
-    return walk(found, end - first, first, n - end, moduli.leapfrog_resume)
+    return walk(found, end - first, first, n - end, dialect.leapfrog_resume)
 
 
 def _constant_read(bit: str, inputs: int) -> str:
@@ -238,7 +232,5 @@ def slow_acv_mammalian_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
     return slow_acv_mammalian(
         request.table,
-        cell_modulus=request.options.integer("cell_modulus"),
-        io_modulus=request.options.integer("io_modulus"),
         leapfrog_resume=request.options.text("leapfrog_resume"),
     )

@@ -1,7 +1,7 @@
 """Runtime and compiler capabilities for SLOW ACV MAMMALIAN."""
 
 from esolangs._dialect import DialectSchema
-from esolangs.languages.slow_acv_mammalian.dialect import LEAPFROG_RESUMES, MODULI
+from esolangs.languages.slow_acv_mammalian.dialect import LEAPFROG_RESUMES
 from esolangs.languages.slow_acv_mammalian.lifecycle import CAPABILITIES
 from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._functions import FunctionRef
@@ -58,21 +58,13 @@ LANGUAGE = LanguageDeclaration(
         category="tape_based",
         dialect=FunctionRef(
             "esolangs.languages.slow_acv_mammalian.dialect",
-            "MammalianModuli",
-            ("cell_modulus", "io_modulus", "leapfrog_resume"),
+            "MammalianDialect",
+            ("leapfrog_resume",),
         ),
         dialect_schema=DialectSchema(
             "SLOW ACV MAMMALIAN",
-            {
-                "cell_modulus": MODULI,
-                "io_modulus": MODULI,
-                "leapfrog_resume": LEAPFROG_RESUMES,
-            },
-            {
-                "cell_modulus": 256,
-                "io_modulus": 255,
-                "leapfrog_resume": "after",
-            },
+            {"leapfrog_resume": LEAPFROG_RESUMES},
+            {"leapfrog_resume": "after"},
         ),
     ).with_native_plan(),
     backend=DeferredBackend(_backend),

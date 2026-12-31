@@ -1,7 +1,6 @@
 """Covers :mod:`esolangs.languages.slow_acv_mammalian.generator`."""
 
 import random
-from itertools import product
 
 import pytest
 
@@ -10,8 +9,8 @@ from esolangs.generation.projection import input_weights
 from esolangs.languages.slow_acv_mammalian import generator as boolean
 from esolangs.languages.slow_acv_mammalian._dispatch import dispatched
 from esolangs.languages.slow_acv_mammalian.dialect import (
-    DEFAULT_MODULI,
-    MammalianModuli,
+    DEFAULT_DIALECT,
+    MammalianDialect,
 )
 from esolangs.languages.slow_acv_mammalian.interpreter import _Machine, run
 from esolangs.languages.slow_acv_mammalian.wrapping import (
@@ -21,25 +20,14 @@ from esolangs.languages.slow_acv_mammalian.wrapping import (
 from esolangs.runtime.io import ScriptedIO
 from tests.support.witness_tables import parity, row_bits
 
-DIALECTS = [
-    MammalianModuli(*dialect)
-    for dialect in product((255, 256), (255, 256), ("at", "after"))
-]
+DIALECTS = [MammalianDialect(resume) for resume in ("at", "after")]
 
 
-def _settings(moduli: MammalianModuli) -> dict[str, object]:
-    return {
-        "cell_modulus": moduli.cell_modulus,
-        "io_modulus": moduli.io_modulus,
-        "leapfrog_resume": moduli.leapfrog_resume,
-    }
-
-
-def _check(source: str, table: str, rows, moduli=DEFAULT_MODULI) -> None:
+def _check(source: str, table: str, rows, dialect=DEFAULT_DIALECT) -> None:
     n = len(table).bit_length() - 1
     for row in rows:
         io = ScriptedIO(f"{row:0{n}b}")
-        run(source, io, **_settings(moduli))
+        run(source, io, leapfrog_resume=dialect.leapfrog_resume)
         assert io.getvalue() == table[row], row
         assert io.reads == n
 
@@ -56,38 +44,37 @@ def _dense(n: int, seed: int = 1847) -> str:
     return f"{random.Random(seed).getrandbits(1 << n):0{1 << n}b}"
 
 
-@pytest.mark.parametrize("moduli", DIALECTS, ids=str)
-def test_every_dialect_answers_every_small_table(moduli) -> None:
+@pytest.mark.parametrize("dialect", DIALECTS, ids=str)
+def test_every_dialect_answers_every_small_table(dialect) -> None:
     """The doubled sum alone, whichever program ships."""
     for table in ("01", "10", "0010", "0110", "00101101", _dense(5)):
         lookup = input_weights(table, len(table).bit_length() - 1)
         for source in (
-            boolean._doubled(lookup, moduli),
-            boolean.slow_acv_mammalian(table, **_settings(moduli)),
+            boolean._doubled(lookup, dialect),
+            boolean.slow_acv_mammalian(table, leapfrog_resume=dialect.leapfrog_resume),
         ):
-            _check(source, table, range(len(table)), moduli)
+            _check(source, table, range(len(table)), dialect)
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("moduli", DIALECTS, ids=str)
-def test_inputs_past_eight_add_whole_moduli(moduli) -> None:
+@pytest.mark.parametrize("dialect", DIALECTS, ids=str)
+def test_inputs_past_eight_add_whole_moduli(dialect) -> None:
     """The last row's low half fills the modulus: at a sum of 2 it wrapped."""
     for n in (9, 10):
         table = _dense(n)
-        source = boolean._doubled(input_weights(table, n), moduli)
+        source = boolean._doubled(input_weights(table, n), dialect)
         rows = [0, 255, 256, 511, (1 << n) - 1, 1 << n - 1, (1 << n - 1) - 1]
-        _check(source, table, rows, moduli)
+        _check(source, table, rows, dialect)
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize(("n", "io"), [(14, 255), (15, 256)])
-def test_no_input_pops_more_cells_than_the_zeros_before_it(n: int, io: int) -> None:
-    """The least arities where the pops ran past the zeros into the sum."""
-    moduli = MammalianModuli(256, io)
+def test_no_input_pops_more_cells_than_the_zeros_before_it() -> None:
+    """The least arity where the pops ran past the zeros into the sum."""
+    n = 14
     table = _dense(n)
-    source = boolean._doubled(input_weights(table, n), moduli)
+    source = boolean._doubled(input_weights(table, n), DEFAULT_DIALECT)
     rows = random.Random(n).sample(range(1 << n - 1, 1 << n), 8)
-    _check(source, table, [0, *rows], moduli)
+    _check(source, table, [0, *rows])
 
 
 @pytest.mark.medium
@@ -96,7 +83,7 @@ def test_the_seed_count_finds_what_it_needs_after_the_table(used: list[int]) -> 
     """At the jump array 2 ends in 48, and a sum past every length holds SPRINT."""
     n = used[-1] + 1
     source = boolean._doubled(
-        input_weights(_on(used, n, _dense(len(used))), n), DEFAULT_MODULI
+        input_weights(_on(used, n, _dense(len(used))), n), DEFAULT_DIALECT
     )
     # Every set of the inputs past the eighth, which add a pool or go to another array.
     high = range(1 << max(len(used) - 8, 0))
@@ -128,22 +115,14 @@ def test_ignored_inputs_leave_the_sum_alone() -> None:
         n = used[-1] + 1 + used[0] % 2
         table = _on(used, n, _dense(len(used)))
         rows = [0, len(table) - 1, *(rng.randrange(1 << n) for _ in range(12))]
-        for moduli in (DEFAULT_MODULI, MammalianModuli(255, 256, "at")):
-            source = boolean._doubled(input_weights(table, n), moduli)
-            _check(source, table, rows, moduli)
+        for dialect in DIALECTS:
+            source = boolean._doubled(input_weights(table, n), dialect)
+            _check(source, table, rows, dialect)
 
 
-@pytest.mark.parametrize(
-    ("settings", "message"),
-    [
-        ({"cell_modulus": 254}, "cell_modulus must be 255 or 256"),
-        ({"io_modulus": 254}, "io_modulus must be 255 or 256"),
-        ({"leapfrog_resume": "during"}, "leapfrog_resume must be after or at"),
-    ],
-)
-def test_generator_rejects_unverified_moduli(settings, message: str) -> None:
-    with pytest.raises(ValueError, match=message):
-        boolean.slow_acv_mammalian("01", **settings)
+def test_generator_rejects_an_unverified_resume() -> None:
+    with pytest.raises(ValueError, match="leapfrog_resume must be after or at"):
+        boolean.slow_acv_mammalian("01", leapfrog_resume="during")
 
 
 def test_mammalian_hands_back_a_program_with_no_words() -> None:
@@ -158,11 +137,10 @@ def test_balancing_an_empty_program_returns_it() -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("io_modulus", [256])
 @pytest.mark.parametrize("leapfrog_resume", ["after", "at"])
-def test_symmetric_inputs_add_undoubled(io_modulus: int, leapfrog_resume: str) -> None:
+def test_symmetric_inputs_add_undoubled(leapfrog_resume: str) -> None:
     language = esolangs.Language("SLOW ACV MAMMALIAN")
-    settings = language.settings(io_modulus=io_modulus, leapfrog_resume=leapfrog_resume)
+    settings = language.settings(leapfrog_resume=leapfrog_resume)
     sizes = {"after": (426, 442), "at": (428, 440)}[leapfrog_resume]
     for table, size in zip((parity(8), "0" * 255 + "1"), sizes, strict=True):
         # The Horner arm's inputs are one undoubled run.
@@ -178,7 +156,7 @@ def test_the_three_jumps_place_every_high_block(n: int) -> None:
     rng = random.Random(n)
     sparse = "".join("1" if rng.random() < 1 / 64 else "0" for _ in range(1 << n))
     for table in (_dense(n), sparse):
-        source = dispatched(table, n, DEFAULT_MODULI)
+        source = dispatched(table, n, DEFAULT_DIALECT)
         assert source is not None
         blocks = range(0, 1 << n, 256)
         ones = [row for row, bit in enumerate(table) if bit == "1"][:8]
@@ -189,9 +167,9 @@ def test_the_three_jumps_place_every_high_block(n: int) -> None:
 def test_the_three_jumps_serve_the_default_dialect_alone() -> None:
     """Elsewhere, and from 13 inputs, the other routes are raced without it."""
     table = _dense(10)
-    others = [moduli for moduli in DIALECTS if moduli != DEFAULT_MODULI]
-    assert all(dispatched(table, 10, moduli) is None for moduli in others)
-    assert dispatched(_dense(13), 13, DEFAULT_MODULI) is None
+    others = [dialect for dialect in DIALECTS if dialect != DEFAULT_DIALECT]
+    assert all(dispatched(table, 10, dialect) is None for dialect in others)
+    assert dispatched(_dense(13), 13, DEFAULT_DIALECT) is None
     assert len(boolean.slow_acv_mammalian(table)) == len(
-        dispatched(table, 10, DEFAULT_MODULI) or ""
+        dispatched(table, 10, DEFAULT_DIALECT) or ""
     )

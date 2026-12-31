@@ -4,10 +4,14 @@ from collections.abc import Sequence
 from functools import cache
 from itertools import pairwise
 
-from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS, MammalianModuli
+from esolangs.languages.slow_acv_mammalian.dialect import (
+    ARRAYS,
+    CELL_MODULUS,
+    IO_MODULUS,
+)
 
 DOUBLE = ("DIGEST", "EXCRETE")
-#: The arrays whose heads can print at once, 0 and 1, at either cell modulus.
+#: The arrays whose heads can print at once, 0 and 1.
 PRINTS = (15, 10, 2, 18)
 
 
@@ -18,8 +22,8 @@ class Sum:
     slots are :func:`counted`, so array 2 stays the head, its doublings and 48.
     """
 
-    def __init__(self, moduli: MammalianModuli, *, counts: bool = False) -> None:
-        self.cell, self.io = moduli.cell_modulus, moduli.io_modulus
+    def __init__(self, *, counts: bool = False) -> None:
+        self.cell, self.io = CELL_MODULUS, IO_MODULUS
         self.counts = counts
         self.out = ["SEED"]
         self.seeds = 1
@@ -109,7 +113,7 @@ def counted(slots: Sequence[str], late: int, st: Sum) -> list[str]:
     """Return the slots and the tail, where a SEED turns the answer.
 
     Array 2 holds its head, ``3, 6, 12, 24`` and 48; the head is odd as the SEEDs
-    are at a cell modulus of 256.  FISSION on a 0 or 1 puts a 0 before array 0's
+    are.  FISSION on a 0 or 1 puts a 0 before array 0's
     head, so two SEEDs send the pointer to array 2.  An EXCRETE or more first moves
     array 0's middle on to such a cell, if it is on none.  CONSUMEs leave array
     2 its head and a 0, and 48 accumulated.  Halving the head onto both ends

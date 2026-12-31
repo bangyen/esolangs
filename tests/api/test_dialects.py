@@ -179,30 +179,41 @@ def test_settings_require_the_public_object(command, operation, capsys) -> None:
         document = '{"cell_modulus":2,"cell_modulus":' + str(value) + "}"
         _, error = _failure([command, "--settings", document, REFERENCE, "01"], capsys)
         assert "duplicate field" in error
-    language = one_where(lambda info: "cell_modulus" in info.dialect_settings)[0]
+    language, key, first, last = _two_choices()
     assert _settings_of(
         _settings_arguments(
-            {"--settings": '{"cell_modulus":255}'}, ["cell_modulus=256"]
+            {"--settings": json.dumps({key: first})}, [f"{key}={last}"]
         ),
         language=language,
-    ) == esolangs.Language(language).settings(cell_modulus=256)
+    ) == esolangs.Language(language).settings(**{key: last})
+
+
+def _two_choices() -> tuple[str, str, object, object]:
+    """Return a language, one of its settings, and two choices it generates for."""
+    for name in languages():
+        for key, item in esolangs.describe(name).dialect_settings.items():
+            first, last = item["choices"][:2]
+            try:
+                for value in (first, last):
+                    settings = esolangs.Language(name).settings(**{key: value})
+                    esolangs.generate(name, "01", settings=settings)
+            except esolangs.ArgumentError:
+                continue
+            return name, key, first, last
+    pytest.skip("no registered dialect setting the generator targets twice")
 
 
 def test_bound_dialect_yields_to_retained_choices() -> None:
-    language = one_where(
-        lambda info: {"cell_modulus", "io_modulus"} <= info.dialect_settings.keys()
-    )[0]
+    language, key, first, last = _two_choices()
     plain = esolangs.Language(language)
-    retained = plain.settings(cell_modulus=255)
+    retained = plain.settings(**{key: first})
     row = plain.generate("0110", settings=retained).bind([0, 1])
-    bound = esolangs.Language(
-        language, dialect=plain.settings(cell_modulus=256, io_modulus=256)
-    )
+    bound = esolangs.Language(language, dialect=plain.settings(**{key: last}))
     # The dialect contradicted the program's retained choices and raised.
     assert bound.run(row.program, stdin=row.stdin).unwrap().output == (
         plain.run(row.program, stdin=row.stdin).unwrap().output
     )
-    with pytest.raises(esolangs.ProgramError, match="written with cell_modulus="):
+    with pytest.raises(esolangs.ProgramError, match=f"written with {key}="):
         bound.run(row.program, settings=bound.dialect).unwrap()
 
 
@@ -664,10 +675,17 @@ def test_generated_programs_refuse_a_contradicting_dialect(
 
 
 def test_balanced_generation_retains_partial_dialect_settings() -> None:
-    name = one_where(lambda info: "io_modulus" in info.dialect_settings)[0]
-    language = esolangs.Language(name)
-    partial = language.settings(io_modulus=256)
-    full = language.settings(cell_modulus=256, io_modulus=256, leapfrog_resume="after")
+    names = one_where(lambda info: len(info.dialect_settings) > 1)
+    if not names:
+        pytest.skip("no registered language with two dialect settings")
+    language = esolangs.Language(names[0])
+    schema = esolangs.describe(names[0]).dialect_settings
+    key, item = next(iter(schema.items()))
+    off = next(choice for choice in item["choices"] if choice != item["default"])
+    partial = language.settings(**{key: off})
+    full = language.settings(
+        **{name: option["default"] for name, option in schema.items()} | {key: off}
+    )
     artifact = language.generate("0110", balance=True, settings=partial)
     assert artifact == language.generate("0110", balance=True, settings=full)
     assert artifact.settings == full
@@ -704,15 +722,15 @@ def test_catalog_bound_dialect_survives_binding_and_serialization() -> None:
     from esolangs.planning import Ready
     from esolangs.serialization import from_json, to_json
 
-    name = one_where(lambda info: "cell_modulus" in info.dialect_settings)[0]
+    name, key, value, _ = _two_choices()
     language = esolangs.Language(name)
-    settings = language.settings(cell_modulus=256)
+    settings = language.settings(**{key: value})
     bound = language.catalog.bind(name, dialect=settings)
     plan = bound.plan_generation("0110")
     assert isinstance(plan, Ready)
     program = plan.build()
     assert program.settings == bound.generate("0110").settings
-    assert program.settings.options()["cell_modulus"] == 256
+    assert program.settings.options()[key] == value
     copy = from_json(name, to_json(name, program), catalog=bound.catalog)
     for bits in ([0, 0], [0, 1], [1, 0], [1, 1]):
         row = copy.bind(bits)

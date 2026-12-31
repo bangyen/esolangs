@@ -14,7 +14,7 @@ Every number that places a part was found once, by the bounded searches in
 ``notes/size-round-12/slow_acv_mammalian/derive.py``, and is kept in
 :data:`FROZEN`.  The build replays them on two rows for each high pattern, low
 byte 0 and 255, and checks each step.  Only the default dialect is served:
-cell modulus 256, I/O modulus 255, LEAPFROG resuming after its target.
+LEAPFROG resuming after its target.
 """
 
 from collections.abc import Callable, Sequence
@@ -23,8 +23,8 @@ from typing import Any
 from esolangs.languages.slow_acv_mammalian._sums import DOUBLE
 from esolangs.languages.slow_acv_mammalian.dialect import (
     ARRAYS,
-    DEFAULT_MODULI,
-    MammalianModuli,
+    DEFAULT_DIALECT,
+    MammalianDialect,
 )
 
 __all__ = ["FROZEN", "dispatched"]
@@ -348,9 +348,9 @@ def _centred(row: _Row, pads: int) -> bool:
     return max(cells[(len(cells) - 1) // 2 : len(cells) // 2 + 1]) <= 1
 
 
-def dispatched(truth_table: str, n: int, moduli: MammalianModuli) -> str | None:
+def dispatched(truth_table: str, n: int, dialect: MammalianDialect) -> str | None:
     """Return the dispatched program, or None where no constants are kept."""
-    if moduli != DEFAULT_MODULI or n not in FROZEN:
+    if dialect != DEFAULT_DIALECT or n not in FROZEN:
         return None
     code, first, seeds, tail = _setup(n)
     # A slot's answer is the parity of the SEEDs from it on, the tail's two included.

@@ -23,84 +23,64 @@ def test_mammalian_rejects_unknown_words_before_output(word) -> None:
         ).unwrap()
 
 
-def test_partial_overrides_merge_and_validate(
+def test_retained_choice_is_fixed_and_validated(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     language = esolangs.Language("SLOW ACV MAMMALIAN")
-    settings = language.settings(cell_modulus=256)
+    settings = language.settings(leapfrog_resume="after")
     source = esolangs.ProgramArtifact(
-        "SEED " * 255 + "DIGEST PRONOUNCE", "SLOW ACV MAMMALIAN", settings=settings
+        "SEED DIGEST PRONOUNCE", "SLOW ACV MAMMALIAN", settings=settings
     )
-    assert run("SLOW ACV MAMMALIAN", source).unwrap().output == chr(0)
-    # A choice the artifact does not retain merges in; one it does is fixed.
-    assert run(
-        "SLOW ACV MAMMALIAN", source, settings=language.settings(io_modulus=256)
-    ).unwrap().output == chr(255)
-    with pytest.raises(esolangs.ProgramError, match="cell_modulus=256, not 255"):
+    assert run("SLOW ACV MAMMALIAN", source).unwrap().output == chr(1)
+    # A choice the artifact retains is fixed.
+    with pytest.raises(
+        esolangs.ProgramError, match="leapfrog_resume='after', not 'at'"
+    ):
         run(
-            "SLOW ACV MAMMALIAN", source, settings=language.settings(cell_modulus=255)
+            "SLOW ACV MAMMALIAN",
+            source,
+            settings=language.settings(leapfrog_resume="at"),
         ).unwrap()
     assert source.settings is settings
     with pytest.raises(esolangs.ArgumentError):
         run(
             "SLOW ACV MAMMALIAN",
             source,
-            settings=esolangs.Language("SLOW ACV MAMMALIAN").settings(cell_modulus=257),
+            settings=language.settings(leapfrog_resume="during"),
         ).unwrap()
     with pytest.raises(esolangs.ArgumentError, match="DialectSettings"):
         run("SLOW ACV MAMMALIAN", source, settings={}).unwrap()
 
     declaration = language.catalog.languages[language.name]
     runtime = declaration.runtime
-    error = esolangs.ArgumentError("local dialect forbids both moduli being 255")
-    error.add_note("hint: choose a modulus of 256")
+    error = esolangs.ArgumentError("local dialect forbids resuming at the target")
+    error.add_note("hint: resume after it")
 
     def validate(**choices):
-        if choices.get("cell_modulus") == choices.get("io_modulus") == 255:
+        if choices.get("leapfrog_resume") == "at":
             raise error
         runtime.dialect(**choices)
 
     scoped = replace(declaration, runtime=replace(runtime, dialect=validate))
     scope = Catalog([scoped]).bind(language.name)
-    partial = scope.settings(cell_modulus=255)
-    assert partial.options() == {"cell_modulus": 255}
+    with pytest.raises(esolangs.ArgumentError) as refused:
+        scope.settings(leapfrog_resume="at")
+    assert refused.value is error
     row = "SEED ACCEPT DIGEST PRONOUNCE"
 
     class Unread:
         def read(self):
             pytest.fail("invalid effective settings consumed input")
 
-    refused = scope.run(row, stdin=Unread(), settings=partial)
-    assert refused.status == "rejected"
-    assert refused.error is error
-    with pytest.raises(esolangs.ArgumentError) as generated_error:
-        scope.generate("01", settings=partial)
-    assert generated_error.value is error
-
-    retained = scope.from_source(row, settings=scope.settings(io_modulus=256))
-    assert (
-        scope.prepare(retained, settings=partial).run(stdin="ÿ\n").unwrap().output
-        == "\x01"
-    )
-    full = scope.settings(cell_modulus=255, io_modulus=256)
-    artifact = scope.generate("01", settings=full)
-    assert artifact.evaluate([1]).answer == "1"
+    allowed = scope.settings(leapfrog_resume="after")
+    assert scope.generate("01", settings=allowed).evaluate([1]).answer == "1"
 
     path = tmp_path / "program.txt"
     path.write_text(row)
     monkeypatch.setattr(_table, "CATALOG", scope.catalog)
-    command = ["run", "--set", "cell_modulus=255", language.name, str(path)]
-    output, diagnostic = _failure(command, capsys)
-    assert output == ""
-    assert diagnostic.splitlines() == [str(error), *error.__notes__]
-    assert call_both([*command, "--set", "io_modulus=256"], capsys, "ÿ\n") == (
-        "\x01",
-        "",
-    )
-
-    rejected = json.dumps({"cell_modulus": 255, "io_modulus": 255})
+    rejected = json.dumps({"leapfrog_resume": "at"})
     for options in (
-        ["--set", "cell_modulus=255", "--set", "io_modulus=255"],
+        ["--set", "leapfrog_resume=at"],
         ["--settings", rejected],
         ["-s", rejected],
     ):
@@ -112,11 +92,11 @@ def test_partial_overrides_merge_and_validate(
             assert diagnostic.splitlines() == [str(error), *error.__notes__]
 
     generated, diagnostic = call_both(
-        ["generate", "-s", json.dumps(full.options()), language.name, "01"], capsys
+        ["generate", "-s", json.dumps(allowed.options()), language.name, "01"], capsys
     )
     assert diagnostic == ""
     assert (
-        scope.run(generated, stdin=scope.encode_inputs([1]), settings=full)
+        scope.run(generated, stdin=scope.encode_inputs([1]), settings=allowed)
         .unwrap()
         .output
         == "1"
@@ -125,7 +105,7 @@ def test_partial_overrides_merge_and_validate(
     schema = runtime.dialect_schema
     assert schema is not None
     bad_defaults = esolangs.DialectSchema(
-        language.name, schema.choices, schema.defaults | {"cell_modulus": 255}
+        language.name, schema.choices, schema.defaults | {"leapfrog_resume": "at"}
     )
     default_runtime = replace(scoped.runtime, dialect_schema=bad_defaults)
     default_scope = Catalog([replace(scoped, runtime=default_runtime)]).bind(
@@ -149,10 +129,10 @@ def test_partial_overrides_merge_and_validate(
             use()
         assert caught.value is error
 
-    override = default_scope.settings(io_modulus=256)
+    override = default_scope.settings(leapfrog_resume="after")
     assert (
         default_scope.prepare(stored, settings=override)
-        .run(stdin="ÿ\n")
+        .run(stdin="\xff\n")
         .unwrap()
         .output
         == "\x01"
@@ -165,7 +145,7 @@ def test_partial_overrides_merge_and_validate(
 
 def test_large_integer_setting_is_rejected() -> None:
     document = json.loads(serialization.to_json("SLOW ACV MAMMALIAN", "SEED"))
-    document["settings"] = {"cell_modulus": {"integer": hex(1 << 20_000)}}
+    document["settings"] = {"leapfrog_resume": {"integer": hex(1 << 20_000)}}
     with pytest.raises(esolangs.ProgramError):
         serialization.from_json("SLOW ACV MAMMALIAN", json.dumps(document))
 
@@ -173,11 +153,11 @@ def test_large_integer_setting_is_rejected() -> None:
 @pytest.mark.medium
 def test_cli_repeated_set_uses_last_value(tmp_path) -> None:
     language = esolangs.Language("SLOW ACV MAMMALIAN")
-    settings = language.settings(io_modulus=256)
+    settings = language.settings(leapfrog_resume="at")
     artifact = language.generate("01", settings=settings)
     path = tmp_path / "program.txt"
     language.to_file(artifact, path, normalize=True)
-    overrides = ["--set", "io_modulus=bogus", "--set", "io_modulus=0x100"]
+    overrides = ["--set", "leapfrog_resume=during", "--set", "leapfrog_resume=at"]
 
     generated = run_cli("generate", *overrides, language.name, "01")
     assert generated.returncode == 0, generated.stderr
@@ -190,4 +170,4 @@ def test_cli_repeated_set_uses_last_value(tmp_path) -> None:
     refused = run_cli("generate", *overrides[2:], *overrides[:2], language.name, "01")
     assert refused.returncode == 2
     assert not refused.stdout
-    assert "--set io_modulus needs an integer" in refused.stderr
+    assert "leapfrog_resume" in refused.stderr

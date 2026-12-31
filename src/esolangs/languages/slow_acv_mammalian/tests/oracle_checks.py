@@ -1,4 +1,4 @@
-"""Mutable array model for both byte moduli and both jump readings."""
+"""Mutable array model for both jump readings."""
 
 from itertools import product
 
@@ -24,7 +24,7 @@ _COMMANDS = (
 )
 
 
-def _mix(arrays, modulus):
+def _mix(arrays):
     positions = [(a, b) for a, row in enumerate(arrays) for b in range(len(row))]
     for (a, b), (c, d) in zip(
         positions[: len(positions) // 2], reversed(positions), strict=False
@@ -32,13 +32,13 @@ def _mix(arrays, modulus):
         x, y = arrays[a][b], arrays[c][d]
         if x > y > 0:
             transfer = x // y
-            arrays[a][b], arrays[c][d] = x - transfer, (y + transfer) % modulus
+            arrays[a][b], arrays[c][d] = x - transfer, (y + transfer) % 256
         elif y > x > 0:
             transfer = y % x
             arrays[a][b], arrays[c][d] = x + transfer, y - transfer
 
 
-def _model(code, stdin, modulus, io_modulus, resume):
+def _model(code, stdin, resume):
     arrays = [[0] for _ in range(23)]
     pc = pointer = acc = cursor = 0
     output = ""
@@ -64,11 +64,11 @@ def _model(code, stdin, modulus, io_modulus, resume):
             case "SEED":
                 for number, array in enumerate(arrays, 1):
                     if array:
-                        array[0] = (array[0] + number) % modulus
+                        array[0] = (array[0] + number) % 256
             case "CONFLAGRATE":
-                _mix(arrays, modulus)
+                _mix(arrays)
             case "EXCRETE":
-                current.append(acc % io_modulus)
+                current.append(acc % 255)
                 acc = 0
             case "CONSUME" if current:
                 acc = current.pop((len(current) - 1) // 2)
@@ -89,22 +89,20 @@ def _model(code, stdin, modulus, io_modulus, resume):
             case "ACCEPT":
                 if cursor == len(stdin):
                     return "input", [*trace, row]
-                arrays[0].append((ord(stdin[cursor]) ^ acc) % modulus)
+                arrays[0].append((ord(stdin[cursor]) ^ acc) % 256)
                 cursor += 1
             case "PRONOUNCE":
-                output += chr(acc % io_modulus)
+                output += chr(acc % 255)
         pc = following
     return None, trace
 
 
-def _check(factory, code, stdin, cell, port, resume):
-    def build(source, io, cell=cell, port=port, resume=resume):
-        return factory(
-            source, io, cell_modulus=cell, io_modulus=port, leapfrog_resume=resume
-        )
+def _check(factory, code, stdin, resume):
+    def build(source, io, resume=resume):
+        return factory(source, io, leapfrog_resume=resume)
 
     workspace.agrees(
-        _model(code, stdin, cell, port, resume),
+        _model(code, stdin, resume),
         (build, " ".join(code), stdin),
         (_WORKSPACE, lambda row: (row[0][3], *row[0][:3], row[-1], row[0][4])),
         lambda m: (m.lst, m.ptr, m.acc, m.ind, m._halted_by_command),
@@ -114,20 +112,14 @@ def _check(factory, code, stdin, cell, port, resume):
 
 
 def check_raw_slow_acv_mammalian():
-    for tail, stdin, cell, port, resume in product(
-        product(_COMMANDS, repeat=2),
-        ("", "ÿΩ"),
-        (255, 256),
-        (255, 256),
-        ("at", "after"),
+    for tail, stdin, resume in product(
+        product(_COMMANDS, repeat=2), ("", "ÿΩ"), ("at", "after")
     ):
         code = ("SEED", "ACCEPT", "FISSION", "DIGEST", *tail)
         if not stdin:
             code = code[2:]
 
-        _check(_Machine, code, stdin, cell, port, resume)
+        _check(_Machine, code, stdin, resume)
 
     witness = ("SEED", "SPRINT", "ACCEPT", "DIGEST", "LEAPFROG")
-    workspace.check_erasures(
-        _WORKSPACE, _check, _Machine, witness, "A", 256, 255, "after"
-    )
+    workspace.check_erasures(_WORKSPACE, _check, _Machine, witness, "A", "after")

@@ -75,20 +75,16 @@ class TestMammalian:
             monkeypatch=monkeypatch,
         )
 
-    @pytest.mark.parametrize(("io_modulus", "printed"), [(None, "\x01"), (256, "\x00")])
-    def test_printed_values_wrap_at_the_io_modulus(
-        self, io_modulus: int | None, printed: str
-    ) -> None:
-        """PRONOUNCE prints ``acc`` modulo 255 ("modulo 255"), or 256 if asked."""
+    def test_printed_values_wrap_at_the_io_modulus(self) -> None:
+        """PRONOUNCE prints ``acc`` modulo 255 ("modulo 255")."""
         # SEED puts 1 in lst[0]; ACCEPT folds 0xff against acc 0 and appends
         # it; DIGEST xors the accumulator with the sum, giving 256.
         io = ScriptedIO("\xff\n")
-        settings = {} if io_modulus is None else {"io_modulus": io_modulus}
-        machine = _Machine("SEED ACCEPT DIGEST PRONOUNCE", io, **settings)
+        machine = _Machine("SEED ACCEPT DIGEST PRONOUNCE", io)
         while not machine.halted:
             machine.step()
         assert machine.acc == 256
-        assert machine.io.getvalue() == printed
+        assert machine.io.getvalue() == "\x01"
 
     def test_seed_wraps_its_register_at_a_byte(self, monkeypatch) -> None:
         """``SEED``'s addition wraps too, at the same 256."""
@@ -101,14 +97,16 @@ class TestMammalian:
         from esolangs.languages.slow_acv_mammalian import interpreter
         from tests.support.prepared_support import check_image_reuse
 
-        settings = esolangs.Language("SLOW ACV MAMMALIAN").settings(io_modulus=256)
+        settings = esolangs.Language("SLOW ACV MAMMALIAN").settings(
+            leapfrog_resume="at"
+        )
         check_image_reuse(
             "SLOW ACV MAMMALIAN",
             "SEED ACCEPT\nDIGEST PRONOUNCE",
             interpreter,
             "_prepare_source",
             monkeypatch,
-            cases=(("ÿ", "\x00"), ("A", "B"), ("B", "C")),
+            cases=(("ÿ", "\x01"), ("A", "B"), ("B", "C")),
             settings=settings,
         )
 
@@ -149,16 +147,13 @@ class TestPartial:
         assert after == (6, 10, 14, 6)
 
     def test_excrete_stores_the_accumulator_modulo_the_io_modulus(self) -> None:
-        """``EXCRETE`` appends ``acc % 255`` by default and clears ``acc``."""
+        """``EXCRETE`` appends ``acc % 255`` and clears ``acc``."""
         after, acc = _partial(2, (), 256)
         assert acc == 0
         assert after == (1,)
-        after, acc = _partial(2, (), 256, 256)
+        after, acc = _partial(2, after, 321)
         assert acc == 0
-        assert after == (0,)
-        after, acc = _partial(2, after, 321, 256)
-        assert acc == 0
-        assert after == (0, 65)
+        assert after == (1, 66)
 
 
 class TestTotal:
@@ -246,36 +241,19 @@ class TestContract(SnapshotContract):
     stepping_program = "SEED PRONOUNCE"
 
 
-@pytest.mark.parametrize("cell_modulus", [255, 256])
-def test_conflagrate_uses_cell_modulus(cell_modulus: int) -> None:
+def test_conflagrate_wraps_at_the_cell_modulus() -> None:
     arrays = ((512, 254),) + ((),) * 22
-    assert _total(1, arrays, cell_modulus)[0] == (510, 256 % cell_modulus)
+    assert _total(1, arrays)[0] == (510, 0)
 
 
-@pytest.mark.parametrize("io_modulus", [255])
-def test_excrete_uses_io_modulus_without_changing_seed(io_modulus: int) -> None:
-    machine = _Machine("EXCRETE SEED", ScriptedIO(), io_modulus=io_modulus)
+def test_excrete_uses_io_modulus_without_changing_seed() -> None:
+    machine = _Machine("EXCRETE SEED", ScriptedIO())
     machine.acc = 256
     machine.step()
-    assert machine.lst[0] == (0, 256 % io_modulus)
+    assert machine.lst[0] == (0, 1)
     assert machine.acc == 0
     machine.step()
-    assert machine.lst[0] == (1, 256 % io_modulus)
-
-
-@pytest.mark.parametrize(
-    "settings",
-    [
-        {"cell_modulus": 254},
-        {"cell_modulus": 256.0},
-        {"io_modulus": 254},
-        {"io_modulus": 255.0},
-    ],
-)
-def test_unsupported_moduli_are_rejected_before_execution(settings) -> None:
-    for entry in (_Machine, run):
-        with pytest.raises(ValueError, match="modulus must"):
-            entry("PRONOUNCE", ScriptedIO(), **settings)
+    assert machine.lst[0] == (1, 1)
 
 
 def test_unsupported_leapfrog_resume_is_rejected_before_execution() -> None:

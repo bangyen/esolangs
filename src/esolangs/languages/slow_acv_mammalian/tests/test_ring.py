@@ -7,7 +7,7 @@ import pytest
 from esolangs.generation.projection import WeightedLookup, input_weights
 from esolangs.languages.slow_acv_mammalian import generator as boolean
 from esolangs.languages.slow_acv_mammalian._ring import ringed
-from esolangs.languages.slow_acv_mammalian.dialect import MammalianModuli
+from esolangs.languages.slow_acv_mammalian.dialect import MammalianDialect
 from esolangs.languages.slow_acv_mammalian.interpreter import run
 from esolangs.runtime.io import ScriptedIO
 
@@ -45,7 +45,7 @@ def test_doublings_turn_through_every_weight() -> None:
     ):
         lookup = _lookup(weights, 1847)
         for resume in ("at", "after"):
-            source = ringed(lookup, MammalianModuli(leapfrog_resume=resume))
+            source = ringed(lookup, MammalianDialect(leapfrog_resume=resume))
             assert source is not None
             rows = list(range(1 << len(weights)))
             _check(source, lookup, rows, leapfrog_resume=resume)
@@ -63,17 +63,15 @@ def test_an_odd_factor_adds_the_input_so_many_times() -> None:
     ):
         lookup = _lookup(weights, 1847)
         for resume in ("at", "after"):
-            source = ringed(lookup, MammalianModuli(leapfrog_resume=resume))
+            source = ringed(lookup, MammalianDialect(leapfrog_resume=resume))
             assert source is not None
             rows = list(range(1 << len(weights)))
             _check(source, lookup, rows, leapfrog_resume=resume)
 
 
 def test_what_the_ring_cannot_index_is_declined() -> None:
-    """More sums than residues, and dialects whose doublings do not turn."""
-    assert ringed(_lookup((128, 64, 32, 16, 8, 4, 2, 1), 7), MammalianModuli()) is None
-    for cell, io in ((255, 255), (256, 256)):
-        assert ringed(_lookup((2, 1), 7), MammalianModuli(cell, io)) is None
+    """More sums than residues."""
+    assert ringed(_lookup((128, 64, 32, 16, 8, 4, 2, 1), 7), MammalianDialect()) is None
 
 
 @pytest.mark.medium
@@ -94,6 +92,6 @@ def test_seven_unlike_inputs_fit_the_ring() -> None:
     """A random table's 128 rows are 128 sums."""
     rng = random.Random(1847)
     table = "".join(rng.choice("01") for _ in range(128))
-    source = ringed(input_weights(table, 7), MammalianModuli())
+    source = ringed(input_weights(table, 7), MammalianDialect())
     assert source is not None
     _check(source, input_weights(table, 7), list(range(128)))

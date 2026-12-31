@@ -1089,9 +1089,8 @@ is silent or contradictory.
   canonical commands.
 - **SLOW ACV MAMMALIAN.** The interpreter rejects unknown words. Commands
   are uppercase and whitespace-delimited. The Hello World fixture omits
-  prose annotations. Its storage range is `0..255`, but EXCRETE and
-  PRONOUNCE say modulo 255; `cell_modulus` and `io_modulus` select 255 or
-  256; cells default to 256 and I/O to the page's 255.
+  prose annotations. Cells wrap at 256 ("any value from 0-255") and EXCRETE
+  and PRONOUNCE at 255 ("modulo 255").
 - **ROTfuck.** The interpreter defaults to `rotation="backward"` (`+` turns
   into `]`). The wiki's one-character cat `,[` then echoes. The prose
   describes `"forward"` rotation (`+` into `-`), under which the cat fires
