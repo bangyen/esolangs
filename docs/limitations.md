@@ -59,7 +59,8 @@ Unless a language says otherwise:
   only the answer. The record `[answer_shape] dumps_extent` states the whole
   output as a template: `{answer}` is the answer, `{count:text}` repeats
   `text` count times, with count an expression in `n` and `length` (the
-  program's source length) using integers, `+ - * // %`, `max` and `min`;
+  program's source length) using integers, `+ - * // %`, `max`, `min` and
+  `**`, whose exponent is over `n` alone and whose power is at most 2^20;
   `{{` and `}}` are braces, the rest is literal. Only a proof that the
   outputs cannot be stated so exempts a language entirely:
   `[answer_shape] final_dumps` where even one program cannot end in two

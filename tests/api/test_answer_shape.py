@@ -209,8 +209,16 @@ def final_rows(
     return rows
 
 
+#: The largest power an extent count may take: a cap on typos, not on grids.
+_MOST = 1 << 20
+
+
 def _count(expression: str, n: int, length: int | None) -> int:
-    """Evaluate an extent's count: integers, n, length, + - * // %, max, min."""
+    """Evaluate an extent's count: integers, n, length, + - * // % **, max, min.
+
+    A power's exponent is over n and integers alone, and a power past
+    ``_MOST`` raises, so a typo cannot build a huge string.
+    """
     import ast
     import operator
 
@@ -228,6 +236,19 @@ def _count(expression: str, n: int, length: int | None) -> int:
             return node.value
         if isinstance(node, ast.Name) and names.get(node.id) is not None:
             return names[node.id]  # type: ignore[return-value]
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
+            if any(
+                isinstance(name, ast.Name) and name.id != "n"
+                for name in ast.walk(node.right)
+            ):
+                raise ValueError(f"not an extent count: {ast.unparse(node)}")
+            base, power = value(node.left), value(node.right)
+            if power < 0 or (abs(base) > 1 and power > _MOST.bit_length()):
+                raise ValueError(f"extent count too large: {ast.unparse(node)}")
+            result: int = base**power
+            if abs(result) > _MOST:
+                raise ValueError(f"extent count too large: {ast.unparse(node)}")
+            return result
         if isinstance(node, ast.BinOp) and type(node.op) in binary:
             return binary[type(node.op)](value(node.left), value(node.right))
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
@@ -377,6 +398,13 @@ def test_the_step_down_refuses_a_cell_beyond_its_extent() -> None:
         expected_output("{length:0}", "1", 2, None)
     with pytest.raises(ValueError, match="extent count"):
         expected_output("{__import__('os'):0}", "1", 2, None)
+    assert expected_output("{2 ** n:0}|{2 ** (n - 1) * 3:1}", "1", 3, None) == (
+        "00000000|111111111111"
+    )
+    with pytest.raises(ValueError, match="too large"):
+        expected_output("{2 ** (n + 18):0}", "1", 3, None)
+    with pytest.raises(ValueError, match="extent count"):
+        expected_output("{2 ** length:0}", "1", 3, 4)
 
 
 #: One-character Roman numerals, read as numbers (INTERCAL's READ OUT).
