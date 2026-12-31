@@ -69,7 +69,13 @@ def _row(name: str) -> str:
         assert isinstance(template, esolangs.TemplateArtifact), name
         ((zero, one),) = set(template.bindings.setters)
         given = f"setters {_code(zero)} / {_code(one)}"
-        reason = data.get("setters", {}).get("pair", "—")
+        # `minimal` and `closest` are the setters convention's own reasons; `minimal`
+        # first: Minsky Swap's `closest` is about its long form, not the default pair
+        # (docs/limitations.md "Parameterized generators"); `pair` covers the rest.
+        setters = data.get("setters", {})
+        reason = next(
+            (setters[k] for k in ("pair", "minimal", "closest") if k in setters), "—"
+        )
     else:
         stdin = repr(esolangs.encode_inputs(name, _SAMPLE_BITS))
         given = f"{_code(stdin)} ({_code(str(record.input_shape))})"
