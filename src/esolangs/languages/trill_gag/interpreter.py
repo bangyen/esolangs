@@ -16,7 +16,7 @@ Execution:
 Input/output:
     No I/O and no halt.  A lap ends when the pointer wraps; the run stops at
     the first lap boundary that repeats an earlier one (Brent's rule) and
-    prints the queue on one line, ``Queue: 1 0 0 0 4``: front first, space
+    prints the queue on one line, ``Queue: 1 0 0 0 0 0 6``: front first, space
     separated; then the instruction pointer, ``Pointer: 0``.
 
 Errors:
