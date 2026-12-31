@@ -12,7 +12,7 @@ is the inputs, no-ops in Interp mode, and ``Ma<bit>``.
 
 A table that few states answer (:mod:`esolangs.generation.machine`) takes a node a
 state, which the inputs revisit (:func:`_walked`): divisibility by 5 at n=12 is
-117 chars.  Others race a symbol a block of two or four answers, counted past by
+187 chars.  Others race a symbol a block of two or four answers, counted past by
 the first inputs (:func:`_stored`).  What definitions repeat
 gets a name (:func:`_named`).
 
