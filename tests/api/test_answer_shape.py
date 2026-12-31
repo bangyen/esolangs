@@ -238,7 +238,7 @@ def _count(expression: str, n: int, length: int | None) -> int:
             return names[node.id]  # type: ignore[return-value]
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
             if any(
-                isinstance(name, ast.Name) and name.id != "n"
+                isinstance(name, ast.Name) and name.id == "length"
                 for name in ast.walk(node.right)
             ):
                 raise ValueError(f"not an extent count: {ast.unparse(node)}")
@@ -435,6 +435,7 @@ def test_the_step_down_refuses_a_cell_beyond_its_extent() -> None:
         expected_output("{2 ** (n + 18):0}", "1", 3, None)
     with pytest.raises(ValueError, match="extent count"):
         expected_output("{2 ** length:0}", "1", 3, 4)
+    assert expected_output("{2 ** max(0, n - 4):0}", "1", 3, None) == "0"
 
 
 #: One-character Roman numerals, read as numbers (INTERCAL's READ OUT).
