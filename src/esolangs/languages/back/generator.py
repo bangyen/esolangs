@@ -585,7 +585,7 @@ class _BackContext:
         if self.ids[level + 1][2 * block] == self.ids[level + 1][2 * block + 1]:
             if level < k:
                 self.level_events(events, level + 1, 2 * block, k)
-            elif level == k:
+            else:  # level == k: recursion starts at 0 and stops at k
                 # Its clear's ``-`` stands in the column.
                 events.append(None)
             return
