@@ -161,3 +161,6 @@ unit = "characters"
 [setters]
 # tests/proofs/test_conventions.py: a pair other than 0/1 says why.
 pair = "Names, not digits: each node rebinds the Comp entries of `a` and `b` to its 0 and 1 children, and the input fires one. The digits 0 and 1 are the leaves' bound values, the answer printed at exit, which a later input runs as a no-op."
+
+[answer_shape]
+owed_constant_output = "3.0.0: the final output still differs between tables (docs/limitations.md \"Two final outputs\"); the fix drops this line"

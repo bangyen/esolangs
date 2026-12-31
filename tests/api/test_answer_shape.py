@@ -19,6 +19,7 @@ import itertools
 import re
 import tomllib
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -144,21 +145,11 @@ def test_the_census_refuses_a_second_output_for_one_answer(
     assert mixed_programs(monkeypatch, REFERENCE, two) == []
 
 
-#: Languages whose final output still differs between programs: the 3.0.0 fix
-#: of each drops its name (the rule: docs/limitations.md "Two final outputs").
-PENDING = frozenset(
-    {
-        "2D-Reverse",
-        "A Painter Ant",
-        "Back",
-        "Combientièm",
-        "Emblema",
-        "Markont",
-        "Retrograde",
-        "Smallfuck",
-        "Vines",
-    }
-)
+#: The constancy rule's records (docs/limitations.md "Two final outputs"): a
+#: proof that the output varies with n steps the language down to one output
+#: per n; one that it varies within an n (or ``final_dumps``) exempts it.
+WITH_N = "dumps_vary_with_n"
+WITHIN_N = "dumps_vary_within_n"
 
 
 def _constant_tables() -> list[tuple[int, str]]:
@@ -175,9 +166,17 @@ def _constant_tables() -> list[tuple[int, str]]:
 
 
 def final_outputs(
-    monkeypatch: pytest.MonkeyPatch, name: str, tables: list[tuple[int, str]]
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+    tables: list[tuple[int, str]],
+    *,
+    skew: bool = False,
 ) -> dict[tuple[int, str | None], set[str]]:
-    """Each answer's final outputs at each n, over every row of ``tables``."""
+    """Each answer's final outputs at each n, over every row of ``tables``.
+
+    ``skew`` records the first row's output with a newline in front, as if
+    that one program had ended apart: the positive controls' fault.
+    """
     import tests.support.evaluation as evaluation
     from esolangs.operations.boolean_io import _answer_token, _read_output_answer
 
@@ -191,8 +190,9 @@ def final_outputs(
         pattern: re.Pattern[str] | None,
         note: str,
     ) -> str:
+        first = skew and not seen
         key = (inputs, _answer_token(output, pattern))
-        seen.setdefault(key, set()).add(output)
+        seen.setdefault(key, set()).add("\n" * first + output)
         return _read_output_answer(name, output, values, pattern, note)
 
     monkeypatch.setattr(evaluation, "_read_output_answer", record)
@@ -203,57 +203,95 @@ def final_outputs(
     return seen
 
 
+def _constancy_problem(
+    seen: dict[tuple[int, str | None], set[str]],
+    with_n: str | None,
+    within_n: str | None,
+) -> str | None:
+    """Why these outputs break the constancy rule under these records, or None."""
+    per_n = any(len(outputs) > 1 for outputs in seen.values())
+    merged: dict[str | None, set[str]] = {}
+    for (_, answer), outputs in seen.items():
+        merged.setdefault(answer, set()).update(outputs)
+    every_n = any(len(outputs) > 1 for outputs in merged.values())
+    if with_n and within_n:
+        return f"{WITH_N} and {WITHIN_N}: one record at most"
+    if within_n:
+        return None if per_n else f"a {WITHIN_N} record, yet each n ends alike"
+    if with_n:
+        if per_n:
+            return f"{WITH_N}: an answer ends apart within one n"
+        return None if every_n else f"a {WITH_N} record, yet every n ends alike"
+    return "an answer ends apart across tables" if every_n else None
+
+
 def _constant_params() -> list[object]:
     params = []
     for name in _printing():
-        marks = []
-        if name in PENDING:
-            marks.append(
-                pytest.mark.skip(reason="constant final output pending (3.0.0)")
-            )
-        elif _record(name, "final_dumps"):
-            marks.append(pytest.mark.skip(reason="final_dumps: no program ends in two"))
+        owed = _record(name, OWED + "constant_output")
+        marks = [pytest.mark.xfail(strict=True, reason=owed)] if owed else []
+        if _record(name, "final_dumps"):
+            marks = [pytest.mark.skip(reason="final_dumps: no program ends in two")]
         params.append(pytest.param(name, marks=marks, id=name))
     return params
 
 
-# Priced 2026-12-30: the census on these tables ran under a minute a language.
-# Outputs may differ between n, never between tables of one n.
+# Priced 2026-12-30: 36 tables, 16 s at -n 4 over every printing language.
 @pytest.mark.slow
 @pytest.mark.parametrize("name", _constant_params())
 def test_each_answer_has_one_final_output_for_the_language(
     monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:
     seen = final_outputs(monkeypatch, name, _constant_tables())
-    varied = {answer: len(outputs) for answer, outputs in seen.items()}
-    if _record(name, "constant_dumps") is None:
-        assert all(count == 1 for count in varied.values()), varied
-    else:
-        assert any(count > 1 for count in varied.values()), (
-            f"{name}: a constant_dumps record where every answer ends alike"
-        )
+    records = _record(name, WITH_N), _record(name, WITHIN_N)
+    assert _constancy_problem(seen, *records) is None, {
+        key: len(outputs) for key, outputs in seen.items()
+    }
+
+
+def _control_dumper() -> tuple[str, ModuleType]:
+    """A dump language held to every rule, and the interpreter it dumps through."""
+
+    records = (OWED + "constant_output", "final_dumps", WITH_N, WITHIN_N)
+    for name in _dumping():
+        if not any(_record(name, key) for key in records):
+            package = f"esolangs.languages.{LANGUAGES[name].id}.interpreter"
+            interpreter = importlib.import_module(package)
+            if hasattr(interpreter, "dump_text"):
+                return name, interpreter
+    raise AssertionError("no dump language to patch")
 
 
 @pytest.mark.medium
 def test_one_differing_dump_breaks_the_constant_output(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Positive control: Minsky Swap ends alike at each n until one dump differs,
-    and two n apart are never compared."""
-    from esolangs.languages.minsky_swap import interpreter
+    """Positive control: a dump that differs between two n fails the default and
+    passes the step-down; one that differs within an n fails both."""
+    name, _ = _control_dumper()
+    across = [(1, "01"), (2, "0110")]
+    within = [(1, "01"), (1, "10")]
+    clean = final_outputs(monkeypatch, name, across + within)
+    assert _constancy_problem(clean, None, None) is None
+    assert _constancy_problem(clean, "why", None), "a stale step-down passes"
+    assert _constancy_problem(clean, None, "why"), "a stale exemption passes"
+    assert _constancy_problem(clean, "why", "why"), "two records pass"
+    seen = final_outputs(monkeypatch, name, across, skew=True)
+    assert _constancy_problem(seen, None, None)
+    assert _constancy_problem(seen, "why", None) is None
 
-    tables = [(1, "01"), (1, "10"), (2, "0110")]
-    seen = final_outputs(monkeypatch, "Minsky Swap", tables)
-    assert sorted(map(len, seen.values())) == [1, 1, 1, 1]
-    calls = itertools.count()
-    dump_text = interpreter.dump_text
-    monkeypatch.setattr(
-        interpreter,
-        "dump_text",
-        lambda *lines: ("" if next(calls) else "\n") + dump_text(*lines),
-    )
-    seen = final_outputs(monkeypatch, "Minsky Swap", tables)
-    assert sorted(map(len, seen.values())) == [1, 1, 1, 2]
+
+@pytest.mark.medium
+def test_one_differing_dump_within_an_n_breaks_the_step_down(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Positive control: two tables of one n ending apart fail the step-down;
+    only an exemption passes them."""
+    name, _ = _control_dumper()
+    seen = final_outputs(monkeypatch, name, [(1, "01"), (1, "10")], skew=True)
+    assert _constancy_problem(seen, None, None)
+    assert _constancy_problem(seen, "why", None)
+    assert _constancy_problem(seen, None, "why") is None
 
 
 #: One-character Roman numerals, read as numbers (INTERCAL's READ OUT).
@@ -376,10 +414,7 @@ def test_a_dump_ending_in_a_newline_is_refused(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Positive control: a dump with a newline after its last line fails."""
-    name = _dumping()[0]
-    interpreter = importlib.import_module(
-        f"esolangs.languages.{LANGUAGES[name].id}.interpreter"
-    )
+    name, interpreter = _control_dumper()
     assert _unended(_one_input_outputs(name))
     monkeypatch.setattr(
         interpreter, "dump_text", lambda *lines: "".join(f"{x}\n" for x in lines)

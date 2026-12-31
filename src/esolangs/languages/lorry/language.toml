@@ -196,3 +196,6 @@ unit = "characters"
 "0110100110010110" = { commands_by_row = { "0" = 58, "1" = 83, "2" = 83, "3" = 96, "4" = 83, "5" = 96, "6" = 96, "7" = 121, "8" = 76, "9" = 89, "10" = 89, "11" = 114, "12" = 89, "13" = 114, "14" = 114, "15" = 127 }, source_units = 132 }
 "1101001101101101" = { commands_by_row = { "0" = 98, "1" = 105, "2" = 115, "3" = 114, "4" = 85, "5" = 92, "6" = 116, "7" = 123, "8" = 115, "9" = 114, "10" = 140, "11" = 131, "12" = 116, "13" = 123, "14" = 133, "15" = 132 }, source_units = 156 }
 "11111110" = { commands_by_row = { "0" = 53, "1" = 60, "2" = 60, "3" = 74, "4" = 53, "5" = 67, "6" = 67, "7" = 80 }, source_units = 85 }
+
+[answer_shape]
+owed_constant_output = "3.0.0: the final output still differs between tables (docs/limitations.md \"Two final outputs\"); the fix drops this line"

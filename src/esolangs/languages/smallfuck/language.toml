@@ -173,3 +173,6 @@ notes = "The pointer walk takes `counted_lookup`'s weights: inputs the table can
 [setters]
 # tests/proofs/test_conventions.py: a pair other than 0/1 says why.
 pair = "The only commands are `*<>[]`, so `1` cannot flip a cell: `*` flips it for 1 and the no-op `x` leaves it for 0, each still a tape cell. `0` is a no-op too; `x` over it is a choice, not forced."
+
+[answer_shape]
+owed_constant_output = "3.0.0: the final output still differs between tables (docs/limitations.md \"Two final outputs\"); the fix drops this line"

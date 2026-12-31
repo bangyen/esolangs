@@ -167,3 +167,6 @@ tests = [
 [setters]
 # tests/proofs/test_conventions.py: a pair other than 0/1 says why.
 pair = "Moves, not digits: any character but nsew, NSEW, pP and whitespace is refused. `n` steps north only onto black, `N` only onto white; with the north cell black a 0 climbs and a 1 stays."
+
+[answer_shape]
+owed_constant_output = "3.0.0: the final output still differs between tables (docs/limitations.md \"Two final outputs\"); the fix drops this line"
