@@ -20,6 +20,7 @@ import re
 import tomllib
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import pytest
 
@@ -159,7 +160,7 @@ Row = tuple[int, int | None, str | None, str]
 
 
 def _constant_tables() -> list[tuple[int, str]]:
-    """Constants, the identity and its negation, eight seeded tables each at n=2..5."""
+    """Constants, identity and negation; eight seeded tables at n=2..5, two at 6..8."""
     import random
 
     rng = random.Random(5)
@@ -168,7 +169,15 @@ def _constant_tables() -> list[tuple[int, str]]:
         for n in (2, 3, 4, 5)
         for _ in range(8)
     ]
-    return [(1, table) for table in ("00", "11", "01", "10")] + seeded
+    # Constructions that only win at larger n (a packed route from n = 6) get
+    # their own tables, seeded apart so the tables above stay as they were.
+    large = random.Random(6)
+    wide = [
+        (n, "".join(large.choice("01") for _ in range(1 << n)))
+        for n in (6, 7, 8)
+        for _ in range(2)
+    ]
+    return [(1, table) for table in ("00", "11", "01", "10")] + seeded + wide
 
 
 def final_rows(
@@ -180,8 +189,11 @@ def final_rows(
 ) -> list[Row]:
     """Every row's final output over ``tables``, each table checked computed.
 
-    ``skew`` puts a newline in front of the first row's output, as if that one
-    program had ended apart: the positive controls' fault.
+    Past ``_ALL_ROWS_UP_TO`` inputs a table runs ``_SAMPLED`` seeded rows; the
+    rest read as the table says without running (n = 8 ran every row of the
+    slowest language in 593 s). ``skew`` puts a newline in front of the first
+    row's output, as if that one program had ended apart: the positive
+    controls' fault.
     """
     import tests.support.evaluation as evaluation
     from esolangs.operations.boolean_io import _answer_token, _read_output_answer
@@ -200,13 +212,42 @@ def final_rows(
         rows.append((inputs, length, answer, "\n" * (skew and not rows) + output))
         return _read_output_answer(name, output, values, pattern, note)
 
-    monkeypatch.setattr(evaluation, "_read_output_answer", record)
-    for n, table in tables:
-        program = esolangs.generate(name, table)
-        source = program.source
-        inputs, length = n, len(source) if isinstance(source, str) else None
-        assert evaluation._evaluate(name, program, inputs=n) == table, (name, table)
+    import random
+
+    keep: set[int] | None = None
+    table = ""
+    answerer = evaluation._row_answerer
+
+    def sampled(*args: Any, **kwargs: Any) -> Any:
+        run, rows_seen = answerer(*args, **kwargs), itertools.count()
+
+        def answer(*row_args: Any) -> Any:
+            row = next(rows_seen)
+            if keep is not None and row not in keep:
+                return table[row]
+            return run(*row_args)
+
+        return answer
+
+    # Undone on return, so a second call wraps the real answerer, not this one.
+    with monkeypatch.context() as patch:
+        patch.setattr(evaluation, "_read_output_answer", record)
+        patch.setattr(evaluation, "_row_answerer", sampled)
+        for n, table in tables:
+            keep = None
+            if n > _ALL_ROWS_UP_TO:
+                keep = set(random.Random(table).sample(range(1 << n), _SAMPLED))
+            program = esolangs.generate(name, table)
+            source = program.source
+            inputs, length = n, len(source) if isinstance(source, str) else None
+            computed = evaluation._evaluate(name, program, inputs=n)
+            assert computed == table, (name, table)
     return rows
+
+
+#: Tables up to this n run every row; larger ones run ``_SAMPLED`` rows.
+_ALL_ROWS_UP_TO = 5
+_SAMPLED = 8
 
 
 #: The largest power an extent count may take: a cap on typos, not on grids.
@@ -397,7 +438,7 @@ def _constant_params() -> list[object]:
     return params
 
 
-# Priced 2026-12-30: 36 tables, 16 s at -n 4 over every printing language.
+# Priced 2026-12-31: 42 tables (8 sampled rows past n = 5), slowest 18 s (Malbolge).
 @pytest.mark.slow
 @pytest.mark.parametrize("name", _constant_params())
 def test_each_answer_has_one_final_output_for_the_language(

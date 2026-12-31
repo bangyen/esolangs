@@ -88,7 +88,7 @@ Unless a language says otherwise:
   (`[answer_shape] answer_pair`).
   `tests/api/test_answer_shape.py` runs every row of every program at
   n <= 3 and of the twelve benchmark tables at n = 5, and every row of a
-  fixed table set at n = 1-5 for one output per answer (under
+  fixed table set at n = 1-8 (eight sampled rows a table past 5) for one output per answer (under
   `dumps_vary_with_n`, each row's output equal to its `dumps_extent`), and
   requires each record exactly where its rule fails.
 - A generated program reads its bits through the page's input wherever the
