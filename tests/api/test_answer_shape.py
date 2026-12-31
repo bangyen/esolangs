@@ -540,6 +540,53 @@ def test_the_step_down_refuses_a_cell_beyond_its_extent() -> None:
     assert expected_output("{2 ** max(0, n - 4):0}", "1", 3, None) == "0"
 
 
+def _uneven(
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+    tables: list[tuple[int, str]],
+    *,
+    skew: bool = False,
+) -> list[str]:
+    """Name each table whose final outputs take more than one width."""
+    uneven = []
+    for n, table in tables:
+        rows = final_rows(monkeypatch, name, [(n, table)], skew=skew)
+        widths = {len(output) for *_, output in rows}
+        if len(widths) > 1:
+            uneven.append(f"n={n} {table}: widths {sorted(widths)}")
+    return uneven
+
+
+def _width_params() -> list[object]:
+    return [
+        pytest.param(
+            name,
+            marks=[pytest.mark.skip(reason="final_dumps: the state differs by row")]
+            if _record(name, "final_dumps")
+            else [],
+            id=name,
+        )
+        for name in _printing()
+    ]
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", _width_params())
+def test_a_program_s_final_outputs_are_one_width(
+    monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    assert not _uneven(monkeypatch, name, _constant_tables())
+
+
+@pytest.mark.medium
+def test_a_padded_final_output_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Positive control: one row's output a character longer is two widths."""
+    name, _ = _control_dumper()
+    tables = [(2, "0110")]
+    assert not _uneven(monkeypatch, name, tables)
+    assert _uneven(monkeypatch, name, tables, skew=True)
+
+
 #: One-character Roman numerals, read as numbers (INTERCAL's READ OUT).
 _ROMAN = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
 

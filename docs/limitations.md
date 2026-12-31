@@ -38,8 +38,10 @@ Unless a language says otherwise:
   bit, not with `.`, "print a number and a space".
 - A printed answer's two values (the whole token `answer_pattern` captures,
   in output and dump modes) are the same width, with no exceptions, so the
-  output's shape never reveals the answer, as with the setters. Termination
-  mode prints nothing, so it has no shape.
+  output's shape never reveals the answer, as with the setters. So are the
+  two final outputs around them, the whole dump or printed text: a wider one
+  names the answer. A `final_dumps` record exempts the text around the answer.
+  Termination mode prints nothing, so it has no shape.
 - A printed answer is one fixed pair for the language: the token
   `answer_pattern` captures is one of the same two values for every input and
   every input count, and the pattern has no optional part around it, so
