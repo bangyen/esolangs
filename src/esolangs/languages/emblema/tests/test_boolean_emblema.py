@@ -4,7 +4,7 @@ import pytest
 
 import esolangs
 from esolangs.languages.emblema.descriptor import PAIR
-from esolangs.languages.emblema.generator import _self_halted
+from esolangs.languages.emblema.generator import _on_a, _self_halted
 from esolangs.languages.emblema.shared import shared_bounds, shared_emblema
 from tests.proofs.measurement import measure
 from tests.support.generator_support import evaluate_generated
@@ -20,9 +20,9 @@ def test_the_shared_route_ships_and_answers(n: int) -> None:
     table = narrow_automaton(n, 4, 1)
     layout = shared_emblema(table, [*range(n)])
     assert layout is not None
-    # Its last line halts itself.
+    # Its last line halts itself, with a current.
     shipped = esolangs.generate("Emblema", table).source
-    assert shipped == _self_halted(layout).source != layout.source
+    assert shipped == _on_a(_self_halted(layout)).source != layout.source
     assert evaluate_generated("Emblema", table) == table
 
 
@@ -49,7 +49,7 @@ def test_the_shared_routes_bounds_are_exact(
 
 @pytest.mark.medium
 def test_each_test_of_the_shared_route_counts() -> None:
-    assert len(esolangs.generate("Emblema", narrow_automaton(16, 4, 1)).source) == 801
+    assert len(esolangs.generate("Emblema", narrow_automaton(16, 4, 1)).source) == 803
     # Positive control: the last level's first test removed, parity misanswers.
     layout = shared_emblema(parity(6), [*range(6)])
     assert layout is not None
