@@ -6,18 +6,20 @@ The last tested input is held in answer cell ``n``; earlier tested cells feed
 ``+\->`` branches, which clear a 1 as they take it, so levels lie four columns
 apart. Equal halves advance without a test and clear their cell with ``+-``,
 as does a leaf for each input it skips. Pair leaves then preserve, complement,
-clear or set the held bit. The halt's dump is 0 but for the answer, the last
-cell, under the head.
+clear or set the held bit. The halt's dump is 0 but for the answer, under
+the head, and every program halts heading west (docs/limitations.md, two final
+outputs): a leaf drawn down a column turns onto its halt, as do the constant
+and parity columns, and a constant row turns down and back west.
 Width requests retain the descending layout or one-column full parity reader.
 A chunk route races the tree: a top tree writes each leaf's ``2^m`` table bits,
 two a cell, and the inputs left, read only then, slide the pointer to the row's
 bit, which each answer carries back to a fixed cell, clearing the slide's
 marks and the chunk (:func:`_packed_back`).
 A table that at most 40 states answer races a walk whose state is a row
-of the grid (:mod:`.walk`; two adjacent ones at n=12: 144 cells).
+of the grid (:mod:`.walk`; two adjacent ones at n=12: 231 cells).
 
 Size:
-    O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 1,003 chars,
+    O(T) cells; n=8 constant zero: 51 chars; n=8 random 1847: 1,003 chars,
     n=10 random 1847: 2,452 chars; n=12 random 1847: 7,318 chars.
     Area, rows x longest row: the comb is at most (T/2+1)(4n+2).
 
@@ -48,8 +50,10 @@ Decisions:
     the chunk, the same cell for either value of the chunk's first input, then one
     shared sweep of the chunk.  The seek shipped (by area against the uncleaned
     route: random n=8, 10, 12, 14 1.64, 1.35, 1.19, 1.10; the 12 tables at n=8,
-    10, 12 1.30, 1.20, 1.10).  The walk's tape already ended the same for every
-    row.
+    10, 12 1.30, 1.20, 1.10).  The walk's tape ended the same for every row, but
+    with a 1 left of each input; a clean-up under its states clears them
+    (:func:`.walk._cleanup`), 1.206 / 1.196 / 1.203 by area over the 12 tables at
+    n=8, 10, 12, every change on the five the walk wins.
 """
 
 from collections.abc import Sequence
@@ -67,8 +71,6 @@ from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
     TemplateToken,
-    layout_fragments,
-    layout_tokens,
 )
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.back.descriptor import PAIR
@@ -164,7 +166,8 @@ def _back_parity(truth_table: str, n: int) -> TemplateLayout | None:
     rows: list[TemplateToken] = ["\\", *(">" * n), *(["-"] if bias else [])]
     for _ in range(n):
         rows.extend(("-", _BACK_INPUT, " "))
-    return layout_tokens([*rows, "*"], 1)
+    # The column, one in, turns west onto the halt at its foot.
+    return _render([{1: "\\"}, *({1: unit} for unit in rows[1:]), {0: "*", 1: "/"}])
 
 
 #: A loop that walks the pointer left to a cell of 1 beside another and stops on
@@ -386,11 +389,26 @@ def _layout(
     if (answer := constant_output(truth_table)) is not None:
         # [ablations.constant_table_audit_20261101]: each run clears cell 0.
         units = [*(_BACK_INPUT, "-") * n, *(">" * n)]
-        units += (["-"] if answer == "1" else []) + ["*"]
-        flat = layout_fragments(units)
-        if not balance and (width is None or width >= len(flat.source)):
+        units += ["-"] if answer == "1" else []
+        # Every Back program halts heading west: the row turns down at its end,
+        # and back west onto the halt.
+        last = len(units)
+        flat = _render(
+            [
+                {**dict(enumerate(units)), last: "\\"},
+                {last - 1: "*", last: "/"},
+            ]
+        )
+        if not balance and (width is None or width >= grid_width(flat.source)):
             return flat
-        vertical = layout_tokens(["\\", *units], 1)
+        # The column, one in, turns west onto the halt at its foot.
+        vertical = _render(
+            [
+                {1: "\\"},
+                *({1: unit} for unit in units),
+                {0: "*", 1: "/"},
+            ]
+        )
         if balance:
             return min(
                 flat,
@@ -493,9 +511,15 @@ class _BackContext:
         code = _leaf_code(self.levels, level, self.n, value)
         if self.vertical:
             # Reserved DFS rows turn leaf finishers down without widening the tree.
+            # Its foot turns east onto the halt, which the layout's reflection
+            # makes west, the way every Back program ends.  The halt is two on:
+            # the column between, 4k + 2, is a fall's.
             self.grid[(row, col)] = "\\"
-            for k, ch in enumerate(code, 1):
+            for k, ch in enumerate(code[:-1], 1):
                 self.grid[(row + k, col)] = ch
+            self.grid[(row + len(code), col)] = "\\"
+            assert (row + len(code), col + 2) not in self.grid
+            self.grid[(row + len(code), col + 2)] = "*"
             self.next_row = max(self.next_row, row + len(code) + 1)
         else:
             for k, ch in enumerate(code):

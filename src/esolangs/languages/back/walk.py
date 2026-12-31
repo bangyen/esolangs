@@ -5,6 +5,9 @@ first row runs east: ``>`` to the next mark, and ``+\`` turns a 1 down; past the
 input the fresh 0 there runs on and is the answer.  Its second row runs on east:
 ``>`` to the input, and ``+\`` turns a 1 down to the third row, which clears it and
 runs west; a 0 goes round the edge.  Either meets the column of its next state.
+A halt steps onto the cleared input before the answer and turns down a bus to
+the clean-up under the states, which clears the marks and halts heading west on
+the answer: the tape is 0 but for it.
 """
 
 from __future__ import annotations
@@ -23,8 +26,11 @@ type _Grid = dict[_Cell, str]
 #: The row it starts in, 1 for east or -1 for west, and the state it goes to.
 type _Beam = tuple[int, int, int]
 
-#: The states' parts right of the columns.
-_PART = 6
+#: The states' parts right of the columns: six, the bus and a blank column.
+_PART = 8
+#: The bus's column in a part: each halt turns down it, and the load comes in
+#: one column on, so no beam but the bus's own turns there.
+_BUS = 6
 #: States a walk may have: 60 take 0.4 s a drawing, for the area of a 10-input tree.
 _STATES = 40
 
@@ -46,7 +52,7 @@ def grid_walks(
         order = used[::-1]
         found = machine(read_at(table, order, n), states)
         if found is not None:
-            grid, wide, height = _states(_numbered(found))
+            grid, wide, height = _states(_numbered(found), len(order))
             yield _drawn(grid, wide, height, _load(order, n, slot))
 
 
@@ -81,12 +87,14 @@ def _load(order: Sequence[int], n: int, slot: InputSlot) -> list[TemplateToken]:
     return [*code, *"<" * (at + 1)]
 
 
-def _states(found: Machine) -> tuple[_Grid, int, int]:
+def _states(found: Machine, inputs: int) -> tuple[_Grid, int, int]:
     """Draw the states and the columns between them, to the columns' left.
 
     Returns the grid, the columns' width and the height.  A state has a column for
     the beams from above and one for those from below, each the first where every
-    beam laid so far still ends in its state's row.
+    beam laid so far still ends in its state's row.  Under the states the clean-up
+    (:func:`_cleanup`) clears the 1 left of each of the ``inputs`` and ends west
+    on the answer.
     """
     tops: list[int] = []
     beams: list[_Beam] = []
@@ -138,14 +146,50 @@ def _states(found: Machine) -> tuple[_Grid, int, int]:
     wide += any((top, wide - 1) in grid and grid[top, wide - 1] == "+" for top in tops)
     for state, top in enumerate(tops):
         zero, one = moves[state]
-        part = [">+\\" + "-" * bool(found.answers[state]) + "*"]
+        # A halt sets the answer, steps onto the cleared input before it and
+        # turns down the bus, whose beam on that 0 skips each later halt's mirror.
+        part = [">+\\" + "-" * bool(found.answers[state]) + "<"]
         part += ["  \\>+-"] if zero == one else ["  \\>+\\", "    -/"]
         for down, text in enumerate(part):
             for right, char in enumerate(text):
                 if char != " ":
                     grid[top + down, wide + right] = char
+        grid[top, wide + _BUS] = "\\"
+        if top:
+            # A 0 wrapping east on the row above skips the blank column after it.
+            grid[top - 1, wide + _BUS] = "+"
     grid[0, wide + _PART - 1] = "\\"
+    height = _cleanup(grid, height, wide + _BUS, wide + _PART, inputs)
     return grid, wide, height
+
+
+def _cleanup(grid: _Grid, row: int, bus: int, width: int, marks: int) -> int:
+    """Draw the clean-up from the bus at ``row``, snaking; return the new height.
+
+    The pointer is on the input before the answer, cell ``2 * marks``; the marks
+    are the odd cells below it.  Each is cleared on the way west, then the pointer
+    walks back to the answer and the beam halts heading west, as every Back
+    program ends.
+    """
+    code = ["<", "-", *["<", "<", "-"] * (marks - 1), *">" * (2 * marks), "*"]
+    grid[row, bus] = "/"
+    column, step = bus - 1, -1
+    while code:
+        end = 0 if step < 0 else width - 1
+        if column == end:
+            # Turn down at the edge onto the next row, which runs the other way.
+            grid[row, column] = "/" if step < 0 else "\\"
+            row += 1
+            grid[row, column] = "\\" if step < 0 else "/"
+            column, step = column - step, -step
+            continue
+        if code == ["*"] and step > 0:
+            # The halt faces west: run this row out and come back on the next.
+            column = end
+            continue
+        grid[row, column] = code.pop(0)
+        column += step
+    return row + 1
 
 
 def _path(grid: _Grid, beam: _Beam, goal: int, limit: int) -> set[_Cell]:
