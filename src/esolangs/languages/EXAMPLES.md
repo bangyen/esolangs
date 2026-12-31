@@ -120,7 +120,7 @@ don't edit by hand.
 
 ## Notes
 
-- **!dragon!eater!67!loves!eating!children!** -- The page has no I/O; at halt the outermost queue prints on the Queue: line, holding one queue, empty ([[]]) for one and holding an empty queue ([[[]]]) for zero; the answer is the character after [[, and programs end in that queue, Pointer: 1
+- **!dragon!eater!67!loves!eating!children!** -- The page has no I/O; at halt the outermost queue prints on the Queue: line, an empty queue in front ([[][]]) for one and one holding an empty queue ([[[]]]) for zero; the answer is the character after [[, and programs end in that queue, Pointer: 1
 - **2d-reverse** -- The page has no I/O; at halt both memory spaces are printed, every non-zero cell with each pointer's cell bracketed, and the horizontal value of the bracketed cell of memory 1 is the answer; the program pointer's direction comes last
 - **67tag** -- 67tag has no I/O: inputs fill the starting queue and the answer is the queue at a repeated pass boundary, on the Queue: line, 0 (false) or 1 (true)
 - **a-painter-ant** -- A Painter Ant has no output: it paints a grid and the answer is the colour of the cell the ant rests on, bracketed in the grid: '[0]' (black) or '[1]' (white)
