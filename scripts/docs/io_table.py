@@ -134,9 +134,8 @@ def _row(name: str) -> str:
         f"**{key}:** {shape[key]}" for key in _ANSWER_KEYS if key in shape
     )
     mode = answer_mode(record)
-    cap = record.generator_max_inputs
     head = (name, given, reason)
-    tail = (mode, why or "—", str(cap or "—"))
+    tail = (mode, why or "—")
     # The printed cells keep their spacing and line breaks: they are the output.
     cells = [*map(_cell, head), _lines(zero), _lines(one), *map(_cell, tail)]
     return "| " + " | ".join(cells) + " |"
@@ -148,12 +147,18 @@ def render() -> str:
         (name for name in LANGUAGES if esolangs.describe(name).boolean_generator),
         key=str.casefold,
     )
+    # A column would be "—" on all but a few rows, so the caps are one sentence.
+    caps = [(n, esolangs.describe(n).generator_max_inputs) for n in names]
+    capped = [f"{name} at {cap}" for name, cap in caps if cap]
     return "\n".join(
         [
             "| Language | Input | Input reason | Prints for 0 | Prints for 1"
-            " | Answer mode | Output reason | Max n |",
-            "| --- | --- | --- | --- | --- | --- | --- | --- |",
+            " | Answer mode | Output reason |",
+            "| --- | --- | --- | --- | --- | --- | --- |",
             *(_row(name) for name in names),
+            "",
+            f"Input caps (`describe().generator_max_inputs`): {', '.join(capped)};"
+            " every other generator takes any n.",
         ]
     )
 
