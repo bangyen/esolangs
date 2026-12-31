@@ -122,7 +122,6 @@ def _generator(name: str, *, image_extra: bool) -> None:
         generated = esolangs.ProgramArtifact(
             esolangs.Raster.from_png(generated.source.to_png()),
             generated.language,
-            settings=generated.settings,
             scale=generated.scale,
         )
     assert (
@@ -345,7 +344,7 @@ def _smoke_rasters(*, image_extra: bool) -> None:
                 )
                 assert "esolangs[image]" in str(refusal)
         artifact = esolangs.ProgramArtifact(
-            decoded, program.language, settings=program.settings, scale=program.scale
+            decoded, program.language, scale=program.scale
         )
         for row in range(4):
             bits = [row >> 1, row & 1]

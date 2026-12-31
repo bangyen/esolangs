@@ -247,15 +247,15 @@ examples:
     "describe": """usage: esolangs describe [--json] [--spec] <language>
 
 Show how a language receives input bits and reports its answer. The default
-view also lists generator availability, whether generated programs read
-stdin or embed input bits, and supported dialect settings. A details
-section lists the fields used to run a generated program.
+view also lists generator availability and whether generated programs read
+stdin or embed input bits. A details section lists the fields used to run a
+generated program.
 
 options:
   --spec      print the interpreter's command reference and implementation
               notes. Combine with --json to print the spec as a JSON string.
   --json      print all `esolangs.describe` fields as JSON, including the
-              full spec, dialect settings, and example paths.
+              full spec and example paths.
 
 examples:
   esolangs describe brainfuck

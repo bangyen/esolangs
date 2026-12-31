@@ -171,10 +171,6 @@ def _save_missing_source() -> None:
         serialization.to_file(R, _MISSING, Path(folder) / "program.b")
 
 
-def _foreign_settings() -> esolangs.DialectSettings:
-    return esolangs.Language(_first("raster")).settings()
-
-
 R = REFERENCE
 type _Setup = Callable[[pytest.MonkeyPatch], None]
 type _Probe = tuple[Callable[[], object], _Setup | None]
@@ -200,12 +196,6 @@ TRIGGERS: list[tuple[str, type[Exception], Callable[[], object], _Setup | None]]
         None,
     ),
     (
-        "from_source",
-        x.ArgumentError,
-        lambda: esolangs.from_source(R, "+", settings=_foreign_settings()),
-        None,
-    ),
-    (
         "from_file",
         x.UnknownLanguageError,
         lambda: serialization.from_file("Nolang", _MISSING),
@@ -228,7 +218,7 @@ TRIGGERS: list[tuple[str, type[Exception], Callable[[], object], _Setup | None]]
     (
         "prepare",
         x.ArgumentError,
-        lambda: esolangs.prepare(R, "+", settings=_foreign_settings()),
+        lambda: esolangs.prepare(R, "+", scale=2),
         None,
     ),
     ("prepare", x.ProgramError, lambda: esolangs.prepare(R, _MISSING), None),
@@ -501,14 +491,6 @@ TRIGGERS: list[tuple[str, type[Exception], Callable[[], object], _Setup | None]]
         "to_json",
         x.UnknownLanguageError,
         lambda: serialization.to_json("Nolang", ""),
-        None,
-    ),
-    (
-        "to_json",
-        x.ArgumentError,
-        lambda: serialization.to_json(
-            R, "+.", settings=esolangs.Language("brainfuck").settings(nonsense_key=1)
-        ),
         None,
     ),
     (

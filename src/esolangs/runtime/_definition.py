@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass, field, fields, replace
 from enum import StrEnum
 from reprlib import recursive_repr
-from types import FunctionType
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 if TYPE_CHECKING:
-    from esolangs._dialect import DialectSchema, Scalar
     from esolangs.runtime._capabilities import MachineCapabilities
 
 
@@ -84,56 +81,21 @@ type SourcePolicy = (
 )
 
 
-def _check_validator_defaults(
-    validator: FunctionType, defaults: dict[str, Scalar]
-) -> None:
-    """Read declared keyword defaults without evaluating annotations."""
-    code = validator.__code__
-    names = code.co_varnames
-    end = code.co_argcount
-    available: dict[str, object] = {}
-    positional = validator.__defaults__
-    if positional is not None:
-        count = min(end - code.co_posonlyargcount, tuple.__len__(positional))
-        if count:
-            values = tuple.__getitem__(positional, slice(-count, None))
-            available.update(zip(names[end - count : end], values, strict=True))
-    keyword = validator.__kwdefaults__
-    if keyword is not None:
-        keyword_names = names[end : end + code.co_kwonlyargcount]
-        available.update(
-            (name, value)
-            for name, value in dict.items(keyword)
-            if type(name) is str and name in keyword_names
-        )
-    for name, expected in defaults.items():
-        if name in available and (
-            type(actual := available[name]) is not type(expected) or actual != expected
-        ):
-            raise ValueError(
-                f"dialect validator default for {name} disagrees with its schema"
-            )
-
-
 @dataclass(frozen=True, slots=True)
 class _NativePlan:
-    """The execution hooks and schema supported by the same prepared source."""
+    """The execution hooks supported by the same prepared source."""
 
     interpreter: str | None
     prepare: str
     execute: str
-    schema: DialectSchema | None
 
 
 @dataclass(frozen=True)
 class RuntimeSpec:
-    """Interpreter, source representation and language-defined runtime choices."""
+    """Interpreter, source representation and runtime traits."""
 
     interpreter: str | None = None
     source_policy: SourcePolicy = field(default_factory=TextSourcePolicy, kw_only=True)
-    #: One defaulted keyword per supported dialect setting.
-    dialect: Callable[..., Any] | None = None
-    dialect_schema: DialectSchema | None = None
     random: bool = False
     #: Seed for reproducible stepping; ordinary runs retain real randomness.
     reproducible_seed: int = 0
@@ -165,7 +127,6 @@ class RuntimeSpec:
                 self.interpreter,
                 self.machine_preparation,
                 self.completion_entrypoint,
-                self.dialect_schema,
             ),
         )
 
@@ -224,20 +185,6 @@ class RuntimeSpec:
             )
         if type(seed) is not int:
             object.__setattr__(self, "reproducible_seed", int.__int__(seed))
-        if self.dialect is None:
-            if self.dialect_schema is not None:
-                raise ValueError("dialect metadata requires a validator")
-            return
-        if self.dialect_schema is None or not (
-            defaults := self.dialect_schema.defaults
-        ):
-            raise ValueError("dialect validator requires an explicit schema")
-        if "scale" in defaults and self.capabilities.supports_scale:
-            raise ValueError("dialect setting scale conflicts with raster scale")
-        if "rng" in defaults and self.random:
-            raise ValueError("dialect setting rng conflicts with runtime randomness")
-        if isinstance(self.dialect, FunctionType):
-            _check_validator_defaults(self.dialect, defaults)
 
     @property
     def split(self) -> bool:

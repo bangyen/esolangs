@@ -4,7 +4,6 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import cast
 
-from esolangs._dialect import DialectSchema, Scalar
 from esolangs.artifacts import (
     Artifact,
     ProgramArtifact,
@@ -31,7 +30,6 @@ from esolangs.generation.requests import (
     BalanceRequest,
     GeneratedProgram,
     GenerationRequest,
-    Options,
     call_backend,
 )
 from esolangs.generation.template import TemplateLayout
@@ -48,11 +46,6 @@ from esolangs.runtime._validate import (
     check_width,
 )
 from esolangs.runtime.source_hints import with_hint
-from esolangs.settings import (
-    DialectSettings,
-    _settings_for,
-    dialect_options,
-)
 
 
 def generate(
@@ -62,7 +55,6 @@ def generate(
     width: int | None = None,
     balance: bool = False,
     scale: int | None = None,
-    settings: DialectSettings | None = None,
     catalog: "Catalog | None" = None,
 ) -> Artifact:
     """Return an immutable artifact that computes ``truth_table``.
@@ -72,7 +64,7 @@ def generate(
     run per input. Each run uses ``$`` or the language's marker and has the
     same length as its replacement. Use ``template.fill(bits)`` or
     ``Language(language).instantiate(template, bits)`` before calling ``run``.
-    Artifacts retain the language, source and settings, plus the raster
+    Artifacts retain the language and source, plus the raster
     scale when applicable.
 
     Args:
@@ -90,7 +82,6 @@ def generate(
             pixel area, then width.  Excludes ``width``.
         scale: Replicate pixels after layout for runtimes supporting raster
             scaling. None and 1 keep the native size.
-        settings: Dialect choices from ``describe(language).dialect_settings``.
 
     Raises:
         UnknownLanguageError: ``language`` is not registered.
@@ -108,13 +99,10 @@ def generate(
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
-    options = dialect_options(language, settings, catalog=catalog)
     resolved = catalog.resolve(language)
     artifact = _generate_checked(
         resolved,
         truth_table,
-        options,
-        settings,
         width=width,
         balance=balance,
         scale=scale,
@@ -126,21 +114,16 @@ def generate(
 def _generate_checked(
     resolved: str,
     truth_table: str,
-    options: dict[str, Scalar],
-    settings: DialectSettings | None,
     *,
     width: int | None,
     balance: bool,
     scale: int | None,
     catalog: Catalog,
 ) -> Artifact:
-    """Generate after explicit choices have been validated once."""
-    settings = _generation_settings(resolved, options, settings, catalog=catalog)
+    """Generate, recording a template's layout request."""
     artifact = _generate(
         resolved,
         truth_table,
-        options,
-        settings,
         width=width,
         balance=balance,
         scale=scale,
@@ -151,25 +134,9 @@ def _generate_checked(
     return artifact
 
 
-def _generation_settings(
-    name: str,
-    options: dict[str, Scalar],
-    settings: DialectSettings | None,
-    *,
-    catalog: Catalog,
-) -> DialectSettings | None:
-    """Retain all choices used to generate the source, validating added defaults."""
-    schema = catalog.languages[name].runtime.dialect_schema
-    if schema is not None and (choices := schema.defaults | options) != options:
-        return _settings_for(name, choices, catalog=catalog)
-    return settings
-
-
 def _generate(
     resolved: str,
     truth_table: str,
-    options: dict[str, Scalar],
-    settings: DialectSettings | None,
     *,
     width: int | None = None,
     balance: bool = False,
@@ -177,9 +144,8 @@ def _generate(
     catalog: Catalog,
     probes: TemplateProbes | None = None,
 ) -> Artifact:
-    """Render with validated dialect choices, including during layout probes."""
+    """Render, including during layout probes."""
     lang = catalog.languages[resolved]
-    schema = lang.runtime.dialect_schema
     check_flag(balance, "balance")
     if scale is not None:
         scale = check_scale(scale)
@@ -199,8 +165,6 @@ def _generate(
             _generate(
                 resolved,
                 truth_table,
-                options,
-                settings,
                 width=width,
                 balance=balance,
                 catalog=catalog,
@@ -230,13 +194,9 @@ def _generate(
         )
     truth_table = check_table_text(truth_table)
     if balance and not backend.balances_natively:
-        return _generate_balanced(
-            resolved, truth_table, options, settings, catalog=catalog, probes=probes
-        )
+        return _generate_balanced(resolved, truth_table, catalog=catalog, probes=probes)
     width = check_width(width)
-    request = GenerationRequest(
-        truth_table, None, _backend_options(schema, options), balance=balance
-    )
+    request = GenerationRequest(truth_table, None, balance=balance)
     inputs = request.truth_table.arity
     backend.check_arity(resolved, inputs)
 
@@ -266,7 +226,6 @@ def _generate(
             lang.id,
             resolved,
             inputs,
-            settings,
             catalog,
             probes=probes,
             generation_width=generation_width,
@@ -277,7 +236,6 @@ def _generate(
         return ProgramArtifact(
             generated,
             resolved,
-            settings=settings,
             scale=1 if lang.runtime.capabilities.supports_scale else None,
             input_arity=inputs,
         )
@@ -287,14 +245,13 @@ def _generate(
         return ProgramArtifact(
             _layout_compressed(generated, lang.id, wrap_width, catalog=catalog),
             resolved,
-            settings=settings,
             input_arity=inputs,
         )
     if not _has_backing_type(generated, str):
         raise ProgramError(f"{resolved}'s generator did not return text")
     text = str.__str__(generated)
     program = wrap_program(text, lang.id, wrap_width, catalog=catalog)
-    return ProgramArtifact(program, resolved, settings=settings, input_arity=inputs)
+    return ProgramArtifact(program, resolved, input_arity=inputs)
 
 
 def _build(
@@ -359,35 +316,21 @@ def _columns(program: GeneratedProgram) -> int:
     return grid_width(text) if _has_backing_type(text, str) else 0
 
 
-def _backend_options(
-    schema: DialectSchema | None, options: dict[str, Scalar]
-) -> Options:
-    """Return complete choices for the selected backend request."""
-    return Options(
-        tuple(((schema.defaults if schema is not None else {}) | options).items())
-    )
-
-
 def _generate_balanced(
     name: str,
     truth_table: str,
-    options: dict[str, Scalar],
-    settings: DialectSettings | None,
     *,
     catalog: Catalog,
     probes: TemplateProbes | None = None,
 ) -> Artifact:
     """Return ``generate(..., balance=True)``: the default, rebuilt squarest."""
-    default = _generate(
-        name, truth_table, options, settings, catalog=catalog, probes=probes
-    )
+    default = _generate(name, truth_table, catalog=catalog, probes=probes)
     source = default.source
     inputs = len(truth_table).bit_length() - 1
     lang = catalog.languages[name]
     backend = lang.backend
     assert backend is not None  # the default was generated above
     balancer = backend.layout.balance
-    choices = _backend_options(lang.runtime.dialect_schema, options)
     if isinstance(source, CompressedText):
         assert isinstance(default, ProgramArtifact)
         if balancer is None:
@@ -397,7 +340,7 @@ def _generate_balanced(
         else:
             result = call_backend(
                 balancer,
-                BalanceRequest(truth_table, source, choices),
+                BalanceRequest(truth_table, source),
             )
             if _has_backing_type(result, CompressedText):
                 balanced = _freeze_compressed(result)._inherit_limits(source.limits)  # noqa: SLF001
@@ -423,7 +366,7 @@ def _generate_balanced(
             return default
         result = call_backend(
             balancer,
-            BalanceRequest(truth_table, source, choices),
+            BalanceRequest(truth_table, source),
         )
         if not _has_backing_type(result, Raster):
             raise ProgramError(f"{name}'s balancer did not return a Raster")
@@ -436,7 +379,7 @@ def _generate_balanced(
             )
         text = call_backend(
             balancer,
-            BalanceRequest(truth_table, balance_source, choices),
+            BalanceRequest(truth_table, balance_source),
         )
         if _has_backing_type(text, TemplateLayout) and isinstance(
             default, TemplateArtifact
@@ -446,7 +389,6 @@ def _generate_balanced(
                 lang.id,
                 name,
                 default.bindings.inputs,
-                settings,
                 catalog,
                 probes=probes,
             )
@@ -454,7 +396,7 @@ def _generate_balanced(
             raise ProgramError(f"{name}'s template balancer did not return slots")
         if not _has_backing_type(text, str):
             raise ProgramError(f"{name}'s balancer did not return text")
-        return ProgramArtifact(text, name, settings=settings, input_arity=inputs)
+        return ProgramArtifact(text, name, input_arity=inputs)
     if isinstance(default, TemplateArtifact):
         return _balance_template(
             default,
@@ -466,6 +408,5 @@ def _generate_balanced(
     return ProgramArtifact(
         balance_program(source, lang.id, catalog=catalog),
         name,
-        settings=settings,
         input_arity=inputs,
     )

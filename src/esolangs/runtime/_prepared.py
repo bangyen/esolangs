@@ -5,10 +5,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import partial
-from types import FunctionType, ModuleType
+from types import ModuleType
 from typing import TYPE_CHECKING, Any, Self, cast
 
-from esolangs._dialect import Scalar
 from esolangs.artifacts import ProgramArtifact
 from esolangs.compressed import CompressedText
 from esolangs.exceptions import InterpreterLimitError
@@ -43,7 +42,6 @@ from esolangs.runtime._source import (
 )
 from esolangs.runtime._validate import _has_backing_type
 from esolangs.runtime.io import ScriptedIO, _scripted_io
-from esolangs.settings import DialectSettings, effective_settings
 
 if TYPE_CHECKING:
     from esolangs.runtime._definition import RuntimeSpec
@@ -54,37 +52,6 @@ def _runtime_reads_stdin(runtime: RuntimeSpec) -> bool:
     if runtime.completion_entrypoint is None:
         return runtime.reads_stdin
     return runtime.reads_stdin or not runtime.uses_native_plan
-
-
-def _scoped_dialect_defaults(
-    runtime: RuntimeSpec, module: ModuleType
-) -> dict[str, Scalar]:
-    schema = runtime.dialect_schema
-    if schema is None:
-        return {}
-    if runtime.completion_entrypoint is None:
-        return schema.defaults
-    plan = runtime.native_plan
-    if plan is None or not runtime.uses_native_plan:
-        runner = vars(module).get(str.__str__(runtime.completion_entrypoint))
-        if type(runner) is not FunctionType:
-            return {}
-        code = runner.__code__
-        end = code.co_argcount
-        start = max(min(2, end), code.co_posonlyargcount)
-        # A native runner receives source and IO positionally.
-        names = code.co_varnames[start : end + code.co_kwonlyargcount]
-        return {key: value for key, value in schema.defaults.items() if key in names}
-    original = plan.schema
-    if original is None or original is schema:
-        return {}
-    # Only keys already consumed by this interpreter belong in its options.
-    built_in = original.defaults
-    return {
-        key: value
-        for key, value in schema.defaults.items()
-        if key in built_in and value != built_in[key]
-    }
 
 
 def _artifact_input_frame(
@@ -106,9 +73,6 @@ class _PreparedRuntime:
         init=False, repr=False, compare=False
     )
     _code: Program | tuple[str, ...] = field(init=False, repr=False, compare=False)
-    _dialect_defaults: tuple[tuple[str, Scalar], ...] = field(
-        init=False, repr=False, compare=False
-    )
     _source_options: tuple[tuple[str, Any], ...] = field(
         init=False, repr=False, compare=False
     )
@@ -138,7 +102,6 @@ class _PreparedRuntime:
             runnable = ProgramArtifact(
                 source,
                 artifact.language,
-                settings=artifact.settings,
                 scale=artifact.scale,
                 input_arity=artifact.input_arity,
             )
@@ -158,18 +121,13 @@ class _PreparedRuntime:
             ExecutionContext(scale=self.artifact.scale),
             catalog=self.catalog,
         )
-        if artifact.settings is not None:
-            options.update(DialectSettings.options(artifact.settings))
         object.__setattr__(
             self, "_code", tuple(code) if isinstance(code, list) else code
         )
         object.__setattr__(self, "_source_options", tuple(options.items()))
 
     def _bind_module(self, module: ModuleType) -> None:
-        runtime = self.catalog.languages[self.language].runtime
-        defaults = _scoped_dialect_defaults(runtime, module)
         object.__setattr__(self, "_module", module)
-        object.__setattr__(self, "_dialect_defaults", tuple(defaults.items()))
 
     @property
     def language(self) -> str:
@@ -183,7 +141,7 @@ class _PreparedRuntime:
     def _options(
         self, *, seed: int | None = None, reproducible: bool = False
     ) -> dict[str, Any]:
-        return dict(self._dialect_defaults + self._source_options) | execution_options(
+        return dict(self._source_options) | execution_options(
             self.language,
             ExecutionContext(seed=seed, reproducible=reproducible),
             catalog=self.catalog,
@@ -278,21 +236,17 @@ class _PreparedRuntime:
 def _check_source_options(
     name: str,
     program: ProgramSource,
-    settings: DialectSettings | None,
     scale: int | None,
     *,
     catalog: Catalog,
     _loaded: ProgramArtifact[Program] | None = None,
-) -> tuple[DialectSettings | None, int | None]:
-    """Resolve explicit and retained choices before acquiring any streams."""
-    settings = (
-        effective_settings(name, program, settings, catalog=catalog)
-        if _loaded is None
-        else _loaded.settings
+) -> int | None:
+    """Resolve the explicit and retained scale before acquiring any streams."""
+    scale = effective_scale(
+        name, program if _loaded is None else _loaded, scale, catalog=catalog
     )
-    scale = effective_scale(name, program, scale, catalog=catalog)
     check_scale_for(name, scale, catalog=catalog)
-    return settings, scale
+    return scale
 
 
 def prepare_program[T: _PreparedRuntime](
@@ -300,7 +254,6 @@ def prepare_program[T: _PreparedRuntime](
     language: str,
     program: ProgramSource,
     *,
-    settings: DialectSettings | None = None,
     scale: int | None = None,
     catalog: Catalog | None = None,
     module_loader: Callable[..., ModuleType] = interpreter_module,
@@ -310,14 +263,11 @@ def prepare_program[T: _PreparedRuntime](
     program = anchor_program_source(program)
     catalog = get_catalog(catalog)
     name = catalog.resolve(language)
-    settings, scale = _check_source_options(
-        name, program, settings, scale, catalog=catalog
-    )
+    scale = _check_source_options(name, program, scale, catalog=catalog)
     return _prepare_checked_program(
         prepared_type,
         name,
         program,
-        settings=settings,
         scale=scale,
         catalog=catalog,
         module_loader=module_loader,
@@ -330,7 +280,6 @@ def _prepare_checked_program[T: _PreparedRuntime](
     name: str,
     program: ProgramSource,
     *,
-    settings: DialectSettings | None,
     scale: int | None,
     catalog: Catalog,
     module_loader: Callable[..., ModuleType] = interpreter_module,
@@ -343,19 +292,15 @@ def _prepare_checked_program[T: _PreparedRuntime](
         artifact = check_program(
             name,
             program,
-            settings=settings,
             catalog=catalog,
             preserve_compression=True,
-            _settings_validated=True,
         )
-    settings = artifact.settings
     scale = effective_scale(name, artifact, scale, catalog=catalog)
     check_scale_for(name, scale, catalog=catalog)
     prepared = prepared_type._from_checked(  # noqa: SLF001
         ProgramArtifact(
             artifact.source,
             name,
-            settings=settings,
             scale=scale,
             input_arity=artifact.input_arity,
         ),

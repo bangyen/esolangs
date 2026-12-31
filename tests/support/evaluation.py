@@ -44,7 +44,6 @@ from esolangs.runtime._validate import (
 )
 from esolangs.runtime.io import ScriptedIO
 from esolangs.runtime.source_hints import with_hint
-from esolangs.settings import DialectSettings, dialect_options, effective_settings
 from tests.support.execution import TIMEOUT_FLOOR, run_guard, termination_observed
 
 
@@ -167,7 +166,6 @@ def _iter_evaluate(
     max_output: int | None = None,
     max_memory: int | None = None,
     total_timeout: float | None = None,
-    settings: DialectSettings | None = None,
 ) -> Iterator[str]:
     """Yield answer bits in MSB-first row order without retaining the table.
 
@@ -177,13 +175,9 @@ def _iter_evaluate(
     A timeout never proves divergence. Paths load once; templates fill per row.
     ``max_output`` caps each isolated row in Unicode characters.
     ``max_memory`` caps Linux worker virtual address space in bytes.
-    Retained dialect choices apply to filling and execution; explicit ``settings``
-    overrides individual choices.
     """
     check_flag(isolated, "isolated")
     check_limits(max_output, max_memory, isolated=isolated)
-    settings = effective_settings(language, program, settings)
-    dialect_options(language, settings)
     started = monotonic()
     check_timeout(total_timeout)
     # Checked here, not only inside ``run``: the termination path drives the
@@ -216,7 +210,6 @@ def _iter_evaluate(
         deadline,
         isolated=isolated,
     )
-    settings = effective_settings(name, program, settings)
     if (
         isinstance(program, ProgramArtifact)
         and program.input_arity is not None
@@ -234,7 +227,6 @@ def _iter_evaluate(
         name,
         terminating=terminating,
         isolated=isolated,
-        settings=settings,
         scale=scale,
         max_output=max_output,
         max_memory=max_memory,
@@ -246,8 +238,6 @@ def _iter_evaluate(
         else None
     )
     instantiator = esolangs.Language(name).instantiate
-    if settings is not None:
-        instantiator = partial(instantiator, settings=settings)
     prepared: PreparedProgram | None = None
     for row in range(rows):
         bits = [(row >> (inputs - 1 - i)) & 1 for i in range(inputs)]
@@ -268,7 +258,6 @@ def _iter_evaluate(
                         PreparedProgram,
                         name,
                         source,
-                        settings=settings,
                         scale=scale,
                         bind_machine=True,
                     ),
@@ -340,7 +329,6 @@ def _row_answerer(
     *,
     terminating: bool,
     isolated: bool,
-    settings: DialectSettings | None,
     scale: int | None,
     max_output: int | None,
     max_memory: int | None,
@@ -371,7 +359,6 @@ def _row_answerer(
                             scale=scale,
                             max_output=max_output,
                             max_memory=max_memory,
-                            settings=settings,
                             io_factory=io_factory,
                         )
                     return esolangs.run(
@@ -385,7 +372,6 @@ def _row_answerer(
                         ),
                         isolated=isolated,
                         scale=scale,
-                        settings=settings,
                     ).unwrap()
 
                 result = (
@@ -425,7 +411,6 @@ def _row_answerer(
                 _artifact_source.check_program(name, source, stdin).source,
                 stdin,
                 cast("float", bound),
-                settings=settings,
                 max_output=max_output,
                 max_memory=max_memory,
             )
@@ -435,7 +420,6 @@ def _row_answerer(
                 source,
                 stdin,
                 bound,
-                settings=settings,
                 io_factory=io_factory,
                 prepared=prepared,
             )
@@ -456,7 +440,6 @@ def _evaluate(
     max_output: int | None = None,
     max_memory: int | None = None,
     total_timeout: float | None = None,
-    settings: DialectSettings | None = None,
 ) -> str:
     """Return the table computed over ``inputs`` bits, collecting ``_iter_evaluate``.
 
@@ -481,7 +464,6 @@ def _evaluate(
             max_output=max_output,
             max_memory=max_memory,
             total_timeout=total_timeout,
-            settings=settings,
         ):
             answers.append(answer)  # noqa: PERF402
     except EsolangError as exc:

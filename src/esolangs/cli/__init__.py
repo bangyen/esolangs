@@ -393,7 +393,6 @@ def _emit(
             png.write_source(
                 program,
                 artifact.language,
-                artifact.settings,
                 artifact.scale,
                 input_arity=artifact.input_arity,
             )
@@ -497,8 +496,6 @@ def _generate(rest: list[str]) -> None:
         artifact = _generate_checked(
             declaration.name,
             table,
-            {},
-            None,
             width=width,
             balance=balance,
             scale=scale or 1,
@@ -511,7 +508,6 @@ def _generate(rest: list[str]) -> None:
                 artifact,
                 row,
                 width=width,
-                settings=artifact.settings,
                 catalog=catalog,
             )
         program = artifact.source
@@ -612,20 +608,6 @@ def _generator_sentence(facts: LanguageInfo) -> str:
     return "; ".join(parts)
 
 
-def _settings_sentence(facts: LanguageInfo) -> str:
-    """Spell dialect choices as names and defaults, not a Python dict."""
-    settings = facts.dialect_settings
-    if not settings:
-        return "none"
-    rendered = []
-    for key, option in settings.items():
-        text = f"{key}={_printable(option['default'])}"
-        if option["choices"]:
-            text += f" (choices: {', '.join(map(_printable, option['choices']))})"
-        rendered.append(text)
-    return "; ".join(rendered)
-
-
 #: The facts ``describe`` lists under "details:", in order.
 _DETAIL_KEYS = (
     "source_kind",
@@ -707,7 +689,6 @@ def _describe(rest: list[str]) -> None:
         _display(f"input: {input_sentence}")
     _display(f"answer: {_answer_sentence(facts)}")
     _display(f"generator: {_generator_sentence(facts)}")
-    _display(f"settings: {_settings_sentence(facts)}")
     if operand is not None:
         _display(f"spec: esolangs describe --spec {operand}")
     _display()

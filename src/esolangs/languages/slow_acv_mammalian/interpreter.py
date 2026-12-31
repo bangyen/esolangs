@@ -43,8 +43,8 @@ from functools import partial
 from itertools import chain
 from typing import Any, NamedTuple
 
-from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS as _ARRAYS
-from esolangs.languages.slow_acv_mammalian.dialect import CELL_MODULUS, IO_MODULUS
+from esolangs.languages.slow_acv_mammalian.constants import ARRAYS as _ARRAYS
+from esolangs.languages.slow_acv_mammalian.constants import CELL_MODULUS, IO_MODULUS
 from esolangs.languages.slow_acv_mammalian.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main

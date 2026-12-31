@@ -20,7 +20,7 @@ from esolangs.runtime._lifecycle import HALTED_REPORT
 from esolangs.runtime._prepared import prepare_program
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import complete_vm
-from tests.support.pick import first, one_where
+from tests.support.pick import first
 from tests.support.reference import REFERENCE
 
 
@@ -75,10 +75,7 @@ def test_prepared_constructor_accepts_owner_spelling_and_refuses_invalid_types()
 
 
 @pytest.mark.parametrize("use_id", [False, True], ids=["alias", "id"])
-@pytest.mark.parametrize("retain_settings", [False, True], ids=["plain", "settings"])
-def test_prepared_constructor_refuses_foreign_ownership(
-    *, use_id: bool, retain_settings: bool
-) -> None:
+def test_prepared_constructor_refuses_foreign_ownership(*, use_id: bool) -> None:
     owner = esolangs.Language(REFERENCE)
     declaration = owner.catalog.languages[owner.name]
     renamed = replace(
@@ -90,8 +87,7 @@ def test_prepared_constructor_refuses_foreign_ownership(
     api = Catalog([renamed]).bind(owner.name)
     assert api.name == renamed.name
     assert api.run(api.from_source("+.")).unwrap().output == "\x01"
-    settings = owner.settings() if retain_settings else None
-    artifact = owner.from_source("+.", settings=settings)
+    artifact = owner.from_source("+.")
     assert owner.run(artifact).unwrap().output == "\x01"
     for use in (
         lambda: api.run(artifact).unwrap(),
@@ -359,200 +355,47 @@ def _check_prepared_factory_owns_state_and_input():
     assert second_io.getvalue() == "["
 
 
-def _check_prepared_source_options_and_lines_are_reused():
-    from esolangs._dialect import DialectSchema
+def _check_prepared_source_lines_are_reused():
     from esolangs.runtime._definition import LineSourcePolicy
 
     declaration = LANGUAGES[REFERENCE]
-    schema = DialectSchema(declaration.name, {"increment": (1, 2)}, {"increment": 1})
-    validated = []
-
-    def validate(increment=1):
-        validated.append(increment)
-
-    runtime = replace(
-        declaration.runtime,
-        source_policy=LineSourcePolicy(),
-        dialect=validate,
-        dialect_schema=schema,
-    )
+    runtime = replace(declaration.runtime, source_policy=LineSourcePolicy())
     catalog = Catalog([replace(declaration, runtime=runtime)])
     module = ModuleType("prepared_source_control")
 
-    def execute(lines, io, increment):
+    def execute(lines, io):
         assert lines.pop() == "last"
-        io.print_str(lines.pop() * increment)
+        io.print_str(lines.pop())
         return HALTED_REPORT
 
     setattr(module, runtime.completion_entrypoint, execute)
-    api = esolangs.Language(REFERENCE, catalog=catalog)
-    settings = api.settings(increment=2)
-    validated.clear()
     prepared = prepare_program(
         esolangs.PreparedProgram,
         REFERENCE,
         "first\r\nlast\r\n",
-        settings=settings,
         catalog=catalog,
         module_loader=lambda *_args, **_kwargs: module,
     )
-    assert validated == [2]
-    validated.clear()
-    assert prepared.run().unwrap().output == "firstfirst"
-    assert prepared.run().unwrap().output == "firstfirst"
-    assert validated == []
+    assert prepared.run().unwrap().output == "first"
+    assert prepared.run().unwrap().output == "first"
 
 
-def _check_prepared_dialect_validates_distinct_options_once() -> None:
-    found = one_where(lambda info: "rotation" in info.dialect_settings)
-    if not found:  # no language has the setting this check runs on
-        return
-    name = found[0]
-    declaration = LANGUAGES[name]
-    calls = []
-    once = False
-    repeated = esolangs.ProgramError("rotation already validated")
-
-    def validate(rotation="backward"):
-        calls.append(rotation)
-        if once and len(calls) > 1:
-            raise repeated
-
-    runtime = replace(declaration.runtime, dialect=validate)
-    api = Catalog([replace(declaration, runtime=runtime)]).bind(name)
-    settings = api.settings(rotation="forward")
-    document = api.to_json(",,", settings=settings)
-    restored = api.from_json(document)
-    once = True
-    for perform in (
-        lambda: api.prepare(restored).run(stdin="A").unwrap().output,
-        lambda: (
-            esolangs.PreparedProgram(restored, api.catalog)
-            .run(stdin="A")
-            .unwrap()
-            .output
-        ),
-        lambda: api.run(restored, stdin="A").unwrap().output,
-        lambda: (
-            api.run(restored, stdin="A", limits=esolangs.ExecutionLimits(max_steps=2))
-            .unwrap()
-            .output
-        ),
-        lambda: complete_vm(api.make_vm(restored, stdin="A"), max_steps=2),
-    ):
-        calls.clear()
-        assert perform() == "A"
-        assert calls == ["forward"]
-
-    class Untouched:
-        def read(self):
-            pytest.fail("an unsupported isolated scope accessed stdin or source")
-
-    calls.clear()
-    with pytest.raises(esolangs.ArgumentError, match="installed catalog"):
-        api.run(
-            Untouched(), stdin=Untouched(), settings=settings, isolated=True
-        ).unwrap()
-    assert not calls
-
-    schema = runtime.dialect_schema
-    assert schema is not None
-    extended = esolangs.DialectSchema(
-        name,
-        schema.choices | {"approval": ("recorded",)},
-        schema.defaults | {"approval": "recorded"},
-    )
-    checked = []
-    refusal = esolangs.ArgumentError("effective options refused")
-
-    def distinguish(**choices):
-        checked.append(choices)
-        if "approval" in choices:
-            raise refusal
-
-    configured = replace(runtime, dialect=distinguish, dialect_schema=extended)
-    scoped = Catalog([replace(declaration, runtime=configured)]).bind(name)
-    partial = scoped.settings(rotation="forward")
-    checked.clear()
-    source = StringIO(",,")
-    with pytest.raises(esolangs.ArgumentError) as raised:
-        scoped.prepare(source, settings=partial)
-    assert raised.value is refusal
-    assert checked == [
-        {"rotation": "forward"},
-        {"rotation": "forward", "approval": "recorded"},
-    ]
-    assert source.tell() == 2
-
-
-def _check_relative_source_precedes_dialect_callbacks(tmp_path, monkeypatch):
+def _check_relative_source_resolves_once(tmp_path, monkeypatch):
     caller, other = tmp_path / "caller", tmp_path / "other"
     caller.mkdir()
     other.mkdir()
     (caller / "program").write_text("+.")
     (other / "program").write_text("++.")
-    (other / "absent").write_text("++.")
-    declaration = LANGUAGES[REFERENCE]
-    schema = esolangs.DialectSchema(REFERENCE, {"mode": ("move",)}, {"mode": "move"})
-    armed = False
+    api = esolangs.Language(REFERENCE)
 
-    def validate(mode="move"):
-        if armed and mode == "move":
-            monkeypatch.chdir(other)
-
-    runtime = replace(declaration.runtime, dialect=validate, dialect_schema=schema)
-    api = Catalog([replace(declaration, runtime=runtime)]).bind(REFERENCE)
-    settings = api.settings()
-    armed = True
-
-    class Source:
+    class RedirectingSource:
         calls = 0
 
         def __fspath__(self) -> str:
-            assert Path.cwd().samefile(other)  # Validation precedes path binding.
+            monkeypatch.chdir(other)
             self.calls += 1
             return "program"
 
-    def exported(source):
-        path = caller / "export"
-        api.to_file(source, path, settings=settings)
-        return path.read_text()
-
-    for route, expected in (
-        (lambda source: api.from_file(source, settings=settings).source, "+."),
-        (lambda source: api.run(source, settings=settings).unwrap().output, "\x01"),
-        (
-            lambda source: api.prepare(source, settings=settings).run().unwrap().output,
-            "\x01",
-        ),
-        (
-            lambda source: api.from_json(api.to_json(source, settings=settings)).source,
-            "+.",
-        ),
-        (exported, "+."),
-    ):
-        monkeypatch.chdir(caller)
-        provider = Source()
-        assert route(provider) == expected
-        assert provider.calls == 1
-        monkeypatch.chdir(caller)
-        assert route(caller / "program") == expected
-
-    monkeypatch.chdir(caller)
-    assert api.from_file("program", settings=settings).source == "+."
-    monkeypatch.chdir(caller)
-    with pytest.raises(
-        esolangs.ProgramNotFoundError, match=r"cannot read absent:"
-    ) as missing:
-        api.from_file("absent", settings=settings)
-    assert missing.value.__cause__.filename == "absent"
-
-    class RedirectingSource(Source):
-        def __fspath__(self) -> str:
-            monkeypatch.chdir(other)
-            return super().__fspath__()
-
-    armed = False
     for route in (api.from_file, api.prepare):
         monkeypatch.chdir(caller)
         provider = RedirectingSource()
@@ -573,14 +416,13 @@ def test_prepared_invocations_own_source_state_and_randomness(monkeypatch, tmp_p
         _check_preparation_timeout(patch)
     _check_outcomes_are_the_internal_boundary(monkeypatch)
     _check_prepared_factory_owns_state_and_input()
-    _check_prepared_source_options_and_lines_are_reused()
-    _check_prepared_dialect_validates_distinct_options_once()
+    _check_prepared_source_lines_are_reused()
     _check_preparation_consumes_source_once_and_keeps_fresh_invocations()
     _check_prepared_isolation_preserves_the_same_observation()
     _check_prepared_failures_retain_partial_observations()
     _check_preparation_resets_seeded_randomness_for_each_invocation()
     with monkeypatch.context() as paths:
-        _check_relative_source_precedes_dialect_callbacks(tmp_path, paths)
+        _check_relative_source_resolves_once(tmp_path, paths)
 
 
 @pytest.mark.parametrize("max_steps", [None, 2])

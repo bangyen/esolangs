@@ -10,14 +10,12 @@ from esolangs.runtime._program import Program
 from esolangs.runtime._source import _SourcePath, source_for
 from esolangs.runtime._validate import _has_backing_type, check_flag
 from esolangs.runtime.source_hints import source_read_error
-from esolangs.settings import DialectSettings, dialect_options, effective_settings
 
 
 def from_source(
     language: str,
     source: Program,
     *,
-    settings: DialectSettings | None = None,
     catalog: "Catalog | None" = None,
 ) -> ProgramArtifact[Program]:
     """Declare runnable source, including text that resembles a filename.
@@ -29,7 +27,6 @@ def from_source(
         TemplateError: Source is an unfilled template.
         ProgramError: Source has an unsupported type or does not match the
             language's source kind.
-        ArgumentError: Dialect settings are invalid for this language.
     """
     from esolangs.registry._catalog import get_catalog
 
@@ -40,8 +37,7 @@ def from_source(
             f"from_source takes source, not a {source.language} artifact; "
             "pass its .source"
         )
-    retained = effective_settings(name, source, settings, catalog=catalog)
-    artifact = ProgramArtifact(source, name, settings=retained)
+    artifact = ProgramArtifact(source, name)
     source_for(name, artifact.source, catalog=catalog, preserve_compression=True)
     return bind_catalog(artifact, catalog)
 
@@ -50,7 +46,6 @@ def from_file(
     language: str,
     path: "str | PathLike[str]",
     *,
-    settings: DialectSettings | None = None,
     normalize: bool = False,
     catalog: "Catalog | None" = None,
 ) -> ProgramArtifact[Program]:
@@ -63,7 +58,7 @@ def from_file(
 
     Raises:
         UnknownLanguageError: ``language`` is not registered.
-        ArgumentError: Settings or the path argument are invalid.
+        ArgumentError: The path argument is invalid.
         ProgramNotFoundError: The source file does not exist.
         ProgramError: Source cannot be decoded or belongs to another language.
         MissingDependencyError: PNG loading needs the image extra.
@@ -74,7 +69,6 @@ def from_file(
     catalog = get_catalog(catalog)
     name = catalog.resolve(language)
     check_flag(normalize, "normalize")
-    dialect_options(name, settings, catalog=catalog)
     try:
         source = captured.bind()
     except EsolangError:
@@ -84,7 +78,6 @@ def from_file(
     artifact = read_source_artifact(
         name,
         source,
-        settings=settings,
         catalog=catalog,
         normalize=normalize,
         preserve_compression=True,

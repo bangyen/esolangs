@@ -22,7 +22,7 @@ from collections.abc import Callable, Container, Iterable, Sequence
 
 from esolangs.generation.helpers import _ASCII_ZERO
 from esolangs.generation.machine import Machine
-from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS as _ARRAYS
+from esolangs.languages.slow_acv_mammalian.constants import ARRAYS as _ARRAYS
 
 _MODULUS, _IO = 256, 255
 #: An even slot is five tokens and a SEED for each earlier state, 16 at most.

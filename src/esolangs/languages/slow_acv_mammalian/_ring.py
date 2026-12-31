@@ -11,7 +11,7 @@ from collections.abc import Sequence
 
 from esolangs.generation.projection import WeightedLookup
 from esolangs.languages.slow_acv_mammalian._sums import DOUBLE, Sum, answers
-from esolangs.languages.slow_acv_mammalian.dialect import (
+from esolangs.languages.slow_acv_mammalian.constants import (
     ARRAYS,
     CELL_MODULUS,
     IO_MODULUS,

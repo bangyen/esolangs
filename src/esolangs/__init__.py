@@ -5,14 +5,13 @@ prepare for repeated invocations. Use from_source to declare an artifact.
 Generated artifacts bind or evaluate one row. The low-level Boolean
 adapters encode_inputs and read_answer expose the language's I/O convention.
 Use list_languages and describe to inspect the catalog. Language binds a
-catalog and dialect. Serialization lives in esolangs.serialization,
+catalog. Serialization lives in esolangs.serialization,
 construction decisions in esolangs.planning and declarations in esolangs.registry.
 """
 
 import importlib
 from typing import TYPE_CHECKING
 
-from esolangs._dialect import DialectSchema, DialectSettings
 from esolangs.artifacts import (
     Artifact,
     BooleanEvaluation,
@@ -104,8 +103,6 @@ __all__ = [
     "Artifact",
     "BooleanEvaluation",
     "CompressedText",
-    "DialectSchema",
-    "DialectSettings",
     "EsolangError",
     "ExecutionBudgetError",
     "ExecutionCapError",

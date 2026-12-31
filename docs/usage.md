@@ -84,12 +84,12 @@ assert esolangs.read_answer("Piet", esolangs.run("Piet", raster, stdin=stdin).un
 
 ### Saving and loading artifacts
 
-A generated artifact retains its language, settings, and applicable scale
+A generated artifact retains its language and applicable scale
 and input arity. `evaluate` checks the row against a retained arity and
 uses its owning catalog unless you pass `catalog=`. See [Templates](#templates)
 for artifacts with inputs embedded in source.
 
-Use `to_json` and `from_json` to retain settings and template bindings.
+Use `to_json` and `from_json` to retain input arity and template bindings.
 Native exports contain the program and, for PNG, raster metadata.
 Export templates after filling them.
 
@@ -101,7 +101,7 @@ from esolangs.serialization import from_json, to_file, to_json
 to_file("brainfuck", program, "xor.bf")  # native source
 esolangs.run("brainfuck", Path("xor.bf"), stdin="01")  # a str would be source
 esolangs.Language("brainfuck").from_file("xor.bf")  # back to an artifact
-text = to_json("brainfuck", program)  # JSON keeps settings
+text = to_json("brainfuck", program)  # JSON keeps the input arity
 from_json("brainfuck", text)  # takes the JSON text, not a path
 ```
 
@@ -289,18 +289,6 @@ layout. Rendering more than 2^28 pixels raises `ArgumentError`.
   native images whose blocks also fit a larger grid. Its committed example
   uses 80-pixel codels (560×160).
 
-### Dialect settings
-
-`describe(language).dialect_settings` lists a language's choices and
-defaults; no registered language has one now. Create overrides with
-`esolangs.Language(name).settings(...)`, then pass
-them as `settings=` to `generate`, `run` or `make_debugger`. The CLI has no
-settings options since 3.0.0.
-
-Generated artifacts retain dialect defaults and overrides. Explicit
-`settings=` can add choices. A conflicting choice raises `ProgramError`.
-Pass `.source` to run the payload with a different dialect.
-
 ## Execution and debugging
 
 ### Bounded execution
@@ -472,8 +460,6 @@ Types:
 - `esolangs.Artifact` -- `ProgramArtifact[Program] | TemplateArtifact`
 - `esolangs.BooleanEvaluation` -- answer bit as `read_answer` spells it, the observed IO, and any proof
 - `esolangs.CompressedText` -- validated UTF-8 gzip source; len counts expanded characters
-- `esolangs.DialectSchema` -- a language's enumerated choices and defaults, frozen at declaration
-- `esolangs.DialectSettings` -- validated overrides bound to one language schema
 - `esolangs.ExecutionLimits` -- deadlines and resource caps for a program invocation
 - `esolangs.ExecutionOutcome` -- one completed result or failed observation, retaining its original error
 - `esolangs.ExecutionResult` -- output, stdin usage and explicit completion evidence
@@ -482,7 +468,7 @@ Types:
 - `esolangs.LanguageInfo` -- what `describe` returns
 - `esolangs.PreparedProgram` -- loaded source and bound runtime; every invocation owns its IO and RNG
 - `esolangs.Program` -- `str | Raster | CompressedText`
-- `esolangs.ProgramArtifact` -- runnable source with its language and retained dialect choices
+- `esolangs.ProgramArtifact` -- runnable source with its language, scale and input arity
 - `esolangs.ProgramSource` -- `Program | Artifact | bytes | PathLike[str] | IO[str] | IO[bytes]`
 - `esolangs.Raster` -- an immutable 8-bit RGB image source, stored row by row
 - `esolangs.TemplateArtifact` -- text with explicit input bindings; never runnable source
@@ -564,9 +550,16 @@ return `ProgramArtifact | TemplateArtifact`, `instantiate` returns a runnable
 `ProgramArtifact`, and `run` returns `ExecutionResult`. `Language` methods use
 these same defaults. Template constructors and portable records require `spans`.
 Checked replay uses a supplied or retained width to match width-specific builds.
-Saved integer dialect settings use tagged hexadecimal values. Gzip records require `limits`
-(which may be null). Version-1 PNG source tags require `language`, `settings`,
-and `scale` keys, which may hold null values. Version 1 is the supported tag version.
+Gzip records require `limits` (which may be null). Version-1 PNG source tags
+require `language` and `scale` keys, which may hold null values. Version 1 is
+the supported tag version.
+
+Version 3.0 removes dialect settings: each language has one reading.
+`settings=`, `Language(name, dialect=...)`, `Language.settings`,
+`DialectSchema`, `DialectSettings`, `describe(...).dialect_settings` and the
+CLI's `--settings`/`--set` are gone. Portable JSON and PNG tags still write
+`"settings": null` for 2.x readers. A saved record whose `settings` is null,
+`{}` or missing loads; one carrying choices is refused.
 
 The 1.x source facade is removed. Retain artifacts through generation, filling
 and execution; use `.source` for native measurements and portable JSON to
@@ -586,9 +579,7 @@ for checked template binding.
 In 2.5, replace `execute(...)` with `run(...)` and a raising `run(...)` with
 `run(...).unwrap()`. Use `language.plan_generation(table)` for a
 `Ready` decision with `.build()` or an `Unsupported` decision with `.reason`
-and `.cap`. Planning constructs the artifact once. Bind dialect defaults with
-`Language(name, dialect=settings)` or `catalog.bind(name, dialect=settings)`;
-an artifact's retained choices override them.
+and `.cap`. Planning constructs the artifact once.
 
 The public API includes the package exports, `__version__`, debugger,
 serialization, planning, and the registry's `Catalog` and `LanguageDeclaration`.

@@ -21,22 +21,20 @@ from tests.support.witness_tables import narrow_automaton, parity, row_bits
 
 
 def generator_for(language: str):
-    """Bind default dialect choices while exercising the typed backend."""
+    """Exercise the typed backend."""
     from functools import wraps
 
-    from esolangs.generation.requests import GenerationRequest, Options
+    from esolangs.generation.requests import GenerationRequest
     from esolangs.generation.template import TemplateLayout
     from esolangs.registry import LANGUAGES
 
     lang = LANGUAGES[resolve(language)]
     assert lang.backend is not None
     operation = lang.backend.generate
-    schema = lang.runtime.dialect_schema
-    options = Options(tuple(schema.defaults.items())) if schema else Options()
 
     @wraps(operation)
     def emit(table: str):
-        program = operation(GenerationRequest(table, options=options))
+        program = operation(GenerationRequest(table))
         return program.source if isinstance(program, TemplateLayout) else program
 
     return emit

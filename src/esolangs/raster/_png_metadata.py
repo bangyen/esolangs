@@ -10,7 +10,6 @@ from json import JSONDecoder
 from json.encoder import encode_basestring_ascii
 from typing import TYPE_CHECKING, Any
 
-from esolangs._dialect import DialectSettings
 from esolangs.exceptions import ArgumentError, ProgramError
 from esolangs.outcomes import _is_acquisition_failure, _track_acquisition_failures
 from esolangs.raster._png_chunks import _SIGNATURE, _backing_bytes, _chunks
@@ -54,9 +53,16 @@ def _check_version(metadata: dict[str, Any]) -> None:
 
 
 def check_source_fields(metadata: dict[str, Any]) -> None:
-    """Require the claims present on every source tag, including null values."""
-    if not {"language", "settings", "scale"} <= metadata.keys():
-        raise ValueError("esolangs PNG metadata requires language, settings and scale")
+    """Require the claims present on every source tag, including null values.
+
+    ``settings`` is written null for 2.x readers; a tag may omit it, and one
+    carrying dialect choices is refused.
+    """
+    from esolangs.artifacts import check_no_settings
+
+    if not {"language", "scale"} <= metadata.keys():
+        raise ValueError("esolangs PNG metadata requires language and scale")
+    check_no_settings(metadata.get("settings"))
 
 
 def read_metadata(data: Buffer) -> dict[str, Any] | None:
@@ -206,37 +212,10 @@ def _check_png_owner(
         )
 
 
-def _check_retained_settings(
-    saved: Any, requested: Any, owner: str | None, *, catalog: Catalog | None
-) -> None:
-    from esolangs.settings import _decode_settings_choices, _settings_for
-
-    if owner is None:
-        raise ValueError("stored PNG settings need a language to apply to")
-    choices = _decode_settings_choices(saved)
-    if any(type(value) not in (int, str) for value in choices.values()):
-        raise ValueError("stored PNG settings must be integer or string choices")
-    if requested is not None and choices == _decode_settings_choices(requested):
-        # Explicit settings already passed the catalog validator.
-        return
-    if catalog is not None:
-        schema = catalog.languages[owner].runtime.dialect_schema
-        if schema is not None and requested is None:
-            _settings_for(owner, choices, catalog=catalog)
-        elif schema is not None:
-            schema.validate(choices)
-        elif choices:
-            raise ValueError(f"{display_label(owner)} declares no PNG dialect settings")
-    if requested is not None:
-        raise ValueError("conflicting PNG settings")
-
-
 def _missing_claims(
     stored: dict[str, Any], requested: dict[str, Any], *, catalog: Catalog | None
 ) -> dict[str, Any]:
-    owner = _retained_owner(
-        stored.get("language"), requested["language"], catalog=catalog
-    )
+    _retained_owner(stored.get("language"), requested["language"], catalog=catalog)
     for key in ("scale", "input_arity"):
         value = stored.get(key)
         if value is None and (key == "scale" or key not in stored):
@@ -245,10 +224,6 @@ def _missing_claims(
             raise ValueError(f"stored PNG {key} must be a positive integer")
         if requested.get(key) not in (None, value):
             raise ValueError(f"conflicting PNG {key}")
-    if (settings := stored.get("settings")) is not None:
-        _check_retained_settings(
-            settings, requested["settings"], owner, catalog=catalog
-        )
     return {
         key: value
         for key, value in requested.items()
@@ -288,16 +263,13 @@ def _attach_metadata(
 def attach_source_metadata(
     data: Buffer,
     language: str | None,
-    settings: DialectSettings | None,
     scale: int | None,
     *,
     input_arity: int | None = None,
     catalog: Catalog | None = None,
 ) -> bytes:
-    """Add absent source claims to PNG, checking settings in a supplied catalog."""
-    claims = _source_claims(
-        language, settings, scale, input_arity=input_arity, catalog=catalog
-    )
+    """Add absent source claims to PNG, checking the owner in a supplied catalog."""
+    claims = _source_claims(language, scale, input_arity=input_arity, catalog=catalog)
     if claims is None:
         return _backing_bytes(data)
     return _attach_metadata(data, claims, catalog=catalog)
@@ -305,7 +277,6 @@ def attach_source_metadata(
 
 def _source_claims(
     language: str | None,
-    settings: DialectSettings | None,
     scale: int | None,
     *,
     input_arity: int | None,
@@ -316,7 +287,7 @@ def _source_claims(
         from esolangs.registry._catalog import get_catalog
 
         catalog = get_catalog(catalog)
-    if language is None and settings is None and scale is None and input_arity is None:
+    if language is None and scale is None and input_arity is None:
         return None
     if language is not None:
         if not _has_backing_type(language, str):
@@ -324,46 +295,17 @@ def _source_claims(
         language = str.__str__(language)
         if not language.strip():
             raise ArgumentError("PNG language must be nonblank")
-    if settings is not None:
-        if not _has_backing_type(settings, DialectSettings):
-            raise ArgumentError("settings must be a DialectSettings or None")
-        owner = settings._schema.language  # noqa: SLF001
-        spelling = owner if language is None else language
-        if catalog is not None or spelling != owner:
-            # An alias outside the owner's spelling needs its declared catalog.
-            from esolangs.registry._catalog import _folded_spelling, get_catalog
-
-            claimed = (
-                owner
-                if catalog is None
-                and _folded_spelling(spelling) == _folded_spelling(owner)
-                else get_catalog(catalog).resolve(spelling)
-            )
-            if claimed != owner:
-                raise ArgumentError(
-                    f"dialect settings belong to {display_label(owner)}, "
-                    f"not {display_label(claimed)}"
-                )
-        language = owner
-    elif catalog is not None and language is not None:
+    if catalog is not None and language is not None:
         language = catalog.resolve(language)
     metadata: dict[str, Any] = {
         "version": 1,
         "language": language,
-        "settings": None
-        if settings is None
-        else {
-            key: {"integer": hex(value)} if type(value) is int else value
-            for key, value in settings._items  # noqa: SLF001
-        },
+        # Always null: 2.x readers require the claim.
+        "settings": None,
         "scale": None if scale is None else check_scale(scale),
     }
     if input_arity is not None:
         metadata["input_arity"] = check_input_arity(input_arity)
     if catalog is not None and language is not None:
         _check_png_owner(language, catalog, error_type=ArgumentError)
-        if settings is not None:
-            from esolangs.settings import dialect_options
-
-            dialect_options(language, settings, catalog=catalog)
     return metadata

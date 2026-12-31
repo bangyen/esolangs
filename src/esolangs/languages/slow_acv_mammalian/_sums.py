@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from functools import cache
 from itertools import pairwise
 
-from esolangs.languages.slow_acv_mammalian.dialect import (
+from esolangs.languages.slow_acv_mammalian.constants import (
     ARRAYS,
     CELL_MODULUS,
     IO_MODULUS,

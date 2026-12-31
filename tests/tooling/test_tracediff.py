@@ -80,24 +80,6 @@ def test_artifact_and_source_traces_match_for_split_grids():
         module, (program.source, stdin), frozenset(), **options
     )
 
-    name = next(name for name, lang in LANGUAGES.items() if lang.runtime.dialect_schema)
-    runtime = LANGUAGES[name].runtime
-    key, values = next(iter(runtime.dialect_schema.choices.items()))
-    choice = next(
-        value for value in values if value != runtime.dialect_schema.defaults[key]
-    )
-    settings = esolangs.Language(name).settings(**{key: choice})
-    record = esolangs.ProgramArtifact("source", name, settings=settings)
-    runtime = replace(runtime, machine_preparation="bind_probe")
-    capture = SimpleNamespace(
-        bind_probe=lambda source, bound: lambda _io: (source, bound)
-    )
-    body, bound = tracediff._machine(
-        capture, record, tracediff.ScriptedIO(), runtime=runtime
-    )
-    assert body == (record.source.splitlines() if runtime.split else record.source)
-    assert bound == settings.options()
-
 
 @pytest.mark.medium
 def test_a_copy_matches_and_a_mutant_is_caught(tmp_path: Path) -> None:

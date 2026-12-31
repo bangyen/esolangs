@@ -675,7 +675,7 @@ def test_worker_requires_the_complete_request(monkeypatch, capsys):
     encoded = json.dumps(request)
     for malformed in (
         encoded.replace('"language":', '"language":"ignored","language":', 1),
-        json.dumps({**request, "settings": {"key": 1}}).replace(
+        json.dumps({**request, "obsolete": {"key": 1}}).replace(
             '"key": 1', '"key":1,"key":2'
         ),
     ):
@@ -727,22 +727,10 @@ def test_worker_requires_the_complete_request(monkeypatch, capsys):
         "language": (0,),
         "stdin": ([],),
         "program": ([],),
-        "settings": ([],),
-        "integer_settings": ({}, [1], ["missing"]),
     }
     patches = [{key: value} for key, values in invalid.items() for value in values]
     patches += [
         {"raster": True, "compressed": True},
-        {"settings": {"cell_modulus": 256}},
-        {
-            "settings": {"cell_modulus": "0x100"},
-            "integer_settings": ["cell_modulus", "cell_modulus"],
-        },
-        {"settings": {"cell_modulus": "256"}, "integer_settings": ["cell_modulus"]},
-        *(
-            {"settings": {"cell_modulus": value}, "integer_settings": ["cell_modulus"]}
-            for value in ("0x0100", "0x1_00", "0x100 ")
-        ),
         *(
             {key: value, f"integer_{key}": True}
             for key in ("seed", "max_output", "max_steps")

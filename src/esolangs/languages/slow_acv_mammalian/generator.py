@@ -53,7 +53,7 @@ from esolangs.languages.slow_acv_mammalian._sums import (
     counted,
 )
 from esolangs.languages.slow_acv_mammalian._walk import walk
-from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS
+from esolangs.languages.slow_acv_mammalian.constants import ARRAYS
 from esolangs.runtime._program import Program
 
 __all__ = ["slow_acv_mammalian"]

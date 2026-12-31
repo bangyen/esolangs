@@ -32,7 +32,6 @@ from esolangs.runtime.source_hints import (
     display_label,
     with_hint,
 )
-from esolangs.settings import dialect_options
 
 
 def invoke[T](
@@ -240,5 +239,4 @@ def execution_options(
                 ArgumentError(str(exc)),
                 ("use a supported seed value, for example the integer seed=0"),
             ) from exc
-    options.update(dialect_options(name, context.settings, catalog=catalog))
     return options

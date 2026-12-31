@@ -9,7 +9,6 @@ from contextlib import ExitStack
 from os import fsdecode, fsencode, fspath
 from typing import TYPE_CHECKING, Any, cast
 
-from esolangs._dialect import DialectSettings
 from esolangs.exceptions import (
     EsolangError,
     MissingDependencyError,
@@ -377,7 +376,6 @@ def _write_grey_rgb(rows: tuple[bytes, ...]) -> bytes:
 def write_source(
     pixels: Rows | Raster,
     language: str | None,
-    settings: DialectSettings | None,
     scale: int | None,
     *,
     input_arity: int | None = None,
@@ -388,7 +386,7 @@ def write_source(
 
     try:
         claims = _source_claims(
-            language, settings, scale, input_arity=input_arity, catalog=catalog
+            language, scale, input_arity=input_arity, catalog=catalog
         )
         image = (
             Raster.to_png(pixels)

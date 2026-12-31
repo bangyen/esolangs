@@ -271,15 +271,10 @@ def _baseline(
         check=True,
         timeout=_remaining(deadline),
     )
-    # A setting the catalog has since retired is now its one fixed reading: the
-    # SLOW ACV MAMMALIAN moduli left at their defaults, 256 and 255.
+    # Dialect settings were removed in 3.0.0; a baseline's default choices are
+    # now each language's one fixed reading.
     document = json.loads(generated.stdout)
-    schema = LANGUAGES[language].runtime.dialect_schema
-    known = schema.choices.keys() if schema else ()
-    if isinstance(document.get("settings"), dict):
-        document["settings"] = {
-            key: value for key, value in document["settings"].items() if key in known
-        }
+    document["settings"] = None
     return serialization.from_json(language, json.dumps(document))
 
 

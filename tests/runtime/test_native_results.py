@@ -69,7 +69,6 @@ def test_native_driver_reports_completion(language):
             # Retain distinct wire encodings and raw calls with other options.
             not isinstance(sample, str)
             or not isinstance(source.source, str)
-            or source.settings is not None
             or source.scale is not None
             or lang.runtime.random
         )

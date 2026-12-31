@@ -78,7 +78,6 @@ from esolangs.runtime._vm_adapter import (
 )
 from esolangs.runtime._vm_protocol import VM, _check_driver, _check_driver_fields
 from esolangs.runtime.io import ScriptedIO
-from esolangs.settings import DialectSettings
 
 
 def complete_vm(vm: VM, max_steps: int | None = 100_000) -> str:
@@ -209,7 +208,6 @@ def _make_vm(
     *,
     stdin: InputSource = "",
     seed: int | None = None,
-    settings: DialectSettings | None = None,
     scale: int | None = None,
     catalog: Catalog | None = None,
     io_factory: Callable[[InputSource], ScriptedIO] = ScriptedIO,
@@ -223,9 +221,7 @@ def _make_vm(
     catalog = get_catalog(catalog)
     name = catalog.resolve(language)
     if prepared is None:
-        settings, scale = _check_source_options(
-            name, program, settings, scale, catalog=catalog
-        )
+        scale = _check_source_options(name, program, scale, catalog=catalog)
     seed = check_seed(seed)
     check_seed_for(name, seed, catalog=catalog)
     return _make_checked_vm(
@@ -234,7 +230,6 @@ def _make_vm(
         stdin=check_input(stdin)
         if _runtime_reads_stdin(catalog.languages[name].runtime)
         else "",
-        settings=settings,
         scale=scale,
         seed=seed,
         catalog=catalog,
@@ -249,7 +244,6 @@ def _make_checked_vm(
     *,
     stdin: CheckedInput,
     seed: int | None,
-    settings: DialectSettings | None,
     scale: int | None,
     catalog: Catalog,
     io_factory: Callable[[InputSource], ScriptedIO],
@@ -262,7 +256,6 @@ def _make_checked_vm(
             _PreparedRuntime,
             name,
             program,
-            settings=settings,
             scale=scale,
             catalog=catalog,
             module_loader=interpreter_module,
@@ -289,7 +282,6 @@ def make_vm(
     *,
     stdin: InputSource = "",
     seed: int | None = None,
-    settings: DialectSettings | None = None,
     scale: int | None = None,
     catalog: Catalog | None = None,
 ) -> VM:
@@ -308,15 +300,14 @@ def make_vm(
         UnknownLanguageError: ``language`` is not registered.
         ProgramError: The program does not load, as for :func:`esolangs.run`.
         TemplateError: ``program`` is an unfilled template.
-        ArgumentError: ``stdin``, ``seed``, ``scale`` or ``settings`` is
-            invalid, as :func:`esolangs.run` checks them.
+        ArgumentError: ``stdin``, ``seed`` or ``scale`` is invalid, as
+            :func:`esolangs.run` checks them.
     """
     return _make_vm(
         language,
         program,
         stdin=stdin,
         scale=scale,
-        settings=settings,
         seed=seed,
         catalog=catalog,
     )

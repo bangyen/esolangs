@@ -11,7 +11,6 @@ from esolangs.registry._contracts import (
     StateModel,
     WidthEffect,
 )
-from esolangs.settings import DialectOption
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,7 +23,6 @@ class LanguageInfo:
     """
 
     name: str
-    dialect_settings: dict[str, DialectOption]
     spec: str
     id: str
     source_kind: SourceForm
@@ -59,7 +57,7 @@ class LanguageInfo:
 
     @recursive_repr()
     def __repr__(self) -> str:
-        """Represent catalog limits and dialect choices of any integer size."""
+        """Represent catalog limits of any integer size."""
         from esolangs.runtime.memory import repr_record
 
         return repr_record(self, fields(LanguageInfo))

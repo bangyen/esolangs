@@ -13,6 +13,7 @@ from esolangs.artifacts import (
     TemplateArtifact,
     TemplateBindings,
     bind_catalog,
+    check_no_settings,
 )
 from esolangs.compressed import (
     CompressedText,
@@ -40,11 +41,6 @@ from esolangs.runtime.source_hints import (
     display_label,
     program_error_context,
 )
-from esolangs.settings import (
-    DialectSettings,
-    _decode_settings,
-    dialect_options,
-)
 
 _FORMAT = "esolangs.program"
 
@@ -53,22 +49,19 @@ def to_json(
     language: str,
     program: ProgramSource,
     *,
-    settings: DialectSettings | None = None,
     catalog: Catalog | None = None,
 ) -> str:
-    """Return version-1 JSON preserving source, choices, and Boolean bindings.
+    """Return version-1 JSON preserving source and Boolean bindings.
 
-    Raster pixels are embedded as base64 PNG. Integer choices use hexadecimal
-    strings, including values beyond Python's decimal conversion limit.
-    If the PNG metadata exceeds its native limit, the document carries the
-    settings and any explicit scale alongside an untagged image.
+    Raster pixels are embedded as base64 PNG.  If the PNG metadata exceeds
+    its native limit, the document carries any explicit scale alongside an
+    untagged image.  ``settings`` is always null, so 2.x readers still load
+    the record.
 
     Raises:
         UnknownLanguageError: ``language`` is not registered.
-        ArgumentError: ``settings`` is invalid for the language.
         ProgramNotFoundError: ``program`` is a Path that does not exist.
-        ProgramError: ``program`` cannot be read or a supplied setting
-            conflicts with a retained one.
+        ProgramError: ``program`` cannot be read.
         MissingDependencyError: A raster needs ``esolangs[image]`` for PNG.
     """
     from esolangs.registry._catalog import get_catalog
@@ -78,23 +71,12 @@ def to_json(
     from esolangs.runtime._artifact_source import read_artifact
 
     name = catalog.resolve(language)
-    artifact = read_artifact(
-        name, program, settings=settings, catalog=catalog, preserve_compression=True
-    )
-    settings = artifact.settings
-    encoded = (
-        None
-        if settings is None
-        else {
-            key: {"integer": hex(value)} if type(value) is int else value
-            for key, value in DialectSettings.options(settings).items()
-        }
-    )
+    artifact = read_artifact(name, program, catalog=catalog, preserve_compression=True)
     document: dict[str, Any] = {
         "format": _FORMAT,
         "version": 1,
         "language": name,
-        "settings": encoded,
+        "settings": None,
     }
     if not _has_backing_type(artifact, ProgramArtifact):
         _require_template_capability(name, catalog=catalog)
@@ -117,9 +99,7 @@ def to_json(
         if _has_backing_type(body, Raster):
             image = Raster.to_png(body)
             try:
-                image = png.attach_source_metadata(
-                    image, name, settings, artifact.scale
-                )
+                image = png.attach_source_metadata(image, name, artifact.scale)
             except png.SourceMetadataSizeError:
                 if artifact.scale is not None:
                     document["scale"] = artifact.scale
@@ -160,11 +140,7 @@ def _load_png(
     arity = positive_metadata_field(value, "input_arity")
     scale = positive_metadata_field(value, "scale")
     data = base64.b64decode(value["source"], validate=True)
-    png_settings, png_scale, png_arity = read_png_metadata(name, data, catalog=catalog)
-    settings = _decode_settings(value["settings"], name, catalog=catalog)
-    # Native writers use null for settings and scale they do not supply.
-    if png_settings is not None and png_settings != settings:
-        raise ValueError("conflicting PNG and document settings")
+    png_scale, png_arity = read_png_metadata(name, data, catalog=catalog)
     if scale is None:
         scale = png_scale
     elif png_scale is not None and png_scale != scale:
@@ -173,16 +149,12 @@ def _load_png(
         arity = png_arity
     elif png_arity is not None and png_arity != arity:
         raise ValueError("conflicting PNG and document input_arity")
-    dialect_options(name, settings, catalog=catalog)
-    return ProgramArtifact(
-        Raster.from_png(data), name, settings=settings, scale=scale, input_arity=arity
-    )
+    return ProgramArtifact(Raster.from_png(data), name, scale=scale, input_arity=arity)
 
 
 def _load_gzip(
     value: dict[str, Any],
     name: str,
-    settings: DialectSettings | None,
     *,
     catalog: Catalog | None = None,
 ) -> ProgramArtifact[CompressedText]:
@@ -204,14 +176,12 @@ def _load_gzip(
     return ProgramArtifact(
         CompressedText(base64.b64decode(value["source"], validate=True), limits=limits),
         name,
-        settings=settings,
     )
 
 
 def _load_text(
     value: dict[str, Any],
     name: str,
-    settings: DialectSettings | None,
     *,
     catalog: Catalog | None = None,
 ) -> ProgramArtifact[str]:
@@ -219,7 +189,7 @@ def _load_text(
     from esolangs.registry._catalog import get_catalog
 
     catalog = get_catalog(catalog)
-    return ProgramArtifact(value["source"], name, settings=settings)
+    return ProgramArtifact(value["source"], name)
 
 
 def _require_template_capability(name: str, *, catalog: Catalog) -> None:
@@ -231,7 +201,6 @@ def _require_template_capability(name: str, *, catalog: Catalog) -> None:
 def _load_template(
     value: dict[str, Any],
     name: str,
-    settings: DialectSettings | None,
     *,
     catalog: Catalog | None = None,
 ) -> TemplateArtifact:
@@ -267,7 +236,6 @@ def _load_template(
         value["source"],
         name,
         TemplateBindings(char=value["char"], setters=tuple(pairs)),
-        settings=settings,
         spans=spans,
         generation_width=width,
         generation_balance=value.get("generation_balance"),
@@ -279,7 +247,6 @@ class _Loader(Protocol):
         self,
         value: dict[str, Any],
         name: str,
-        settings: DialectSettings | None,
         *,
         catalog: Catalog | None = None,
     ) -> Artifact: ...
@@ -303,7 +270,8 @@ def from_json(
         UnknownLanguageError: ``language`` is not registered.
         ArgumentError: ``document`` is not a string.
         ProgramError: ``document`` is not a valid version-1 program for
-            ``language``, including invalid settings.
+            ``language``, including a 2.x record that carries dialect
+            settings (a null or missing ``settings`` field loads).
         MissingDependencyError: A PNG source needs ``esolangs[image]``.
     """
     from esolangs.registry._catalog import get_catalog, resolve_origin
@@ -318,7 +286,10 @@ def from_json(
         value = record_loads(document)
         if not isinstance(value, dict):
             raise ValueError("document must be an object")
-        fields = {"format", "version", "language", "settings", "kind", "source"}
+        fields = {"format", "version", "language", "kind", "source"}
+        if "settings" in value:
+            check_no_settings(value["settings"])
+            fields.add("settings")
         kind = value.get("kind")
         if kind == "gzip":
             fields.add("limits")
@@ -354,13 +325,10 @@ def from_json(
             if not isinstance(kind, str) or kind not in _LOADERS:
                 raise ValueError("unknown source kind")
             arity = positive_metadata_field(value, "input_arity")
-            settings = _decode_settings(value["settings"], name, catalog=catalog)
-            artifact = _LOADERS[kind](value, name, settings, catalog=catalog)
+            artifact = _LOADERS[kind](value, name, catalog=catalog)
             if isinstance(artifact, ProgramArtifact) and arity is not None:
                 artifact = replace(artifact, input_arity=arity)
         source_for(name, artifact.source, catalog=catalog, preserve_compression=True)
-        if kind != "png":
-            dialect_options(name, artifact.settings, catalog=catalog)
         return bind_catalog(artifact, catalog)
     except (ValueError, TypeError, RecursionError) as error:
         if _is_acquisition_failure(error):

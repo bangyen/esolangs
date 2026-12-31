@@ -119,7 +119,6 @@ def _check_no_stdin_invocation(prepared, route) -> None:
     ("options", "message"),
     [
         ({"scale": 1}, "scale is only supported"),
-        ({"settings": object()}, "settings must be a DialectSettings"),
         ({"seed": 1}, "seed"),
     ],
 )

@@ -140,9 +140,6 @@ class LanguageDeclaration:
             raise TypeError("runtime capabilities must be declared")
         if not _has_backing_type(self.contract, BooleanContract):
             raise ArgumentError("language contract must be a BooleanContract")
-        schema = self.runtime.dialect_schema
-        if schema is not None and schema.language != name:
-            raise ValueError("dialect schema must belong to the declaring language")
         object.__setattr__(self, "name", name)
         object.__setattr__(self, "id", identifier)
         object.__setattr__(self, "aliases", tuple(aliases))

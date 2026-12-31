@@ -9,7 +9,7 @@ multiple of 23: the same tokens stay on it, as its sum is past its length.
 from typing import NamedTuple
 
 from esolangs.languages.slow_acv_mammalian._sums import DOUBLE, PRINTS, Sum
-from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS
+from esolangs.languages.slow_acv_mammalian.constants import ARRAYS
 
 #: The fifth doubling of array 0 at one SEED.
 _IDLE = 16

@@ -187,9 +187,7 @@ def test_actual_branch_workers_retain_the_complete_graph():
             continue
         assert native.decision.branches is not None
         with guarded_worker():
-            worker = termination_result_isolated(
-                name, source.source, stdin, 5, settings=source.settings
-            )
+            worker = termination_result_isolated(name, source.source, stdin, 5)
         assert worker == native
         assert worker.decision.branches.states_examined > 0
         model = make_vm(name, source, stdin=stdin)._machine

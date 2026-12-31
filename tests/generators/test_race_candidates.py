@@ -10,7 +10,6 @@ row is slow).
 
 import random
 from collections.abc import Iterator, Sequence
-from itertools import product
 from time import perf_counter
 from typing import Any
 
@@ -93,12 +92,6 @@ def _requests(name: str) -> Iterator[tuple[dict[str, Any], list[str], int]]:
     small = corpus(cap, 6)
     for options in ({"balance": True}, {"width": 6}, {"width": 40}):
         yield options, small, 6
-    dialect = dict(esolangs.describe(name).dialect_settings)
-    for values in product(*(entry["choices"] for entry in dialect.values())):
-        if values != tuple(entry["default"] for entry in dialect.values()):
-            chosen = dict(zip(dialect, values, strict=True))
-            settings = esolangs.Language(name).settings(**chosen)
-            yield {"settings": settings}, small, 6
 
 
 def _wrong_row(

@@ -16,7 +16,6 @@ def check_image_reuse(
     monkeypatch,
     *,
     cases=(("A", "A"), ("Z", "Z"), ("Q", "Q")),
-    settings=None,
 ):
     calls = []
     parse = getattr(module, parser_name)
@@ -30,7 +29,7 @@ def check_image_reuse(
         api = esolangs.Language(language)
         runtime = api.catalog.languages[api.name].runtime
         source = code.splitlines() if runtime.split else code
-        prepared = api.prepare(code, settings=settings)
+        prepared = api.prepare(code)
         assert calls == [source]
         (first_in, first_out), (second_in, second_out), (third_in, third_out) = cases
         first, second = (

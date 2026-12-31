@@ -240,9 +240,7 @@ def test_unicode_catalog_name_round_trips_and_forms_a_wiki_url() -> None:
             catalog.with_language(
                 replace(declaration, name=alternate, id="other", aliases=())
             )
-        stable = scoped.generate("01", settings=scoped.settings())
-        attached = replace(stable, language=alternate)
-        assert stable == attached
+        stable = scoped.generate("01")
         document = json.loads(scoped.to_json(stable))
         assert document["language"] == name
         document["language"] = alternate

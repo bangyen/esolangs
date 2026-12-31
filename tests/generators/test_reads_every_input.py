@@ -98,7 +98,6 @@ def _audit(
                     name,
                     terminating=True,
                     isolated=False,
-                    settings=None,
                     scale=None,
                     max_output=None,
                     max_memory=None,

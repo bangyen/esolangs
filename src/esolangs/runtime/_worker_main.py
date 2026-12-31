@@ -30,7 +30,6 @@ from esolangs.runtime._result_wire import (
     encode_result,
 )
 from esolangs.runtime._worker_json import worker_dumps
-from esolangs.settings import _settings_for
 
 
 def _limit_memory(max_memory: int) -> None:
@@ -157,19 +156,10 @@ def _serve_request(*, catalog: Catalog | None = None) -> None:
             program = CompressedText(base64.b64decode(program, validate=True))
         if request["raster"]:
             program = Raster(_raster_rows(program))
-        settings = _settings_for(
-            request["language"],
-            {
-                key: int(value, 16) if key in request["integer_settings"] else value
-                for key, value in request["settings"].items()
-            },
-            catalog=catalog,
-        )
         # The parent already decoded and checked runnable source.
         program = ProgramArtifact(
             program,
             request["language"],
-            settings=settings,
             scale=request["scale"] if request["termination"] else None,
         )
         prepared = None
@@ -186,7 +176,6 @@ def _serve_request(*, catalog: Catalog | None = None) -> None:
                     _PreparedRuntime,
                     name,
                     program,
-                    settings=settings,
                     scale=request["scale"],
                     catalog=catalog,
                     bind_machine=True,
@@ -200,7 +189,6 @@ def _serve_request(*, catalog: Catalog | None = None) -> None:
                 program,
                 request["stdin"],
                 max_steps=request["max_steps"],
-                settings=settings,
                 catalog=catalog,
                 io_factory=StreamingIO,
                 prepared=prepared,
@@ -215,7 +203,6 @@ def _serve_request(*, catalog: Catalog | None = None) -> None:
                 if request["integer_seed"]
                 else request["seed"],
                 scale=request["scale"],
-                settings=settings,
                 max_steps=request["max_steps"],
                 catalog=catalog,
                 io_factory=StreamingIO,

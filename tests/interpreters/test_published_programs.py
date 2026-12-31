@@ -15,8 +15,8 @@ that never halts, whose output after ``max_steps`` must start with
 interpreters refuse rather than invent a value for.  ``decode`` names a
 converter from our I/O convention to the page's (bits versus bytes, say).
 A halting run is also stepped to completion, unless ``vm = false`` or it
-draws on a ``seed``.  ``settings`` holds dialect choices; ``band`` marks a
-case past the fast band (``"medium"``).
+draws on a ``seed``.  ``band`` marks a case past the fast band
+(``"medium"``).
 """
 
 import tomllib
@@ -24,7 +24,6 @@ from pathlib import Path
 
 import pytest
 
-import esolangs
 from esolangs.exceptions import ExecutionCapError, InputExhaustedError
 from esolangs.vm import complete_vm, make_vm
 from tests.support.cases import cases
@@ -89,7 +88,6 @@ def test_wiki_examples(language, page, example, citation) -> None:
     stdin = example.get("stdin", "")
     expected = _text(page, example, "expected")
     stop = example.get("stop", "halt")
-    settings = esolangs.Language(language).settings(**example.get("settings", {}))
     if stop == "halt":
         output = run_observed(
             language,
@@ -97,10 +95,9 @@ def test_wiki_examples(language, page, example, citation) -> None:
             stdin=stdin,
             timeout=5,
             seed=example.get("seed"),
-            settings=settings,
         ).output
         if example.get("vm", "seed" not in example):
-            vm = make_vm(language, source, stdin=stdin, settings=settings)
+            vm = make_vm(language, source, stdin=stdin)
             assert complete_vm(vm, max_steps=None) == output, "stepping parity"
     else:
         error = {"steps": ExecutionCapError, "eof": InputExhaustedError}[stop]
@@ -111,7 +108,6 @@ def test_wiki_examples(language, page, example, citation) -> None:
                 stdin=stdin,
                 timeout=5,
                 max_steps=example.get("max_steps"),
-                settings=settings,
             )
         output = info.value.partial_output
     output = _DECODERS[example["decode"]](output) if "decode" in example else output

@@ -30,8 +30,6 @@ class TestPackageSurface:
             "Artifact",
             "BooleanEvaluation",
             "CompressedText",
-            "DialectSchema",
-            "DialectSettings",
             "EsolangError",
             "ExecutionBudgetError",
             "ExecutionCapError",
@@ -127,7 +125,6 @@ class TestPackageSurface:
             "answer_mode",
             "answer_pattern",
             "boolean_generator",
-            "dialect_settings",
             "dumps_on_the_post_halt_step",
             "eof_is_a_value",
             "examples",
@@ -549,15 +546,6 @@ class TestProgramObjectsRefuseMisuse:
                 "+[]",
                 limits=esolangs.ExecutionLimits(execution_timeout=0.2, max_steps=10**9),
             ).unwrap()
-
-    def test_settings_need_a_language(self) -> None:
-        """Untagged, ``run`` ignored them silently."""
-        with pytest.raises(esolangs.ArgumentError, match="requires a language"):
-            esolangs.ProgramArtifact(
-                esolangs.Raster((((0, 0, 0),),)),
-                None,
-                settings=esolangs.Language("brainfuck").settings(),
-            )
 
     def test_an_uninspectable_predicate_is_refused(self) -> None:
         """``break_when(max)`` leaked inspect's bare ValueError."""

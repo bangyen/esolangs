@@ -18,7 +18,6 @@ from esolangs.generation.wrap import (
 from esolangs.registry import render_template, template_char
 from esolangs.registry._catalog import Catalog
 from esolangs.runtime._validate import _has_backing_type
-from esolangs.settings import DialectSettings
 
 
 def _template_bindings(
@@ -64,7 +63,6 @@ def _structured_template(
     language_id: str,
     name: str,
     inputs: int,
-    settings: DialectSettings | None,
     catalog: Catalog,
     *,
     probes: TemplateProbes | None = None,
@@ -76,7 +74,6 @@ def _structured_template(
         layout.source,
         name,
         bindings,
-        settings=settings,
         spans=layout.spans,
         generation_width=generation_width,
     )
