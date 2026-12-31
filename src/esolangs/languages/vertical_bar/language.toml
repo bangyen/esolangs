@@ -147,3 +147,7 @@ tests = [
 
 [answer_shape]
 final_dumps = "The dump is the whole configuration at the first repeat: tape, tape pointer, program counter and direction. That configuration E is the first of its cycle the run reaches, so unless the run starts on the cycle (then E is the start, every cell 0) it has two predecessors, the cycle's last configuration Q and the run's last configuration off it, R, and one step takes both to E. A step runs the counter's cell and moves the counter one cell in its direction, a different cell for a different counter or direction, and a ? that turns one of them and not the other leaves their directions apart; so Q and R share counter, direction and tape pointer. >, <, ? and space keep two different tapes different, so the step writes, 0 or 1, at the pointer, and Q and R differ only in that cell. So at the dump the pointer's cell holds the bit of the command one cell behind the counter. The pointer is on the answer (the dump rule), so rows whose dumps share counter and direction answer alike unless that command is an input's setter, and then they answer that input. Only a constant table or a copy of one input can end in two dumps; every other table ends in more."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.answer_shape]
+final_dumps = "At the first repeat the pointer's cell holds the command behind the counter, so only constant tables and input copies end in two dumps."

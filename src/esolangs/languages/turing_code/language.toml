@@ -140,3 +140,8 @@ unit = "characters"
 [answer_shape]
 answer_pair = "Not 0/1: \"After halting, the entire tape is printed, with leading and trailing zeros (the number 0) removed\", so a 0 answer cell vanishes and the tape prints [], narrower than any one-cell tape; the least equal-width pair is the two smallest nonzero one-cell tapes, [1] for false and [2] for true."
 answer_width = "\"After halting, the entire tape is printed, with leading and trailing zeros (the number 0) removed\", as a bracketed list, so an all-zero tape prints [] and is the only print narrower than three characters, one value; the least equal-width pair is two one-cell tapes of the least nonzero numbers, [1] and [2]."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.answer_shape]
+answer_pair = "Not 0/1: the halting print drops zeros, so a 0 cell prints as [], and the least equal-width pair is [1] (false) and [2] (true)."
+answer_width = "The tape prints bracketed without zeros, so [] is the only print under three characters and [1] and [2] are the least equal-width pair."

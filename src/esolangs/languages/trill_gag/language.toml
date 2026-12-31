@@ -153,3 +153,7 @@ unit = "characters"
 # tests/proofs/test_conventions.py: a numeric pair other than 0/1 says why it
 # is the closest.
 closest = "0 / 2: 2 is the least nonzero item this construction can read. An item v copies v program values, and each copied value, whatever it holds, moves the pointer an odd distance (2 x + 1) in pass 2. So after K ones the pointer stands v K further on mod 2, and for v = 1 an odd K leaves the weights and the reader on the other parity than an even K. One parity holds the readout's 6s and the table, so weights that walk the program on it copy those instead of zeros. Filled with 1, the template of 01 steps from an empty queue on its 1 row (test_an_input_of_one_breaks_the_readout)."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.setters]
+closest = "0 / 2: 2 is the least nonzero item this construction reads, since an item of 1 shifts the pointer's parity and breaks the readout."

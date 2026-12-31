@@ -203,3 +203,7 @@ notes = "The setters are one command, ! for 0 and * for 1, at every width, so mi
 [setters]
 # tests/proofs/test_conventions.py: a pair other than 0/1 says why.
 pair = "Commands, not digits: 0 and 1 are unknown commands. After the frame's `()(~!)`, `!` drops the `~!` and leaves the empty string, which keeps an entry; `*` joins them into `~!`, which drops one."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.setters]
+pair = "Commands, not digits: after the frame's `()(~!)`, `!` leaves an empty string that keeps an entry and `*` joins it into `~!`, which drops one."

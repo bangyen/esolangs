@@ -216,3 +216,7 @@ trick_prototype = 2026-12-03
 [setters]
 # tests/proofs/test_conventions.py: a pair other than 0/1 says why.
 pair = "Commands, not digits: alphanumeric runs are labels. Read while a = b, `!` swaps the equal registers, so the jump is taken; `+` puts the current one ahead and `!+` raises the other to it, so a 1 leaves the index one higher."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.setters]
+pair = "Commands, not digits: alphanumeric runs are labels; `!` swaps the equal registers, taking the jump, for 0, and `+` raises the index for 1."

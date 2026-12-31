@@ -161,3 +161,7 @@ tests = [
 [setters]
 # tests/proofs/test_conventions.py: a pair other than 0/1 says why.
 pair = "Half-toggles, not digits: 0 and 1 are refused as unknown commands. Run forward, `\\` does nothing and `/` toggles, so the cell holds the bit; run back by the cleanup, `\\` toggles and `/` does not, so every setter cell ends 1 whatever the input, the uniform end the cleanup needs. `*` toggles both ways."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.setters]
+pair = "Half-toggles, not digits: 0 and 1 are refused; `\\` / `/` hold the bit run forward and both end 1 run back, as cleanup needs."

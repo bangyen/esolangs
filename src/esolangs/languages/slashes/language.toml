@@ -185,3 +185,7 @@ notes = "A lookup's entries are a (0) and B (1), one character each instead of q
 [setters]
 # tests/proofs/test_conventions.py: a pair other than 0/1 says why.
 pair = "Letters, not digits: a rule rewrites the rest of the program, and the rule that clears a default row's inputs, `/a///b//`, would also delete its answer digit if the inputs were 0 and 1 (generator.py:_DROP_INPUTS)."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.setters]
+pair = "Letters, not digits: the rule that clears a row's inputs, `/a///b//`, would also delete the answer digit if the inputs were 0 and 1."

@@ -176,3 +176,7 @@ pair = "The only commands are `*<>[]`, so `1` cannot flip a cell: `*` flips it f
 
 [answer_shape]
 owed_constant_output = "3.0.0: the final output still differs between tables (docs/limitations.md \"Two final outputs\"); the fix drops this line"
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.setters]
+pair = "The only commands are `*<>[]`, so `*` flips the cell for 1 and the no-op `x` leaves it for 0; `0` would do too."

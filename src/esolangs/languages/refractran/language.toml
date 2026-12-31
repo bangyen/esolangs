@@ -151,3 +151,7 @@ tests = [
 
 [answer_shape]
 final_dumps = "A proof. The page: the bidirectional search 'makes the execution of the program reversible', as 'every program state still has a single uniquely-identifiable predecessor state'. A state is the integer, the current fraction and the search direction, and the dump prints all of it: the Registers: line, and Search:, whose direction fixes the fraction it left past. A forward search at the first fraction has no predecessor (a reverse match at fraction k proceeds to k + 1), so runs from distinct initial integers never merge and end in distinct dumps. Every input is an exponent of the initial integer, as the starting value is the input (docs/limitations.md), so no setter lies in a fraction and the fractions are the same on every row, and the integer's exponent of a prime p is the sum of the inputs set on p: from n = 2 the all-zero row, a row with one 1 and a row with two 1s start at three integers, so some answer ends in two dumps, and at n = 1 a constant table's two rows end apart."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.answer_shape]
+final_dumps = "Dumps print the whole reversible state, so distinct starting integers end apart; from n = 2, three starts force some answer into two dumps."

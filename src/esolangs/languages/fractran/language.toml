@@ -163,3 +163,7 @@ notes = "One 16-answer word a fraction goes straight onto 3: the high inputs cou
 
 [answer_shape]
 answer_pair = "Not 0/1: \"the final n becomes the output\", and n is a positive integer (\"The input to a program is a positive integer n\"; every fraction is positive, so n stays positive), so 0 never prints; 1 for false and 2 for true are the two smallest."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.answer_shape]
+answer_pair = "Not 0/1: the output is the final n, which stays positive, so 0 never prints and 1 (false) and 2 (true) are the smallest."

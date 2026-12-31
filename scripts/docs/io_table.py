@@ -5,6 +5,7 @@ from __future__ import annotations
 import pathlib
 import re
 import tomllib
+from typing import Any
 
 import esolangs
 from esolangs.registry import LANGUAGES
@@ -23,6 +24,8 @@ _SAMPLE_BITS = [1, 0, 1]
 _LABELLED = re.compile(r"(?:\(\?m\))?(?:\^|\\A)([A-Z][^:]*):")
 PAGE_OUTPUT = "page output at halt"
 _MODES = {"output": "printed", "termination": "halt/diverge"}
+#: A reason over this many words shows its ``[summaries]`` sentence instead.
+LONG = 25
 _ANSWER_KEYS = (
     "answer_pair",
     "answer_width",
@@ -45,20 +48,30 @@ def _cell(text: str) -> str:
     return " ".join(text.split()).replace("|", "\\|")
 
 
-def _toml(name: str) -> dict[str, dict[str, str]]:
+def _toml(name: str) -> dict[str, dict[str, Any]]:
     path = PACKAGES / LANGUAGES[name].id / "language.toml"
     return tomllib.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
 def _page_input(spec: str) -> str:
-    """Return "page input", with the spec's first Input/output sentence if any."""
+    """Return the spec's first Input/output sentence, or nothing."""
     match = re.search(r"^Input/output:\n((?:    .*\n?|\n)+)", spec, re.MULTILINE)
     if match is None:
-        return "page input"
+        return ""
     body = " ".join(match.group(1).split())
     sentence = re.match(r".+?\.(?=\s|$)", body)
-    text = (sentence.group(0) if sentence else body).replace("``", "`")
-    return f"page input: {text}"
+    return (sentence.group(0) if sentence else body).replace("``", "`")
+
+
+def shown(text: str, summary: str | None, package: str) -> str:
+    """Return ``text``, or past LONG words its summary and a link to the whole.
+
+    A long reason with no summary shows whole, for the docs test to refuse.
+    """
+    if len(text.split()) <= LONG or summary is None:
+        return text
+    link = f"../src/esolangs/languages/{package}/language.toml"
+    return f"{summary} ([full text]({link}))"
 
 
 def answer_mode(record: esolangs.LanguageInfo) -> str:
@@ -112,6 +125,8 @@ def _lines(text: str) -> str:
 def _row(name: str) -> str:
     record = esolangs.describe(name)
     data = _toml(name)
+    package = LANGUAGES[name].id
+    summaries = data.get("summaries", {})
     if record.parameterized:
         template = esolangs.generate(name, "0110")
         assert isinstance(template, esolangs.TemplateArtifact), name
@@ -121,17 +136,26 @@ def _row(name: str) -> str:
         # first: Minsky Swap's `closest` is about its long form, not the default pair
         # (docs/limitations.md "Parameterized generators"); `pair` covers the rest.
         setters = data.get("setters", {})
-        reason = next(
-            (setters[k] for k in ("pair", "minimal", "closest") if k in setters), "—"
+        key = next((k for k in ("pair", "minimal", "closest") if k in setters), None)
+        reason = (
+            shown(setters[key], summaries.get("setters", {}).get(key), package)
+            if key
+            else "—"
         )
     else:
         stdin = repr(esolangs.encode_inputs(name, _SAMPLE_BITS))
         given = f"{_code(stdin)} ({_code(str(record.input_shape))})"
-        reason = _page_input(record.spec)
+        sentence = _page_input(record.spec)
+        reason = "page input" + (
+            f": {shown(sentence, summaries.get('input'), package)}" if sentence else ""
+        )
     zero, one = _printed(name, record)
     shape = data.get("answer_shape", {})
+    short = summaries.get("answer_shape", {})
     why = "<br>".join(
-        f"**{key}:** {shape[key]}" for key in _ANSWER_KEYS if key in shape
+        f"**{key}:** {shown(shape[key], short.get(key), package)}"
+        for key in _ANSWER_KEYS
+        if key in shape
     )
     mode = answer_mode(record)
     head = (name, given, reason)

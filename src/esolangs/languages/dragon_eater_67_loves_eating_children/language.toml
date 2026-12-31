@@ -137,3 +137,10 @@ answer_pair = "Page symbols, not numbers: the dump is the page's queue notation,
 [setters]
 # tests/proofs/test_conventions.py: a pair other than 0/1 says why.
 pair = "Commands, not digits: 0 and 1 are skipped as non-commands. `,` dequeues M's [E], leaving M empty for 0; `.` dequeues and re-enqueues it, keeping M = [E] for 1; a later `[` tests whether M is empty."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.answer_shape]
+answer_pair = "Page symbols, not numbers: the answer is the bracket after the front queue opens, ] (empty) for true and [ (holding a queue) for false."
+
+[summaries.setters]
+pair = "Commands, not digits, as 0 and 1 are skipped: `,` empties queue M for 0, `.` keeps it for 1, and `[` tests it."

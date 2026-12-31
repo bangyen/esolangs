@@ -140,3 +140,7 @@ notes = "Each input dropped half of the entries left, by strings of semicolons r
 [setters]
 # tests/proofs/test_conventions.py: a pair other than 0/1 says why.
 pair = "`1` is no command; `0` pushes 0, and the backquote pushes the index of the stack that is not current, 1 on the first stack, the only one-character push of 1."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.setters]
+pair = "`1` is no command; the backquote pushes the non-current stack's index, 1 on the first stack, the only one-character push of 1."

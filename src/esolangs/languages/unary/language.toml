@@ -120,3 +120,7 @@ tests = [
 
 [answer_shape]
 answer_pair = "Not 0/1: a Unary source is only its zero count, between 8**m and 2*8**m - 1 zeros for m commands, so a printed answer fits the caps only for the copy tables (`,.` is 108 zeros against 56,471 for a halting program today), and an exhaustive search of balanced programs with `,` and `.` (n=1 up to 9 commands, n=2 up to 8; positive controls `,.` and `,,.` found) printed nothing else. Halting for 0 and a fixed cycle for 1 is the pair every table fits (docs/limitations.md, Unary)."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.answer_shape]
+answer_pair = "Not 0/1: source length is exponential in commands, so prints fit the caps only for copy tables; halting for 0, cycling for 1 fits all."

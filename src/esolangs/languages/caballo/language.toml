@@ -145,3 +145,8 @@ notes = "A replay until 2026-12-29, 1370 -> 1297 chars against e4c93df0a436edb59
 [answer_shape]
 answer_pair = "Not 0/1: \"any zeros at the bottom of the stack disappear\", so 0 prints as the empty stack [], narrower than any one-element stack; the least equal-width pair is the two smallest nonzero one-element stacks, [1] for false and [2] for true."
 answer_width = "The output is a stack in the page's notation, brackets included ({[1]:1,[2]:2} is {[]:3}), and \"any zeros at the bottom of the stack disappear\", so [0] prints as []: the empty stack is the only print narrower than three characters, one value, and the least equal-width pair is two one-element stacks, [1] and [2]."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.answer_shape]
+answer_pair = "Not 0/1: zeros at the stack's bottom disappear, so 0 prints as [], and the least equal-width pair is [1] (false) and [2] (true)."
+answer_width = "Stacks print bracketed and [0] prints as [], the only print under three characters, so [1] and [2] are the least equal-width pair."

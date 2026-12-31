@@ -157,3 +157,7 @@ pair = "Commands, not digits: characters other than `\\/<>-+*` do nothing. After
 
 [answer_shape]
 owed_constant_output = "3.0.0: the final output still differs between tables (docs/limitations.md \"Two final outputs\"); the fix drops this line"
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.setters]
+pair = "Commands, not digits: other characters do nothing, and after the primer `-`, `-` flips the cell back for 0 and `+` leaves it for 1."

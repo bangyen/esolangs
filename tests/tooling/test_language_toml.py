@@ -23,6 +23,7 @@ KNOWN = {
     "schemes",  # tests/proofs/_schemes.py
     "semantic_evidence",  # scripts/docs/semantic.py
     "setters",  # tests/proofs/test_conventions.py
+    "summaries",  # scripts/docs/io_table.py
     "test_bands",  # tests/tooling/test_plain_audit.py
 }
 

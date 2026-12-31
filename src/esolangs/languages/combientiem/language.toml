@@ -161,3 +161,7 @@ unit = "characters"
 [setters]
 # tests/proofs/test_conventions.py: a pair other than 0/1 says why.
 pair = "Names, not digits: each node rebinds the Comp entries of `a` and `b` to its 0 and 1 children, and the input fires one. The digits 0 and 1 are the leaves' bound values, the answer printed at exit, which a later input runs as a no-op."
+
+# docs/io.md's one-sentence form of each reason over 25 words.
+[summaries.setters]
+pair = "Names, not digits: each node rebinds `a` and `b` to its 0 and 1 children and the input fires one; digits are the leaves' answers."
