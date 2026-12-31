@@ -17,9 +17,10 @@ book and one A, and only O's price differs (two final dumps, 2026-12-30).
 
 The page runs "an arbitrary active 'when' block": the two blocks are never
 active together, since one tests O below 2 and the other above 1.  The first
-run trades O at 2 and ends above 1.  A constant table, the same on every row,
-keeps ``when(A<1)``, which trades A at 1 last and ends with no block active.
-The earlier routes chose among nested guards, ``when(B>t)``, and 18 of 140
+run trades O at 2 and ends above 1.  A constant table bids at no change and
+sells nothing at the row, so it ends on the same book, and O is named first
+on every table: one final dump an answer across tables (2026-12-30).  The
+earlier routes chose among nested guards, ``when(B>t)``, and 18 of 140
 rows at n<=3 ended at both answers by the block chosen (2026-12-27).
 
 A bid a run of four or eight rows, read by a loop selling a modulus the last
@@ -165,16 +166,15 @@ def _changes(table: str, before: int, after: int) -> list[str | InputSlot]:
     """
     digits = len(table).bit_length() - 1
     starts = [at for at in range(1, len(table)) if table[at] != table[at - 1]]
-    top = 2 * 10**digits
+    # Above every row's price, and above the bid at 2 when no row is read.
+    top = max(2 * 10**digits, 3)
     # O at 2 turns when(O>1) on; the sale may move it, but never to 1 or 0.
-    parts: list[str | InputSlot] = ["when(O<2){" if starts else "when(A<1){"]
-    if starts:
-        # The head (see above), then A's bid: it rests on the first run, and
-        # SELL 2 A MARKET at the block's end takes it and rests a market ask,
-        # on which the second run's bid halts.
-        parts += [order("BUY", "O", top), order("SELL", "O", 1)]
-        parts += [order("SELL", "O", 0), "BUY1O MARKET ", order("BUY", "A", 0)]
-    parts += [order("BUY", "O", 2), order("SELL", "O", 0)]
+    # The head (see above), then A's bid: it rests on the first run, and
+    # SELL 2 A MARKET at the block's end takes it and rests a market ask,
+    # on which the second run's bid halts.
+    parts: list[str | InputSlot] = ["when(O<2){", order("BUY", "O", top)]
+    parts += [order("SELL", "O", 1), order("SELL", "O", 0), "BUY1O MARKET "]
+    parts += [order("BUY", "A", 0), order("BUY", "O", 2), order("SELL", "O", 0)]
     parts += [order("BUY", "O", int(f"{at:0{digits}b}0")) for at in starts]
     parts += unread(before)
     if starts:
@@ -186,12 +186,8 @@ def _changes(table: str, before: int, after: int) -> list[str | InputSlot]:
     first = table[0] == "1"
     parts += [order("BUY", "O", 2)] * first
     parts += [order("BUY", "O", 1), order("BUY", "O", 0)]
-    if starts:
-        parts += [order("SELL", "O", top, 2 + first), "SELL2A MARKET}"]
-    else:
-        parts += [order("BUY", "A", 1), order("SELL", "A", 0), "}"]
-    buy = "BUY2O MARKET " if starts else ""
-    parts.append(f"when(O>1){{{buy}{order('SELL', 'O', 0, 2)}}}")
+    parts += [order("SELL", "O", top, 2 + first), "SELL2A MARKET}"]
+    parts.append(f"when(O>1){{BUY2O MARKET {order('SELL', 'O', 0, 2)}}}")
     return _spell(parts)
 
 
