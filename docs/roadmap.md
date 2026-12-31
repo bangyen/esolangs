@@ -968,6 +968,12 @@ generator and the route still clears its bar.
 - **A constant found offline:** 1-866-025-4037's `_TWICE` (``` ``qq`o`ok ```, TWICE in 9
   characters), the first hit at 5 atoms of an exhaustive enumeration over k, o, q and r terms of at
   most 6 atoms (`notes/size-round-27/one_866_025_4037/twice.py`). The same for every table.
+- **A constant found offline:** Markont's pair-run cleanup head (`_pairs`: `BUY 4 O LIMIT top`,
+  `SELL 3 O LIMIT 1`, `SELL 2 O LIMIT 0`, `BUY 1 O LIMIT 1`), found once by a bounded
+  enumeration over heads of up to 4 orders, buy or sell, at 0, 1, top or market, of a
+  fixed list of counts, on the books the loop leaves (`notes/markont-pairs/heads2.py`,
+  `heads4.out`, 2026-12-31). The same for every table. A rule would derive it from the
+  four books the count mod 4 leaves.
 - **A bounded exact search a table:** Backstroke's shared D2 blocks (`_shared_b`): for each pair of
   blocks, a bijection b with f0^b and f1^b both D1 maps, from 16 fixed value orders (each a
   row-by-row backtrack capped at 3,000 nodes) and then a forward-checked backtrack capped at

@@ -23,17 +23,22 @@ on every table: one final dump an answer across tables (2026-12-30).  The
 earlier routes chose among nested guards, ``when(B>t)``, and 18 of 140
 rows at n<=3 ended at both answers by the block chosen (2026-12-27).
 
-A bid a run of four or eight rows, read by a loop selling a modulus the last
-inputs pick, was 0.54 of this at n=12 random; it left the bids past the
-modulus, a count no fixed sale or block clears without moving O, so two rows
-with one answer ended on two books, and it went (2026-12-29).
+Raced with it a reading, the shorter kept: pair runs (:func:`_pairs`), a
+count a run of two rows, read mod 4 with the last input adding one, bid
+only where it moves; 0.764 of this alone over the 12 tables, 0.72 at n=12
+random (2026-12-31).  A bid a run of four or eight rows, read by a loop
+selling a modulus the last inputs pick, was 0.54 of the changes route at
+n=12 random; it left the bids past the modulus in a count the row set, not
+the answer, so two rows with one answer ended on two books, and it went
+(2026-12-29).
 
 Size:
     Worst ``T`` bids of ``n + 15`` chars or so: ``T log T``.  n=4 parity:
-    453 chars; n=10 random 1847: 13,405 chars, n=12 random 1847: 54,865 chars.
+    393 chars; n=10 random 1847: 9,764 chars, n=12 random 1847: 40,363 chars.
 """
 
 import re
+from itertools import pairwise
 from math import isqrt
 
 from esolangs.generation.projection import readings
@@ -143,7 +148,7 @@ def _candidates(truth_table: str) -> list[list[str | InputSlot]]:
         # An ignored input among the others is one more digit.
         first, last = used[0], used[-1] + 1
         table = truth_table[: 1 << n - first : 1 << n - last]
-        found.append(_changes(table, first, n - last))
+        found += [_changes(table, first, n - last), _pairs(table, first, n - last)]
     return found
 
 
@@ -188,6 +193,66 @@ def _changes(table: str, before: int, after: int) -> list[str | InputSlot]:
     parts += [order("BUY", "O", 1), order("BUY", "O", 0)]
     parts += [order("SELL", "O", top, 2 + first), "SELL2A MARKET}"]
     parts.append(f"when(O>1){{BUY2O MARKET {order('SELL', 'O', 0, 2)}}}")
+    return _spell(parts)
+
+
+# The pair route's loop sells this many a pass over a floor of two bids at 1
+# and two at 0, so O ends at 1 iff the bids above the floor are 2 or 3 mod 4.
+_LOOP = 4
+# A run's two answers, at its last input 0 and 1, by the count mod 4 it reads
+# (C at 0, C + 1 at 1): 00, 01, 11 and 10, each pair once.
+_RUN = {f"{int(c % _LOOP > 1)}{int((c + 1) % _LOOP > 1)}": c for c in range(_LOOP)}
+
+
+def _pairs(table: str, before: int, after: int) -> list[str | InputSlot]:
+    """Bid where a run of two rows moves its count mod 4; the last input adds one.
+
+    Run k is rows 2k and 2k + 1, split by the last input x, and holds a count
+    C_k, the least past C_(k-1) with C_k mod 4 picking its two answers
+    (``_RUN``): a step of 1 to 3 bids at k's digits and a 0, only where it
+    moves.  The sale at the run's digits and a 2 takes every step above the
+    run, so C_k - C_0 are left, and C_0 + 1 bid at 2.  Then x's sale, at x and
+    zeros: at 0 it takes the top bid, so C_k are left; at 1 it rests at
+    ``10**(digits + 1)``, above every bid, so C_k + 1.  Either way bids less
+    asks is the same on every row, and the C_0 + 4 asks at ``top`` make it 0.
+
+    ``when(O>1)`` buys four at market and sells four at 0 a pass, so with
+    m = C mod 4 the book ends on bids at 1, 0, 0 for m = 3 (two at 0 for 2,
+    one for 1, none for 0) and m asks at ``top``, O at 1 for m > 1.  The head
+    of the block's second run, four orders that a bounded enumeration found
+    once (docs/roadmap.md):
+
+    - ``BUY 4 O LIMIT top`` takes the m asks and rests 4 - m bids at ``top``;
+    - ``SELL 3 O LIMIT 1`` takes those and a bid at 1, and rests one ask at 1
+      exactly when m > 1 (O's answer 1);
+    - ``SELL 2 O LIMIT 0`` takes the bids left, at ``top`` or 0, and rests one
+      ask at 0 exactly when m < 2;
+    - ``BUY 1 O LIMIT 1`` takes that ask, so O trades at its answer on an
+      empty book.  The start's empty book is m = 0's: O at 0.
+    """
+    digits = len(table).bit_length() - 1
+    high = digits - 1
+    counts = [_RUN[table[:2]]]
+    for at in range(2, len(table), 2):
+        counts.append(counts[-1] + (_RUN[table[at : at + 2]] - counts[-1]) % _LOOP)
+    # Above x=1's sale, which is above every bid.
+    top = 2 * 10 ** (digits + 1)
+    parts: list[str | InputSlot] = ["when(O<2){", order("BUY", "O", top, _LOOP)]
+    parts += [order("SELL", "O", 1, 3), order("SELL", "O", 0, 2), order("BUY", "O", 1)]
+    parts += [order("BUY", "A", 0), order("BUY", "O", 2), order("SELL", "O", 0)]
+    steps = [(at, b - a) for at, (a, b) in enumerate(pairwise(counts), 1) if b > a]
+    parts += [order("BUY", "O", int(f"{at:0{high}b}0"), s) for at, s in steps]
+    parts += unread(before)
+    if steps:
+        parts += [f"SELL{sum(s for _, s in steps)}O LIMIT", *[INPUT] * high, "2"]
+    else:
+        parts += unread(high)
+    # One more, so x=0's sale always finds a bid.
+    parts += [order("BUY", "O", 2, counts[0] + 1), "SELL1O LIMIT", INPUT]
+    parts += ["0" * (digits + 1), *unread(after)]
+    parts += [order("BUY", "O", 1, 2), order("BUY", "O", 0, 2)]
+    parts += [order("SELL", "O", top, counts[0] + 4), "SELL2A MARKET}"]
+    parts.append(f"when(O>1){{BUY{_LOOP}O MARKET {order('SELL', 'O', 0, _LOOP)}}}")
     return _spell(parts)
 
 
