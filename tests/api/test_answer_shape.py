@@ -14,6 +14,7 @@ without a newline; a halt output the page defines ends as the page says.
 """
 
 import contextlib
+import importlib
 import itertools
 import re
 import tomllib
@@ -263,10 +264,12 @@ def test_a_dump_ending_in_a_newline_is_refused(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Positive control: a dump with a newline after its last line fails."""
-    from esolangs.languages.minsky_swap import interpreter
-
-    assert _unended(_one_input_outputs("Minsky Swap"))
+    name = _dumping()[0]
+    interpreter = importlib.import_module(
+        f"esolangs.languages.{LANGUAGES[name].id}.interpreter"
+    )
+    assert _unended(_one_input_outputs(name))
     monkeypatch.setattr(
         interpreter, "dump_text", lambda *lines: "".join(f"{x}\n" for x in lines)
     )
-    assert not _unended(_one_input_outputs("Minsky Swap"))
+    assert not _unended(_one_input_outputs(name))
