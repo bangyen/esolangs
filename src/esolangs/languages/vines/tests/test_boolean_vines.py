@@ -1,86 +1,48 @@
-"""Tests for the Vines Boolean generator: its two forms of cells."""
-
-from itertools import product
+"""Tests for the Vines Boolean generator: one memory, only the answer differs."""
 
 import pytest
 
 from esolangs.languages.vines.descriptor import PAIR
-from esolangs.languages.vines.generator import _drawn, _grid
+from esolangs.languages.vines.generator import _layout
 from tests.support.execution import run_observed as run
 
+#: The dump of every row: 97 cells of 0, then the answer.
+_DUMP = "Memory: " + "0 " * 97
 
-def _answer(source: str, n: int, row: int) -> str:
+
+def _dump(source: str, n: int, row: int) -> str:
     bits = iter(f"{row:0{n}b}")
     program = "".join(PAIR[int(next(bits))] if ch == "$" else ch for ch in source)
-    return run("Vines", program).output[-1]
+    return run("Vines", program).output
 
 
-def _check(source: str, table: str, rows=None) -> None:
+def _check(table: str, rows=None) -> None:
     """Run the template's rows, all of them by default."""
     n = len(table).bit_length() - 1
+    source = _layout(table).source
     for row in range(1 << n) if rows is None else rows:
-        assert _answer(source, n, row) == table[row], row
+        assert _dump(source, n, row) == _DUMP + table[row], row
 
 
 @pytest.mark.medium
-def test_both_cell_forms_answer_every_row() -> None:
-    """A cell a row, and three cells for four rows, with every kind of quarter."""
-    for table in (
-        "0110",
-        "01101000",
-        "01101001100101100111010010001110",
-        "0" * 40 + "1" + "0" * 20 + "101",
-    ):
-        for thirds, over in product((False, True), repeat=2):
-            grid = _grid(table, thirds=thirds, over=over)
-            assert grid is not None
-            _check(_drawn(*grid).source, table)
-
-
-def test_ignored_seeds_at_the_right_leave_the_slant_a_plain_stem() -> None:
-    """Six inputs and four ignored, whose seeds alone reach farthest right.
-
-    The vine over the reader rose one row, so its ``\\`` stood left above its
-    seed and made it a digit of the memory size: 1,118 cells, not 68, and 128
-    rows answered 0.
-    """
+def test_every_row_dumps_the_one_memory() -> None:
+    """Constants, a bank part full, phases, cycles and two bands of them."""
+    for table in ("00", "11", "01", "0110", "0" * 31 + "1", "01101000" * 8):
+        _check(table)
     f = "1000000001011100000010000011100001010001011001110111110000111110"
-    table = "".join(f[row >> 4] for row in range(1 << 10))
-    grid = _grid(table, thirds=False, over=True)
-    assert grid is not None
-    source = _drawn(*grid).source
-    _check(source, table, [row << 4 for row in range(48, 64)])
+    _check(f * 64, [0, 1, 777, 2048, 4095, 1234, 3000])
 
 
-def test_a_climb_spelled_differently_by_each_race_still_builds(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Each length race between two spellings picks the other side next time.
+def test_ignored_inputs_stand_in_input_order() -> None:
+    """An input ignored first, last and between kept ones still reads in order.
 
-    The band of rows below the branch was sized by one spelling of a pair's
-    climb and drawn with another, so the climb's ``o`` column ran into the
-    branch: AssertionError in ``_put``.
+    Seeds left of the kept inputs' slots go to free ground columns, or are
+    kept when none is free there.
     """
-    import builtins
-    from itertools import count
-
-    from esolangs.languages.vines import generator
-
-    flips = count()
-
-    def alternating(*given, key=None, **rest):
-        items = list(given[0]) if len(given) == 1 else list(given)
-        if key is len and len(items) == 2 and all(isinstance(i, str) for i in items):
-            return items[next(flips) % 2]
-        return builtins.min(items, key=key, **rest)
-
-    monkeypatch.setattr(generator, "min", alternating, raising=False)
-    table = (
-        "0000100000010110101010001110001000100011011000101111100111001011"
-        "0000000101011001110001010011100101111001101010001001101011100111"
-        "0100110110000001110101001100000011000111100100101111011100100010"
-        "1011101111100000001111000000010100111011001011111100011101110110"
-    )
-    for start in range(4):
-        flips = count(start)
-        assert _grid(table, thirds=False, over=True) is not None
+    f = "0110100110010110"
+    for table in (
+        "".join(f[r % 16] for r in range(64)),  # the first two ignored
+        "".join(f[r >> 2] for r in range(64)),  # the last two ignored
+        "".join(f[(r >> 3) << 2 | r & 3] for r in range(32)),  # the third ignored
+    ):
+        _check(table)

@@ -107,7 +107,7 @@ by `python scripts/docs/generate.py docs`.
 | Unsquare | `'101'` (`char_stream`) | page input: `i` reads the next Unicode character code, including whitespace. | `0` | `1` | printed | — |
 | Vertical bar | setters `0` / `1` | — | `Tape: [0]`<br>`Counter: 0 8`<br>`Direction: right` | `Tape: [1]`<br>`Counter: 0 4`<br>`Direction: right` | dump (`Tape:` line) | — |
 | Very logical esolang | `'101'` (`char_stream`) | page input: The input is a string of `0`/`1` characters, ended by a newline or EOF. | `0` | `1` | printed | — |
-| Vines | setters `0` / `1` | — | `Memory: 0 0` | `Memory: 0 1` | dump (`Memory:` line) | — |
+| Vines | setters `0` / `1` | — | `Memory: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0` | `Memory: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1` | dump (`Memory:` line) | — |
 | Whitespace | `'1\n0\n1'` (`line_per_bit`) | page input: A read pops a heap address and stores the character code or the signed ASCII decimal integer on one whole line. | `0` | `1` | printed | — |
 | Would you rather read IRC logs while dying in a trench or die in a trench while reading IRC logs? | `'101'` (`char_stream`) | page input: `?` reads one character, `0` or `1`; at EOF it pushes 0. | `0` | `1` | printed | — |
 

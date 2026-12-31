@@ -10,83 +10,23 @@ blind_reimplementation = 2026-12-19
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "writer vines climb the table in paired columns, most of them over the reader or, at few inputs, on the ground each addressed by a sown feeder digit, and write each cell, a row each or three cells for four rows; the inputs, seeds 0 or 1, shift to their bit of the cell address, fold into hex digits by NOR merges and NOTs, and are written to cells, which the reader reads a generation later to nudge its pointer one digit each; the reader blooms its cells, looks the answer up and writes it to the last cell, where the halt's plane dump shows it"
+qualification = "two writer vines a cell rewrite a bank of 16 cells on every row, 16 entries of the table a row; eight phase readers, one a row of a cycle of nine, each read the bank cell the inputs' low hex digit names and write it to the last cell if a cell of a one-hot holds F, which only the reader of the row's phase bits nudged its pointer into and only in the cycle and band of its other bits, set by comparator vines and NOR merges; one memory of 98 cells serves every table, so the halt's plane dump is the same but for the answer"
 
 [ablations]
 version = 1
 archive_context = {}
 
-[ablations.three_value_cells]
+[ablations.one_memory_20261231]
 kind = "measurement"
+audited = 2026-12-31
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 8149, unit = "chars" }
-rows = [0, 1365, 2730, 4095]
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-25
-construction = "esolangs.languages.vines.generator:vines_request"
-notes = "A replay until 2026-12-29, against 9,266 chars at 444f8d1f8696d1f7669a6fc5996e7a191f8e26c6; that revision answers 0 or F, which the answer tiebreak (docs/limitations.md) refuses, so the figure stands measured. A cell held a row, F or nothing. Three cells now hold four rows: each is nothing, 7 or its flip by o, and a second generation reads the half's cell and the one the halves share and looks the answer up in 32 cells. The digits are stored in cells below the answer's and read by one vine, where each was led to the pointer by a diagonal, so a cell a row is smaller too. Area over three random tables at n=8, 10, 12, 14: 0.945, 0.983, 0.916, 0.882; 0.991 over the 12 benchmark tables, where a walk by a machine of 15 states is gone: beside this it saved 5.8% of the area and 5.5% of the steps; tables of 4 to 7 inputs can be up to 10% larger."
-
-[ablations.pairs_over_reader_20261225]
-kind = "measurement"
-audited = 2026-12-25
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 8149, unit = "chars" }
-rows = [0, 193, 604, 1949, 3383, 4095]
-scale = 1
-budget = 30
-band = "fast"
-construction = "esolangs.languages.vines.generator:vines_request"
-notes = "Pairs of writer columns stood beside the reader, 34 of 99 columns at n=12 under blank rows; they now stand over it, sharing the table so that all end about level. This table took 12,870 cells and took 9,282 (8,460 since three-value cells): 0.71 on three random tables at n=12, 0.76 at n=14, and 0.889 over the 12 benchmark tables at n=8, 10 and 12, eleven of them shorter; palindrome is longer, 6,039 to 6,981 at n=12. Without them, one pair alone, the 12 tables take 3.05 times the cells. Pairs beside the reader as well saved nothing: 1.044 on random tables. A pair's second column, climbing down, takes 0.753. Characters do not fall, as the blank was mostly at the ends of rows: 9,146 to 9,266 here, and 1.43 times over the 12 tables. The program is taller, 238 rows for 132 at n=12, so it runs 595 steps for 297."
-
-[ablations.climbs_down_past_a_digit]
-kind = "measurement"
-audited = 2026-12-25
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 8149, unit = "chars" }
+source = { value = 23729, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.vines.generator:vines_request"
-notes = "A pair's vine spelled its cell with up to 15 b a hex digit, and every pair waited for the longest climb, a band across the width; units now step up by b or down by d, eight at most, and a top digit of 9 to 15 is ^ and its units, never past the memory, as the page wraps only on a step. The longest climb at n=12 goes from 17 to 11 rows. Area: 0.892 on 48 random tables at n=8, 0.940 on 12 at n=10, 0.949 on three at n=12, 0.977 at n=14; 0.929 over the 12 benchmark tables at n=8, 10 and 12, all shorter. This table took 8,460 cells and takes 8,100. Capping the climb, each pair's cell rounded down to a cheap one, saves at most 1% more, then loses."
-
-[ablations.ground_writer_pairs]
-kind = "measurement"
-witness = { arity = 9, rule = "random", seed = 1847 }
-source = { value = 1474, unit = "chars" }
-rows = [0, 170, 341, 511]
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-28
-construction = "esolangs.languages.vines.generator:vines_request"
-notes = "A replay until 2026-12-29, against 2,145 chars at 24bcbd0bfb75784f42e17f5b2388dcda09941e7a; that revision answers 0 or F, which the answer tiebreak (docs/limitations.md) refuses, so the figure stands measured. Pairs over the reader start where a slant reaches them and wait for the longest climb.  Raced beside them, pairs stand on the ground left of the reader: pair 0 is the ground's pair, and pair j from 1 an F seed whose vine climbs ^, b and d to its start cell beside a feeder, one hex digit sown at once, that feeds every ^ and ends in the last; the writer then parts up in its column and down in the dead feeder column of the pair before, a row clear of that feeder's last ^ (page lines 134 and 283).  Area against the shipped layouts with that clearance: 0.692 on 48 random tables at n=8, all shorter, worst 0.786; 0.830 on 24 at n=9, 0.965 on 12 at n=10, none shorter from n=11; 0.788 over the 12 tables at n=8, 10 and 12, 25 of 36 shorter; none longer at n=5 to 14 on random, the 12 tables or guard.  Against main before the clearance, 0.712 at n=8 and 0.791 over the 12 tables.  Every row at n=5 to 8 of the programs it changes right."
-
-[ablations.ground_feeder_flips]
-kind = "measurement"
-audited = 2026-12-28
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 966, unit = "chars" }
-rows = [0, 85, 170, 255]
-scale = 1
-budget = 30
-band = "fast"
-construction = "esolangs.languages.vines.generator:vines_request"
-notes = "A ground pair's feeder may flip by o between nudges, so one sown digit and its flip address two cells; raced with it off.  Off, this table takes 887 chars.  Area with it on over without: 0.982 on 48 random tables at n=8, 0.976 on 12 at n=10, 0.966 over the 12 tables; switching it off makes a guard table at n=12 1.45 times the area."
-
-[ablations.ground_climb_units]
-kind = "measurement"
-audited = 2026-12-28
-witness = { arity = 9, rule = "random", seed = 1847 }
-source = { value = 1474, unit = "chars" }
-rows = [0, 170, 341, 511]
-scale = 1
-budget = 30
-band = "fast"
-construction = "esolangs.languages.vines.generator:vines_request"
-notes = "A ground pair's climb may step b or d, before a nudge or after the last, as well as ^; raced with it off.  Off, this table takes 2,145 chars: no ground pair wins at n=9 or 10 without units.  Area with them on over without: 0.972 on 48 random tables at n=8, 0.830 on 24 at n=9, 0.965 on 12 at n=10, 0.883 over the 12 tables, 23 of 36 shorter; switching them off makes a guard table at n=9 2.27 times the area."
+notes = "One memory of 98 cells for every table, so the dump is the same on every row of every table but for the answer (docs/limitations.md, two final outputs); the memory was the table's size, 8,149 chars here at dd74626fb against 23,729 now. A one-hot of 64-entry chunks over a fixed memory compared each chunk's index bit by bit, T log T chars: 2.91 / 2.55 / 3.00 times main on random tables at n=8 / 10 / 12, 3.37 / 3.00 / 3.65 over the 12 tables. Shipped: a bank of 16 cells two writer vines a cell rewrite on every row, eight phase readers a cycle of nine rows, linear: 4.16 / 2.91 / 2.90 on random tables and 4.83 / 3.43 / 3.54 over the 12 tables, all longer; 5.4T chars from n=13. Prototypes: notes/vines-one-memory/. The prior routes went with the old layout: three cells for four rows, pairs over the reader, climbs down past a digit and ground writer pairs with feeder flips and climb units."
 
 [evidence]
 version = 1
@@ -94,7 +34,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 200
+size = 2113
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.vines.generator:vines_request"
@@ -105,19 +45,18 @@ construction = "esolangs.languages.vines.generator:vines_request"
 
 [resource_evidence.execution]
 # A step grows every vine one row or ends a generation, so a generation costs
-# the program's O(T/k) lines, and at most three run.
+# the program's O(T) lines, nine a cycle of 128 entries, and at most three run.
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# The memory plane holds 64 one-bit cells a chunk, three bits more for each of
-# at most T cells holding F.
-growth = "linear"
+# The memory plane is 98 cells of four bits for every table.
+growth = "poly n"
 unit = "bits"
 
 [resource_evidence.scaling]
-# O(k) pairs of columns, two wide each, of O(T/k) rows, over an O(k)-square
-# reader: 1.5T + O(T/k) on a random table, 2T at most.
+# 59 columns of nine rows for each 128 entries, comparators O(n) columns more,
+# over 30 rows of set-up: about 4.2T chars from n=12.
 growth = "linear"
 unit = "cells"
 
@@ -137,23 +76,20 @@ tests = [
 ]
 
 [catalogue]
-folding_constant = "the writers climb every row's cell in turn, so no branch skips a span; a constant table has no writers (18 chars at n=8), and a constant half costs 1630 against 1600 for random"
+folding_constant = "the writers rewrite the bank on every row, a fixed 59 columns of nine rows a cycle, so no branch skips a span; a constant table is one vine (17 chars at n=8), and a constant half costs 3954 as a random table does"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 175 }
-"00001100" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 122 }
-"00110110" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 175 }
-"0110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24 }, source_units = 121 }
-"01101001" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 175 }
-"0110100110010110" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 32, "4" = 48, "5" = 32, "6" = 32, "7" = 32, "8" = 32, "9" = 32, "10" = 32, "11" = 32, "12" = 32, "13" = 32, "14" = 32, "15" = 32 }, source_units = 200 }
-"1101001101101101" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 32, "4" = 32, "5" = 32, "6" = 48, "7" = 32, "8" = 32, "9" = 32, "10" = 32, "11" = 32, "12" = 32, "13" = 32, "14" = 32, "15" = 32 }, source_units = 200 }
-"11111110" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 175 }
+"00000001" = { commands_by_row = { "0" = 43, "1" = 43, "2" = 43, "3" = 43, "4" = 43, "5" = 43, "6" = 43, "7" = 86 }, source_units = 1425 }
+"00001100" = { commands_by_row = { "0" = 43, "1" = 43, "2" = 43, "3" = 43, "4" = 86, "5" = 86, "6" = 43, "7" = 43 }, source_units = 1082 }
+"00110110" = { commands_by_row = { "0" = 43, "1" = 43, "2" = 86, "3" = 86, "4" = 43, "5" = 86, "6" = 86, "7" = 43 }, source_units = 1425 }
+"0110" = { commands_by_row = { "0" = 43, "1" = 86, "2" = 86, "3" = 43 }, source_units = 1081 }
+"01101001" = { commands_by_row = { "0" = 43, "1" = 86, "2" = 86, "3" = 43, "4" = 86, "5" = 43, "6" = 43, "7" = 86 }, source_units = 1425 }
+"0110100110010110" = { commands_by_row = { "0" = 43, "1" = 86, "2" = 86, "3" = 43, "4" = 86, "5" = 43, "6" = 43, "7" = 86, "8" = 86, "9" = 43, "10" = 43, "11" = 86, "12" = 43, "13" = 86, "14" = 86, "15" = 43 }, source_units = 2113 }
+"1101001101101101" = { commands_by_row = { "0" = 86, "1" = 86, "2" = 43, "3" = 86, "4" = 43, "5" = 43, "6" = 86, "7" = 86, "8" = 43, "9" = 86, "10" = 86, "11" = 43, "12" = 86, "13" = 86, "14" = 43, "15" = 86 }, source_units = 2113 }
+"11111110" = { commands_by_row = { "0" = 86, "1" = 86, "2" = 86, "3" = 86, "4" = 86, "5" = 86, "6" = 86, "7" = 43 }, source_units = 1425 }
 
 [schemes]
 folds_without_tree = true
 
 [balance_growth]
-open = "balanced area T**1.49 from n=12 to 14 (mean of two random tables 127,458 to 1,010,026, the shipped thirds route at both; the same before the ground route), 2026-12-29: not yet traced"
-
-[answer_shape]
-owed_constant_output = "3.0.0: the final output still differs between tables (docs/limitations.md \"Two final outputs\"); the fix drops this line"
+open = "balanced area T**1.82 from n=12 to 14 (mean of two random tables 462,400 to 5,798,464), 2026-12-31: the bank and its readers are one strip about 66 columns wide, so the program is a column 9T/128 rows tall; groups of writers and readers side by side, a broadcast bit more each doubling, would square it (prototyped, not built)"

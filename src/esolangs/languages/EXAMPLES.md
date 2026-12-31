@@ -115,7 +115,7 @@ don't edit by hand.
 | `unsquare/unsquare.txt` | Unsquare | `0001` | `01` | 01 | '0' |
 | `vertical_bar/vertical-bar.txt` | Vertical bar | `0001` | `01` | embedded 01 | 'Tape: [0]\nCounter: 0 8\nDirection: right' |
 | `very_logical_esolang/very-logical-esolang.txt` | Very logical esolang | `0001` | `01` | 01 | '0' |
-| `vines/vines.txt` | Vines | `0001` | `01` | embedded 01 | 'Memory: 0 0 0 0 F 0' |
+| `vines/vines.txt` | Vines | `0001` | `01` | embedded 01 | 'Memory: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0' |
 | `whitespace/whitespace.txt` | Whitespace | `0001` | `01` | 0 1 | '0' |
 
 ## Notes

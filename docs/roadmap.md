@@ -35,7 +35,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | StackFlow | 9.1 / 6.1 / 5.1 | | |
 | Backstroke | 7.8 / 7.0 / 6.7 | | |
 | Markont | 69.3 / 74.3 / 76.0 | 66.2 / 70.8 / 72.1 | `markont.v2.py`, `markont_check.v2.py` |
-| Vines | 8.8 / 6.9 / 6.3 | 7.3 / 5.6 / 5.1 | `vines.py`, `vines_check.py` |
+| Vines | 31.2 / 28.8 / 28.0 | 28.0 / 25.2 / 24.6 | `vines.py`, `vines_check.py`; the one memory of 2026-12-31, its syntax column scaled by area (3.84 / 4.51 / 4.82 times) |
 | Malbolge | 7.0 / 5.4 / 4.9 | | |
 | OwO | 8.5 / 7.6 / 7.4 | 6.9 / 6.2 / 6.0 | `owo.py` |
 | artppeice | 6.5 / 3.8 / 2.9 | | |
