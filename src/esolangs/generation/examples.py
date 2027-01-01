@@ -72,11 +72,10 @@ class BooleanExample:
     #: prose alone cannot be branched on: a sweep that hardcoded two of the
     #: dumps and forgot a third reported a passing language as broken.
     answer_mode: AnswerMode = "output"
-    #: Where the answer sits in the output, as a regex whose first group is
-    #: it.  Empty means the last non-whitespace character, which is right
-    #: for every language that prints its answer and for most that dump
-    #: state -- their dump happens to end on it.  The rest need a pattern:
-    #: the answer sits at a fixed place in the dump, not at its end.
+    #: The whole output, as a regex whose first group is the answer.  Empty
+    #: means the output is the answer and nothing else, which is right for
+    #: every language that prints its answer bare.  A dump needs a pattern
+    #: describing it from start to end.
     answer_pattern: str = ""
     #: How this language spells a 0 and a 1 *in the answer position*, the
     #: mirror of ``alphabet`` for input.  Not always the digits: a raster

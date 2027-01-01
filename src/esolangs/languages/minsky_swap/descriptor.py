@@ -1,7 +1,7 @@
 """Runtime and compiler capabilities for Minsky Swap."""
 
 from esolangs.languages.minsky_swap.lifecycle import CAPABILITIES
-from esolangs.registry._contracts import BooleanContract
+from esolangs.registry._contracts import DECIMAL, BooleanContract
 from esolangs.registry._language import (
     BackendDefinition,
     DeferredBackend,
@@ -58,7 +58,7 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"(?m)^Register 2: \[([01])\]$",
+        answer_pattern=rf"\ARegister 1: {DECIMAL}\nRegister 2: \[([01])\]\Z",
         answer_values=("0", "1"),
         note="Minsky Swap has no output instruction and dumps its "
         "registers at halt, the one under the register pointer bracketed; "

@@ -1,5 +1,6 @@
 """Boolean backend absence and field ownership are explicit."""
 
+import contextlib
 from dataclasses import fields, replace
 
 import pytest
@@ -30,8 +31,13 @@ def test_backend_fields_have_one_owner():
 )
 def test_interpreter_only_contract_adapters_remain_available(language):
     assert not LANGUAGES[language].parameterized
-    assert esolangs.read_answer(language, "0") == "0"
-    assert esolangs.read_answer(language, "1") == "1"
+    # The bare bit, or the bit and the newline a page's output adds: one reads.
+    for bit in "01":
+        read = []
+        for printed in (bit, bit + "\n"):
+            with contextlib.suppress(esolangs.ProgramError):
+                read.append(esolangs.read_answer(language, printed))
+        assert read == [bit], (language, bit, read)
     with pytest.raises(esolangs.ArgumentError, match="no boolean generator"):
         esolangs.generate(language, "01")
     with pytest.raises(esolangs.ArgumentError, match="reads no stdin"):

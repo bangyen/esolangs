@@ -44,6 +44,9 @@ def _backend() -> BackendDefinition:
     )
 
 
+#: One memory cell: its position and its two components.
+_CELL = r"\(-?\d+,-?\d+\)=\(-?\d+,-?\d+\)"
+
 LANGUAGE = LanguageDeclaration(
     "2D-Reverse",
     RuntimeSpec(
@@ -59,7 +62,11 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"(?m)^Memory 1: .*\[\(-?\d+,-?\d+\)=\(([01]),0\)\]",
+        answer_pattern=(
+            rf"\AMemory 1: (?:{_CELL} )*\[\(-?\d+,-?\d+\)=\(([01]),0\)\](?: {_CELL})*"
+            rf"\nMemory 2: (?:{_CELL} )*\[{_CELL}\](?: {_CELL})*"
+            r"\nDirection: [ENWS]\Z"
+        ),
         answer_values=("0", "1"),
         note="The page has no I/O; at halt both memory spaces are printed, "
         "every non-zero cell with each pointer's cell bracketed, and the "

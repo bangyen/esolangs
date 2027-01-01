@@ -244,3 +244,13 @@ def test_random_programs_match_the_model() -> None:
     kinds = match_model(NAME, model.run, corpus, 3000, control=broken)
     assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
     assert kinds["caught"] > 100
+
+
+def test_the_answer_reads_only_at_the_two_recorded_depths() -> None:
+    """Both recorded halting depths read; a digit added to either does not."""
+    assert esolangs.read_answer(NAME, "Queue: [[][]]\nPointer: 1") == "1"
+    assert esolangs.read_answer(NAME, "Queue: [[][[]]]\nPointer: 0") == "1"
+    assert esolangs.read_answer(NAME, "Queue: [[[]]]\nPointer: 1") == "0"
+    for padded in ("Queue: [[][]]\nPointer: 10", "Queue: [[][]]\nPointer: 00"):
+        with pytest.raises(esolangs.ProgramError, match="no answer this could read"):
+            esolangs.read_answer(NAME, padded)

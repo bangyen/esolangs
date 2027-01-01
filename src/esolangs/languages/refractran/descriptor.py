@@ -57,7 +57,10 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"(?m)^Registers: 2\^([01])(?= |$)",
+        answer_pattern=(
+            r"\ARegisters: 2\^([01])(?: \d+\^\d+| \d+)*"
+            r"\nSearch: (?:forward|reverse)\Z"
+        ),
         answer_values=("0", "1"),
         note="Inputs are ordered prime exponents in the initial integer; the "
         "final integer prints as registers p^k, and register 2 holds 1 for "

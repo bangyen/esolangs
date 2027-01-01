@@ -161,7 +161,16 @@ def test_native_prepared_runs_apply_the_declared_hooks(monkeypatch, hook) -> Non
     result = prepared.run(stdin="A").unwrap()
     assert result == scoped.run(artifact, stdin="A").unwrap()
     assert result.output == ("custom: A" if native else "A")
-    assert prepared.evaluate([1]) == artifact.evaluate([1], catalog=scoped.catalog)
+    if native:
+        # The hook's text around the answer reads as no answer on both paths.
+        for evaluate in (
+            lambda: prepared.evaluate([1]),
+            lambda: artifact.evaluate([1], catalog=scoped.catalog),
+        ):
+            with pytest.raises(esolangs.ProgramError, match="custom: 1"):
+                evaluate()
+    else:
+        assert prepared.evaluate([1]) == artifact.evaluate([1], catalog=scoped.catalog)
     assert (
         prepared.run(stdin="A", limits=esolangs.ExecutionLimits(max_steps=2))
         .unwrap()

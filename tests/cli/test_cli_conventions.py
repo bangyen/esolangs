@@ -84,9 +84,13 @@ def test_help_examples_follow_remaining_capabilities(monkeypatch, capsys) -> Non
                 )
             )
             assert command == ["esolangs", "generate", "--bits", "10", name, "0110"]
+            # Printed with a file terminator, which loading a file drops.
             program = call_main(command[1:], capsys)
             bound = scoped.bind(name)
-            assert bound.read_answer(bound.run(program).unwrap().output) == "1"
+            assert (
+                bound.read_answer(bound.run(program.removesuffix("\n")).unwrap().output)
+                == "1"
+            )
 
     error = esolangs.ArgumentError("scoped generator backend is disabled")
     error.add_note("hint: enable its provider")
@@ -447,7 +451,10 @@ def test_describe_quotes_shell_metacharacters_in_its_spec_command(
                         ]
                         program = call_main(example[1:], capsys)
                         assert (
-                            bound.read_answer(bound.run(program).unwrap().output) == "1"
+                            bound.read_answer(
+                                bound.run(program.removesuffix("\n")).unwrap().output
+                            )
+                            == "1"
                         )
             command = next(
                 line for line in text.splitlines() if line.startswith("spec: ")
@@ -468,7 +475,10 @@ def test_describe_quotes_shell_metacharacters_in_its_spec_command(
             assert tool == "esolangs"
             assert args == ["generate", "--bits", "1", *operand, "01"]
             program = call_main(args, capsys)
-            assert bound.read_answer(bound.run(program).unwrap().output) == "1"
+            assert (
+                bound.read_answer(bound.run(program.removesuffix("\n")).unwrap().output)
+                == "1"
+            )
 
             if aliases:
                 _, empty = _failure(["read-answer", spelling], capsys, code=1)

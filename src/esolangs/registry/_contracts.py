@@ -28,6 +28,10 @@ type StateModel = Literal[
 ]
 type GeneratorShape = Literal["tree", "reducing", "lookup"]
 
+#: A dump's integer field in an ``answer_pattern``: canonical decimal, so a
+#: final ``0`` field refuses a digit added after it (``00`` is no integer).
+DECIMAL = r"-?(?:0|[1-9]\d*)"
+
 
 @dataclass(frozen=True, slots=True)
 class BooleanContract:

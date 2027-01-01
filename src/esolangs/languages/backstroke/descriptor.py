@@ -40,6 +40,9 @@ def _backend() -> BackendDefinition:
     )
 
 
+#: One instruction: a permutation array, its current element parenthesized.
+_INSTRUCTION = r"\[(?:\d+ )*\(\d+\)(?: \d+)*\]"
+
 LANGUAGE = LanguageDeclaration(
     "Backstroke",
     RuntimeSpec(
@@ -54,8 +57,10 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"(?m)^Instructions: (?:.* )?(\[\(0\) 1\]|\[0 \(1\)\])"
-        r" \[\(0\)\] \[1 \(0\)\] \[\[\(0\)\]\]$",
+        answer_pattern=(
+            rf"\AInstructions: (?:{_INSTRUCTION} )*(\[\(0\) 1\]|\[0 \(1\)\])"
+            r" \[\(0\)\] \[1 \(0\)\] \[\[\(0\)\]\]\Z"
+        ),
         answer_values=("[(0) 1]", "[0 (1)]"),
         note="The page has no I/O; at exit the instructions print on the "
         "Instructions: line, the pointer's one bracketed; a last [1 (0)] "

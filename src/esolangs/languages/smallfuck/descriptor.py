@@ -57,7 +57,7 @@ LANGUAGE = LanguageDeclaration(
     contract=BooleanContract(
         input_shape="char_stream",
         answer_mode="dump",
-        answer_pattern=r"\ATape:[ 01]*\[([01])\]",
+        answer_pattern=r"\ATape:(?: [01])* \[([01])\](?: [01])*\Z",
         note="The page assumes the input is the initial tape and the output "
         "its final state: stdin's 0s and 1s set the first cells, and "
         "the program halts with the pointer on the answer",

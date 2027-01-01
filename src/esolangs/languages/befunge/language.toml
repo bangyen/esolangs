@@ -57,18 +57,16 @@ archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
 [ablations.packed_cells]
-kind = "replay"
-baseline_revision = "5c7f95ec81e9dbcf457576a998efb32e06d6e923"
+kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 880, after = 880, unit = "cells" }
-rows = [0, 1365, 2730, 4095]
+source = { value = 880, unit = "cells" }
 budget = 30
 seed = 0
 band = "fast"
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.befunge.generator:befunge_request"
-notes = "A cell held six answers at printable ASCII and the default grid was 80 wide. It now holds seven, in every bit but bit 5, so each byte has a partner and one of the two is no control and no line break (U+0085 is one to str.splitlines). The seven divisors are looked up, not computed: the header is 19 characters shorter. The default took the width with the least area, of 4 to 80, until the 2026-12-28 byte grids left the narrower widths no table to win (random n=8..13, the 12 tables and the guard all 1.000) and they were retired. Area at random n=12: seven answers alone 800, width alone 798, both 690. The 2026-12-28 byte grids (eight_answers_a_byte_20261228, offset_a_row_20261228) moved it (690 -> 585). Since 2026-12-31 every cell is ASCII (the page's \"rectangular grid of ASCII characters\"): a cell holds seven answers, bits 0 to 6, under one offset mod 128 where one keeps line breaks out (random n=9: most tables, n=11: none), else six at 64 to 127, so this witness is six a cell again, 880 cells as the baseline. Switched off alone: random 0.809, 12 tables 0.964, 5 shorter. Since 2027-01-01 no generated source holds a control code: the offset leaves every cell at 32 to 126, and six answers all set are ? (63), not DEL, the same mod 64, all the decode reads. Fewer tables' words fit 95 cells than 120, so seven a cell and the byte grids serve fewer: chars, random 1847 n=8 106 (width 1 166 -> 172), n=10 307, n=12 859, n=13 1,551; the 12 tables 1.029 at n=8, 1.000 at n=10, 1.031 at n=12 (width 1 1.033, 1.025, 1.037), none shorter; select n=12 593 -> 761, the most. A rule fix; no size bar applies."
+notes = "A cell held six answers at printable ASCII and the default grid was 80 wide. It now holds seven, in every bit but bit 5, so each byte has a partner and one of the two is no control and no line break (U+0085 is one to str.splitlines). The seven divisors are looked up, not computed: the header is 19 characters shorter. The default took the width with the least area, of 4 to 80, until the 2026-12-28 byte grids left the narrower widths no table to win (random n=8..13, the 12 tables and the guard all 1.000) and they were retired. Area at random n=12: seven answers alone 800, width alone 798, both 690. The 2026-12-28 byte grids (eight_answers_a_byte_20261228, offset_a_row_20261228) moved it (690 -> 585). Since 2026-12-31 every cell is ASCII (the page's \"rectangular grid of ASCII characters\"): a cell holds seven answers, bits 0 to 6, under one offset mod 128 where one keeps line breaks out (random n=9: most tables, n=11: none), else six at 64 to 127, so this witness is six a cell again, 880 cells as the baseline. Switched off alone: random 0.809, 12 tables 0.964, 5 shorter. Since 2027-01-01 no generated source holds a control code: the offset leaves every cell at 32 to 126, and six answers all set are ? (63), not DEL, the same mod 64, all the decode reads. Fewer tables' words fit 95 cells than 120, so seven a cell and the byte grids serve fewer: chars, random 1847 n=8 106 (width 1 166 -> 172), n=10 307, n=12 859, n=13 1,551; the 12 tables 1.029 at n=8, 1.000 at n=10, 1.031 at n=12 (width 1 1.033, 1.025, 1.037), none shorter; select n=12 593 -> 761, the most. A rule fix; no size bar applies. Since 2027-01-01 this is a measurement: the 5c7f95ec8 program prints `1 ` (its answer with `.`, a number and a space), which the whole-output reader refuses, and no later commit has the route off. The weekly plain audit measures the route (\"packed cells\" in tests/plain.py): 1,088 -> 880 cells at HEAD on arity 12 random 1847. The old replay's 880/880 predates the route (3acb7dfd4)."
 
 [ablations.state_machine]
 kind = "measurement"

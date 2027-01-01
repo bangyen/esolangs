@@ -604,7 +604,8 @@ def terminal_stdin() -> Iterator[tuple[int, int]]:
 @pytest.mark.parametrize(
     ("data", "code", "answer"),
     [
-        pytest.param(b"0\n1\n\x04", 0, b"1\n", id="lines"),
+        # Whole lines are the whole output: two answers read as none.
+        pytest.param(b"0\n1\n\x04", 1, b"", id="lines"),
         pytest.param(b"1\x04\x04", 0, b"1\n", id="partial-line"),
         pytest.param(b"\x04", 1, b"", id="empty"),
     ],
@@ -623,7 +624,8 @@ def test_read_answer_accepts_terminal_eof(
     )
     assert (got.returncode, got.stdout) == (code, answer)
     assert b"send EOF with Ctrl-D" in got.stderr
-    assert (b"nothing on stdin" in got.stderr) == (code == 1)
+    assert (b"nothing on stdin" in got.stderr) == (data == b"\x04")
+    assert (b"no answer this could read" in got.stderr) == (data == b"0\n1\n\x04")
 
 
 @pytest.mark.medium

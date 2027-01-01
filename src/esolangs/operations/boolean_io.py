@@ -137,7 +137,8 @@ def _encode_inputs(
 def read_answer(language: str, output: str, *, catalog: "Catalog | None" = None) -> str:
     """Return the answer bit, ``"0"`` or ``"1"``, a program's ``output`` carries.
 
-    Most print it (last non-whitespace character); some dump their state.
+    Most print it (the whole output is the answer); some dump their state,
+    which ``answer_pattern`` matches from start to end.
     ``describe(language).answer_pattern`` and ``.answer_mode`` are the
     same facts as data (a verifier that hardcoded two dumps and forgot a
     third reported a passing language as broken).
@@ -174,17 +175,23 @@ def read_answer(language: str, output: str, *, catalog: "Catalog | None" = None)
 
 
 def _answer_token(output: str, pattern: re.Pattern[str] | None) -> str | None:
-    """Return the token ``pattern`` captures in ``output``, or the last character.
+    """Return the token ``pattern`` captures when it matches the whole output.
 
-    It is one of the language's two ``answer_values`` for every input and every
-    arity (docs/limitations.md): one fixed pair, whatever else the dump holds.
+    With no pattern the whole output is the token; with one, the pattern must
+    match every character from start to end and the token is its first group
+    that matched, so text around the answer reads
+    as no answer at all (docs/limitations.md).  The token is one of the
+    language's two ``answer_values`` for every input and every arity: one
+    fixed pair, whatever else the dump holds.
     """
     if pattern is None:
-        return output.strip()[-1:] or None
-    raw = None
-    for match in pattern.finditer(output):
-        raw = match[1 if match.re.groups else 0]
-    return raw
+        return output or None
+    match = pattern.fullmatch(output)
+    if match is None:
+        return None
+    # A dump whose answer sits on one of two lines states each as its own
+    # alternative, a group apiece; the one that matched holds the answer.
+    return next((group for group in match.groups() if group is not None), match[0])
 
 
 def _read_output_answer(
@@ -202,9 +209,9 @@ def _read_output_answer(
     if raw == zero:
         return "0"
     # The note says in plain words where the answer lives, for every language
-    # that has one: "as the last character" names the mechanism, not the
+    # that has one: "as the whole output" names the mechanism, not the
     # place, for a state dump.  The regex follows for maintainers.
-    where = "in its final state" if pattern is not None else "as the last character"
+    where = "in its final state" if pattern is not None else "as the whole output"
     detail = f" -- {note}" if note else ""
     if pattern is not None:
         detail += f" (matched with {pattern.pattern!r})"

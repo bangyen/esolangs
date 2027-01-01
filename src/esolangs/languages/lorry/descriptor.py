@@ -1,7 +1,7 @@
 """Runtime and compiler capabilities for Lorry."""
 
 from esolangs.languages.lorry.lifecycle import CAPABILITIES
-from esolangs.registry._contracts import BooleanContract
+from esolangs.registry._contracts import DECIMAL, BooleanContract
 from esolangs.registry._language import (
     BackendDefinition,
     DeferredBackend,
@@ -44,7 +44,7 @@ LANGUAGE = LanguageDeclaration(
     contract=BooleanContract(
         frame_stdin=True,
         answer_mode="dump",
-        answer_pattern=r"^([01])(?: \d+)*\Z",
+        answer_pattern=rf"\A([01])(?: {DECIMAL})*\Z",
         note="Lorry's inputs are its initial depots 1..n and its output the "
         "final depots; the generator leaves the answer in depot 1",
     ),

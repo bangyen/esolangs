@@ -59,7 +59,7 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"^(\[1\]|\[2\])$",
+        answer_pattern=r"\A(\[1\]|\[2\])\Z",
         answer_values=("[1]", "[2]"),
         note="Inputs are tape cells 0 or 1; the halted tape prints [2] for "
         "one, [1] for zero: both nonzero, as the printed tape drops blank "

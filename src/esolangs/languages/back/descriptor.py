@@ -52,7 +52,10 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"(?m)^Tape: .*\[([01])\]",
+        answer_pattern=(
+            r"\ATape: (?:[01] )*\[([01])\](?: [01])*"
+            r"\nDirection: (?:right|down|left|up)\Z"
+        ),
         answer_values=("0", "1"),
         note="Back has no output instruction and dumps its tape at halt, the "
         "cell under the tape head bracketed; the program ends with the head "

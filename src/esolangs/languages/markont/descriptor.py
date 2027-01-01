@@ -1,7 +1,7 @@
 """Runtime and compiler capabilities for Markont."""
 
 from esolangs.languages.markont.lifecycle import CAPABILITIES
-from esolangs.registry._contracts import BooleanContract
+from esolangs.registry._contracts import DECIMAL, BooleanContract
 from esolangs.registry._language import (
     BackendDefinition,
     DeferredBackend,
@@ -34,6 +34,11 @@ def _backend() -> BackendDefinition:
     )
 
 
+#: One resting order in the book.
+_ORDER = rf"(?:BUY|SELL) [1-9]\d* [A-Z]+ (?:LIMIT {DECIMAL}|MARKET)"
+#: One symbol's last trade price.
+_PRICE = rf"\nPrice [A-Z]+: {DECIMAL}"
+
 LANGUAGE = LanguageDeclaration(
     "Markont",
     RuntimeSpec(
@@ -48,7 +53,10 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"(?m)^Price O: ([01])$",
+        answer_pattern=(
+            rf"\ABook:(?: {_ORDER}(?:, {_ORDER})*)?"
+            rf"(?:{_PRICE})*\nPrice O: ([01])(?:{_PRICE})*\Z"
+        ),
         answer_values=("0", "1"),
         note="The page has no I/O; the whole state is printed at exit, the "
         "order book and then every last trade price, and the generated "

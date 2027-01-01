@@ -48,7 +48,9 @@ Unless a language says otherwise:
 - A language with no output prints its whole final state at the halt (a
   tape as every cell in order with the pointer marked), never one chosen
   cell, register or pointer cell. Its `answer_pattern` locates the answer in
-  that dump. A page-defined output is not a dump: Lorry prints "the (first
+  that dump. The answer is read from the whole output: a pattern matches
+  it from start to end, and with no pattern the output is exactly one answer
+  value, so any text around the answer reads as no answer. A page-defined output is not a dump: Lorry prints "the (first
   few) final values of the depots, excluding depot 0". A result that is the
   whole state is one: in Stisp, "When the call stack is empty, execution is
   complete, and the result of the execution is the current expression."

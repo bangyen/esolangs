@@ -227,7 +227,7 @@ class TestReadAnswerExplainsInWords:
     @pytest.mark.parametrize(
         ("output", "says"),
         [
-            ("garbage", "as the last character"),
+            ("garbage", "as the whole output"),
             ("answer: unknown\n", "expected '0' or '1'"),
             ("no digits here!", "no answer this could read"),
         ],

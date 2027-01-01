@@ -38,6 +38,11 @@ def _backend() -> BackendDefinition:
     )
 
 
+#: A quoted string, as the dump's JSON quoting prints it.
+_TEXT = r'"(?:[^"\\]|\\.)*"'
+#: A dictionary entry: character, mode, definition.
+_ENTRY = rf"\({_TEXT}, (?:Interp|Comp)\) = {_TEXT}"
+
 LANGUAGE = LanguageDeclaration(
     "Combientièm",
     RuntimeSpec(
@@ -52,7 +57,11 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r'(?m)^Dictionary:.* = "([01])"\]',
+        answer_pattern=(
+            rf"\ADictionary:(?: {_ENTRY})*"
+            rf' \[\({_TEXT}, (?:Interp|Comp)\) = "([01])"\](?: {_ENTRY})*'
+            rf"\nContinuation: {_TEXT}\nMode: (?:Interp|Comp)\Z"
+        ),
         answer_values=("0", "1"),
         note="The page has no I/O; the whole state is printed at exit, every "
         "dictionary entry with the current definition pointer's bracketed, "

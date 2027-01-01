@@ -19,8 +19,11 @@ from esolangs.registry import LANGUAGES
 from scripts.docs import ablation_replay, ablations
 from tests.support.reference import REFERENCE
 
-_BASELINE = "67d1e2b188ef18ef104e968e4dd28f326a061ffc"
+_BASELINE = "c046a55d3e7bc330fdb775f2874e736a2bc67da7"
 #: Each replays at ``_BASELINE``, so a language audited only since cannot be one.
+#: Since 2027-01-01 an answer is read from the whole output, so a pilot's
+#: baseline must print its answer bare: 2026-12-30's is the first that does
+#: for every pilot.
 _PILOTS = {
     next(
         name
@@ -160,10 +163,10 @@ def _controls(tmp_path, monkeypatch):
         "audited": date(2026, 11, 5),
         "witness": {"arity": 2, "rule": "parity"},
         "baseline_revision": revision,
-        "source": {"unit": "chars", "before": 50, "after": len(source)},
+        "source": {"unit": "chars", "before": 53, "after": len(source)},
         "balanced": {
             "unit": "cells",
-            "before": 50,
+            "before": 55,
             "after": grid_area(balanced),
         },
         "scale": 1,

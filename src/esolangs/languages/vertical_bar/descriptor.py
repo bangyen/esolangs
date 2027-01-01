@@ -1,7 +1,7 @@
 """Runtime and compiler capabilities for Vertical bar."""
 
 from esolangs.languages.vertical_bar.lifecycle import CAPABILITIES
-from esolangs.registry._contracts import BooleanContract
+from esolangs.registry._contracts import DECIMAL, BooleanContract
 from esolangs.registry._language import (
     BackendDefinition,
     DeferredBackend,
@@ -59,7 +59,10 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"(?m)^Tape: (?:[01] )*\[([01])\]",
+        answer_pattern=(
+            rf"\ATape: (?:{DECIMAL} )*\[([01])\](?: {DECIMAL})*"
+            rf"\nCounter: {DECIMAL} {DECIMAL}\nDirection: (?:right|down|left|up)\Z"
+        ),
         answer_values=("0", "1"),
         note="| has no output and no halt: at a repeated configuration the "
         "tape prints on its Tape: line, then the program counter and its "
