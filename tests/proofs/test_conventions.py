@@ -78,6 +78,9 @@ def _measure(example: BooleanExample) -> dict[str, bool]:
                         continue
                     other = programs[(*bits[:i], 1, *bits[i + 1 :])]
                     pair = _span(program, other)
+                    # Filling one input differently must change the program:
+                    # a fill that embeds nothing would pass both conventions.
+                    assert pair != ("", ""), (example.interpreter, table, bits, i)
                     pairs.add(pair)
                     spaces &= not any(" " in embed for embed in pair)
     return {"No spaces": spaces, "Uniform": len(pairs) == 1}
@@ -192,7 +195,7 @@ def _grid_setters(name: str) -> set[tuple[str, str]]:
             for table in {*_tables(n), *_pair_tables(n)}:
                 try:
                     template = esolangs.generate(name, table, **options)
-                except Exception:
+                except (esolangs.ArgumentError, esolangs.GeneratorCapError):
                     # A language without balance, or a width it refuses, has no
                     # setter there to read.
                     assert balance or width is not None

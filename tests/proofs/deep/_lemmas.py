@@ -52,10 +52,14 @@ def tables_at(n: int, limit: int | None = None) -> Iterator[str]:
 
 
 def build(fn: Builder, table: str) -> object | None:
-    """Build ``table``, or ``None`` where the generator refuses it."""
+    """Build ``table``, or ``None`` where the generator refuses it.
+
+    Only a :class:`~esolangs.GeneratorCapError` is a refusal; any other
+    error (a ``ValueError`` from a bug included) fails the lemma.
+    """
     try:
         return fn(table)
-    except ValueError:
+    except esolangs.GeneratorCapError:
         return None
 
 

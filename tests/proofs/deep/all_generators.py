@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
 
+import esolangs
 from esolangs.registry import BY_BOOLEAN
 from tests.proofs._ledger import Row, load
 from tests.proofs.deep._lemmas import (
@@ -50,13 +51,13 @@ _GROWTH_MAX = 8
 
 def _refuses_everything(_table: str) -> str:
     """A builder with no construction at all."""
-    raise ValueError("no construction")
+    raise esolangs.GeneratorCapError("no construction")
 
 
 def _builds_first_arity_only(table: str) -> str:
     """A builder whose ceiling sits just past n=1."""
     if len(table) != 2:
-        raise ValueError("past the ceiling")
+        raise esolangs.GeneratorCapError("past the ceiling")
     return "x"
 
 
