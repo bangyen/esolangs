@@ -190,5 +190,8 @@ notes = "Rebased construction smoke measurement only; original repair evidence i
 [test_bands]
 # tests/tooling/test_plain_audit.py: 13.3 s locally against the medium band's
 # 15 s CI limit, 18.0 s and 18.7 s on the weekly's runner (run 52658203931);
-# the n = 5 and n = 6 random tables are 27 of its 32 s under load.
+# the n = 5 and n = 6 random tables are 27 of its 32 s under load.  That is
+# digits._built's layout search, once per n: at n = 5, 2,472 layouts emitted
+# (897 fit), each walked by breadth-first routes.  Intrinsic: 11.0 s serial
+# after the route loop was tightened (2027-01-01, programs byte-identical).
 every_optimization_is_listed = "slow"

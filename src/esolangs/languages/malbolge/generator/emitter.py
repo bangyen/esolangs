@@ -37,14 +37,18 @@ class _Planner:
         mem, size = self.mem, len(self.mem)
         came: dict[int, tuple[int, str] | None] = {self.d: None}
         # The cells grow as they are read: a breadth-first pass.
+        # ``o`` before ``j``, each cell once: the walk is the first shortest.
         for cell in (cells := [self.d]):
             if cell == target:
                 break
-            word = mem[cell] if cell < size else None
-            jump = None if word is None else word + 1
-            for after, op in ((cell + 1, "o"), (jump, "j")):
-                if after is not None and after not in came and after <= size:
-                    came[after] = cell, op
+            after = cell + 1
+            if after <= size and after not in came:
+                came[after] = cell, "o"
+                cells.append(after)
+            if cell < size and (word := mem[cell]) is not None:
+                after = word + 1
+                if after <= size and after not in came:
+                    came[after] = cell, "j"
                     cells.append(after)
         walk = []
         at = came[target]
