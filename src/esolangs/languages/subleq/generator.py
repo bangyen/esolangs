@@ -6,17 +6,22 @@ loop that reads every input (:func:`_packed`; n=12 random 8,554 -> 1,557
 chars), the whole table one fraction read by the same loop and doubled mod its
 denominator (:func:`_fraction`; n=12 random 1,360 chars), a sum of the inputs
 at weights of either sign (:mod:`summed_reads`; n=12, ``a < b`` on six bits
-each: 368 chars), and, where at most 127 states answer, one loop over the
-inputs (:func:`_walked`; n=12 divisible by 3: 133 chars); the first two
-figures measured 2026-12-28, the others 2026-12-26.  Ignored inputs are read
+each: 375 chars, 2026-12-31), and, where at most 127 states answer, one loop
+over the inputs (:func:`_walked`; n=12 divisible by 3: 133 chars); the first
+two figures measured 2026-12-28, the walk 2026-12-26.  Ignored inputs are read
 and dropped.
+
+Stop: every program stops on a jump to ``-1``, the page's stop ("jumping to
+this address (or any other negative address) stops execution"), and none
+runs off the end of memory, where the common implementations read zeros and
+start again at cell 0.  The package's tests run every program that way.
 
 Size:
     O(T) text, the shortest route; n=10 random 1847: 435
     chars, n=10 parity: 124 chars (the state loop).  A summed read is 6 cells
     an essential input, 3 an ignored one and 3 a change of output by count.
-    Constants use 7n+7 chars and n+1 commands; written bits are loaded-image
-    bits + 4 + bl(3n+3) + bl(n).
+    Constants use 7n+14 chars and n+2 commands; written bits 27 at n=1, 59 at
+    n=8, 76 at n=12 (2026-12-31).
 """
 
 from collections.abc import Sequence

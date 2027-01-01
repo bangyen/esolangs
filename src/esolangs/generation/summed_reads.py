@@ -179,8 +179,8 @@ def _subleq_cascade(plan: _Cascade, spare: int) -> str:
         step[2] = blocks + 6 * (answer != through)
     cells = [0, 0, code, _ASCII_ZERO, _ASCII_ONE, 0, *plan.starts, *constants]
     cells += [cell for step in body for cell in step]
-    # The second block runs off the end, which halts.
-    cells += [3 + int(through), -1, 0, 0, 0, -1, 4 - int(through), -1, 0]
+    # Each block prints and stops on a negative jump, never off the end.
+    cells += [3 + int(through), -1, 0, 0, 0, -1, 4 - int(through), -1, 0, 0, 0, -1]
     return " ".join(map(str, cells))
 
 

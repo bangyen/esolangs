@@ -16,6 +16,11 @@ Releases before 0.10.0 are described on the
   route (random tables from n=11) printed -28. Constants are now a jump that
   pops the pad (65 and 73 chars, were 1 and 24), and the scanned route is 32
   chars longer (n=12 random 18,594 to 18,626). Other programs are unchanged.
+- **Subleq programs stop on a negative jump.** The page's stop is "jumping
+  to this address (or any other negative address)"; constant programs and
+  summed cascades printed and then ran off the end of memory, which the
+  common implementations read as zeros and start again at cell 0. Each now
+  ends its print with `0 0 -1`, 7 chars more.
 - **Underload refuses bare whitespace.** The page says anything whose
   behaviour it does not give "is an error", and its examples break lines
   inside a dropped string. Whitespace outside parentheses is now a

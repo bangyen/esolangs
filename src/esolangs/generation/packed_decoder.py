@@ -19,6 +19,8 @@ def _sbleq_constant(inputs: int, bit: str, *, direct: bool = False) -> str:
         # Input never branches.
         cells[2] = _ASCII_ZERO + int(bit)
         cells.extend((2, -1, 0))
+    # A negative jump stops the run: it never runs off the end of memory.
+    cells.extend((0, 0, -1))
     return " ".join(map(str, cells))
 
 
