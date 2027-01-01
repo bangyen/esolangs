@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Self
 
+from esolangs.runtime.comments import next_commands
 from esolangs.runtime.source_hints import syntax_error
 
 
@@ -63,8 +64,16 @@ class BracketProgram:
 
     source: str
     brackets: Mapping[int, int]
+    #: :func:`esolangs.runtime.comments.next_commands` of the source, or
+    #: ``None`` when it holds no comment (or the language declares none).
+    next_command: tuple[int, ...] | None = None
 
     @classmethod
-    def parse(cls, source: str) -> Self:
-        """Retain a read-only loop map without sharing execution state."""
-        return cls(source, MappingProxyType(match_brackets(source)))
+    def parse(cls, source: str, commands: str | None = None) -> Self:
+        """Retain a read-only loop map without sharing execution state.
+
+        With ``commands``, also the comment-skipping table (comments take no
+        step).
+        """
+        skip = None if commands is None else next_commands(source, commands)
+        return cls(source, MappingProxyType(match_brackets(source)), skip)

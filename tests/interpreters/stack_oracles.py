@@ -26,6 +26,14 @@ def bfstack(code: str, stdin: str, cap: int = 64) -> list[StackObservation]:
     pc = consumed = 0
     error = None
 
+    def command_at(at):
+        # A comment takes no step: the cursor passes it with the command before.
+        while at < len(code) and code[at] not in "><+-.,[]":
+            at += 1
+        return at
+
+    pc = command_at(pc)
+
     def snapshot():
         return StackObservation(
             code,
@@ -75,7 +83,7 @@ def bfstack(code: str, stdin: str, cap: int = 64) -> list[StackObservation]:
             elif command == "]" and loops:
                 pc = loops.pop() - 1
             if not error:
-                pc += 1
+                pc = command_at(pc + 1)
         trace.append(snapshot())
         if error:
             break

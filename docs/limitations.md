@@ -26,6 +26,14 @@ Unless a language says otherwise:
 - Character input consumes Unicode characters, including newlines. Integer
   input consumes whitespace-delimited signed decimal tokens.
 - Explicit frame stacks are uncapped.
+- A comment takes no step. Where a language ignores a character (a comment,
+  whitespace between commands, a `{...}` block, or any character outside its
+  commands), the instruction pointer passes it with the command before, so
+  a step is one command and a comment changes neither the output nor the
+  step count. The pointer still names a source position. A character whose
+  page gives it a turn (a grid cell the pointer crosses, Pilas's interleaved
+  lines) or makes it data (Combientièm's "a step removes the continuation's
+  first character", which its page defines as the step) is not a comment.
 - A language with no output prints its whole final state at the halt (a
   tape as every cell in order with the pointer marked), never one chosen
   cell, register or pointer cell. Its `answer_pattern` locates the answer in

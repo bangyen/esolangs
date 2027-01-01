@@ -21,6 +21,7 @@ from esolangs.languages.obrainfuck.tests import obrainfuck_model as model
 from esolangs.runtime.io import ScriptedIO
 from scripts import plain_audit
 from tests.interpreters.oracle_support import broken_copy, generated, match_model
+from tests.support.comments import COMMENT_IDS, COMMENTS, assert_comment_takes_no_step
 
 
 def _out(code: str, stdin: str = "") -> str:
@@ -141,3 +142,8 @@ def test_every_wrap_helper_reaches_zero() -> None:
                 for each in (-1, 1):
                     form = generator._wrap_form(5, 1, start, step, each)
                     assert _added(form, 0, 1) == (5, 0), form
+
+
+@pytest.mark.parametrize("comment", COMMENTS, ids=COMMENT_IDS)
+def test_a_comment_takes_no_step(comment: str) -> None:
+    assert_comment_takes_no_step("oBrainfuck", "~+~+[~>+<-]~>.~", comment)

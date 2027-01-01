@@ -7,6 +7,7 @@ from esolangs.languages.monotonic_boolfuck.generator import monotonic_boolfuck
 from esolangs.languages.monotonic_boolfuck.interpreter import run
 from tests.interpreters.runner import native_runner
 from tests.support.bit_lifecycle import check_byte_lifecycle, check_final_byte_retry
+from tests.support.comments import COMMENT_IDS, COMMENTS, assert_comment_takes_no_step
 from tests.support.raises import assert_rejected_with_hint
 from tests.support.witness_tables import witnesses
 
@@ -85,3 +86,8 @@ def test_declared_byte_lifecycle(monkeypatch) -> None:
         monkeypatch,
         cases=(("", "\x01"), ("", "\x01"), ("", "\x01")),
     )
+
+
+@pytest.mark.parametrize("comment", COMMENTS, ids=COMMENT_IDS)
+def test_a_comment_takes_no_step(comment: str) -> None:
+    assert_comment_takes_no_step("Monotonic Boolfuck", "~1~;~>~;~", comment)

@@ -20,6 +20,14 @@ def _model(code, stdin, cap=200):
     tape = [int(bit) for bit in text] + [0] * (width - len(text))
     pc, pointer, dumped, output = 0, 0, False, ""
 
+    def command_at(at):
+        # A comment takes no step: the cursor passes it with the command before.
+        while at < len(code) and code[at] not in "*<>[]":
+            at += 1
+        return at
+
+    pc = command_at(pc)
+
     def view():
         return ((pc, pointer, tuple(tape), dumped), pc == len(code), output, *read)
 
@@ -39,7 +47,7 @@ def _model(code, stdin, cap=200):
         elif command in "[]" and tape[pointer] == (command == "]"):
             pc = pairs[pc]
         if pc < len(code):
-            pc += 1
+            pc = command_at(pc + 1)
         trace.append(view())
     if pc == len(code):
         cells = ["01"[bit] for bit in tape]

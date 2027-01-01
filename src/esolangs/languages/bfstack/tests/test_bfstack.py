@@ -17,6 +17,7 @@ from tests.interpreters.contract import (
 )
 from tests.interpreters.cursorless_io import PositionlessIO
 from tests.interpreters.runner import run_lines
+from tests.support.comments import COMMENT_IDS, COMMENTS, assert_comment_takes_no_step
 from tests.support.raises import assert_rejected_with_hint, raises_message
 from tests.support.vm_support import assert_rejected_output_retry
 
@@ -65,10 +66,12 @@ class TestBFStack:
                 .output
                 == text
             )
+        # The surrogates are comments and take no step, so three commands
+        # follow them to pass the two-step cap.
         with pytest.raises(ExecutionCapError):
             run_public(
                 "BFStack",
-                "\ud800\udfff>",
+                "\ud800\udfff>>>",
                 isolated=True,
                 limits=ExecutionLimits(max_steps=2),
             ).unwrap()
@@ -182,3 +185,8 @@ def test_cycle_detector_tracks_cursorless_input(io_type) -> None:
     assert machine.halted
     assert io.getvalue() == "aaaa"
     assert io.reads == 5
+
+
+@pytest.mark.parametrize("comment", COMMENTS, ids=COMMENT_IDS)
+def test_a_comment_takes_no_step(comment: str) -> None:
+    assert_comment_takes_no_step("BFStack", "~>~+~+[~-]~>+.~", comment)

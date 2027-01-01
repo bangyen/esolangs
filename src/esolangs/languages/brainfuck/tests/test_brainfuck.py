@@ -13,6 +13,7 @@ from tests.interpreters.contract import CycleContract, EmptyProgramContract
 from tests.interpreters.cursorless_io import PositionlessIO
 from tests.interpreters.runner import run_program
 from tests.support.bit_lifecycle import check_byte_retry
+from tests.support.comments import COMMENT_IDS, COMMENTS, assert_comment_takes_no_step
 from tests.support.raises import assert_rejected_with_hint
 from tests.support.reference import REFERENCE
 from tests.support.vm_support import assert_proof_fault
@@ -225,3 +226,18 @@ def _check_lazy_native_plan(monkeypatch):
     program = bf._Program.parse(code)
     with pytest.raises(TypeError):
         program.brackets[1] = 0
+
+
+@pytest.mark.parametrize("comment", COMMENTS, ids=COMMENT_IDS)
+def test_a_comment_takes_no_step(comment: str) -> None:
+    assert_comment_takes_no_step("brainfuck", "~+~+[~>+<-]~>.~", comment)
+
+
+def test_a_comment_costing_a_step_is_caught(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Positive control: the old accounting (a step per comment) fails
+    :func:`assert_comment_takes_no_step`."""
+    from esolangs.runtime import brackets
+
+    monkeypatch.setattr(brackets, "next_commands", lambda _code, _commands: None)
+    with pytest.raises(AssertionError):
+        assert_comment_takes_no_step("brainfuck", "+~+.", "z")

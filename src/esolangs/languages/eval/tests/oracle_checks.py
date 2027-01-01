@@ -13,10 +13,17 @@ _WORKSPACE = workspace_oracle.workspace_model(
 )
 
 
+def _command_at(code, at):
+    """A comment takes no step: the first command at or after ``at``."""
+    while at < len(code) and code[at] not in "0`^+-=;~*?!.\"'":
+        at += 1
+    return at
+
+
 def _model(source):
     stacks = [[], []]
     active = 0
-    readers = [[source, 0]] if source else []
+    readers = [[source, _command_at(source, 0)]] if source else []
     output = ""
     trace = []
     for step in range(25):
@@ -67,9 +74,9 @@ def _model(source):
                     destination = end + 1
         except (IndexError, TypeError):
             return "halt", [*trace, row]
-        readers[-1][1] = destination
+        readers[-1][1] = _command_at(code, destination)
         if call is not None:
-            readers.append([call, 0])
+            readers.append([call, _command_at(call, 0)])
     return None, trace
 
 

@@ -14,6 +14,7 @@ from tests.interpreters.contract import (
     SnapshotContract,
     machine_factory,
 )
+from tests.support.comments import COMMENT_IDS, COMMENTS, assert_comment_takes_no_step
 from tests.support.vm_support import assert_rejected_output_retry
 
 #: The default (backward) direction's cycle, each character turning into the next.
@@ -241,3 +242,7 @@ def test_states_eight_rotations_apart_run_alike() -> None:
         first.step()
         second.step()
 
+
+@pytest.mark.parametrize("comment", COMMENTS, ids=COMMENT_IDS)
+def test_a_comment_takes_no_step(comment: str) -> None:
+    assert_comment_takes_no_step("ROTfuck", "~.~+~", comment)

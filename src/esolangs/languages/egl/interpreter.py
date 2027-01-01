@@ -36,7 +36,8 @@ Decisions:
     * Cells are unbounded signed integers; the page gives no range.
     * ``(`` on a zero cell skips its body (a while loop, not do-while).
     * ``=`` prints decimal with no separator.
-    * Characters after the ``:`` that are no command are ignored.
+    * Characters after the ``:`` that are no command are comments and take
+      no step.
 """
 
 from __future__ import annotations
@@ -55,6 +56,7 @@ from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.brackets import match_brackets
+from esolangs.runtime.comments import next_commands
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
 from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.persistent import CHUNK, Chunked, flatten, get, put, split
@@ -85,8 +87,12 @@ def _advance(
     width: int,
     height: int,
     value: int | None = None,
+    skip: tuple[int, ...] | None = None,
 ) -> tuple[_State, _Output]:
-    """Return the state after one command and an optional output value."""
+    """Return the state after one command and an optional output value.
+
+    ``skip`` is the source's comment-skipping table: a comment takes no step.
+    """
     pc, row, col, cells, loops = state
     command = code[pc]
     index = row * width + col
@@ -140,7 +146,8 @@ def _advance(
                 "height, or enlarge the grid"
             ),
         )
-    return (pc + 1, row, col, cells, loops), output
+    pc += 1
+    return (pc if skip is None else skip[pc], row, col, cells, loops), output
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -149,7 +156,12 @@ _WORKSPACE_MODEL = WorkspaceModel(
 )
 
 
-type _SourceImage = tuple[int, int, str, Mapping[int, int]]
+#: The page's commands; every other character after the ``:`` is a comment.
+COMMANDS = "><^v_|%+-x=#()"
+
+#: Width, height, the code after the ``:``, loop partners, and the
+#: comment-skipping table (``None`` when the code has no comment).
+type _SourceImage = tuple[int, int, str, Mapping[int, int], tuple[int, ...] | None]
 
 
 def _prepare_source(code: str) -> _SourceImage:
@@ -172,21 +184,21 @@ def _prepare_source(code: str) -> _SourceImage:
         raise syntax_error(
             "unmatched parenthesis in EGL program", "pair every ( with a closing )"
         ) from error
-    return width, height, code, MappingProxyType(pairs)
+    return width, height, code, MappingProxyType(pairs), next_commands(code, COMMANDS)
 
 
 class _Machine:
     """EGL grid and instruction pointer exposed through the VM protocol."""
 
     def __init__(self, code: str | _SourceImage, io: IO) -> None:
-        self.width, self.height, self.code, self.pairs = (
+        self.width, self.height, self.code, self.pairs, self._skip = (
             _prepare_source(code) if isinstance(code, str) else code
         )
         self.io = io
         self._input_reads = 0
         self._writer = _BufferedOutput()
         self.state: _State = (
-            0,
+            0 if self._skip is None else self._skip[0],
             0,
             0,
             _blank(self.width * self.height),
@@ -239,7 +251,13 @@ class _Machine:
             value = self.io.input_char()
             self._input_reads += 1
         state, output = _advance(
-            self.state, self.code, self.pairs, self.width, self.height, value
+            self.state,
+            self.code,
+            self.pairs,
+            self.width,
+            self.height,
+            value,
+            self._skip,
         )
         if output is not None:
             text = output if isinstance(output, str) else format_integer(output)

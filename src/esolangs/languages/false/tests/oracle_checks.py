@@ -77,8 +77,16 @@ def _stack(command, stack, variables):
     return effect
 
 
+def _past_comments(source, pc):
+    """Move past whitespace and ``{...}`` blocks: a comment takes no step."""
+    while pc < len(source) and (source[pc].isspace() or source[pc] == "{"):
+        pc = source.index("}", pc) + 1 if source[pc] == "{" else pc + 1
+    return pc
+
+
 def _model(source, stdin):
-    pc = cursor = 0
+    cursor = 0
+    pc = _past_comments(source, 0)
     stack, variables, output, trace = [], [None] * 26, "", []
 
     def row():
@@ -105,8 +113,6 @@ def _model(source, stdin):
             elif command == "'":
                 changed.append(ord(source[pc + 1]))
                 next_pc = pc + 2
-            elif command == "{":
-                next_pc = source.index("}", pc) + 1
             elif command == '"':
                 next_pc = source.index('"', pc + 1) + 1
                 text = source[pc + 1 : next_pc - 1]
@@ -119,7 +125,7 @@ def _model(source, stdin):
                 text = _stack(command, changed, memory)
         except (IndexError, ZeroDivisionError):
             return "halt", [*trace, row()]
-        pc, stack, variables = next_pc, changed, memory
+        pc, stack, variables = _past_comments(source, next_pc), changed, memory
         if text is not None:
             output += text
 

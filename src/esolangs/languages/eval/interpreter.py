@@ -50,7 +50,10 @@ Decisions:
       skips the whole literal; "the next instruction" allows both).
     * ``!`` on an integer is invalid, as a number is no "Eval code" (the
       clean-room reading runs its decimal digits).
-    * Characters outside the command table, whitespace included, do nothing.
+    * Characters outside the command table, whitespace included, are
+      comments and take no step: the cursor passes them with the command
+      before (or on entering a frame).  ``?`` still skips one character, so
+      before a comment it skips that comment.
     * The run starts on the left stack.  The page leaves it open, so generated
       programs first move to the left stack from either (generator ``_LEFT``).
     * ``!`` runs on the shared stacks and pointer; a ``?`` at the end of an
@@ -76,8 +79,12 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
+from esolangs.runtime.comments import past_comments
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
 from esolangs.runtime.memory import format_integer
+
+#: The page's command table; every other character is a comment.
+COMMANDS = "0`^+-=;~*?!.\"'"
 
 #: A value on a stack: Eval's stacks hold both.
 type _Val = int | str
@@ -237,7 +244,8 @@ class _Machine:
         self.io = io
         self._writer = _BufferedOutput()
         self.sym = code
-        self._frames: Stack[_Frame] = ((code, 0), None) if code else None
+        start = past_comments(code, 0, COMMANDS)
+        self._frames: Stack[_Frame] = ((code, start), None) if code else None
 
     @property
     def stk(self) -> tuple[tuple[_Val, ...], tuple[_Val, ...]]:
@@ -383,11 +391,11 @@ class _Machine:
             raise HaltError from None
         if output is not None:
             self._print_value(output)
-        frames = (sym, ind), callers
+        frames = (sym, past_comments(sym, ind, COMMANDS)), callers
         if call is not None:
             # The nested program becomes a frame of its own rather than
             # running here, which is what makes its commands steps.
-            frames = (call, 0), frames
+            frames = (call, past_comments(call, 0, COMMANDS)), frames
         self._restore((core, frames))
 
     def _print_value(self, output: _Val) -> None:

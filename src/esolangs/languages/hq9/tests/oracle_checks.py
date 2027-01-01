@@ -30,9 +30,13 @@ def _song():
 
 
 def _model(source):
+    # A comment takes no step: the cursor stands only on the four commands.
+    commands = [i for i, char in enumerate(source) if char in "HhQq9+"]
     output = ""
-    trace = [((0, 0, source, (0,)), not source, "", 0, 0)]
-    for i, char in enumerate(source[:64]):
+    start = commands[0] if commands else len(source)
+    trace = [((start, 0, source, (0,)), not commands, "", 0, 0)]
+    for k, i in enumerate(commands[:64]):
+        char = source[i]
         if char in "Hh":
             output += "Hello, world!\n"
         elif char in "Qq":
@@ -40,8 +44,9 @@ def _model(source):
         elif char == "9":
             output += _song()
         acc = source[: i + 1].count("+")
-        trace.append(((i + 1, acc, source, (acc,)), i + 1 == len(source), output, 0, 0))
-    if len(source) <= 64:
+        after = commands[k + 1] if k + 1 < len(commands) else len(source)
+        trace.append(((after, acc, source, (acc,)), after == len(source), output, 0, 0))
+    if len(commands) <= 64:
         trace.extend([trace[-1]] * 3)
     return None, trace
 

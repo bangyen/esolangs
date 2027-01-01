@@ -10,6 +10,7 @@ from esolangs.runtime.io import IO, ScriptedIO
 from esolangs.vm import run_until_halt_or_ancestor
 from tests.interpreters.contract import SnapshotContract
 from tests.interpreters.runner import run_printing
+from tests.support.comments import COMMENT_IDS, COMMENTS, assert_comment_takes_no_step
 from tests.support.vm_support import assert_rejected_output_retry
 
 run_and_capture = partial(run_printing, run)
@@ -157,3 +158,8 @@ class TestStepMachine:
 class TestContract(SnapshotContract):
     machine = staticmethod(lambda code: _Machine(code, IO()))
     stepping_program = "0+."
+
+
+@pytest.mark.parametrize("comment", COMMENTS, ids=COMMENT_IDS)
+def test_a_comment_takes_no_step(comment: str) -> None:
+    assert_comment_takes_no_step("Eval", "~0~+~.~", comment)

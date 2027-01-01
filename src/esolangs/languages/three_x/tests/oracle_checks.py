@@ -87,6 +87,14 @@ def _loop(command, pc, source, stack, loops):
 def _model(source, stdin):
     stack, loops, bindings, pc, consumed, output, error = [], [], {}, 0, 0, "", None
 
+    def command_at(at):
+        # A comment takes no step: the cursor passes it with the command before.
+        while at < len(source) and source[at] not in "3x?!v^#()[]":
+            at += 1
+        return at
+
+    pc = command_at(pc)
+
     def view():
         variables = tuple(sorted(bindings.items()))
         return (
@@ -126,7 +134,7 @@ def _model(source, stdin):
                 output += source[pc + 1 : close]
                 next_pc = close + 1
         if not error:
-            pc = next_pc
+            pc = command_at(next_pc)
         trace.append(view())
         if error:
             break

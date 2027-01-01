@@ -2,7 +2,8 @@
 
 Syntax:
     ``i`` increments the accumulator, ``d`` decrements it, ``s`` squares it,
-    and ``o`` prints it. The optional ``h`` halts. Noncommands are ignored.
+    and ``o`` prints it. The optional ``h`` halts. Noncommands are ignored
+    and take no step (docs/limitations.md).
 
 Execution:
     Jonathan Todd Skinner's language uses one accumulator, starting
@@ -42,12 +43,16 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
+from esolangs.runtime.comments import past_comments
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
 from esolangs.runtime.memory import format_integer
 
 #: Reset from exactly these two; a range check is the C comment's bug.
 _TRAPS = (-1, 256)
 
+
+#: The page's commands; every other character is a comment.
+_COMMANDS = "idsoh"
 
 #: ``(ind, value, stopped)``: position, accumulator, whether ``h`` ran.
 type _State = tuple[int, int, bool]
@@ -76,7 +81,7 @@ def _advance(state: _State, code: str) -> tuple[_State, str | None]:
     if value in _TRAPS:
         value = 0
     output = f"{format_integer(value)}\n" if command == "o" else None
-    return (ind + 1, value, False), output
+    return (past_comments(code, ind + 1, _COMMANDS), value, False), output
 
 
 class _Machine:
@@ -85,7 +90,7 @@ class _Machine:
     def __init__(self, code: str, io: IO) -> None:
         self.code = code
         self.io = io
-        self.state: _State = (0, 0, False)
+        self.state: _State = (past_comments(code, 0, _COMMANDS), 0, False)
         self._writer = _BufferedOutput()
 
     @property

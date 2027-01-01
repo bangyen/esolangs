@@ -3,7 +3,8 @@
 Syntax and execution:
     Brainfuck whose program rotates: every executed command turns all
     non-comment characters one step around ``+-><,.[]``.  A comment is passed
-    over without rotating: only executed commands advance the rotation.
+    over without rotating and takes no step: the cursor moves past it with
+    the command before, and only executed commands advance the rotation.
     Tape as plain Brainfuck: 8-bit.  The rotation count is tracked and the
     effective character derived, not the text rewritten.  Brackets seek their
     partner in the program as it stands, then the program rotates; a jump, ``[``
@@ -52,6 +53,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
+from esolangs.runtime.comments import next_commands
 from esolangs.runtime.io import IO, _BufferedOutput
 
 _COMMANDS = frozenset(CYCLE)
@@ -121,11 +123,13 @@ def _jump(chars: tuple[str, ...], rot: int, ind: int, cycle: str) -> int:
     return partner + 1
 
 
-type _Image = tuple[tuple[str, ...], str]
+#: Characters, the cycle, and the comment-skipping table (comments take no
+#: step; ``None`` when the source has none).
+type _Image = tuple[tuple[str, ...], str, tuple[int, ...] | None]
 
 
 def _prepare_source(code: str) -> _Image:
-    return tuple(code), CYCLE
+    return tuple(code), CYCLE, next_commands(code, _COMMANDS)
 
 
 class _Program:
@@ -228,7 +232,8 @@ def _advance(
     prog = _Program(chars, cycle)
     prog.set_rotation(rot)
     tape, ptr, ind, rot = _transition(prog, tape, ptr, ind, prog.at(ind), byte)
-    return _cells(tape), ptr, ind, rot
+    skip = next_commands(chars, frozenset(cycle))
+    return _cells(tape), ptr, ind if skip is None else skip[ind], rot
 
 
 class _Machine:
@@ -242,11 +247,13 @@ class _Machine:
         """Start with an empty tape at the origin and a fresh program."""
         self.io = io
         self._writer = _BufferedOutput()
-        chars, cycle = _prepare_source(code) if isinstance(code, str) else code
+        chars, cycle, self._skip = (
+            _prepare_source(code) if isinstance(code, str) else code
+        )
         self.prog = _Program(chars, cycle)
         self._tape: _Tape = (None, 0, None)
         self.ptr = 0
-        self.ind = 0
+        self.ind = 0 if self._skip is None else self._skip[0]
         self._size = len(chars)
 
     @property
@@ -317,9 +324,10 @@ class _Machine:
         elif char == ",":
             byte = self.io.input_char()
 
-        self._tape, self.ptr, self.ind, rot = _transition(
+        self._tape, self.ptr, ind, rot = _transition(
             self.prog, self._tape, self.ptr, self.ind, char, byte
         )
+        self.ind = ind if self._skip is None else self._skip[ind]
         self.prog.set_rotation(rot)
 
 

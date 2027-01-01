@@ -1,7 +1,7 @@
 """Interpreter for Qrain (esolangs.org oldid 207315).
 
 A two-sided tape of unbounded bit queues and one output bit queue.  Any
-character that is not a command is ignored.
+character that is not a command is a comment and takes no step.
 
 Syntax:
     ``>`` ``<``  move to the next queue right or left.
@@ -57,6 +57,7 @@ from esolangs.runtime._snapshot import named_tuple_codec
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.brackets import match_brackets
+from esolangs.runtime.comments import next_commands
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
 
 
@@ -89,11 +90,19 @@ _WORKSPACE_MODEL = WorkspaceModel(
 )
 
 
-type _SourceImage = tuple[str, Mapping[int, int]]
+_COMMANDS = "<>+-.,[]"
+
+#: Source, loop partners, and the comment-skipping table (``None`` when the
+#: source has no comment).
+type _SourceImage = tuple[str, Mapping[int, int], tuple[int, ...] | None]
 
 
 def _prepare_source(code: str) -> _SourceImage:
-    return code, MappingProxyType(match_brackets(code))
+    return (
+        code,
+        MappingProxyType(match_brackets(code)),
+        next_commands(code, _COMMANDS),
+    )
 
 
 class _Machine:
@@ -102,11 +111,12 @@ class _Machine:
     eof_is_a_value = False
 
     def __init__(self, code: str | _SourceImage, io: IO) -> None:
-        self.code, self.brackets = (
+        self.code, self.brackets, self._skip = (
             _prepare_source(code) if isinstance(code, str) else code
         )
         self.io = io
-        self.state = tuple.__new__(_State, (0, 0))
+        start = 0 if self._skip is None else self._skip[0]
+        self.state = tuple.__new__(_State, (start, 0))
         self.queues: dict[int, deque[int]] = {}
         self.out: deque[int] = deque()
         self.pending: tuple[int, ...] = ()  # UTF-8 bytes left of the last character
@@ -211,7 +221,10 @@ class _Machine:
                 byte, *rest = self.pending
                 self.pending = tuple(rest)
                 queue.extend((byte >> i) & 1 for i in range(8))
-        self.state = _advance(self.state, command, front, self.brackets)
+        state = _advance(self.state, command, front, self.brackets)
+        if (skip := self._skip) is not None:
+            state = tuple.__new__(_State, (skip[state.pc], state.ptr))
+        self.state = state
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

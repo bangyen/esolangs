@@ -14,7 +14,7 @@ Errors:
     ProgramError: Unbalanced brackets.
 
 Decisions:
-    * Noncommands are ignored.
+    * Noncommands are comments and take no step.
     * The tape extends in both directions.
     * Input is reduced modulo 256 per character, matching the package's byte
       interfaces.
@@ -50,7 +50,7 @@ class _Machine(_BitTapeMachine):
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
     """Retain validated loops while each run owns its tape and byte buffers."""
     source = require_text_source(source, options, "boolfuck")
-    program = BracketProgram.parse(source)
+    program = BracketProgram.parse(source, commands=_Machine.commands)
     return RuntimePlan.driven(
         partial(_Machine, program), policy=CAPABILITIES.completion
     )
