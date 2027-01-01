@@ -293,6 +293,8 @@ def layouts(lookup: WeightedLookup, width: int | None = None) -> list[str]:
     drawn = []
     for split in sorted(splits):
         ops, table = _plan(lookup, split)
+        # _render writes a row from column 0: a cell west of it would misplace.
+        assert min(x for x, _ in table) >= 0, "B-tapemark table west of column 0"
         wide = max(x for x, _ in table) + 1
         for fold in sorted({max(fold, _NARROWEST) for fold in _folds(wide, width)}):
             drawn += [_folded(ops, table, fold, depth) for depth in _DEPTHS]
@@ -459,12 +461,18 @@ def _draw(rows: list[_Row], width: int) -> tuple[dict[_Point, str], int]:
 
 
 def _render(cells: dict[_Point, str]) -> str:
-    rows: dict[int, dict[int, str]] = {}
+    """Each row from its first column to its last drawn cell, blanks as spaces.
+
+    One pass puts each cell into its row's list, grown with spaces as it goes,
+    not a lookup a column: every candidate layout is rendered before the least
+    ships.
+    """
+    rows: dict[int, list[str]] = {}
     for (x, y), char in cells.items():
-        rows.setdefault(y, {})[x] = char
-    return "\n".join(
-        "".join(line.get(x, " ") for x in range(max(line) + 1))
-        if (line := rows.get(y))
-        else ""
-        for y in range(min(rows), max(rows) + 1)
-    )
+        line = rows.get(y)
+        if line is None:
+            line = rows[y] = []
+        if x >= len(line):
+            line.extend(" " * (x + 1 - len(line)))
+        line[x] = char
+    return "\n".join("".join(rows.get(y, ())) for y in range(min(rows), max(rows) + 1))
