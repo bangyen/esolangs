@@ -29,6 +29,9 @@ Errors:
 
 Decisions:
     * A token without ``/`` is an integer, read as ``n/1``.
+    * The starting value is the first source token and nothing is read,
+      though the page calls it "the input to a program": with no I/O, the
+      program and its input are one list.
 """
 
 from __future__ import annotations

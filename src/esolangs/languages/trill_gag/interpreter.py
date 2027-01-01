@@ -40,6 +40,8 @@ Decisions:
       neither: their pointer leaves the last value by 1 step, or by 2 from
       the one before it, landing on the first under either reading.
     * The page has no example program.
+    * An empty program is refused when parsed, as the page gives it no
+      meaning; an empty queue parses and raises on its first step.
 """
 
 from collections import deque

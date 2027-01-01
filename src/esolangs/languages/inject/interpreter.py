@@ -39,7 +39,10 @@ Decisions:
     * Whitespace around a line is ignored, so an indented ``name;`` is still
       a label.
     * Block structure is fixed at parse; a written-in ``foo;`` is inert.  The
-      innermost block is the shortest span.
+      innermost block is the shortest span.  An ``inject`` that rewrites a
+      delimiter's text leaves the block for ``send``, but ``skip`` re-reads
+      the line and no longer skips it: ``inject b=a/c`` before ``b; skip a;
+      a; b;`` (one command a line) loops.
     * ``inject`` uses :mod:`re` line by line ("Replaces the label-block ...
       according to the regex" names no text form), so an emptied line stays
       a line, and ``R`` is a ``re`` template.

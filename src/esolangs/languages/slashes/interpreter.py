@@ -10,6 +10,13 @@ Syntax and execution:
 
     An incomplete rule halts; an empty pattern diverges.  No stdin is read, so
     EOF does not arise, and no source is invalid, so no ProgramError arises.
+
+Decisions:
+    * Each substitution replaces the first occurrence and rescans, as the
+      page's prose says ("the first occurrence in the text is replaced"):
+      ``/aa/ba/aaaa`` prints ``bbba``.  The page's own Python
+      (``s.replace``) and Haskell replace every occurrence per pass and give
+      ``baba``.
 """
 
 from collections.abc import Mapping

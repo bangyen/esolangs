@@ -37,6 +37,8 @@ Decisions:
     * Text after the one expression is refused, not ignored.
     * A continuation restores control only; ``@``'s current character is not
       rolled back.
+    * Upper-case builtins (``K``, ``I``) are refused; the page writes them
+      lower-case only.
 """
 
 from __future__ import annotations

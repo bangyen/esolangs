@@ -50,6 +50,9 @@ Decisions:
       hold a function, as the page's ``while c, f`` passes functions.
     * The page's ``while`` runs its body twice per pass: its test
       ``for _:!r..r`` is the range 0..1, two passes by the page's own rule.
+    * ``(`` right after a loop's ``:`` always opens an iteration list, so a
+      range's lower bound cannot be a call (``for _:(f 0)..1`` is a parse
+      error); ``1..(f 0)`` and ``!(f 0)..1`` work.
 """
 
 from __future__ import annotations

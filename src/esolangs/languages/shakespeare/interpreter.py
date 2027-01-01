@@ -66,6 +66,8 @@ Decisions:
     * A goto names a scene of its own act; a missing one is a load error.
       Acts number from I; scene numbers need only be unique per act.
     * Title and descriptions end at the first ``.``; a title stays on one line.
+    * ``Recall``'s free text ends only at ``.`` or ``!``, so
+      ``Recall: it? Open your heart!`` swallows ``Open your heart``.
 """
 
 from __future__ import annotations

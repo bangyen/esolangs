@@ -50,6 +50,8 @@ Decisions:
       imaginary part.
     * Whitespace is ignored.  ``%`` and the rolls leave a stack of fewer
       than two values as it is.
+    * ``0`` to a negative or non-real power halts (``iic+ici*i+^p``), like
+      a zero reciprocal; the page gives only ``0^0 = 1``.
 """
 
 from __future__ import annotations

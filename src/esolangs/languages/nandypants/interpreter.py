@@ -32,7 +32,8 @@ Decisions:
     * Bytes, LSB-first packing and the padded final byte follow Boolfuck, the
       language the page translates from; the page fixes none of them.
     * A number is a maximal run of digits compared by value (``03`` is 3);
-      other characters are ignored and end a run.  The page's translation
+      other characters are ignored and end a run.  Any Unicode decimal
+      digit counts (``٣`` is 3).  The page's translation
       table separates numbers by spaces and gives no syntax for them.
 """
 

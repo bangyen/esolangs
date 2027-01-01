@@ -57,6 +57,8 @@ Decisions:
       dangermouse rule; the page names only the black-block stop.
     * A colour outside the 18 is white, and input at EOF is ignored; the
       page fixes neither.
+    * A black top-left codel halts at once with no output; the page starts
+      execution there and says nothing of a black start.
 """
 
 from __future__ import annotations

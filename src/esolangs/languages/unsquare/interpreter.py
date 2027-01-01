@@ -1,4 +1,4 @@
-"""Interpreter for Unsquare.
+r"""Interpreter for Unsquare.
 
 Syntax and execution:
     A stack with an accumulator: ``O``/``I`` push 0/1, ``A`` pops into the
@@ -37,6 +37,9 @@ Decisions:
       an EOF error.
     * The accumulator starts at 0; other characters are no-ops; a bracket
       without a partner halts even where no jump would be taken.
+    * Output is characters by code point, so the cat prints a digit 2-9 as
+      U+0002-U+0009 (``Hi 29!`` gives ``Hi \x02\t!``) and the truth machine
+      prints U+0000 or U+0001, not ``0`` or ``1``.
 """
 
 from __future__ import annotations

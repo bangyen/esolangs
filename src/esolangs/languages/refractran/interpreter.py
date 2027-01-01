@@ -33,6 +33,8 @@ Decisions:
     * Fractions are reduced, then tested as exact rationals ("results in an
       integer value"), so an unreduced ``6/6`` always fires: ``3 6/6 2/3``
       ends at 3, where the page's prime-power reading would give 2.
+    * Placeholders (``@name``) are refused: every term is a decimal
+      integer, a product of powers, or an integer pair.
 """
 
 from __future__ import annotations

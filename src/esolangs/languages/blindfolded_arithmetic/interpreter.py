@@ -31,6 +31,11 @@ Decisions:
     * "Horizontal whitespace" is space and tab; a ``\r`` passes only as part
       of a CRLF line end, and other whitespace (vertical tab, no-break
       space) is refused.
+    * Only the first input token is read (``3 4`` runs as ``3``): the page's
+      program "takes one input argument".
+    * The page's proof sketch gives three wrong sequences: ``a = d - a``
+      where ``a = i - a`` is meant, and the "push 0"/"push 1" sequences
+      swapped.  They run as written; the generator does not use them.
 """
 
 import re

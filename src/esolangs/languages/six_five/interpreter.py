@@ -32,6 +32,8 @@ Decisions:
     * ``3`` at the leftmost cell grows the tape a zero cell on the left: the
       spec says nothing about the left edge, and cells left of the start are
       allowed.
+    * The page's Hello, World! prints ``Hello, World``: its program and
+      comments stop at ``d``, and no line makes 33.
 """
 
 from __future__ import annotations

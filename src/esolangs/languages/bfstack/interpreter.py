@@ -22,6 +22,8 @@ Decisions:
       scan (``>+[`` runs and halts); an unopened ``]`` on a zero top falls
       through, having nothing to jump to.
     * Characters other than the eight commands are comments.
+    * The stack starts empty, so ``+`` first raises; the page gives no
+      initial value.
 """
 
 from __future__ import annotations

@@ -53,7 +53,9 @@ Decisions:
       the last, where C-INTERCAL ends each value's line.
     * Zero prints a lone overbar over an empty line, as the manual says; a
       value below 4000 prints one line, where C-INTERCAL prints an empty
-      overbar line first.
+      overbar line first.  From 4000 up a group's units of 3 or less are
+      written as ``M`` in the group below, as C-INTERCAL does; the page says
+      only "butchered Roman numerals".
     * Whitespace may split a number from its sigil and its own digits, as
       C-INTERCAL's lexer allows, though the manual says it cannot.
     * Digit words read in any case, split at any whitespace; C-INTERCAL wants
@@ -64,7 +66,10 @@ Decisions:
     * Array elements start at 0, where C-INTERCAL leaves them uninitialised;
       ``RETRIEVE`` restores an array even if it is undimensioned.
     * Turing Tape characters are code points; the tape differences are taken
-      modulo 256 and output bytes are written as code points 0-255.
+      modulo 256 and output bytes are written as code points 0-255.  Input
+      stores ``(c - last) % 256`` with no bit reversal (``ZER`` reads back
+      as ``eÝu``); only output reverses bits.  Array I/O needs a
+      one-dimensional array: a 2-D one is E241.
     * ``ONCE``/``AGAIN`` take effect when the statement is reached (for
       ``COME FROM`` when it fires); a computed ``COME FROM`` is checked at
       every labelled statement, a gerund one after every statement of that
@@ -80,6 +85,10 @@ Decisions:
       thread.
     * A ``COME FROM`` fires after its labelled statement even when that
       statement is abstained or loses its ``%`` draw.
+    * ``ABSTAIN FROM`` a label abstains a ``GIVE UP`` too; the page never
+      mentions ``GIVE UP``.
+    * An IGNOREd onespot assigned more than 65535 still raises E275: the
+      overflow is the assignment's error, not a write IGNORE drops.
 """
 
 from __future__ import annotations

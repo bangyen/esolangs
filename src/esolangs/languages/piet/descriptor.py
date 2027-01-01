@@ -44,7 +44,7 @@ LANGUAGE = LanguageDeclaration(
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,
-        eof="an exhausted input command is ignored, as the spec requires",
+        eof="an exhausted input command is ignored; the page fixes nothing",
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(

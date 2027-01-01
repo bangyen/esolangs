@@ -63,6 +63,8 @@ Decisions:
     * A read at EOF raises InputExhaustedError.
     * An empty program is refused; falling off a nonempty one halts.
     * A character read stores its Unicode code point, not only ASCII.
+    * The whole program is parsed before it runs, so a malformed command
+      after ``end`` refuses it; the reference parses lazily.
 """
 
 from __future__ import annotations

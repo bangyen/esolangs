@@ -45,6 +45,8 @@ Decisions:
       environment, so a macro that names itself unfolds as far as the run
       needs and ``f = $f; f`` runs forever rather than being refused; the
       page says only "macro substitution instead of a value substitution".
+    * A name with no declaration is refused when the program is parsed, even
+      if it is never reached (``main = *mai/.min\.?``); the page is silent.
 """
 
 from __future__ import annotations
