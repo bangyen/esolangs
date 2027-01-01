@@ -392,3 +392,18 @@ def test_a_long_run_drops_the_popped_front() -> None:
                 machine.step()
         assert machine.queue == tuple(expected)
         assert len(machine._cells) < 2000
+
+
+def test_a_non_command_is_data_in_the_seed_and_skipped_in_the_commands() -> None:
+    """Page: the first line "can contain anything except newlines", the queue's
+    start; the next lines hold commands.  So ``§`` is a value in line 1 and is
+    skipped, taking no step, in a command line."""
+    limits = ExecutionLimits(max_steps=100)
+
+    def observed(source: str) -> tuple[str, int | None]:
+        result = execute_program("Taglate", source, limits=limits).unwrap()
+        return result.output, result.steps
+
+    assert observed("AB\nii") == ("AB", 2)
+    assert observed("A\u00a7B\nii") == ("A\u00a7", 2)  # a queue value
+    assert observed("AB\ni\u00a7i") == ("AB", 2)  # skipped, no step
