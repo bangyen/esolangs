@@ -72,7 +72,7 @@ don't edit by hand.
 | `kiss/kiss.txt` | Kiss | `0001` | `01` | 01 | '0' |
 | `laserfuck/laserfuck.txt` | LaserFuck | `0001` | `01` | 01 | '0' |
 | `line/line.png` | Line | `0001` | `01` | 0 1 | '0' |
-| `lorry/lorry.txt` | Lorry | `0001` | `01` | 0 1 | '0 0\n' |
+| `lorry/lorry.txt` | Lorry | `0001` | `01` | 0 1 | '0 0' |
 | `malbolge/malbolge.txt` | Malbolge | `0001` | `01` | 01 | '0' |
 | `markont/markont.txt` | Markont | `0001` | `01` | embedded 01 | 'Book: SELL 1 A MARKET\nPrice O: 0\nPrice A: 0' |
 | `minsky_swap/minsky-swap.txt` | Minsky Swap | `0001` | `01` | embedded 01 | 'Register 1: 0\nRegister 2: [0]' |
