@@ -36,7 +36,10 @@ Decisions:
     * Arithmetic wraps mod 256, the page's register range.
     * There are 256 registers, 0-255, the range of the literals ``b`` shares
       its field with.
-    * The ``k:`` prefix is optional.
+    * The ``k:`` prefix is optional, and compared as written: ``00:`` on
+      line 0 is rejected, as the examples spell every prefix bare.
+    * A field is a decimal integer as Python reads one, so ``+0`` is ``0``;
+      the page never says how numbers are spelled.
     * ``-2`` prints a value above 127 as that code point, though the page
       says "ascii".
 """

@@ -38,6 +38,9 @@ Decisions:
     * A program needs at least one stack, and a stack one rule line per
       symbol.
     * A tab in a symbol name is accepted without the page's warning.
+    * A symbol name has at least one character: the page's "an arbitrary set
+      of printable characters" names no empty symbol, so two backticks with
+      nothing between them are rejected.
 """
 
 from __future__ import annotations
