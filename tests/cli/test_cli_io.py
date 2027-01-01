@@ -324,37 +324,25 @@ def test_piped_text_is_utf8_across_cli_commands(tmp_path: Path) -> None:
             env={**os.environ, "PYTHONIOENCODING": "ascii"},
         ).stdout
 
-    encoded = one_where(
-        lambda facts: (
-            facts.input_encoding is not None
-            and any(not bit.isascii() for bit in facts.input_encoding)
-        ),
-        input_shape="char_stream",
-    )
-    if not encoded:
-        pytest.skip("no non-ASCII character-stream alphabet")
-    encoding_language = encoded[0]
-    bit = next(
-        bit
-        for bit in "01"
-        if not esolangs.encode_inputs(encoding_language, [int(bit)]).isascii()
-    )
-    payload = call("encode-inputs", encoding_language, bit)
-    assert payload == esolangs.encode_inputs(encoding_language, [int(bit)]).encode()
+    # Inputs are the characters 0 and 1 everywhere, so no encode-inputs
+    # payload is non-ASCII: the piped text is a literal one.
     echo = tmp_path / "echo.bf"
     echo.write_text(",.,.,.")
-    payload += b"\r\n"
+    payload = "\u00e9\r\n".encode()
     assert call("run", REFERENCE, str(echo), stdin=payload) == payload
 
     readers = languages(
         source_kind="text", parameterized=False, reads_input=True, answer_mode="output"
     )
-    for language in readers:
-        source = esolangs.generate(language, "01").source
-        if isinstance(source, str) and not source.isascii():
-            break
-    else:
-        pytest.skip("no Unicode program from a text stdin generator")
+    language = next(
+        (
+            language
+            for language in readers
+            if not str(esolangs.generate(language, "01").source).isascii()
+        ),
+        None,
+    )
+    assert language is not None, "no text stdin generator writes a Unicode program"
     source = call("generate", language, "01")
     assert not source.isascii()
     program = tmp_path / "generated.txt"

@@ -19,18 +19,23 @@ def languages(**facts: Any) -> list[str]:
 
 
 def first(**facts: Any) -> str:
-    """Return the first match or skip; use ``one`` for empty import-time picks."""
+    """Return the first match, failing when none has the facts.
+
+    The facts come from ``describe()``, which is under test: a pick that
+    comes out empty is a regression, never a reason to skip.
+    """
     found = languages(**facts)
     if not found:
-        pytest.skip(f"no registered language has {facts}")
+        pytest.fail(f"no registered language has {facts}")
     return found[0]
 
 
 def one(**facts: Any) -> list[str]:
-    """:func:`first` as a list, empty when no language has the facts.
+    """:func:`first` as a list, for ``parametrize``.
 
-    For ``parametrize``: an empty list skips the test instead of failing
-    collection, so removing the only language with a fact skips its tests.
+    An empty list fails collection (``empty_parameter_set_mark`` in the
+    pytest config), so a ``describe()`` that stops reporting a fact fails
+    the tests that pick on it instead of skipping them.
     """
     return languages(**facts)[:1]
 
@@ -44,8 +49,9 @@ def spread(*keys: str, **facts: Any) -> list[str]:
     """The first language for each distinct combination of ``keys``' values.
 
     One per way of doing something -- each input shape, each answer mode --
-    so a test covers every mechanism the registry has, and a mechanism that
-    leaves with its last language simply drops out.
+    so a test covers every mechanism the registry has.  A mechanism that
+    leaves with its last language drops out; an empty spread fails
+    collection like an empty :func:`one`.
     """
     seen: dict[tuple[object, ...], str] = {}
     for name in languages(**facts):

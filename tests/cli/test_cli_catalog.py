@@ -169,13 +169,7 @@ def test_active_catalog_lists_in_every_format(monkeypatch, capsys, tmp_path) -> 
 @pytest.mark.medium
 @pytest.mark.parametrize(
     "language",
-    one_where(
-        lambda d: not d.name.isascii(),
-        boolean_generator=True,
-        parameterized=False,
-        answer_mode="output",
-        random=False,
-    ),
+    one_where(lambda d: not d.name.isascii(), boolean_generator=True, random=False),
 )
 def test_catalog_commands_are_copyable_with_ascii_stdout(
     language: str, tmp_path: Path
@@ -209,12 +203,17 @@ def test_catalog_commands_are_copyable_with_ascii_stdout(
     assert details[index + 1].split()[0] == selector
     assert json.loads(call("list", "--json")) == esolangs.list_languages()
 
+    # A template language takes its input in the source; the rest read it.
     program = api.generate("01")
+    if api.describe().parameterized:
+        program, stdin = program.fill([1]), ""
+    else:
+        stdin = api.encode_inputs([1])
     path = tmp_path / "program"
     api.to_file(program, path, normalize=True)
-    stdin = api.encode_inputs([1])
-    assert api.run(program, stdin=stdin).unwrap().output == "1"
-    assert call("run", selector, str(path), stdin=stdin.encode()) == b"1"
+    output = api.run(program, stdin=stdin).unwrap().output
+    assert call("run", selector, str(path), stdin=stdin.encode()) == output.encode()
+    assert call("read-answer", selector, stdin=output.encode()) == b"1\n"
 
 
 @pytest.mark.medium

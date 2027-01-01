@@ -20,7 +20,12 @@ from esolangs.registry._backend import BooleanBackend
 from esolangs.runtime._capabilities import MachineCapabilities
 from esolangs.runtime._definition import RuntimeSpec
 from esolangs.runtime.memory import parse_integer
-from tests.support.cli_support import _failure, call_both, call_main
+from tests.support.cli_support import (
+    _failure,
+    call_both,
+    call_main,
+    scoped_input_shape,
+)
 from tests.support.pick import first, one_where
 from tests.support.reference import REFERENCE
 
@@ -307,11 +312,18 @@ class TestDescribeHidesInputFieldsWithNoInput:
         assert "generate --bits" in out
 
     def test_a_reading_language_still_shows_them(
-        self, capsys: pytest.CaptureFixture[str]
+        self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """The fields are the point for the languages that have them."""
-        out = call_main(["describe", first(input_shape="row_index")], capsys)
+        name = first(reads_input=True, parameterized=False)
+        shape = esolangs.describe(name).input_shape
+        out = call_main(["describe", name], capsys)
         assert "input_shape" in out
+        assert str(shape) in out
+        # A shape no registered language reads yet is still shown.
+        out = call_main(
+            ["describe", scoped_input_shape(monkeypatch, "row_index")], capsys
+        )
         assert "row_index" in out
 
 

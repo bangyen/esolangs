@@ -25,10 +25,13 @@ from tests.support.witness_tables import XOR
 
 
 def first_other_raster() -> str:
-    """Another raster language than Piet; a skip if there is none."""
+    """Another raster language than Piet; a failure if ``describe()`` finds none.
+
+    Line and Qrain are registered raster languages, so an empty list is a
+    regression in the ``source_kind`` fact, not a reason to skip.
+    """
     others = [name for name in languages(source_kind="raster") if name != "Piet"]
-    if not others:
-        pytest.skip("no other raster language is registered")
+    assert others, "no other raster language is registered"
     return others[0]
 
 

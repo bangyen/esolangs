@@ -3,6 +3,7 @@
 import shlex
 import subprocess
 import sys
+from dataclasses import replace
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
@@ -10,6 +11,9 @@ from unittest.mock import patch
 import pytest
 
 from esolangs.cli import main
+from esolangs.registry import LANGUAGES, Catalog, _table
+from esolangs.registry._contracts import InputShape
+from tests.support.reference import REFERENCE
 
 PACKAGE = Path(__file__).resolve().parents[2] / "src/esolangs"
 
@@ -87,3 +91,17 @@ def call_main(
 ) -> str:
     """Run main and return stdout; call_both retains stderr too."""
     return call_both(args, capsys, stdin)[0]
+
+
+def scoped_input_shape(monkeypatch: pytest.MonkeyPatch, shape: InputShape) -> str:
+    """Make the CLI's catalog the reference language alone, reading ``shape``.
+
+    For a shape the CLI spells out that no registered language has yet, so
+    its words are still checked; returns the language's name.
+    """
+    original = LANGUAGES[REFERENCE]
+    contract = replace(original.contract, input_shape=shape)
+    monkeypatch.setattr(
+        _table, "CATALOG", Catalog([replace(original, contract=contract)])
+    )
+    return original.name
