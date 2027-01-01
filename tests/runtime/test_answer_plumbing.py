@@ -280,34 +280,81 @@ class TestWhatHappensWhenAProgramIsUnderfed:
 
     def _underfed(
         self, name: str, probe: tuple[str, tuple[int, ...]] = (TABLE, (1, 0))
-    ) -> tuple[str, str | None]:
-        """Return ``(outcome, answer)`` for ``name`` fed one bit too few."""
+    ) -> tuple[str, int]:
+        """Return ``(outcome, reads past the end)`` for ``name`` fed a bit short.
+
+        The outcome is ``raised`` (InputExhaustedError), ``answered``,
+        ``unreadable`` (a halt with no answer), or the name of the other
+        error the run ended on.  Every error carries the run's input
+        counters, so the reads past the end are known whatever happened.
+        """
         table = probe_table(name, probe[0])
         program = esolangs.generate(name, table)
         n = len(table).bit_length() - 1
         short = esolangs.encode_inputs(name, list(probe[1][: n - 1])) if n > 1 else ""
+        failure: esolangs.EsolangError | None = None
         try:
-            # 3 s, not 10: the slowest probe that halts takes 0.47 s (Malbolge),
-            # and a hang is "language error" either way; Globe reads the
-            # newline as a third input and loops, which cost 2 x 10 s.
-            output = run_observed(name, program, stdin=short, timeout=3).output
-        except esolangs.InputExhaustedError:
-            return "raised", None
-        except esolangs.EsolangError:
-            return "language error", None
+            # 3 s, not 10: the slowest probe that halts takes 0.47 s (Malbolge).
+            # Globe reads EOF as a value and loops, which cost 2 x 10 s; its
+            # timeout still reports the reads past the end.
+            result = run_observed(name, program, stdin=short, timeout=3)
+        except esolangs.EsolangError as error:
+            failure = error
+            observed = error.observation
+        else:
+            observed = result
+        assert observed is not None, f"{name}: {failure!r} carries no input counters"
+        past_end = observed.input_past_end
+        assert past_end is not None, f"{name}: the run did not count its reads"
+        if isinstance(failure, esolangs.InputExhaustedError):
+            return "raised", past_end
+        if failure is not None:
+            return type(failure).__name__, past_end
         if esolangs.describe(name).answer_mode == "termination":
             # A halt is the answer, with no output to read: Unary's EOF zero
             # passed as "unreadable" while it answered another row.
-            return "answered", "0"
+            return "answered", past_end
         try:
-            return "answered", esolangs.read_answer(name, output)
+            esolangs.read_answer(name, observed.output)
         except esolangs.EsolangError:
-            return "unreadable", None
+            return "unreadable", past_end
+        return "answered", past_end
+
+    @staticmethod
+    def _disagrees(outcome: str, past_end: int, *, declared: bool) -> str | None:
+        """Why one underfed run contradicts the flag, or None.
+
+        A run that read past the end tested the flag.  A declared language
+        took a value there, whatever the program then did with it.  An
+        undeclared one raised, or its one read past the end took nothing
+        (it ended the run, or did nothing and the run went on) and no
+        answer came: a second read past the end, or an answer, means the
+        end gave it something.  A run that never read past the end took its
+        input whole (Smallfuck's tape, Sonata's string), so the missing bit
+        is a value exactly when it still answers.
+        """
+        if past_end:
+            if declared:
+                return (
+                    "declares eof_is_a_value but raised"
+                    if outcome == "raised"
+                    else None
+                )
+            if outcome == "raised" or (past_end == 1 and outcome != "answered"):
+                return None
+            return (
+                f"does not declare eof_is_a_value but read past the end "
+                f"{past_end} times and {outcome}"
+            )
+        if declared != (outcome == "answered"):
+            return f"eof_is_a_value is {declared} but, reading no EOF, it {outcome}"
+        return None
 
     @pytest.mark.medium
     def test_only_the_declared_languages_answer_an_underfed_program(self) -> None:
         """The census, as a sweep: the flag and the behaviour must agree."""
         mismatched = []
+        checked = 0
         for name in esolangs.list_languages():
             facts = esolangs.describe(name)
             if not facts.boolean_generator:
@@ -326,12 +373,35 @@ class TestWhatHappensWhenAProgramIsUnderfed:
                 continue
             declared = bool(facts.eof_is_a_value)
             for probe in self.PROBES:
-                outcome, _answer = self._underfed(name, probe)
-                if outcome == "answered" and not declared:
-                    mismatched.append(f"{name}: answered but does not declare it")
-                if outcome == "raised" and declared:
-                    mismatched.append(f"{name}: declares eof_is_a_value but raised")
+                outcome, past_end = self._underfed(name, probe)
+                checked += 1
+                why = self._disagrees(outcome, past_end, declared=declared)
+                if why is not None:
+                    mismatched.append(f"{name} ({probe[0]}): {why}")
         assert not mismatched, "\n".join(mismatched)
+        # Every generator reading stdin is in the census (94 runs on 2027-01-01).
+        assert checked > 80
+
+    def test_a_disagreement_is_named_both_ways(self) -> None:
+        """The rule itself, on each kind of run it judges."""
+        agree = self._disagrees
+        assert agree("answered", 1, declared=True) is None
+        assert (
+            agree("HaltError", 1, declared=True) is None
+        )  # took the value, then halted
+        assert agree("raised", 1, declared=True) is not None
+        assert agree("raised", 1, declared=False) is None
+        assert agree("unreadable", 1, declared=False) is None  # the read ended the run
+        assert agree("answered", 1, declared=False) is not None
+        assert (
+            agree("unreadable", 7, declared=False) is not None
+        )  # read on past the end
+        assert agree("HaltError", 1, declared=False) is None  # the read did nothing
+        assert agree("ExecutionTimeoutError", 9, declared=False) is not None
+        assert agree("answered", 0, declared=True) is None
+        assert agree("unreadable", 0, declared=True) is not None
+        assert agree("unreadable", 0, declared=False) is None
+        assert agree("answered", 0, declared=False) is not None
 
     def test_the_trait_is_reported_by_describe(self) -> None:
         """A caller must be able to learn this without underfeeding one."""
