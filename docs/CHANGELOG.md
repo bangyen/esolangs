@@ -7,6 +7,9 @@ Releases before 0.10.0 are described on the
 
 ## Unreleased
 
+- **Qrain reports `eof_is_a_value` false.** Its page says of `,`: "At end
+  of input, do nothing", and the interpreter has enqueued nothing there
+  since rev 207315, but `describe()` still reported the old byte-0 read.
 - **Chicken keeps a closing blank line, and any falsy cell exits.** The
   text after the last newline is a line even when empty, as the page says
   ("trailing newlines are significant"), and a falsy cell (0, `undefined`,

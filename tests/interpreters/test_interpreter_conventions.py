@@ -286,11 +286,13 @@ def _docstring_issues(path: pathlib.Path, language: str | None) -> list[str]:
         )
         package = "\n".join(f.read_text(encoding="utf-8") for f in files)
         # A read at EOF raises unless the language supplies a value there or
-        # (Suffolk) catches EOFError to halt.
+        # catches EOFError: to halt (Suffolk), or to do nothing (a
+        # ``suppress(EOFError)``, the spelling the linter asks for).
         eof_raises = (
             re.search(r"\.input_(char|str|num)\b", package) is not None
             and not machine_traits(language)["eof_is_a_value"]
             and "except EOFError" not in package
+            and "suppress(EOFError)" not in package
         )
         issues += _spec_issues(doc, package, eof_raises=eof_raises)
     return issues
