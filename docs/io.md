@@ -30,7 +30,6 @@ by `python scripts/docs/generate.py docs`.
 | Bifunge | `'101'` (`char_stream`) | page input: Bit I/O through big-endian byte buffers (see Decisions). | `0` | `1` | printed | — |
 | Bitdeque | setters `0` / `1` | — | `Deque: 0`<br>`Register: 0` | `Deque: 1`<br>`Register: 0` | dump (`Deque:` line) | — |
 | Bitwise Cyclic Tag | setters `0` / `1` | — | `0` | `1` | printed | — |
-| bit~ | `'101'` (`char_stream`) | page input | `0` | `1` | printed | — |
 | Bleh | `'101'` (`char_stream`) | page input: `io::print` writes its arguments' bits as UTF-8, `io::debug` as `0`/`1` characters or `[]`; both return the empty bitstring. | `0` | `1` | printed | — |
 | Blindfolded Arithmetic | `'1101'` (`row_digits`) | page input: One positive decimal integer, read before the first instruction; reading at EOF raises. | `0` | `1` | printed | — |
 | Boolfuck | `'101'` (`char_stream`) | page input: Bits move least-significant first, eight to a byte ("little endian"). | `0` | `1` | printed | — |
@@ -88,7 +87,6 @@ by `python scripts/docs/generate.py docs`.
 | Shakespeare | `'1\n0\n1'` (`line_per_bit`) | page input: A number read takes a whitespace-delimited signed decimal token; a character read takes one Unicode character. | `0` | `1` | printed | — |
 | SLOW ACV MAMMALIAN | `'101'` (`char_stream`) | page input: ACCEPT reads one byte; PRONOUNCE writes the accumulator as a byte. | `0` | `1` | printed | — |
 | Smallfuck | `'101'` (`char_stream`) | page input: The page assumes input is the initial tape, so stdin's 0s and 1s set the first cells and the rest start 0. ([full text](../src/esolangs/languages/smallfuck/language.toml)) | `Tape: [0] 0 0` | `Tape: [1] 0 0 0` | dump (`Tape:` line) | **dumps_vary_with_n:** The dump prints every cell and the input is the starting tape, so n inputs need at least n cells. ([full text](../src/esolangs/languages/smallfuck/language.toml))<br>**dumps_extent:** Tape: [{answer}]{length - 1: 0} |
-| Smu | `'101'` (`char_stream`) | page input: One input bit per run, read from bytes low bit first; output bits pack the same way, a partial byte zero-padded at halt. ([full text](../src/esolangs/languages/smu/language.toml)) | `0` | `1` | printed | — |
 | Sonata | `'101'` (`char_stream`) | page input: The input, less one trailing newline, is the initial string; the final string prints at halt. | `=0` | `=1` | page output at halt | — |
 | StackFlow | setters `0` / `1` | — | `0` | `1` | printed | — |
 | Stisp | setters `0` / `1` | — | `0` | `1` | page output at halt | — |

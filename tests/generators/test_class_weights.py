@@ -18,7 +18,7 @@ _ORDERS = {
 _NAMES = """
     !dragon!eater!67!loves!eating!children!; ///; 1-866-025-4037; 3x; 6-5; _@/";
     A Painter Ant; artppeice; B-tapemark; Back;
-    Backstroke; Befunge; BFStack; Bitdeque; Bitwise Cyclic Tag; bit~; Bleh;
+    Backstroke; Befunge; BFStack; Bitdeque; Bitwise Cyclic Tag; Bleh;
     Blindfolded Arithmetic; Boolfuck; brainfuck; BrainIf; Bruijndejx; Circlefuck;
     Clockwise; Container; CreativeScript v2; Cyclic tag;
     EGL; Emblema; Eval; FALSE; Fish; Flipscript; Forbin; Globe;
@@ -26,7 +26,7 @@ _NAMES = """
     LaserFuck; Line; Lorry; Markont; Minsky Swap; moar cheese :3;
     Monotonic Boolfuck; Nandypants; oBrainfuck; OwO;
     Qrain; Quassaunt; REFRACTRAN; Retrograde; ROTfuck; Shakespeare;
-    SLOW ACV MAMMALIAN; Smallfuck; Smu; Sonata; StackFlow; Stisp; Suffolk;
+    SLOW ACV MAMMALIAN; Smallfuck; Sonata; StackFlow; Stisp; Suffolk;
     Taglate; Trml; Tubes; Underload; Unlambda; Unsquare;
     Vertical bar; Very logical esolang; Whitespace;
     Would you rather read IRC logs while dying in a trench

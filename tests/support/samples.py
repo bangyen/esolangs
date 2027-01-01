@@ -118,7 +118,6 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "Back": ("-*", ""),
     "Befunge": ("99*.@", ""),
     "B-tapemark": (">OK!", ""),
-    "bit~": ("~(", ""),
     "Bitdeque": ("PUSH INVERT", ""),
     "Bitwise Cyclic Tag": ("1101000,101", ""),
     "BrainIf": ("if 0 output", ""),
@@ -157,7 +156,6 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "S*bleq": ("-3 11 3", ""),
     "SLOW ACV MAMMALIAN": ("SEED SEED SEED CONSUME PRONOUNCE", ""),
     "Smallfuck": (">>*", ""),
-    "Smu": ("(|+|+++|)", ""),
     "Suffolk": ("!" * 66 + "<.", ""),
     "Taglate": ("abc\ni", ""),
     # One rule that prints and deletes its match, so the state empties.

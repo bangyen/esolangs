@@ -635,18 +635,18 @@ The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
 the sparse suite executes packed programs.
 
-Of the 76 non-`poly n` workspace rows in the
+Of the 74 non-`poly n` workspace rows in the
 [generator ledger](proofs/index.md#generator-ledger) (`2D-Reverse`,
 `B-tapemark`, `Bruijndejx`, `cheeseburger`, `Globe`, `Line`, `Markont`, `SendStuff` and
 `Tubes` `T log T`, `A Painter Ant` `sqrt T`,
-66 `linear`), 42 are forced by mutable
+64 `linear`), 40 are forced by mutable
 program/tape/grid state or string/term/queue rewriting (`///`,
 `1-866-025-4037`, `2D-Reverse`, `A Painter Ant`, `artppeice`, `B-tapemark`,
-`Backstroke`, `Bitwise Cyclic Tag`, `bit~`, `Bleh`, `brainfuck`, `Chicken`,
+`Backstroke`, `Bitwise Cyclic Tag`, `Bleh`, `brainfuck`, `Chicken`,
 `Circlefuck`, `Circuit Diagram`, `Combientièm`, `Cyclic tag`,
 `EGL`, `Globe`, `Hot`, `im a queue`, `Inject`, `Kiss`, `LaserFuck`,
 `moar cheese :3`, `oBrainfuck`, `Piet`, `ROTfuck`, `S*bleq`, `Smallfuck`,
-`Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`,
+`Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`,
 `Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang` and `Vines`), and the remaining 33 (`1 + i`, `3x`, `6-5`,
 `Back`, `BFStack`, `Bifunge`, `Bitdeque`,
 `Blindfolded Arithmetic`, `Boolfuck`, `Bruijndejx`, `Caballo`,
@@ -662,7 +662,7 @@ shared routes over a larger `poly n` tree.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 101 languages.
+The collection has 99 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -819,7 +819,7 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 | Ground | Languages |
 |---|---|
 | route | Dig, 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou, HuePrism |
-| spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports, AddSubJump, Aprknia, ArrowQueue, Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C), Fackward, Flowchart, GridScript, Home Row, Movesum, NOR machine, NQ, Object disoriented, Pd.NA, Pointless, Rubic, SStack, Streetcode, StrML, Thing of Shock, thisthat, ZTOALC L, Collatz Multiverse; deferred: 大白话, BOOMOP, Semqain |
+| spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports, AddSubJump, Aprknia, ArrowQueue, Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C), Fackward, Flowchart, GridScript, Home Row, Movesum, NOR machine, NQ, Object disoriented, Pd.NA, Pointless, Rubic, SStack, Streetcode, StrML, Thing of Shock, thisthat, ZTOALC L, Collatz Multiverse, Smu, bit~; deferred: 大白话, BOOMOP, Semqain |
 | conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ, Fargo, Algebraic Programming Language, kxgxyo, Q-BAL, Nybbleist |
 | inherited semantics | Super SNUSP (SNUSP), Painfuck (brainfuck) |
 | token substitution | Trivial brainfuck substitution |
@@ -838,6 +838,14 @@ line that prints `\x18` before it under ours, which the bare-answer rule
 forbids; the page's "110 prints A" example fits no uniform mapping either. Its
 other open calls, where a jump lands and whether a read is an integer or a
 character's code, had been answered either way (14f23351a, 2026-12-31).
+
+Smu's page defines bits only, "`|` for 0 and `+` for 1", and leaves open the
+order of the bits that make up a byte; its cat copies under both orders. bit~
+flips eight cells "according to the ASCII character code in binary", which
+leaves open which cell is the high bit, and the page has no example program.
+Reversing the order in the interpreter made every generated program answer
+wrong, 2792 of 2792 rows for each, and no construction prints a character
+correctly under both orders (2026-12-31).
 
 Dig's [Lua interpreter](https://github.com/DeybisMelendez/Dig.lua/commit/6287c495605aeffba33813ec2cac763dfdfa6cbb)
 was pushed publicly at 02:30:33 UTC on 2020-07-09, before this repository's
@@ -1145,11 +1153,6 @@ is silent or contradictory.
   repo's reading; generated programs fire no `]`, so they answer under both.
   The wiki Hello World prints no greeting under any direction, seek timing or
   landing.
-- **Smu.** The interpreter reads an unset variable as empty, as the wiki cat
-  needs at EOF. Bits ride bytes low bit first, so the cat copies bytes;
-  output `=` prints nothing, `(` or `)` halts, and an unbalanced program
-  popped to run halts. The page's expanded cat drops the `=` after `(+=)`
-  and forces a leading 1; the compact source fixes the repair.
 - **Chicken.** The stack occupies the end of a single JavaScript-valued
   array. As in the original (torso.me `chicken.js`), the code is padded by
   one never-written cell, the first stack top, so it reads `undefined`

@@ -17,7 +17,6 @@ BFStack,yes,owned-adapter,bfstack-v1
 Bifunge,yes,owned-adapter,bifunge-v1
 Bitdeque,yes,owned-adapter,bitdeque-v2
 Bitwise Cyclic Tag,yes,owned-adapter,bitwise-cyclic-tag-v2
-bit~,yes,owned-adapter,bit-tilde-v1
 Bleh,yes,owned-adapter,bleh-v1
 Blindfolded Arithmetic,yes,owned-adapter,blindfolded-arithmetic-v1
 Boolfuck,yes,inherited-adapter,boolfuck-v1
@@ -79,7 +78,6 @@ SendStuff,yes,owned-adapter,sendstuff-v1
 Shakespeare,yes,owned-adapter,shakespeare-v1
 SLOW ACV MAMMALIAN,yes,owned-adapter,slow-acv-mammalian-v1
 Smallfuck,yes,owned-adapter,smallfuck-v2
-Smu,yes,owned-adapter,smu-v1
 Sonata,yes,owned-adapter,sonata-v1
 StackFlow,yes,owned-adapter,stackflow-v1
 Stisp,yes,owned-adapter,stisp-v1

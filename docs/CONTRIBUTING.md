@@ -339,7 +339,7 @@ Generated programs follow `LANGUAGE`'s `BooleanContract`: by default, one
 for constant or ignored-input tables. `input_shape="char_stream"` uses bare
 characters and also covers byte-packed stdin: each bit is byte `'0'` (0x30)
 or `'1'` (0x31). A low-bit-first reader must consume the other seven bits
-before the next input (Boolfuck and Smu pack bits into bytes). `answer_mode`
+before the next input (Boolfuck packs bits into bytes). `answer_mode`
 covers state-dump and termination answers.
 
 Contract tests must check answers and consumption together, including asymmetric

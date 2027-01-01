@@ -501,7 +501,6 @@ reads the counters off the heads for DOUBLE and the random machines that halt wi
 | Inject | `state:1^a2^b` in one line | two patterns, with and without the digit |
 | moar cheese :3 | the queue `1^a 0 1^b 2` and a flag for each state | a symbol runs an instruction that the state has just defined |
 | Slashes (`///`) | `1^a [state] 2^b` after the program | two rules. A round ends by writing the program again, from a copy of its text in a code that no rule matches |
-| Smu | strings of `+` ending in `\|` | the symbol that comes off ends the name of the next code |
 | Sonata | `state\|1^a\|1^b` | two rules |
 | Stisp | two lists of 1s | two rules |
 | Taglate | a queue with a 0 before and after each stack's bits | loops on the front item |
@@ -539,7 +538,7 @@ a 1 and the bit two cells on, and a counter is a stack of 1s. A stack ends at it
 either end ([`bit_tape.py`](../../tests/support/bit_tape.py)). The program is one loop around a
 loop on each flag.
 
-- **Brainfuck**, **Boolfuck**, **Bit~** and **Nandypants**
+- **Brainfuck**, **Boolfuck** and **Nandypants**
   spell this directly.
 - **Circlefuck**'s tape is its own source, which is a circle. It can put cells in, so the flags lie between the tops of
   the two stacks, which have a cell for each item.

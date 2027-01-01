@@ -8,26 +8,26 @@ input `w`, in time polynomial in its length, to a program that halts iff the mac
 within a polynomial in `t` steps if the machine halts after `t`. The program may read `w` instead.
 The compilers for A Painter Ant and cheeseburger write programs that never halt, and show the halt [another way](turing-completeness.md#one-endless-pass).
 
-Of the 92 Turing complete languages 79 are efficient, and 13 are not unless two complexity classes
+Of the 90 Turing complete languages 77 are efficient, and 13 are not unless two complexity classes
 are equal.
 
 ## Efficient
 
-**Two stacks of bits are enough**, since they are a tape with a head between them. Each of these 60 has a
+**Two stacks of bits are enough**, since they are a tape with a head between them. Each of these 58 has a
 compiler for them, whose programs take polynomially many steps for each one of the machine:
 
-`///`, !dragon!eater!67!loves!eating!children!, 1 + i, 1-866-025-4037, 2D-Reverse, 3x, 6-5, `_@/"`, A Painter Ant, B-tapemark, Back, Bitdeque, bit~,
+`///`, !dragon!eater!67!loves!eating!children!, 1 + i, 1-866-025-4037, 2D-Reverse, 3x, 6-5, `_@/"`, A Painter Ant, B-tapemark, Back, Bitdeque,
 Bleh, Blindfolded Arithmetic, Boolfuck, brainfuck, BrainIf, Bruijndejx, cheeseburger, Chicken, Circlefuck, Combientièm, Eval,
 FALSE, Fish, Forbin, Hot, Inject, INTERCAL, Jumpless Language, Kiss, LaserFuck, moar cheese :3, Nandypants, oBrainfuck, Piet, Pilas, Qrain, Quassaunt,
-Retrograde, ROTfuck, S*bleq, Shakespeare, Smu, Sonata, StackFlow, Stisp, Subleq, Taglate, Thue, Trml, Tubes, Turing Code, Unary, Underload, Unlambda,
+Retrograde, ROTfuck, S*bleq, Shakespeare, Sonata, StackFlow, Stisp, Subleq, Taglate, Thue, Trml, Tubes, Turing Code, Unary, Underload, Unlambda,
 Vertical bar, Very logical esolang, Whitespace.
 
-Of these, 50 are tested with two stacks. The other 10 only spell the steps of a program that one of the 50
+Of these, 49 are tested with two stacks. The other 9 only spell the steps of a program that one of the 49
 runs, and their tests with counters check the spelling:
 
 | Tested | Same steps |
 | --- | --- |
-| brainfuck | Back, bit~, Boolfuck, LaserFuck, ROTfuck, Tubes, Unary |
+| brainfuck | Back, Boolfuck, LaserFuck, ROTfuck, Tubes, Unary |
 | Turing Code | BrainIf, oBrainfuck |
 | A Painter Ant | `_@/"` |
 
@@ -52,7 +52,7 @@ pushes the other bit.
 
 ### At a constant cost
 
-**Claim.** In 39 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
+**Claim.** In 38 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
 the machine and not on `t` or the stacks.
 
 A step is one of the interpreter's: a command, a rule applied, or in `///` a replacement. It may act on a
@@ -64,7 +64,7 @@ Three [make copies](#copies-that-are-not-shared) that cost more the longer they 
 
 | Why | Languages |
 | --- | --- |
-| A stack is a number or a string, and a push or a pop is a fixed number of operations on it | 1 + i, Bleh, Blindfolded Arithmetic, Piet, Quassaunt, Shakespeare, Smu, Whitespace |
+| A stack is a number or a string, and a push or a pop is a fixed number of operations on it | 1 + i, Bleh, Blindfolded Arithmetic, Piet, Quassaunt, Shakespeare, Whitespace |
 | A rule matches the state and a top at once, and a fixed number of rules apply | `///`, Inject, Sonata, Stisp, Thue, Trml |
 | A command acts on the top, or on either end | Bitdeque, Eval, Fish, INTERCAL, Pilas, StackFlow, Underload |
 | A cell holds the place of the top | 3x, cheeseburger, Chicken, Jumpless Language, S\*bleq, Subleq |
@@ -134,14 +134,14 @@ Let the machine also read: a state goes on by the next letter of a word, whose l
 is compiled to one program for all words, with each letter spelled by a fixed number of characters. The program halts iff the
 machine does.
 
-**Claim.** In Bit~, Boolfuck, brainfuck, BrainIf, Monotonic Boolfuck, oBrainfuck, ROTfuck and Unary no compiler has
+**Claim.** In Boolfuck, brainfuck, BrainIf, Monotonic Boolfuck, oBrainfuck, ROTfuck and Unary no compiler has
 a constant cost, and [in 6-5](#6-5) neither. For one machine, no program at all takes `c (t + 1)` steps on the words that it accepts, for any `c`.
 
 **Proof.** Li and Vitányi ([1985](https://ir.cwi.nl/pub/6341/6341D.pdf), Theorem 2.1) give a language that a machine with two stacks accepts in linear
 time, and for which a deterministic Turing machine with one tape and one head, that reads its input once from left to right, needs
 time in the order of `n^2`. Let the machine here halt iff the word is in that language.
 
-A program in one of the eight is such a Turing machine. Its tape has cells with finitely many values, at most 256, and one
+A program in one of the seven is such a Turing machine. Its tape has cells with finitely many values, at most 256, and one
 pointer. The rest of its state is bounded by the program: the place in it, the turn of the commands in ROTfuck, and the
 bits left of a character that is read by the bit. A step looks at eight cells at most, moves the pointer by one at most and reads
 at most one character. So `T` steps on a word of `n` letters take a time in the order of `T + n`
@@ -165,7 +165,7 @@ less than `n^2`, and the theorem applies as above.
 
 So the values in the cells do not help, as it takes long to fill one. This is argued, not run.
 
-For the other 13 of the 60 it is not known. Of these:
+For the other 13 of the 58 it is not known. Of these:
 
 - A Painter Ant, Back, moar cheese :3, Retrograde, Turing Code, Vertical bar and
   !dragon!eater!67!loves!eating!children! have no input, so the theorem does not apply.
