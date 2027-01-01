@@ -108,3 +108,6 @@ folding_constant_local = "irc_trench"  # reads and literal output
 "0110100110010110" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 29, "7" = 29, "8" = 27, "9" = 27, "10" = 29, "11" = 29, "12" = 29, "13" = 29, "14" = 31, "15" = 31 }, source_units = 31 }
 "1101001101101101" = { commands_by_row = { "0" = 35, "1" = 35, "2" = 35, "3" = 35, "4" = 37, "5" = 37, "6" = 37, "7" = 37, "8" = 35, "9" = 35, "10" = 35, "11" = 35, "12" = 37, "13" = 37, "14" = 37, "15" = 37 }, source_units = 39 }
 "11111110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 24, "7" = 24 }, source_units = 24 }
+
+[balance_growth]
+open = "T**1.97 from n=12 to 14: two rows, 2,116 to 8,270 wide (measured on the balance test's two random tables (seed 4242 + n), no balance hook, 2027-01-01); the lookup keeps its table on layer 1's row, which only `!` could turn (generator.py). No syntax wall: layer 0 branches in two dimensions with ``#`` and the turn, so a folded tree would square it (not built)"
