@@ -9,6 +9,7 @@ for the same reason -- one piece as wide as a fraction of the table.
 import math
 import pathlib
 import random
+import re
 import tomllib
 
 import pytest
@@ -54,18 +55,16 @@ def _recorded(name: str, key: str) -> str:
     return tomllib.loads(path.read_text()).get("balance_growth", {}).get(key, "")
 
 
-def _cases() -> list[object]:
-    """Every generator; a recorded open growth is a strict xfail, so a fix
-    shows up as an unexpected pass."""
-    return [
-        pytest.param(
-            name,
-            marks=pytest.mark.xfail(strict=True, reason=_recorded(name, "open"))
-            if _recorded(name, "open")
-            else (),
-        )
-        for name in sorted(name for name, lang in LANGUAGES.items() if lang.backend)
-    ]
+def _cases() -> list[str]:
+    """Every generator."""
+    return sorted(name for name, lang in LANGUAGES.items() if lang.backend)
+
+
+def _ceiling(record: str) -> float:
+    """The exponent an ``open`` record measured: its first ``T**x``."""
+    found = re.search(r"T\*\*(\d+(?:\.\d+)?)", record)
+    assert found, f"an open [balance_growth] record names no T**x: {record!r}"
+    return float(found[1])
 
 
 @pytest.mark.weekly
@@ -75,7 +74,9 @@ def test_balanced_area_grows_about_linearly(name: str) -> None:
     """Exempt: a generator with a proved resource cap, a line-bound
     (``no_wrap``) language with no ``balance`` hook, whose layout the generator
     does not choose, and a recorded ``wall``: a line carries O(log T) bits, so
-    area >= T**2/log**2 T.  A declared arity cap below 14 fits up to the cap."""
+    area >= T**2/log**2 T.  A declared arity cap below 14 fits up to the cap.
+    A recorded ``open`` growth stays over the bar and within its measured
+    ``T**x``."""
     language = LANGUAGES[name]
     if (
         language.backend.no_wrap
@@ -94,6 +95,19 @@ def test_balanced_area_grows_about_linearly(name: str) -> None:
         pytest.skip(str(error))
         raise  # unreachable: skip raises; keeps ``low`` bound for checkers
     exponent = math.log(high / low) / math.log(4)
+    if record := _recorded(name, "open"):
+        # An open growth may not get worse than it measured (to the record's
+        # two places, the tables being seeded), and one that now passes has
+        # a stale record.
+        ceiling = _ceiling(record)
+        assert round(exponent, 2) <= ceiling, (
+            f"{name}: balanced area ~ T**{exponent:.2f}, past its recorded T**{ceiling}"
+        )
+        assert exponent > EXPONENT, (
+            f"{name}: balanced area ~ T**{exponent:.2f} passes now; delete its "
+            "[balance_growth] open"
+        )
+        return
     assert exponent <= EXPONENT, (
         f"{name}: balanced area ~ T**{exponent:.2f} (n={top - 2}->{top})"
     )

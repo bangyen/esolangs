@@ -48,7 +48,11 @@ def _params(key: str) -> list[object]:
     params = []
     for name in _printing():
         owed = _record(name, OWED + key)
-        marks = [pytest.mark.xfail(strict=True, reason=owed)] if owed else []
+        marks = (
+            [pytest.mark.xfail(strict=True, raises=AssertionError, reason=owed)]
+            if owed
+            else []
+        )
         params.append(pytest.param(name, marks=marks, id=name))
     return params
 
@@ -431,7 +435,11 @@ def _constant_params() -> list[object]:
     params = []
     for name in _printing():
         owed = _record(name, OWED + "constant_output")
-        marks = [pytest.mark.xfail(strict=True, reason=owed)] if owed else []
+        marks = (
+            [pytest.mark.xfail(strict=True, raises=AssertionError, reason=owed)]
+            if owed
+            else []
+        )
         if _record(name, "final_dumps"):
             marks = [pytest.mark.skip(reason="final_dumps: no program ends in two")]
         params.append(pytest.param(name, marks=marks, id=name))
