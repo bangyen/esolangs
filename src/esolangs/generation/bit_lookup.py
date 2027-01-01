@@ -23,21 +23,27 @@ def bit_lookup(weights: Sequence[int], table: str, *, direct: bool) -> str:
         cells.extend((data, 5, 0, 5, -1, 0, 0, 0, -1))
         return " ".join(map(str, cells)) + " " + payload
 
-    data = 5 + 3 * active
+    # An ignored read takes its byte off a cell above every sum of reads.
+    ignored = n - active
+    data = 5 + 3 * active + bool(ignored)
     code = data + len(table)
     pointer = code + 3 * (n + active) + 1
+    printed = pointer + 2
     prefix = [0, 0, 3, code, 49]
     reads: list[int] = []
     for weight in weights:
         if not weight:
-            reads.extend((-2, 0, 0))
+            reads.extend((data - 1, -2, 0))
             continue
         slot = len(prefix)
         # 49 minus ASCII one branches past the subtraction. A zero read
         # subtracts its weight from the pointer, initially at the last row.
         prefix.extend((49, weight, code + len(reads) + 6))
         reads.extend((slot, -2, slot + 2, pointer, slot + 1, 0))
-    reads.extend((4, code - 1, 0, -3, 4, 0))
+    if ignored:
+        prefix.append(49 * ignored + 1)
+    # The print's own -3 is its jump target and the stop's: it stops after.
+    reads.extend((4, code - 1, 0, -3, 4, printed, 0, 0, printed))
     return " ".join((" ".join(map(str, prefix)), payload, " ".join(map(str, reads))))
 
 

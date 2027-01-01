@@ -27,6 +27,15 @@ Releases before 0.10.0 are described on the
   templates with `x`/`*` setters. The tape has one cell a command (`*<>[]`),
   not a cell a source character: a comment is no longer a cell. Programs grow
   1.6x on random tables at n=8 and 1.2x at n=12.
+- **S\*bleq programs answer under every reading of the page.** The page
+  leaves open what a `-3` instruction does besides printing, what a store to
+  `-2` does, and names no stop. Each print's jump target now holds a negative
+  number, as does the stop after it, so the run stops on the Subleq page's
+  negative jump whether or not the print branches; ignored inputs come off a
+  cell, not by a store to `-2`; no program runs off the end of memory.
+  The pinned tables grow 6 or 7 chars (69 to 75 at n=2, 120 to 126 at n=4),
+  constants 28 to 41 at n=3 and 77 to 92 at n=10; the packed and fraction
+  routes, which win on random tables, are unchanged without ignored inputs.
 
 ## 3.0.0
 

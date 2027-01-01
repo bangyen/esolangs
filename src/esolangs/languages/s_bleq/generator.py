@@ -6,12 +6,23 @@ under one loop that reads every input (:func:`_packed`; n=12 random 8,579 ->
 1,591 chars), the whole table as one fraction ``p/q`` whose binary digits
 the row's count of doublings brings to the sign (:func:`_fraction`; n=10
 random 1847: 565 -> 462 chars, 2026-12-28), a sum of the inputs at weights
-of either sign (:mod:`summed_reads`; n=12, ``a < b`` on six bits each: 303
+of either sign (:mod:`summed_reads`; n=12, ``a < b`` on six bits each: 312
 chars), a count a class of interchangeable inputs, tested class by class
-(n=12 palindromes: 276 chars), and, where at most 127 states answer, one
-loop over the inputs (:func:`_walked`; two adjacent ones at n=12: 214
-chars); the other figures measured 2026-12-26.
-Ignored inputs are read and dropped.
+(n=12 palindromes: 281 chars), and, where at most 127 states answer, one
+loop over the inputs (:func:`_walked`; two adjacent ones at n=12: 215
+chars); those three measured 2026-12-31, the packed figure 2026-12-26.
+Ignored inputs are read and dropped: the byte comes off a cell that starts
+above every sum of the reads, so no read branches and none stores to ``-2``.
+
+Readings (docs/limitations.md, a first implementation): the page leaves
+open whether a ``-3`` instruction subtracts, stores or branches and what a
+store to ``-2`` does, and names no stop of its own.  Every program answers
+under each reading.  A ``-3`` instruction's jump target holds a negative
+number, and so does the stop's after it, so the run stops right after the
+print, branch or not, on a negative jump target: the stop of the Subleq
+page the S*bleq page derives from ("jumping to this address (or any other
+negative address) stops execution").  No program runs off the end of
+memory.  The package's tests run every program under each reading.
 
 Cell width (Decision): the fraction route's two literals hold up to about
 ``T`` bits each, about half that on random tables.  The page names no cell
@@ -21,16 +32,17 @@ first implementation).  Literals are written by :func:`format_integer`,
 which has no decimal digit cap.
 
 Size:
-    O(T) text; n=10 random 1847: 462 chars, n=10 parity: 174 chars,
-    n=10 and: 113 chars (3 cells an input, 4 a change of output by count
-    after the first). Constants use 7n+7 chars,
-    n+1 commands and bl(3n+3)+bl(n) written bits.
+    O(T) text; n=10 random 1847: 462 chars, n=10 parity: 180 chars,
+    n=10 and: 120 chars (3 cells an input, 4 a change of output by count
+    after the first). Constants use 7n+9+d(49n+1)+3d(3n+6)+2d(3n) chars,
+    ``d`` a number's digits, and n+2 commands; written bits 100 at n=8,
+    683 at n=100 (2026-12-31).
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from esolangs.generation.bit_lookup import _Image, bit_lookup, read_runs
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _ASCII_ONE, _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import Machine
 from esolangs.generation.packed_decoder import _sbleq_constant
@@ -114,10 +126,11 @@ def _packed(weights: Sequence[int], table: str) -> str:
     )
     if gaps[0]:
         cells(clear="clear")
+    drop = _dropper(cells, at, gaps)
     spare, row, value = at["spare"], at["row"], at["value"]
 
     image.mark("drop")
-    image.emit(*(-2, 0, 0) * gaps[0])
+    image.emit(*drop * gaps[0])
     if gaps[0]:
         # The loop cannot start again at cell 0, which clears the spare.
         put(spare, "spare", "clear", name="read")
@@ -134,13 +147,13 @@ def _packed(weights: Sequence[int], table: str) -> str:
         exit_ = len(image.cells)
         image.emit(exit_ + 1)
         for run in range(1, len(runs)):
-            image.emit(*(-2, 0, 0) * gaps[run])
+            image.emit(*drop * gaps[run])
             here = len(image.cells)
             # The count left, 1, less the run is not positive: back to the loop.
             put(exit_, here + 6)
             put(at["inputs"], here + 7, "start")
             image.emit(-3 * gaps[run] - 8, runs[run])
-    image.emit(*(-2, 0, 0) * gaps[-1])
+    image.emit(*drop * gaps[-1])
     put(row, "size", "load", name="divide")
     image.uses.append((len(image.cells), "literal"))
     put(0, "less")
@@ -159,6 +172,19 @@ def _packed(weights: Sequence[int], table: str) -> str:
     put(spare, "spare", "decode", name="again")
     image.store(table, size)
     return image.text()
+
+
+def _dropper(
+    cells: Callable[..., None], at: dict[str, int], gaps: Sequence[int]
+) -> tuple[int, int, int]:
+    """Return the instruction that reads an ignored input and drops it.
+
+    It takes the byte off a cell placed here, above every sum of the reads,
+    so it never branches; no store goes to ``-2``.
+    """
+    if sum(gaps):
+        cells(big=_ASCII_ONE * sum(gaps) + 1)
+    return at.get("big", 0), -2, 0
 
 
 #: A 2x2 matrix ``(p, q, r, s)``, rows first.
@@ -363,10 +389,11 @@ def _fraction_text(gaps: list[int], runs: list[int], value: int, q: int) -> str:
     else:
         # 0 until negated after the reads: the loop starts again at cell 0.
         at["start"] = at["none"]
+    drop = _dropper(cells, at, gaps)
     spare, row = at["spare"], at["row"]
 
     image.mark("drop")
-    image.emit(*(-2, 0, 0) * gaps[0])
+    image.emit(*drop * gaps[0])
     if gaps[0]:
         put(spare, "spare", "clear", name="read")
         image.mark("clear")
@@ -381,12 +408,12 @@ def _fraction_text(gaps: list[int], runs: list[int], value: int, q: int) -> str:
         exit_ = len(image.cells)
         image.emit(exit_ + 1)
         for run in range(1, len(runs)):
-            image.emit(*(-2, 0, 0) * gaps[run])
+            image.emit(*drop * gaps[run])
             here = len(image.cells)
             put(exit_, here + 6)
             put(at["inputs"], here + 7, "start")
             image.emit(-3 * gaps[run] - 8, runs[run])
-    image.emit(*(-2, 0, 0) * gaps[-1])
+    image.emit(*drop * gaps[-1])
     put(at["none"], "one", "again")
     put(row, "inputs", "test", name="decode")
     put(spare, "value", "zero")
@@ -451,7 +478,8 @@ def _walked(found: Machine, used: set[int], n: int) -> str:
     put(spare, spare)
     put(spare, state)
     put(printed, spare, 0)
-    put(-3, 50, 0)
+    # A held -1 is the print's target and the stop's: it stops after, branch or not.
+    put(-3, 50, halt)
     put(zero, zero, halt)
     # The table starts past 48, so a held state stays positive.
     base = max(49, size + 9 + len(targets))
