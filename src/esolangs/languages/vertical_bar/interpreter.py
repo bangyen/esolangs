@@ -227,13 +227,12 @@ class _Machine:
         if self.halted:
             return
         state = _first_repeat(self.grid)
-        if state is None:
-            while not self.halted:
-                self.step()
-            return
-        self._state = state
-        self._writer.write(self.io, self.render())
-        self.halted = True
+        if state is not None:
+            self._state = state
+            self._writer.write(self.io, self.render())
+            self.halted = True
+        while not self.halted:
+            self.step()
 
     def render(self) -> str:
         """``Tape:`` and the cells as 0s and 1s, the pointer's bracketed.
