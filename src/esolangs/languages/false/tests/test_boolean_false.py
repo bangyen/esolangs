@@ -30,3 +30,17 @@ def test_a_chunk_is_picked_and_read_at_one_bit() -> None:
 
 def test_an_input_past_the_alphabet_is_not_chunked() -> None:
     assert boolean._chunked("0110", 27, [0, 26]) is None
+
+
+@pytest.mark.medium
+def test_every_character_literal_is_ascii() -> None:
+    """A ``'c`` past 127 is negative in Wouter's interpreter, where char is signed."""
+    seeded = random.Random(1847)
+    for n in (4, 6, 8, 10):
+        table = format(seeded.getrandbits(1 << n), f"0{1 << n}b")
+        program = boolean.false(table)
+        assert max(map(ord, program)) < 128
+        for row in seeded.sample(range(1 << n), 8):
+            io = ScriptedIO(format(row, f"0{n}b"))
+            run(program, io)
+            assert io.getvalue() == table[row]
