@@ -191,13 +191,31 @@ def _check_shape(name: str) -> None:
 _SHAPES = (("dense", dense), ("parity", parity))
 
 
-@pytest.mark.parametrize("name", sorted(BY_BOOLEAN)[::7])
+#: Every seventh generator per push; the weekly sweep takes the rest.
+_BUILD_SAMPLED = sorted(BY_BOOLEAN)[::7]
+
+
+@pytest.mark.parametrize("name", _BUILD_SAMPLED)
 def test_every_generator_builds_up_to_five_inputs(name: str) -> None:
     """Every generator builds n=1..5 unless a proved resource cap refuses it.
 
     The round trips execute n=2..3; the CI deep band builds to n=8 but lets a
     capped row refuse, so this is the local gate on n=1, 4 and 5.
     """
+    _check_builds_up_to_five(name)
+
+
+@pytest.mark.weekly
+@pytest.mark.cost_evidence(
+    "the [::7] sample left six in seven generators unbuilt at n=1, 4 and 5 "
+    "(0f3387f54); 12 s for the rest, Malbolge 9.6 s of it"
+)
+@pytest.mark.parametrize("name", sorted(set(BY_BOOLEAN) - set(_BUILD_SAMPLED)))
+def test_every_unsampled_generator_builds_up_to_five_inputs(name: str) -> None:
+    _check_builds_up_to_five(name)
+
+
+def _check_builds_up_to_five(name: str) -> None:
     fn = generator_for(BY_BOOLEAN[name].name)
     built = 0
     for n in range(1, 6):
@@ -255,9 +273,7 @@ _EXEC_SHAPES = (("one_minterm", _one_minterm), ("one_hot", _one_hot))
 )
 @pytest.mark.parametrize(
     "name",
-    sorted(n for n in esolangs.list_languages() if LANGUAGES[n].backend is not None)[
-        ::10
-    ],
+    sorted(n for n in esolangs.list_languages() if LANGUAGES[n].backend is not None),
 )
 @pytest.mark.slow
 def test_every_generator_runs_what_it_builds(

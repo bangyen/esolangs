@@ -11,13 +11,34 @@ from tests.support.evaluation import _evaluate
 from tests.support.generator_support import assert_proved_resource_cap, probe_table
 from tests.support.pick import languages
 
+_TEXT = languages(source_kind="text", boolean_generator=True)
+#: Every seventh language at four inputs per push; the weekly sweep takes
+#: the rest, and every language at six.
+_SAMPLED = [(language, 4) for language in _TEXT[::7]]
+
 
 @pytest.mark.medium
-@pytest.mark.parametrize(
-    "language", languages(source_kind="text", boolean_generator=True)[::7]
-)
-@pytest.mark.parametrize("n", [4])
+@pytest.mark.parametrize(("language", "n"), _SAMPLED)
 def test_width_one_layouts_compute_the_table(language: str, n: int) -> None:
+    _check_width_one(language, n)
+
+
+@pytest.mark.weekly
+@pytest.mark.cost_evidence(
+    "the [::7] sample at n=4 left six in seven languages unchecked and n=6 "
+    "unrun (0f3387f54); 18 s for the rest, Decleq n=6 8.2 s of it"
+)
+@pytest.mark.parametrize(
+    ("language", "n"),
+    sorted({(language, n) for language in _TEXT for n in (4, 6)} - set(_SAMPLED)),
+)
+def test_every_unsampled_width_one_layout_computes_the_table(
+    language: str, n: int
+) -> None:
+    _check_width_one(language, n)
+
+
+def _check_width_one(language: str, n: int) -> None:
     table = "".join(str((row * 17 + row // 3).bit_count() % 2) for row in range(1 << n))
     try:
         program = esolangs.generate(language, table, width=1)
@@ -29,7 +50,7 @@ def test_width_one_layouts_compute_the_table(language: str, n: int) -> None:
     assert _evaluate(language, program, inputs=n) == table
 
 
-@pytest.mark.parametrize("name", languages(parameterized=True)[::5])
+@pytest.mark.parametrize("name", languages(parameterized=True))
 @pytest.mark.parametrize("layout", [{"width": 1}, {"balance": True}])
 def test_template_layouts_keep_their_bindings(name: str, layout: dict) -> None:
     template = esolangs.generate(name, "0110", **layout)
@@ -43,7 +64,7 @@ def test_template_layouts_keep_their_bindings(name: str, layout: dict) -> None:
             esolangs.Language(name).instantiate(restored, bits, truth_table="0001")
 
 
-@pytest.mark.parametrize("name", languages(parameterized=True)[::5])
+@pytest.mark.parametrize("name", languages(parameterized=True))
 def test_relabeling_slots_preserves_layout_provenance(name: str) -> None:
     api = esolangs.Language(name)
     template = api.generate("0110", width=1)
@@ -68,7 +89,7 @@ def test_relabeling_slots_preserves_layout_provenance(name: str) -> None:
         api.instantiate(restored, [0, 1], truth_table="0001")
 
 
-@pytest.mark.parametrize("name", languages(parameterized=True)[::5])
+@pytest.mark.parametrize("name", languages(parameterized=True))
 @pytest.mark.parametrize(("table", "width"), [("1111", 2), ("10110100", 15)])
 def test_templates_with_overlong_tokens_validate(
     name: str, table: str, width: int

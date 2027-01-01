@@ -44,6 +44,10 @@ LANGUAGE = LanguageDeclaration(
         reads_stdin=False,
         completion_entrypoint="_execute",
         category="queue_based",
+        # Each step appends "the value at the instruction pointer", which
+        # "begins at the start of the program": an empty source has no
+        # program to start at, and no | to separate it from the queue.
+        empty_program="Trill Gag takes exactly one | after the queue",
         machine_preparation="prepare_machine",
         capabilities=CAPABILITIES,
     ).with_native_plan(),

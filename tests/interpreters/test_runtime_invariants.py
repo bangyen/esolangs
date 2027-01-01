@@ -89,15 +89,44 @@ def _check_language_invariants(name: str, *, limit: int = 20) -> None:
                 break
 
 
+#: Every seventh language per push; the weekly sweeps take the rest.
+_SAMPLED = sorted(LANGUAGES)[::7]
+_UNSAMPLED = sorted(set(LANGUAGES) - set(_SAMPLED))
+
+
 @pytest.mark.medium
-@pytest.mark.parametrize("name", sorted(LANGUAGES)[::7])
+@pytest.mark.parametrize("name", _SAMPLED)
 def test_runtime_invariants(name: str) -> None:
     _check_language_invariants(name)
 
 
+@pytest.mark.weekly
+@pytest.mark.cost_evidence(
+    "the [::7] sample left six in seven languages unchecked (0f3387f54); "
+    "45 s for the rest"
+)
+@pytest.mark.parametrize("name", _UNSAMPLED)
+def test_every_unsampled_language_keeps_the_runtime_invariants(name: str) -> None:
+    _check_language_invariants(name)
+
+
 @pytest.mark.medium
-@pytest.mark.parametrize("name", sorted(LANGUAGES)[::7])
+@pytest.mark.parametrize("name", _SAMPLED)
 def test_max_output_bound(name: str) -> None:
+    _check_max_output(name)
+
+
+@pytest.mark.weekly
+@pytest.mark.cost_evidence(
+    "the [::7] sample left six in seven languages unchecked (0f3387f54); "
+    "18 s for the rest"
+)
+@pytest.mark.parametrize("name", _UNSAMPLED)
+def test_every_unsampled_language_keeps_the_output_bound(name: str) -> None:
+    _check_max_output(name)
+
+
+def _check_max_output(name: str) -> None:
     prog, stdin = SAMPLES[name]
     seed = {"seed": 0} if LANGUAGES[name].runtime.random else {}
     result = esolangs.run(
