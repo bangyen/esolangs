@@ -398,6 +398,10 @@ def _generate_balanced(
             raise ProgramError(f"{name}'s balancer did not return text")
         return ProgramArtifact(text, name, input_arity=inputs)
     if isinstance(default, TemplateArtifact):
+        if backend.layout.no_wrap and backend.layout.wrap_balance is None:
+            # A line-bound language with no balance hook keeps its one layout,
+            # as a line-bound program without slots does.
+            return default
         return _balance_template(
             default,
             name,

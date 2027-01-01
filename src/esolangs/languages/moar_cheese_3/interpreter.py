@@ -1,8 +1,8 @@
 """Interpreter for moar cheese :3.
 
-A program is a list of instructions separated by spaces or newlines, run
-left to right over an initially empty queue of bytes.  At halt the queue
-prints as a string.  There is no input.
+A program is a list of instructions separated by spaces, run left to right
+over an initially empty queue of bytes.  At halt the queue prints as a
+string.  There is no input.
 
 Syntax:
     ``c(code)``  (re)define the instruction ``c``, one ASCII character, to
@@ -14,7 +14,7 @@ Syntax:
 
 Errors:
     ProgramError: a malformed instruction, a missing separator, or a
-        character outside printable ASCII and newline.
+        character outside printable ASCII, a newline included.
 
 Decisions:
     * A call runs the body as it stood when the call began, then returns
@@ -22,12 +22,12 @@ Decisions:
       code.  The cyclic-tag encoding ``l(... l) l`` needs no other reading.
       A call in tail position replaces its frame, so that loop runs in
       constant space.
-    * Instructions are separated by runs of spaces or newlines.  The page
-      says space-separated and every example is one line; a newline only
-      turns an error into a separator, so every program it accepted runs
-      the same, and a balanced layout can fold between instructions.
-      ``(0)(1)`` is an error, not two enqueues, and so is ``(`` newline
-      ``)``.
+    * Instructions are separated by runs of spaces, and by nothing else:
+      the page says "The program is a space-separated list of
+      instructions" and every example is one line.  A newline, a tab or
+      any other character outside printable ASCII is an error, so a
+      program is one line and never wraps.  ``(0)(1)`` is an error, not
+      two enqueues.
     * ``(()`` and ``())`` are errors.  Neither appears on the page, and
       either would unbalance a body's parentheses.
     * Names are printable ASCII other than space and parentheses.  ``(c)``
@@ -60,17 +60,17 @@ type _Op = tuple[Any, ...]
 def _error(message: str) -> ValueError:
     return syntax_error(
         message,
-        "write c(code), (c), () or c, separated by spaces or newlines",
+        "write c(code), (c), () or c, separated by spaces",
         error_type=ProgramError,
     )
 
 
-_SEPARATORS = " \n"
+_SEPARATORS = " "
 
 
 def _parse(code: str) -> tuple[tuple[_Op, ...], ...]:
     """Return every body's instructions; body 0 is the program."""
-    if bad := next((c for c in code if not " " <= c <= "~" and c != "\n"), None):
+    if bad := next((c for c in code if not " " <= c <= "~"), None):
         raise _error(f"{bad!r} is not printable ASCII")
     # Find body ends once so nested definitions neither recurse nor rescan.
     opens: list[int] = []
@@ -100,7 +100,7 @@ def _parse(code: str) -> tuple[tuple[_Op, ...], ...]:
             ops.append(("deq", ""))
             i += 2
         elif code[i] == "(":
-            if i + 2 >= stop or code[i + 2] != ")" or code[i + 1] in "()\n":
+            if i + 2 >= stop or code[i + 2] != ")" or code[i + 1] in "()":
                 raise _error(f"bad enqueue at column {i + 1}")
             ops.append(("enq", code[i + 1]))
             i += 3

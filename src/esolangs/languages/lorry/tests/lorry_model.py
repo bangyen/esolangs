@@ -1,9 +1,9 @@
 """Model Lorry from https://esolangs.org/wiki/Lorry (98960).
 
-A blind reader's copy (2026-12-10), written from the page alone.  Two of our
-Decisions are built in: whitespace is skipped, and the depots print on one
-line; the page lists only the six commands and says no more than "output the
-(first few) depots".
+A blind reader's copy (2026-12-10), written from the page alone.  One of our
+Decisions is built in: the depots print on one line; the page says no more
+than "output the (first few) depots".  Whitespace is not among the page's six
+characters, so it is an error (2026-12-31).
 """
 
 # ruff: noqa: C901 -- the blind copy keeps its one loop.
@@ -13,7 +13,7 @@ import random
 
 def run(source, stdin, max_steps):
     """Return ``ok``, ``err`` or ``cap`` and the depots printed at a halt."""
-    prog = "".join(source.split())
+    prog = source
     stack, match = [], {}
     for i, c in enumerate(prog):
         if c not in "><+-[]":

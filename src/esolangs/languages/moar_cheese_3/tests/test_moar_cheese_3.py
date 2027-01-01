@@ -77,9 +77,8 @@ def test_the_cyclic_tag_encoding(data: str, rules: list[str]) -> None:
         ("q a() a (z)", "z"),
         # A dequeued byte runs as an instruction.
         ("(a) (b) a((c) ()) () (d)", "cd"),
-        ("  (a)   (b)  \n", "ab"),
-        # A newline separates like a space, inside a body too.
-        ("(a)\n(b)\nc(\n(c)\n( )) c", "abc "),
+        ("  (a)   (b)  ", "ab"),
+        ("(a) (b) c( (c) ( )) c", "abc "),
     ],
 )
 def test_rulings(code: str, expected: str) -> None:
@@ -107,8 +106,12 @@ def test_nested_definitions_do_not_use_python_recursion() -> None:
         ("(0)(1)", "no space"),
         ("(()", "bad enqueue"),
         ("(é)", "printable"),
-        # A newline is a separator, never an enqueued byte.
-        ("(\n)", "bad enqueue"),
+        # "a space-separated list of instructions": a newline, a tab and a
+        # carriage return are errors, as separators or enqueued bytes.
+        ("(a)\n(b)", "printable"),
+        ("(a)\t(b)", "printable"),
+        ("(a) (b)\r\n", "printable"),
+        ("(\n)", "printable"),
     ],
 )
 def test_errors(code: str, message: str) -> None:
@@ -116,14 +119,15 @@ def test_errors(code: str, message: str) -> None:
         _out(code)
 
 
-@pytest.mark.medium
-def test_a_balanced_program_folds_between_instructions() -> None:
-    """Every row still computes once ``balance`` breaks the one line."""
+def test_a_balanced_program_is_the_one_line() -> None:
+    """Only spaces separate, so ``balance`` and ``width`` keep the default."""
     table = "0110100110010111"
-    artifact = esolangs.generate("moar cheese :3", table, balance=True)
-    assert "\n" in str(artifact.source)
+    default = esolangs.generate("moar cheese :3", table)
+    for options in ({"balance": True}, {"width": 20}):
+        assert esolangs.generate("moar cheese :3", table, **options) == default
+    assert "\n" not in str(default.source)
     rows = [
-        artifact.evaluate([r >> 3 & 1, r >> 2 & 1, r >> 1 & 1, r & 1]).answer
+        default.evaluate([r >> 3 & 1, r >> 2 & 1, r >> 1 & 1, r & 1]).answer
         for r in range(16)
     ]
     assert "".join(rows) == table

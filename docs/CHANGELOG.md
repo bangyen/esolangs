@@ -15,6 +15,12 @@ Releases before 0.10.0 are described on the
 - **Eval programs start with `` `?~~ ``.** The page never says which stack a
   run starts on; the prefix moves to the left stack from either, so answers
   no longer depend on that choice.
+- **Lorry and moar cheese :3 refuse the whitespace their pages exclude.**
+  Lorry's page: "A valid lorry program is any finite string consisting of the
+  characters > < + - [ ]"; moar cheese :3's: "The program is a space-separated
+  list of instructions". Whitespace in Lorry, and a newline, tab or carriage
+  return in moar cheese :3, is now a `ProgramError`, so neither wraps:
+  `width=` and `balance=True` return the default one-line program.
 - **Smallfuck reads its input.** The page assumes input is "encoded in the
   initial state of the data storage", so stdin's `0`s and `1`s now set the
   first tape cells, and generated programs read them there instead of being
