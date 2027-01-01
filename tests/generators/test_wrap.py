@@ -23,7 +23,7 @@ from esolangs.generation.wrap import (
     wrap_space_delimited,
     wrap_tokens,
 )
-from esolangs.registry import LANGUAGES, Catalog, canonical_id
+from esolangs.registry import LANGUAGES, Catalog
 from esolangs.registry._backend import BooleanBackend
 from tests.support.divergence import diverges, terminates
 from tests.support.execution import run_observed
@@ -80,10 +80,10 @@ WIDTH_HONOURING = sorted(
 # than the example's stem.  The two differ ("6-5" against ``six_five``), and
 # a lookup by id against a stem-keyed table silently misses -- which is a
 # skip, not a failure, so the sweep below would thin out without saying so.
-EXAMPLE_BY_ID = {
-    canonical_id(stem.replace("-", " ")): example
-    for stem, example in BOOLEAN_GENERATED.items()
-}
+# The id comes from the registry's own resolution of the stem, never from
+# re-deriving it: a digit-led stem canonicalizes to a spelled-out id the
+# registry does not use.
+EXAMPLE_BY_ID = {example.language: example for example in BOOLEAN_GENERATED.values()}
 
 WRAPPED = sorted(
     name
@@ -111,6 +111,12 @@ def _wrapper_witnesses() -> list[str]:
             seen.add(key)
             chosen.append(name)
     return chosen
+
+
+def test_every_generator_has_an_example() -> None:
+    """The example table covers every generator, so no sweep thins by a key miss."""
+    backends = {lang.id for lang in LANGUAGES.values() if lang.backend is not None}
+    assert set(EXAMPLE_BY_ID) == backends
 
 
 def test_every_generator_has_a_width_policy() -> None:
