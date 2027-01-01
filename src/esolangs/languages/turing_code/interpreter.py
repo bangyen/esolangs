@@ -62,6 +62,7 @@ from esolangs.languages.turing_code.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import line_end
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
@@ -108,7 +109,7 @@ def _strip_comments(code: str) -> str:
             out.append(code[i : end + 1])
             i = end + 1
         elif code[i] == "#":
-            end = code.find("\n", i)
+            end = line_end(code, i)
             i = len(code) if end < 0 else end
         elif code.startswith("(*", i):
             end = code.find("*)", i + 2)

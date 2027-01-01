@@ -116,7 +116,7 @@ def _valuation(value: int, prime: int) -> tuple[int, int]:
 
 def _parse(code: str) -> _Image:
     """Return the initial integer, reduced fractions and source offsets."""
-    clean = re.sub(r"#[^\n]*", lambda m: " " * len(m[0]), code)
+    clean = re.sub(r"#[^\r\n]*", lambda m: " " * len(m[0]), code)
     tokens = list(re.finditer(r"\S+", clean))
     if not tokens:
         raise syntax_error("REFRACTRAN needs an initial integer", "start with 1")

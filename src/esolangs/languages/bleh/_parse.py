@@ -31,7 +31,7 @@ from esolangs.runtime.source_hints import syntax_error
 _BUILTINS = ("print", "debug", "next", "hasNext")
 _ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "0": "\0", "\\": "\\", '"': '"', "'": "'"}
 _TOKEN = re.compile(
-    r"""\s+|//[^\n]*|/\*.*?\*/|(::|\.\.|[:=;,()\[\]{}^])|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\w+)|(.)""",
+    r"""\s+|//[^\r\n]*|/\*.*?\*/|(::|\.\.|[:=;,()\[\]{}^])|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\w+)|(.)""",
     re.DOTALL | re.ASCII,
 )
 _NAME = re.compile(r"\w+", re.ASCII)

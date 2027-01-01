@@ -48,6 +48,7 @@ from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._focused_tape import Tape, cells, focus, move_left, move_right
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import line_end
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -95,7 +96,7 @@ def _tokens(code: str) -> list[str]:
     while i < len(code):
         if code[i] == "C":
             # In ``78C`` the 8 is an operand, so C starts a comment.
-            end = code.find("\n", i)
+            end = line_end(code, i)
             if end < 0:
                 break
             i = end

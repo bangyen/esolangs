@@ -68,7 +68,7 @@ from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.memory import parse_integer
 from esolangs.runtime.source_hints import syntax_error
 
-_TOKEN = re.compile(r"\s+|#[^\n]*|\$?[A-Za-z_][A-Za-z_0-9']*|[0-9]+|[\[\].:;=*/\\?]")
+_TOKEN = re.compile(r"\s+|#[^\r\n]*|\$?[A-Za-z_][A-Za-z_0-9']*|[0-9]+|[\[\].:;=*/\\?]")
 _NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9']*")
 
 # Term kinds; a term is an index into the image's parallel arrays.
