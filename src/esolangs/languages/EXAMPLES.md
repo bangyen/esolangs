@@ -49,7 +49,6 @@ don't edit by hand.
 | `circuit_diagram/circuit-diagram.txt` | Circuit Diagram | `0001` | `01` | 01 | '0' |
 | `clockwise/clockwise.txt` | Clockwise | `0001` | `01` | 01 | '0' |
 | `cod/cod.txt` | COD | `0001` | `01` | 0 1 | '0' |
-| `collatz_multiverse/collatz-multiverse.txt` | Collatz Multiverse | `0001` | `01` | 0 1 | '0' |
 | `combientiem/combientièm.txt` | Combientièm | `0001` | `01` | embedded 01 | 'Dictionary: [("a", Comp) = "0"]\nContinuation: ""\nMode: Comp' |
 | `container/container.txt` | Container | `0001` | `01` | 01 | '0' |
 | `creativescript_v2/creativescript-v2.txt` | CreativeScript v2 | `0001` | `01` | 0 1 | '0' |

@@ -126,7 +126,6 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "Circlefuck": ("+.@", ""),
     "Circuit Diagram": (CIRCUIT_PRIME_TESTER, bits_of(7)),
     "Clockwise": ("+;S;S;S;S;S;+;R\nR             R", ""),
-    "Collatz Multiverse": ("x = negativeOne x + negativeOne, DO PRINT.", ""),
     # language-owners: ["Container"]
     # Every Container program with a container in it runs forever (its own
     # VM test asserts exactly that of "A=0:\n+1 A>=0"); the empty program

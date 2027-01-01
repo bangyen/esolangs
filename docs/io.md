@@ -44,7 +44,6 @@ by `python scripts/docs/generate.py docs`.
 | Circuit Diagram | `'101'` (`char_stream`) | page input: External bits are consecutive 0/1 characters, ignoring whitespace; the spec leaves stdin framing unspecified. | `0` | `1` | printed | — |
 | Clockwise | `'101'` (`char_stream_cyclic`) | page input: Input characters, all lines kept, form the initial bit queue, read once and then rotated; `.` consumes from the queue. | `0` | `1` | printed | — |
 | COD | `'1\n0\n1'` (`line_per_bit`) | page input: A read takes one whitespace-delimited decimal integer; each dot a cod lands on is one read, so crossing the run horizontally reads once. | `0` | `1` | printed | — |
-| Collatz Multiverse | `'1\n0\n1'` (`line_per_bit`) | page input | `0` | `1` | printed | — |
 | Combientièm | setters `a` / `b` | Names, not digits: each node rebinds `a` and `b` to its 0 and 1 children and the input fires one; digits are the leaves' answers. ([full text](../src/esolangs/languages/combientiem/language.toml)) | `Dictionary: [("a", Comp) = "0"]`<br>`Continuation: ""`<br>`Mode: Comp` | `Dictionary: [("a", Comp) = "1"]`<br>`Continuation: ""`<br>`Mode: Comp` | dump (`Dictionary:` line) | — |
 | Container | `'101'` (`char_stream`) | page input: A read at EOF supplies zero. | `0` | `1` | printed | — |
 | CreativeScript v2 | `'1\n0\n1'` (`line_per_bit`) | page input: Whitespace-separated decimal integers; a read at EOF raises. | `0` | `1` | printed | — |

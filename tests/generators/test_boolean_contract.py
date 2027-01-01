@@ -334,8 +334,8 @@ def _assert_linear(
     """Hold ``sizes`` to a declared bound and to linear growth."""
     if bound is not None:
         assert all(size <= bound(n) for size, n in zip(sizes, arities, strict=True))
-        # A bounded program need not grow, so it has no difference ratio
-        # (Collatz Multiverse shrinks, 660 to 631): each step at most linear.
+        # A bounded program need not grow, so it has no difference ratio:
+        # each step at most linear.
         for (low, before), (high, after) in itertools.pairwise(
             zip(arities, sizes, strict=True)
         ):

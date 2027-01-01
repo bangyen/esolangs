@@ -22,7 +22,7 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
 (`notes/size-round-8/`, after its builds), and in size rounds 9 to 11 on 24
 more (`notes/size-round-11/gap.jsonl`, after their builds), and again on all of them
-from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five, size round 18's six, size round 19's seven, size round 20's three and size round 21's Collatz Multiverse likewise, its n=12 and n=14 rows unchanged, and size round 22's three and size round 23's four and size round 24's three, alphabet columns only; size round 31 measured twelve again on main 0649c76ab after the 2026-12-30 cleanups, `notes/round-31/gap.jsonl`, the syntax columns scaled by size), ranked by the syntax gap where there is one:
+from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five, size round 18's six, size round 19's seven, size round 20's three, and size round 22's three and size round 23's four and size round 24's three, alphabet columns only; size round 31 measured twelve again on main 0649c76ab after the 2026-12-30 cleanups, `notes/round-31/gap.jsonl`, the syntax columns scaled by size), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -30,7 +30,6 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | COD | 149 / 144 / 143 | 130 / 126 / 124 | `cod.py`, `cod_check.py` |
 | Trill Gag | 112 / 97 / 92 | | |
 | Clockwise | 17.8 / 15.0 / 14.0 | | |
-| Collatz Multiverse | 13.5 / 9.3 / 7.9 | | |
 | cheeseburger | 7.8 / 5.6 / 4.9 | | |
 | StackFlow | 9.1 / 6.1 / 5.1 | | |
 | Backstroke | 7.8 / 7.0 / 6.7 | | |
@@ -143,8 +142,7 @@ tokens rejoined canonically, each charged its length (v2 scripts, sound by an
 exhaustive check at small lengths with controls caught, `notes/floor-repair/`). Chicken's and
 BrainIf's floors are one less than their scripts', which charge a last newline the
 parser does not need. Kept on the alphabet floor: Line (drawings whose strokes touch
-go uncounted), Clockwise (its count is the alphabet's), Collatz Multiverse (0.93x, below
-it), and StackFlow, whose script the audit found unsound (rules named 0, 1 or `$` keep
+go uncounted), Clockwise (its count is the alphabet's), and StackFlow, whose script the audit found unsound (rules named 0, 1 or `$` keep
 their names, an unchecked allowance) and whose v2's claim that one encoding fixes every
 row is checked on samples only.
 
@@ -423,8 +421,7 @@ landed on is taken (the page), so pops only, 0.883 jumps free. Chicken: block pr
 of 3 to 8 rows, 3.26 chars a row at best against 3.15 needed with a 300-char decoder.
 Blindfolded Arithmetic: every statement is the 6-char minimum; a fused negate is exactly
 1.000, free high bits 0.998. Shakespeare: one token a push, names 43 chars at best,
-0.971 at 6 rows a push. Collatz Multiverse: `]x+` unspaced, 0.974 at n=8, rests on the
-unspaced reading the interpreter's Decision rejects; with one read loop 0.906. BrainIf:
+0.971 at 6 rows a push. BrainIf:
 every split raced is the shipped one (1.000); a K-way word dispatch costs K lines. OwO:
 the output's 48 built free 0.831 at n=8, no cell holds it at X-1 for every index; reads
 without their 48s 0.795, but each input needs a zero test, 0.974. Clockwise's other two
@@ -520,9 +517,8 @@ absorber and selector, +79 for +169 a lookup, 0.720 at n=8 (fb18be1a8). Not clea
 S*bleq 0.950; Inject 0.961; Subleq 0.973; Thue, two routes of 0.938 and 0.952 that clear only
 bundled under one switch, and the bar is per route; Sonata 0.924; Whitespace 0.942.
 Size round 21 (2026-12-28, notes/size-round-21/): ten languages ranked by the geomean of their
-n=8, 10 and 12 gaps (ranking.txt), all priced before, each needing a new idea; one clears.
-Collatz Multiverse: constants captured from line numbers in a pool after the fixed setup, worth
-38-50 for 1-16, 0.868 at n=8 (53c77c8cb). Not clearing: SLOW ACV MAMMALIAN, a 3-hop bit read,
+n=8, 10 and 12 gaps (ranking.txt), all priced before, each needing a new idea; one cleared,
+for Collatz Multiverse, since removed. Not clearing: SLOW ACV MAMMALIAN, a 3-hop bit read,
 0.9012 at n=8 with its array build free, over at every n; Clockwise, 01 and 10 pairs sharing a
 lane, 0.821 on paper but entries keep distinct lane values without an S or a read, so a bounded
 decode serves at most five (an exhaustive 5-cell interpreter check), 0.933 unbounded; BrainIf,
@@ -694,8 +690,7 @@ count. StackFlow's is 4.22x (2,676 against 634): a symbol
 must have a rule on its stack, so after renaming each stack's symbols to
 single characters a reference picks one of R rules of >= 12 characters
 each. Unbounded literals and names keep the rest near `T / log2(A)`:
-Markont's numbers and symbols 1.13x (counted with jammed tokens, before 2026-12-22), and Collatz
-Multiverse's identifiers (63 characters a position) fall below it, 0.93x
+Markont's numbers and symbols 1.13x (counted with jammed tokens, before 2026-12-22)
 (`notes/counting/grammar/four.py`; canonical forms checked on 648 shipped
 rows, counts against brute force).
 
@@ -867,7 +862,6 @@ measured again 2026-12-29):
 | Line | 1,712 | 1,081 | 10% |
 | COD | 248 | 149 | 3% |
 | BrainIf | 86.3 | 21.1 | 21% |
-| Collatz Multiverse | 57.1 | 13.5 | 18% |
 | Shakespeare | 49.0 | 20.0 | 20% |
 | SLOW ACV MAMMALIAN | 45.5 | 37.6 | 16% |
 | Chicken | 39.2 | 13.6 | 26% |
@@ -881,11 +875,8 @@ measured again 2026-12-29):
 | Clockwise | 25.6 | 18.3 | 10% |
 
 From n=8 to 12 the table grows 16x. SLOW ACV MAMMALIAN grows 13x, Clockwise 12x and COD
-9.6x; the other twelve 7.1x or less, so their gaps fall most. Malbolge's n=8 is all setup:
-1,219 to 1,288 characters at each of n=5 to 8. Collatz Multiverse's n=8 is 122 lines that end in
-the 11 characters of `,NOT PRINT.`, half the program. At n=12 a line that
-set a table cell held 14.6 rows, as it named two of 350 values; some 2,000 values, whose
-constants cost 19 characters and not 28, took 12% off at n=14 (2026-12-25).
+9.6x; the other eleven 7.1x or less, so their gaps fall most. Malbolge's n=8 is all setup:
+1,219 to 1,288 characters at each of n=5 to 8.
 
 Against grammar floors at n=8 (`notes/counting/grammar/small.py`): Chicken 4.2, Bitdeque
 6.2, artppeice 9.2.
@@ -1004,9 +995,6 @@ Looked at and staying (2026-12-25, notes/search-rules/):
   taken, 21 to 104 times in 534.
 - Underload's first marker pair, a constant; the second has a rule. The rule's mirror
   for the first fails a row under each of 96 labellings.
-- Collatz Multiverse's quotient cells, the best of the first four digits that fit:
-  the factor that fits is spread evenly over the names, and digits in one base, each named by its residue,
-  are 19% longer at n=10 and 36% at n=12 (notes/gap/rules-8d8c/).
 - SendStuff's modulus, 2 to 10: 2, 3, 5 and 10 alone are still a list, and take four of
   1,947 count and remainder tables from 97 characters to 359 or 395.
 - Very logical esolang's ending `(?C)C10?C` is a constant the generator never searches;

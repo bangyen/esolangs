@@ -200,7 +200,6 @@ esolangs.encode_inputs("Taglate", [1, 0, 1])  # -> '101'
 | COD | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
 | Caballo | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Clockwise | `char_stream_cyclic` | `0`/`1` | `'101'` |
-| Collatz Multiverse | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
 | CreativeScript v2 | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
 | Flipscript | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
 | INTERCAL | `line_per_bit` | `ZERO`/`ONE` | `'ONE\nZERO\nONE'` |

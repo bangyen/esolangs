@@ -209,9 +209,6 @@ These generators keep no unconstrained tree route and have no subtree to fold:
 - Circlefuck: Deletes entries before the indexed one and prints what remains
   under the pointer.
   Tabulates only essential inputs.
-- Collatz Multiverse: Marks one line per table row, or per weighted sum where
-  inputs interchange.
-  Tabulates only essential inputs.
 - Container: Times one read a pulse into a threshold sum, a packed word or a
   walk of the table's states; no rule branches on the inputs.
   Tabulates only essential inputs.
@@ -368,7 +365,6 @@ alone.
 | Circuit Diagram | tree | a tree of gates sharing repeated subtables; where smaller, a lookup whose steps take four entries for one, a quarter left per two inputs, or few weighted sums added up in binary whose total is read or looked up, or a walk of at most 12 states, a wire holding each one's answer | linear in cells | proved | poly n in commands | linear in bits |
 | Clockwise | linear lookup | from n=10 also raced: quads, a countdown entry for four answers, the last two inputs read by a one-row router a lane that leaves 2x+y or 4+2(x+y) by the band's offset, eight lanes a half each holding a function of them at each offset; the ring is the table: one `!` per entry in a countdown row, and the index in the accumulator picks which one it is zero on, turning the pointer along that entry's own column; seven `.` an input build the index by Horner's rule, doubled between inputs by a two-row gadget that spends the accumulator as distance and buys back two per unit, one gadget an input or a ring of one entered an input a round | linear in cells | proved | linear in steps | poly n in bits |
 | COD | tree | a pre-order read tree on one eastward wire whose subtables of one height may stand once at its end; each cod carries its target's code and one-sided U-traps sieve it; with every subtable shared a block takes the least code no tap in its label's stretch holds | linear in cells | proved | linear in commands | poly n in bits |
-| Collatz Multiverse | finite lookup | an array subscript may name `lineNumber`, so a cell is addressed by the number of the line that writes it; each input keeps its register, 0 or 1, so w = w * k + v always multiplies and the last register is a captured line number plus the inputs' weighted sum, which indexes the answers by row, or by sum where inputs interchange; from five essential inputs a cell of plain bits is spelled by quotients, N = a q + b with a and b any constants, and halved to its row through fresh array cells, t // 2 being what is left of t and t - 1 once the odd one is cleared; up to eight essential inputs the table is one such cell, its constants the numbers of lines after the setup; a loop reads an input and steps a small machine's state, and leaves by a cell that its counter reaches | linear in characters | proved | linear in lines | linear in bits |
 | Combientièm | parameterized tree | each input is a or b; interpreting a node's name rebinds a and b to its children's names, so the next input runs the child it selects, and a leaf binds a to its bit, printed at exit, and b to 0; a stored table holds one symbol a block of two or four answers, whose one Comp entry binds the last inputs and then ticks a counter the first inputs set; when the count runs out, R's Interp entry keeps Interp mode on, so the rest of the table does nothing, and each last input runs a leaf, which binds a to its bit, under the pointer, and b to 0; the machine's states write their answer's leaf in a held entry, fired after the inputs, whose leaf empties held's and b's entries and writes the answer in a's; then a tail empties every entry an N or M names but a's Comp entry (NxD, MxD, or Ry each once R's Interp entry is N), and the digits' entries, written last, rewrite a's entry to the bit a's firing runs, so every table ends on a's entry alone, its bit, under the pointer; a constant table runs its inputs as no-ops and writes Ma and the bit; every N and L has a character after it, so no run removes from an empty continuation | linear in characters | proved | linear in steps | linear in bits |
 | Container | finite lookup | a threshold sum races packed word differences: a one-tick prefix selects the word, which loses its leading set bit a tick until it is under a power of two from the other inputs, and the ticks' parity is the answer, or a period decode of four- or eight-row words: the word is a stop time, the row sets an odd wrap period, and the parity of the first wrap past the stop time is the answer. A table few states answer holds the state in one container, moved an input at a time | linear in characters | proved | linear in commands | linear in bits |
 | CreativeScript v2 | linear lookup | the table read at its essential inputs is one integer literal, and each essential input, most significant first, squares a divisor and multiplies it by 1 + x, so the divisor is 2^row and the quotient's low bit is the answer. Where a weighted count of the set inputs decides the answer, an input of weight w multiplies by 1 + (2^w - 1)x instead, under the answers by count. | linear in characters | proved | linear in commands | linear in bits |
@@ -483,7 +479,7 @@ The remaining `cap` rows do have a uniform lift argument.
 
 <!-- PROOF-TOTALS:START -->
 
-Accordingly, this ledger records 97 theoretical totality arguments and
+Accordingly, this ledger records 96 theoretical totality arguments and
 two exceptions under the source-embedded contract.
 
 <!-- PROOF-TOTALS:END -->
@@ -576,16 +572,16 @@ to 0, and race them at every size.
 
 ## Computational class
 
-Every language has a proof of its class: 84 are
+Every language has a proof of its class: 83 are
 [Turing complete](turing-completeness.md), each with a compiler that runs, and 17 are
 [weaker](weaker-classes.md). For those [halting costs](halting-cost.md) from constant (Malbolge)
 to exponential memory: it is EXPSPACE-complete for Decleq and Vines, EXP-complete for Circuit Diagram with functions and PSPACE-complete for
-Flipscript and Smallfuck. [71 of the 84](efficiency.md) run Turing machines with a polynomial slowdown, and
+Flipscript and Smallfuck. [70 of the 83](efficiency.md) run Turing machines with a polynomial slowdown, and
 [some need only one number](fewest-resources.md).
 
 Where that contradicts the wiki or answers a question it leaves open:
 
-- !dragon!eater!67!loves!eating!children!, 2D-Reverse, Bleh, Collatz Multiverse,
+- !dragon!eater!67!loves!eating!children!, 2D-Reverse, Bleh,
   Combientièm, EGL, IRC trench, Monotonic Boolfuck,
   SendStuff, Shakespeare, SLOW ACV MAMMALIAN and Very logical esolang are
   [Turing complete](turing-completeness.md): each runs every two-counter
