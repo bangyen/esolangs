@@ -4,15 +4,14 @@ Dragoneater67's grid language (wiki rev. 207943): a program counter walks a
 cyclic grid over a tape of bits, and its one branch turns it clockwise.
 
 Syntax and execution:
-    The source lines are the grid's rows, padded with spaces to the longest;
-    both axes wrap.  The counter starts on the top-right cell facing right.
-    Each step runs the cell under it, then moves one cell in its heading.
+    The source lines are the grid's rows, all one length; both axes wrap.
+    The counter starts on the top-right cell facing right.  Each step runs
+    the cell under it, then moves one cell in its heading.
 
 Commands:
     ``>`` ``<``  move the tape pointer right or left.
     ``1`` ``0``  set the cell under the pointer.
     ``?``        if that cell is 1, turn 90 degrees clockwise.
-    space        nothing.
 
 Input/output:
     No input and no output, and no halt: the run stops on the first
@@ -23,15 +22,17 @@ Input/output:
     ``Direction: right``.
 
 Errors:
-    ProgramError: an empty grid, or a character other than ``><10?``, space
-        and a line break.
+    ProgramError: an empty grid, rows of different lengths, or a character
+        other than ``><10?`` and a line break, a space included.
 
 Decisions:
     * The tape starts all 0 (unstated).  A generated program writes every
       cell before it reads it, so it answers the same from a tape of 1s.
-    * Space is the padding of a short row and does nothing; the page lists
-      five instructions and no filler.  A final newline adds no row, and
-      any line break Python knows (CR, form feed, U+2028 ...) ends a row.
+    * Every cell is one of the five instructions: the page's program is "a
+      cyclic grid of instructions", and its table lists ``>`` ``<`` ``1``
+      ``0`` ``?`` and no blank, so a space is an error and a short row, which
+      would need one, is too.  A final newline adds no row, and any line
+      break Python knows (CR, form feed, U+2028 ...) ends a row.
     * A turn takes effect on the move of the same step: the page runs the
       instruction, "then moves 1 step in its direction".
     * The answer is read at a repeat because the page gives neither a halt
@@ -61,7 +62,7 @@ from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 from esolangs.runtime.source_hints import syntax_error
 
-_COMMANDS = frozenset("><10? ")
+_COMMANDS = frozenset("><10?")
 
 #: Row and column steps, clockwise from right.
 _HEADINGS = ((0, 1), (1, 0), (0, -1), (-1, 0))
@@ -87,15 +88,18 @@ def _parse(code: str) -> _Grid:
     if not width:
         raise syntax_error("an empty grid", "write at least one instruction")
     for y, line in enumerate(lines):
-        if _COMMANDS.issuperset(line):
-            continue
-        for x, c in enumerate(line):
-            if c not in _COMMANDS:
-                raise syntax_error(
-                    f"unknown instruction {c!r} at row {y}, column {x}",
-                    "use only > < 1 0 ? and spaces",
-                )
-    return _Grid(tuple(line.ljust(width) for line in lines), width)
+        if not _COMMANDS.issuperset(line):
+            x, c = next((x, c) for x, c in enumerate(line) if c not in _COMMANDS)
+            raise syntax_error(
+                f"unknown instruction {c!r} at row {y}, column {x}",
+                "use only the five instructions > < 1 0 ?",
+            )
+        if len(line) != width:
+            raise syntax_error(
+                f"row {y} has {len(line)} cells, not {width}",
+                "give every row the same length: the grid has no blank cell",
+            )
+    return _Grid(tuple(lines), width)
 
 
 def _push(value: int, side: _Side) -> _Side:
@@ -266,7 +270,7 @@ type _Effect = tuple[int, int, int, int, tuple[tuple[int, bytes], ...]]
 
 @lru_cache(maxsize=4096)
 def _effect(commands: str) -> _Effect:
-    """Return the effect of ``commands``, a run with no ``?``."""
+    """Return the effect of ``commands``, a run of ``<`` ``>`` ``0`` ``1``."""
     offset = least = most = 0
     written: dict[int, int] = {}
     for c in commands:
@@ -276,7 +280,7 @@ def _effect(commands: str) -> _Effect:
         elif c == "<":
             offset -= 1
             least = min(least, offset)
-        elif c != " ":
+        else:
             written[offset] = c == "1"
     runs: list[tuple[int, bytearray]] = []
     for at in sorted(written):

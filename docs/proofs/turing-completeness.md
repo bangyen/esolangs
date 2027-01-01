@@ -428,14 +428,18 @@ the pointer rests between steps.
 
 - *A step* is a column, run going down: `<?>` for a test, `<` and the bit and `>` for a
   write, `>>` or `<<` for a move.
-- *Turning.* `1?` on the spare cell turns down to left, left to up and up to right.
+- *Turning.* `1?` on the spare cell turns down to left, left to up and up to right,
+  and the `0` after each turn clears it again, so every straight run passes over a 0.
 - *A way out* turns left into a row of its own, up a lane of its own, and right along a
   row of its own to the next step's column, where `?` turns it down. A test's 1 turns
-  left at its `?`, and its 0 goes on down to a `1?`.
+  left at its `?`, steps back onto the spare cell, and its 0 goes on down to a `1?`.
+  Lanes stand two columns apart, the one between holding the row's `1`.
 - *Joining.* Below each join a `0` clears the spare cell, so a way that comes down
   from above passes the joins after it.
-- *Crossing.* Two ways cross only on blanks.
-- *Halting.* Past the last step a column of joins and blanks runs down forever and
+- *Crossing.* Two ways cross only on cells no command needs, both over a 0. The page's
+  grid has no blank cell, so each of those is a `?`, which a run over a 0 passes; the
+  start's run along row 0 is over a 1, and its cells are `1`s.
+- *Halting.* Past the last step a column of joins and fillers runs down forever and
   wraps, and the tape stays as it is.
 
 So the run repeats iff the machine halts or repeats a configuration of its own, and one
@@ -443,7 +447,9 @@ with a counter that grows each step never does. ∎
 
 [The test](../../src/esolangs/languages/vertical_bar/tests/test_vertical_bar_class.py)
 reads both stacks off the tape for eight random machines and a reversal of six bits,
-and a machine that adds to a counter forever never repeats.
+and a machine that adds to a counter forever never repeats. On a five-step machine
+the fillers are the ones the dataflow of
+[fill.py](../../src/esolangs/languages/vertical_bar/fill.py) proves do nothing.
 
 ## The other languages
 

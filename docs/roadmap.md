@@ -49,7 +49,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Quassaunt | 5.3 / 2.1 / 1.0 | | |
 | Back | 6.4 / 5.4 / 5.1 | | |
 | bit~ | 5.3 / 4.9 / 4.7 | | |
-| Vertical bar | 7.4 / 6.5 / 6.2 | | |
+| Vertical bar | 7.4 / 6.5 / 6.2 | | before the two-row routes alone (2026-12-31), about 4.7 times the area at n=12 |
 | REFRACTRAN | 5.0 / 4.1 / 3.7 | | |
 | Caballo | 4.8 / 4.7 / 4.6 | | |
 | LaserFuck | 4.9 / 4.1 / 3.8 | | |
@@ -899,6 +899,16 @@ Balanced area (`balance=True`) may grow as at most `T**1.25` from n=12 to 14
 | --- | --- | --- |
 | Container | 1.39 | 228,484 / 1,572,516 |
 | Vines | 1.82 | 462,400 / 5,798,464 |
+| Vertical bar | 2.00 | 828,345,961 / 13,182,024,969 |
+
+Vertical bar ships only its two-row routes since 2026-12-31, as the page's grid has no
+blank cell: the banded pages, the row pages and the state walk left blanks that the
+pointer met over a 0 on one pass and a 1 on another, where no instruction does nothing
+(the corner's three were redrawn; the walk's lower rows run over the input bit and are
+crossed by climbs over a 0). Each route returns once its blanks have fillers, checked by
+`fill.py`'s dataflow. Without them default area is 1.0 times at n<=4, 1.26 at n=6, 2.9
+at n=8 and 3.4 at n=10 (mean of four random tables and parity), random 1847 11,229 ->
+57,563 chars at n=12; the balanced side is the width.
 
 ## Searches to replace with rules
 

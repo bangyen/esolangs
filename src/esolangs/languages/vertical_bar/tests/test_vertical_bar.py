@@ -46,12 +46,12 @@ def test_programs_print_the_tape_at_a_repeat(code: str, out: str) -> None:
 
 
 def test_the_counter_starts_top_right_and_wraps_rows() -> None:
-    assert [ip for ip, _ in _walk(" >\n  ", 3)] == [(0, 1), (0, 0), (0, 1)]
+    assert [ip for ip, _ in _walk("0>\n00", 3)] == [(0, 1), (0, 0), (0, 1)]
 
 
 def test_a_turn_moves_in_the_new_heading_on_the_same_step() -> None:
     # (0,1) passes on 0, (0,0) writes 1, (0,1) turns down to (1,1).
-    assert _walk("1?\n 0", 4) == [
+    assert _walk("1?\n00", 4) == [
         ((0, 1), [0]),
         ((0, 0), [0]),
         ((0, 1), [1]),
@@ -77,9 +77,9 @@ def test_a_final_newline_adds_no_row() -> None:
     assert _Machine("1\n", ScriptedIO()).grid.rows == ("1",)
 
 
-@pytest.mark.parametrize("code", ["", "\n", "x", "1\t0", "|"])
+@pytest.mark.parametrize("code", ["", "\n", "x", "1\t0", "|", "1 0", "10\n1", " "])
 def test_malformed_source_raises(code: str) -> None:
-    with pytest.raises(ValueError, match=r"grid|instruction"):
+    with pytest.raises(ValueError, match=r"grid|instruction|cells"):
         run(code, ScriptedIO())
 
 
@@ -100,8 +100,9 @@ def test_random_programs_match_the_model() -> None:
     rng = random.Random(1221)
     caught = 0
     for _ in range(600):
+        width = rng.randint(1, 8)
         rows = [
-            "".join(rng.choices("><10? ", [3, 3, 3, 3, 4, 1], k=rng.randint(0, 8)))
+            "".join(rng.choices("><10?", [3, 3, 3, 3, 4], k=width))
             for _ in range(rng.randint(1, 5))
         ]
         code = "\n".join(rows)
@@ -123,8 +124,9 @@ def test_a_run_stops_where_stepping_does() -> None:
     rng = random.Random(1847)
     entered = 0
     for _ in range(400):
+        width = rng.randint(1, 8)
         rows = [
-            "".join(rng.choices("><10? ", [3, 3, 3, 3, 4, 1], k=rng.randint(1, 8)))
+            "".join(rng.choices("><10?", [3, 3, 3, 3, 4], k=width))
             for _ in range(rng.randint(1, 5))
         ]
         stepped = _Machine("\n".join(rows), ScriptedIO())

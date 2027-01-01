@@ -18,39 +18,53 @@ _BODY = {
 
 
 def compile_steps(steps: list[Step]) -> str:
+    """Return :func:`_drawn` with each blank filled: row 0's, which the start runs
+    over a 1 to the first step's column, with ``1``, the others with ``?``."""
+    rows = _drawn(steps).split("\n")
+    start = rows[0].index("?")
+    rows[0] = rows[0][0] + rows[0][1:start].replace(" ", "1") + rows[0][start:]
+    return "\n".join(rows).replace(" ", "?")
+
+
+def _drawn(steps: list[Step]) -> str:
     """Return a grid that runs ``steps`` and then loops without changing the tape.
 
     Step ``i`` is a column, entered from the top going down.  A way out turns left
     into a row of its own, up a lane of its own, right along a row of its own, and
-    down into the next step's column.  A turn is ``?`` on a spare cell set to 1.
-    The column sets it back to 0 at once, so the ways that come down from above
-    pass the ``?`` of each later join.  Past the last step a column runs down
-    forever and wraps.
+    down into the next step's column.  A turn is ``?`` on a spare cell set to 1
+    the cell before, and the cell after it sets the spare cell back to 0, so every
+    straight run crosses the others over a 0, and a blank that ``?`` fills does
+    nothing.  Past the last step a column runs down forever and wraps.
     """
     size = len(steps)
     ways: list[tuple[int, int, int]] = []  # (row, column it turns up at, step)
-    halt = 1 + 3 * size
+    # Two columns past the last step's, so the 1 left of its join's ``?`` is not
+    # in that step's column.
+    halt = 2 + 3 * size
     exits = sum(2 if kind == "test" else 1 for kind, *_ in steps)
-    width, top = halt + 2 + exits, 2 + 2 * exits
+    # Lanes two columns apart: the column right of each holds its row's 1.
+    width, top = halt + 2 + 2 * exits, 2 + 2 * exits
     grid = [[" "] * width for _ in range(top + 5 * size)]
 
     def column(step: int) -> int:
         return halt if step >= size else 3 + 3 * step
 
     def leave(row: int, step: int) -> None:
-        ways.append((row, halt + 1 + len(ways), step))
+        ways.append((row, halt + 1 + 2 * len(ways), step))
 
     for at, (kind, arg, to) in enumerate(steps):
         x, y = column(at), top + 5 * at
         if kind == "test":
-            # One: left at once, back onto the spare cell, set it.
+            # One: left at once, back onto the spare cell, which is 0.
             body = "<?>1?"
-            grid[y + 1][x - 1], grid[y + 1][x - 2] = ">", "1"
+            grid[y + 1][x - 1], grid[y + 1][x - 2] = ">", "0"
             leave(y + 1, arg)
             leave(y + 4, to)
+            grid[y + 4][x - 1] = "0"
         else:
             body = _BODY[kind][arg] + "1?"
             leave(y + len(body) - 1, to)
+            grid[y + len(body) - 1][x - 1] = "0"
         for dy, command in enumerate(body):
             grid[y + dy][x] = command
     # The run starts on the top right going right: move onto the spare cell.
@@ -58,7 +72,9 @@ def compile_steps(steps: list[Step]) -> str:
     grid[0][column(0)], grid[1][column(0)] = "?", "0"
     for nth, (row, lane, step) in enumerate(ways):
         join = 2 + 2 * nth
-        grid[row][lane] = grid[join][lane] = grid[join][column(step)] = "?"
+        grid[row][lane + 1], grid[row][lane], grid[row - 1][lane] = "1", "?", "0"
+        grid[join + 1][lane], grid[join][lane], grid[join][lane + 1] = "1", "?", "0"
+        grid[join][column(step) - 1], grid[join][column(step)] = "1", "?"
         grid[join + 1][column(step)] = "0"
     return "\n".join("".join(row) for row in grid)
 
@@ -97,3 +113,17 @@ def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(
         compile_machine, _stacks, count=8, long=6, final=lambda a, b: f"{a} {b}"
     )
+
+
+def test_every_filler_is_one_the_dataflow_proves_inert() -> None:
+    """The fillers are those :func:`.fill.fill_blanks` proves do nothing."""
+    from esolangs.languages.vertical_bar.fill import fill_blanks
+
+    steps: list[Step] = [
+        ("move", 1, 1),
+        ("write", 1, 2),
+        ("test", 0, 3),
+        ("write", 0, 4),
+        ("move", -1, 0),
+    ]
+    assert fill_blanks(_drawn(steps)) == compile_steps(steps)
