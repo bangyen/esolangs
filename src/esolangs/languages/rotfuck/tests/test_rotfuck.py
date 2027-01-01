@@ -195,16 +195,19 @@ class TestContract(EmptyProgramContract, SnapshotContract, CycleContract):
     machine = staticmethod(machine_factory(_Machine, ScriptedIO))
     stepping_program = "."
     halting_program = "."
-    no_cycle_reason = "ROTfuck snapshots retain the increasing rotation count."
+    #: Prints forever; a cycle only with the rotation mod 8 in the snapshot
+    #: (the unbounded count left it undecided after 50,000 steps).
+    looping_program = "-[+..[-[<"
 
 
 @pytest.mark.parametrize("code", [build("+-><,.[]"), "+<.]>", "[[]", "comment"])
-def test_rotation_and_cursor_preclude_snapshot_cycles(code: str) -> None:
+def test_the_snapshot_holds_the_rotation_mod_8(code: str) -> None:
+    """Behaviour reads only ``rot % 8`` (``_at``), so the cycle key holds that;
+    the workspace keeps the whole count."""
     machine = _Machine(code, ScriptedIO("x\n" * 100))
     for _ in range(100):
         if machine.halted:
             break
-        before = machine.snapshot()
         assert machine.workspace_snapshot().parts == (
             machine.prog.rotation(),
             machine.tape,
@@ -212,10 +215,29 @@ def test_rotation_and_cursor_preclude_snapshot_cycles(code: str) -> None:
             machine.ind,
             machine.io.progress(),
         )
-        rank = (machine.prog.rotation(), machine.ind)
+        assert machine.snapshot()[:4] == (
+            machine.prog.rotation() % 8,
+            machine.tape,
+            machine.ptr,
+            machine.ind,
+        )
         try:
             machine.step()
         except HaltError:
             break
-        assert (machine.prog.rotation(), machine.ind) > rank
-        assert machine.snapshot() != before
+
+
+def test_states_eight_rotations_apart_run_alike() -> None:
+    """The reason the snapshot may drop all but ``rot % 8``: two machines whose
+    rotations differ by 8, otherwise equal, take the same next steps."""
+    code = "-[+..[-[<+>]"
+    first, second = _Machine(code, ScriptedIO("")), _Machine(code, ScriptedIO(""))
+    second.prog.set_rotation(8)
+    for _ in range(40):
+        assert first.snapshot() == second.snapshot()
+        assert first.io.getvalue() == second.io.getvalue()
+        if first.halted:
+            break
+        first.step()
+        second.step()
+

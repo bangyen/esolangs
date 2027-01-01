@@ -234,7 +234,8 @@ def _advance(
 class _Machine:
     """Per-run ROTfuck state: the rotating program, tape, pointer, and cursor.
 
-    Rotation, tape and cursor determine the next command, so a revisit is a cycle.
+    Rotation mod 8, tape and cursor determine the next command, so a revisit
+    is a cycle.
     """
 
     def __init__(self, code: str | _Image, io: IO) -> None:
@@ -262,9 +263,15 @@ class _Machine:
         return list(self.tape)
 
     def snapshot(self) -> tuple[object, ...]:
-        """Return the complete internal state, hashable for cycle detection."""
+        """Return the complete internal state, hashable for cycle detection.
+
+        The rotation goes in mod 8: every effective command is its character
+        turned ``rot % 8`` places (:func:`_at`), and the jump cache keys on
+        the same, so two states eight rotations apart behave alike.  The
+        unbounded count made every snapshot new, and no loop was provable.
+        """
         boundary = (
-            self.prog.rotation(),
+            self.prog.rotation() % 8,
             self.tape,
             self.ptr,
             self.ind,
