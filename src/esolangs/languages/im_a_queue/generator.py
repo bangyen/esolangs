@@ -1,5 +1,8 @@
 """im a queue Boolean program generator: a marker bit fires one word of the table.
 
+Termination answers: 0 = a ``;`` on the empty queue halts, 1 = the pass ends
+with the queue empty, so the loop starts the run over: a repeated state.
+
 Every input is enqueued first, so each stands at the front once.  An input of
 weight ``w`` then enqueues ``w`` zeros if it is 1.  The first half of them put
 their row ``r`` of ``G`` in zeros before a marker 1, and one cell per row
@@ -9,32 +12,30 @@ characters an entry.  It sits ``r`` places late, so cell ``j`` enqueues
 ``G - 1 - j`` zeros before its word.
 
 The other inputs' zeros come before the word, stored backwards with a 0 behind
-it, so ``g - 1`` removals leave its entry in front; ``01`` copies a 1 to the
-end, and what is left is removed.
+it, so ``g - 1`` removals leave its entry e in front of s + 1 bits, s the low
+inputs' sum.  ``00^g 01`` lets e = 1 enqueue g zeros and a 1; g + 2 removals
+then halt e = 0, whose s + 2 bits run out, and leave e = 1's ``0^s 1``, which
+``(01;)^(g-1) ;`` empties: the 1 rotates while the zeros go, then goes itself.
 
 A sum of the inputs with positive weights that decides the table enqueues one
-word outright, an entry a sum (n=12 majority 9,832 -> 118 chars, 2026-12-26).
+word outright, an entry a sum (n=12 majority 180 chars).
 
-A table few states answer also races a walk (:mod:`.walk`): the program loops,
-so a pass an input reads one copy of the states: n=12 two adjacent ones 9,832 ->
-855 chars, and 954 at n=14 (2026-12-26).
+Constants enqueue the inputs, then remove them: one ``;`` more halts a 0.
 
 Size:
     O(T) chars: G is about sqrt(T/2), and the cells' zeros take G^2.
-    n=4 parity: 46 chars, n=8 random 1847: 748 chars,
-    n=12 random 1847: 9,832 chars.
+    n=4 parity: 68 chars, n=8 random 1847: 905 chars,
+    n=12 random 1847: 10,469 chars.
 """
 
 from collections.abc import Sequence
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.machine import machine
 from esolangs.generation.projection import essential_inputs, read_at, signed_sum
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.im_a_queue.descriptor import PAIR
-from esolangs.languages.im_a_queue.walk import looped
 
 _INPUT = InputSlot(1, PAIR)
 
@@ -47,8 +48,7 @@ def im_a_queue(truth_table: str) -> str:
 def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
-        # The answer goes in last and comes out last.
-        return layout_fragments((*("1", _INPUT) * n, "1" + bit + ";" * (n + 2)))
+        return layout_fragments((*("1", _INPUT) * n, ";" * (n + (bit == "0"))))
     used = essential_inputs(truth_table, n)
     table = read_at(truth_table, used, n)
     k = len(used)
@@ -62,11 +62,7 @@ def _layout(truth_table: str) -> TemplateLayout:
         for place, weight in zip(used, summed.weights, strict=True):
             weights[place] = weight
         routes.append(_word(summed.outputs, weights))
-    layout = layout_fragments((*("1", _INPUT) * n, min(routes, key=len)))
-    found = machine(truth_table) if n > 1 else None
-    if found is None:
-        return layout
-    return min(layout, looped(found, n, _INPUT), key=lambda each: len(each.source))
+    return layout_fragments((*("1", _INPUT) * n, min(routes, key=len)))
 
 
 def _high(inputs: int) -> int:
@@ -98,8 +94,12 @@ def _take(weights: Sequence[int]) -> str:
 
 
 def _pick(width: int) -> str:
-    """Print the front entry of a word of ``width`` and empty the queue."""
-    return "10" + ";" * (width - 1) + "01" + ";" * (width + 3)
+    """Halt on a front entry 0 of a word of ``width``; empty the queue on a 1.
+
+    No ``0x`` runs on an empty queue: the entry or the 1 it enqueues is in front.
+    """
+    tail = "00" * width + "01" + ";" * (width + 2) + "01;" * (width - 1) + ";"
+    return "10" + ";" * (width - 1) + tail
 
 
 def im_a_queue_request(request: GenerationRequest) -> TemplateLayout:

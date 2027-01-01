@@ -64,7 +64,7 @@ don't edit by hand.
 | `globe/globe.txt` | Globe | `0001` | `01` | '01\n' | '0' |
 | `hot/hot.txt` | Hot | `0001` | `01` | 01 | '0' |
 | `iebel/iebel.txt` | IEBEL | `0001` | `01` | 01 | '0' |
-| `im_a_queue/im-a-queue.txt` | im a queue | `0001` | `01` | embedded 01 | '0' |
+| `im_a_queue/im-a-queue.txt` | im a queue | `0001` | `01` | embedded 01 | (nothing) |
 | `inject/inject.txt` | Inject | `0001` | `01` | 0 1 | '0' |
 | `intercal/intercal.txt` | INTERCAL | `0001` | `01` | ZERO ONE | 'I' |
 | `irc_trench/irc-trench.txt` | Would you rather read IRC logs while dying in a trench or die in a trench while reading IRC logs? | `0001` | `01` | 01 | '0' |
@@ -136,7 +136,7 @@ don't edit by hand.
 - **emblema** -- The page has no I/O; both counters print at the halt, the current one bracketed, then the repetition number r; the generated programs leave the current counter at the answer and the other at 0
 - **fractran** -- FRACTRAN has neither input nor output: the inputs are the exponents in the starting product, and the answer is the value the run stops on -- 1 for a zero and 2 for a one
 - **globe** -- The program reads each input with ?, which "reads one byte from input", then a newline after the last, and prints the answer as '0' or '1'.
-- **im-a-queue** -- im a queue has no I/O: each input is the bit one 1x enqueues, and the answer is the last bit removed before the halt, which the interpreter prints alone
+- **im-a-queue** -- im a queue has no I/O: each input is the bit one 1x enqueues; a halt means 0, a repeated state 1
 - **inject** -- send separates lines by newlines, so a one-line answer prints bare
 - **intercal** -- INTERCAL READ OUT prints #0$"'a'$#1", 1 or 5: I for 0, V for 1
 - **jumpless-language** -- Characters 0/1 encode inputs; Input reads each one.

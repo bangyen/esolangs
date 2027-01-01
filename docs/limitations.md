@@ -42,7 +42,7 @@ Unless a language says otherwise:
   two final outputs around them, the whole dump or printed text: a wider one
   names the answer. A `final_dumps` record exempts the text around the answer.
   Termination mode prints nothing, so it has no shape: Unary, and Cyclic
-  tag and Bitwise Cyclic Tag, whose data is empty at every halt.
+  tag, Bitwise Cyclic Tag and im a queue, whose data is empty at every halt.
 - A printed answer is one fixed pair for the language: the token
   `answer_pattern` captures is one of the same two values for every input and
   every input count, and the pattern has no optional part around it, so
@@ -1019,8 +1019,8 @@ Ideas tried on 2026-12-26 (notes/scaling-removed-2/), each failing at a recorded
 - Cyclic tag consumes one bit, appends the current production iff it is
   one, advances the production index and halts on empty data. The input
   is the initial queue; a halt answers 0 and a repeated state 1, as for
-  Bitwise Cyclic Tag: the last deleted bit is history, not state (the data
-  is empty at every halt), so none is printed. Use
+  Bitwise Cyclic Tag and im a queue: the last deleted bit is history, not
+  state (the data is empty at every halt), so none is printed. Use
   semicolons between productions and a comma before the queue. Preserve
   empty productions and supply at least one.
 - Boolfuck reads little-endian bits, supplies zero at EOF, and pads

@@ -59,7 +59,7 @@ by `python scripts/docs/generate.py docs`.
 | Globe | `'101\n'` (`char_stream`) | page input: `+` increments a counter (initially 0); `!` prints it as a character and resets it. | `0` | `1` | printed | — |
 | Hot | `'101'` (`char_stream`) | page input: The input is `0`/`1` characters ended by a newline or EOF; the program reads each bit preceded by a 1, then 0s forever. ([full text](../src/esolangs/languages/hot/language.toml)) | `0` | `1` | printed | — |
 | IEBEL | `'101'` (`char_stream`) | page input: `-3` reads one byte and `-2` writes one character. | `0` | `1` | printed | — |
-| im a queue | setters `0` / `1` | — | `0` | `1` | printed | — |
+| im a queue | setters `0` / `1` | — | `halts` | `diverges` | halt/diverge | — |
 | Inject | `'1\n0\n1'` (`line_per_bit`) | page input: `readto` stores the line it reads as one line, even an empty one, and at EOF empties the block instead of raising. | `0` | `1` | printed | — |
 | INTERCAL | `'ONE\nZERO\nONE'` (`line_per_bit`) | page input: Numeric `WRITE IN` at EOF raises; Turing Tape input stores 256 at EOF. | `I` | `V` | printed | **answer_pair:** Not 0/1: READ OUT prints Roman numerals, where zero is a bare overline and 2 is II, so I (1) and V (5) are smallest. ([full text](../src/esolangs/languages/intercal/language.toml)) |
 | Jumpless Language | `'101'` (`char_stream`) | page input: Characters in, characters out; a read at EOF raises. | `0` | `1` | printed | — |

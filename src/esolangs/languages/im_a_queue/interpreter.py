@@ -7,7 +7,8 @@ Syntax and execution:
     stays; ``;`` removes the first bit.  A ``;`` on an empty queue halts.
 
 Input/output:
-    Nothing is read; the bit the last ``;`` removed prints at the halt, if any.
+    Nothing is read and nothing is printed: a run halts or it repeats a state
+    (the position and the queue), so generated programs answer by termination.
 
 Errors:
     ProgramError: a character outside ``01;`` (whitespace is ignored); a
@@ -15,7 +16,8 @@ Errors:
 
 Decisions:
     * The page gives no I/O and the queue is always empty at the halt, so the
-      answer is the last bit removed, as for Bitwise Cyclic Tag.
+      last bit removed is history, not state: a generated program answers 0 by
+      halting and 1 by repeating a state, as for Bitwise Cyclic Tag.
     * ``0x`` on an empty queue enqueues nothing: no first bit is 1.
     * A program with no instruction halts at once; its loop has no step to run.
     * Whitespace is ignored anywhere, even inside an instruction.
@@ -88,12 +90,12 @@ def _advance(
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
-    "im-a-queue-v1", ("instruction", "queue", "answer", "halted", "input_cursor")
+    "im-a-queue-v2", ("instruction", "queue", "halted", "input_cursor")
 )
 
 
 class _Machine:
-    """Per-run state: the position, the queue and the last bit removed."""
+    """Per-run state: the position and the queue."""
 
     completion = CAPABILITIES.completion
 
@@ -102,7 +104,6 @@ class _Machine:
         self.io = io
         self.program, self.offsets = _parse(code) if isinstance(code, str) else code
         self.data: deque[str] = deque()
-        self.answer: str | None = None
         self.position = 0
         self.halted = not self.program
 
@@ -126,37 +127,28 @@ class _Machine:
         return _WORKSPACE_MODEL.capture(
             instruction=self.position,
             queue=self.live,
-            answer=self.answer,
             halted=self.halted,
             input_cursor=self.io.progress(),
         )
 
     def snapshot(self) -> tuple[object, ...]:
         """Return the complete internal state, hashable for cycle detection."""
-        return (
-            self.position,
-            self.live,
-            self.answer,
-            self.halted,
-            self.io.progress(),
-        )
+        return (self.position, self.live, self.halted, self.io.progress())
 
     def step(self) -> None:
-        """Execute one instruction, printing the answer at the halt."""
+        """Execute one instruction; a ``;`` on the empty queue halts."""
         if self.halted:
             return
         data = self.data
         removes = self.program[self.position] == ";"
         if removes and not data:
-            if self.answer is not None:
-                self.io.print_char(self.answer)
             self.halted = True
             return
         self.position, append = _advance(
             self.position, self.program, data[0] if data else None
         )
         if removes:
-            self.answer = data.popleft()
+            data.popleft()
         elif append is not None:
             data.append(append)
 
@@ -169,12 +161,12 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 
 def _execute(code: str | _Image, io: IO) -> CompletionReport:
-    """Run a program, printing the last bit removed."""
+    """Run a program until a ``;`` meets the empty queue."""
     return drive(_Machine(code, io), policy=CAPABILITIES.completion)
 
 
 def run(code: str, io: IO) -> None:
-    """Run a program, printing the last bit removed."""
+    """Run a program until it halts; nothing is printed."""
     _execute(code, io)
 
 

@@ -5,7 +5,5 @@ from esolangs.runtime._lifecycle import Completion
 
 CAPABILITIES = MachineCapabilities(
     completion=Completion.HALTED,
-    debug=DebugSpec(
-        ip="ip", memory="memory", views=("answer", "live"), ip_shape="offset"
-    ),
+    debug=DebugSpec(ip="ip", memory="memory", views=("live",), ip_shape="offset"),
 )

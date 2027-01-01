@@ -20,21 +20,21 @@ def _parse(source: str) -> list[tuple[str, str]] | None:
 
 
 def simulate(source: str, cap: int) -> tuple[str, str]:
-    """Return ``ok``, ``err`` or ``cap``, and the last bit removed."""
+    """Return ``ok``, ``err`` or ``cap``, and the queue at the cap."""
     program = _parse(source)
     if program is None:
         return "err", ""
     queue: deque[str] = deque()
-    removed, steps = "", 0
+    steps = 0
     while program:
         for command, bit in program:
             if steps == cap:
-                return "cap", removed
+                return "cap", "".join(queue)
             steps += 1
             if command == ";":
                 if not queue:
-                    return "ok", removed
-                removed = queue.popleft()
+                    return "ok", ""
+                queue.popleft()
             elif command == "1" or (queue and queue[0] == "1"):
                 queue.append(bit)
     return "ok", ""

@@ -146,6 +146,10 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     # interpreter's module docstring), on the input that halts: the "1"
     # branch loops forever.
     "Inject": (INJECT_TRUTH_MACHINE, "0\n"),
+    # The generated one-input program fed a 1 repeats a state (termination
+    # mode), so a hand sample that halts: enqueue a 1, remove it, then the
+    # remove on the empty queue halts.
+    "im a queue": ("11;;", ""),
     "INTERCAL": ("PLEASE .1 <- #4\nDO READ OUT .1\nDO GIVE UP", ""),
     "LaserFuck": ("ÿ   x\n    +\n    o", ""),
     "Malbolge": ("Q", ""),

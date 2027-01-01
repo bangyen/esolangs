@@ -55,7 +55,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Monotonic Boolfuck | 4.8 / 4.5 / 4.4 | | |
 | Lorry | 4.7 / 3.7 / 3.4 | | |
 | Boolfuck | 4.4 / 4.3 / 4.2 | | |
-| im a queue | 4.8 / 4.6 / 4.6 | | |
+| im a queue | 5.1 / 4.8 / 4.7 | | termination mode, no walk, since 2027-01-01 |
 | Emblema | 5.0 / 3.7 / 3.3 | | |
 | B-tapemark | 14.1 / 9.1 / 7.4 | | |
 | Bitwise Cyclic Tag | 4.7 / 4.4 / 4.2 | | termination mode since 2027-01-01 |
@@ -125,6 +125,13 @@ held walk answered) as one-hot state cells with an if block per input and state,
 3,000 at n=12 run111; and several cells to a carrier, the low inputs dispatched by ifs in
 the decode, which trades carriers and moves for one decode a cell (about 0.75 at n=10 and
 12 random).
+
+im a queue dropped its state walk on 2027-01-01, when it moved to termination mode (a
+halt answers 0, a repeated state 1): the walk's program loops a pass an input and read the
+answer as the last bit removed, and no construction yet halts its 0 rows and repeats its 1
+rows. The last pass starts from a run of zeros, two more for a 0 than a 1 (run111 n=4: 29
+and 27), so a 1 row runs dry two removals before a 0 row, in the same pass. Without the
+walk: n=12 run111 11.39 times as long, brackets 4.39, palindrome 1.83; n=10 run111 3.59.
 
 Trill Gag (admitted 2026-12-28, not in the measurements above): its table holds one
 entry in 12 cells. Its two answer cycles read the other even classes and the walk's

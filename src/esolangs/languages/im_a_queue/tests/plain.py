@@ -14,5 +14,4 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "rows of words": ("_high", lambda _inputs: 0),
     "positive weights": ("signed_sum", None),
-    "state walk": ("machine", None),
 }
