@@ -30,6 +30,8 @@ def you(value: str) -> str:
     if value.startswith("a ") and " of " not in value and "twice" not in value:
         return f"You {value[2:]}"
     return f"You are as big as {value}"
+
+
 #: Rows a word, and the least prime past its values whose numbers 1 doubles to.
 PRIMES = {4: 19, 6: 67}
 

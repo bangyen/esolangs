@@ -47,6 +47,14 @@ Decisions:
       Any listed adjective of the right sign may follow a noun's article; the
       be-verb after ``You`` is optional (Hello World's ``You lying stupid ...
       coward!``); the simile ``as ADJ as`` takes any adjective.
+    * spl2c 1.2.1 refuses bare forms the page allows.  Its constants take an
+      article, a possessive or ``nothing`` (``You are a joy.``, ``Remember a
+      joy.``), ``You`` takes a bare one (``You joy.``), and ``You are`` takes
+      any other value only after ``as ADJ as``.  The page's prose allows
+      "You are" followed by "a character, constant expression, operation
+      expression, or simile", a constant being a noun after zero or more
+      adjectives, and no example contradicts it, so both are accepted here.
+      Generated plays use only the forms both accept (``tests/spl2c_oracle.py``).
     * A third character entering is an error (the wiki: at most two); the
       shakespearelang package allows it and fails only on a second person.
     * Integers are unbounded; quotient and remainder truncate toward zero, as C.

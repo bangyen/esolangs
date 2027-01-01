@@ -7,6 +7,8 @@ from esolangs.generation.machine import machine
 from esolangs.languages.shakespeare.generator import _HEAD, _cast_pool
 from esolangs.languages.shakespeare.interpreter import run
 from esolangs.languages.shakespeare.stored import PRIMES, stored_play
+from esolangs.languages.shakespeare.tests.plain import plain
+from esolangs.languages.shakespeare.tests.spl2c_oracle import refusal
 from esolangs.languages.shakespeare.walk import walk_play
 from scripts.docs.evidence import construction_boundaries
 from tests.support.event_io import ReadFirstIO
@@ -97,3 +99,24 @@ def test_one_scene_walks_every_input() -> None:
             assert _wrong_rows(table, play) == 0
     # A wrong row in the table is seen.
     assert _wrong_rows("1" + table[1:], play) != _wrong_rows("0" + table[1:], play)
+
+
+def test_spl2c_compiles_every_play() -> None:
+    """The page allows more than spl2c 1.2.1; plays use only what both accept.
+
+    ``You are joy.`` and ``Remember joy.`` are the page's (the interpreter's
+    Decisions) but not spl2c's, whose constants take an article.
+    """
+    rng = random.Random(5)
+    tables = [format(v, f"0{1 << n}b") for n in (1, 2) for v in range(1 << (1 << n))]
+    tables += [format(rng.getrandbits(1 << n), f"0{1 << n}b") for n in range(3, 10)]
+    tables += ["".join(str(row.bit_count() % 2) for row in range(1 << 10))]
+    for table in tables:
+        assert refusal(plain(table)) is None
+        for mode in ({}, {"balance": True}, {"width": 40}):
+            source = esolangs.generate("Shakespeare", table, **mode).source
+            assert refusal(source) is None, (table, mode, refusal(source))
+    # Control: the forms the generator used before 2026-12-31.
+    for before in ("You are joy.", "Remember joy.", "You are the sum of I and you."):
+        assert refusal(f"{_HEAD}Ajax:{before}") is not None
+    assert refusal(f"{_HEAD}Ajax:You joy.Remember a joy.") is None

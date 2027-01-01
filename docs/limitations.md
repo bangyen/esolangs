@@ -1168,7 +1168,10 @@ is silent or contradictory.
   `words.toml`; the Python package is a cross-check only. At most two
   characters stand on stage (a third entering halts, as the page says; the
   package halts only on the next "you"). The be-verb after "You" is optional
-  (the Hello World fixture), acts number from I, a goto stays in its act and
+  (the Hello World fixture), and constants need no article, as the page's
+  prose allows; spl2c 1.2.1 drops the be-verb only before a bare constant and
+  wants an article everywhere else, so generated plays use only forms it also
+  compiles (2026-12-31). Acts number from I, a goto stays in its act and
   a missing scene is a load error. Integers are unbounded; quotient and
   remainder truncate toward zero. A read at EOF raises, so the Cat program
   echoes its input and then ends on `InputExhaustedError` (the package
