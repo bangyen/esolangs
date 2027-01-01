@@ -196,6 +196,21 @@ def assert_proved_resource_cap(name: str) -> None:
     assert lang.backend.restrictions
 
 
+def assert_cap_allowed(name: str, inputs: int) -> None:
+    """Allow a ``GeneratorCapError`` at ``inputs`` only where a cap permits it.
+
+    Past the declared ``max_inputs`` the refusal is the catalog's contract;
+    within it only a proved resource cap may refuse, so a generator that
+    starts refusing tables it should build fails instead of being skipped.
+    """
+    from esolangs.registry import LANGUAGES
+
+    cap = LANGUAGES[resolve(name)].backend.max_inputs
+    if cap is not None and inputs > cap:
+        return
+    assert_proved_resource_cap(name)
+
+
 def probe_table(name: str, default: str = "0110") -> str:
     """Use a compact executable witness when a proved cap forbids the corpus."""
     from esolangs.registry import LANGUAGES

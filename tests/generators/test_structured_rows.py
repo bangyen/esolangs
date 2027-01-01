@@ -16,6 +16,10 @@ import pytest
 
 import esolangs
 from esolangs.registry import LANGUAGES
+from tests.support.generator_support import (
+    assert_cap_allowed,
+    assert_proved_resource_cap,
+)
 from tests.support.reference import REFERENCE
 from tests.support.witness_tables import (
     boundary_rows,
@@ -48,6 +52,7 @@ def check_structured_rows(name: str, n: int, part: int = 0, parts: int = 1) -> i
         try:
             artifact = esolangs.generate(name, table)
         except esolangs.GeneratorCapError:
+            assert_cap_allowed(name, n)
             continue
         built += 1
         rng = random.Random(f"{name}:{n}:{i}")
@@ -71,8 +76,9 @@ def test_structured_tables_answer_the_checked_rows(
 ) -> None:
     """Eight inputs, and ten, where CreativeScript v2's fold first broke."""
     cap = LANGUAGES[name].backend.max_inputs
-    if cap is None or n <= cap:
-        check_structured_rows(name, n, part, _PARTS)
+    if (cap is None or n <= cap) and not check_structured_rows(name, n, part, _PARTS):
+        # Nothing built: only a proved cap may refuse every table.
+        assert_proved_resource_cap(name)
 
 
 #: (inputs, states, seed): few distinct subtables a level, where routes that

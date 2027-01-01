@@ -15,6 +15,7 @@ import esolangs
 from esolangs.generation import projection
 from esolangs.registry import LANGUAGES
 from scripts.source_units import source_units
+from tests.support.generator_support import assert_cap_allowed
 
 GENERATORS = sorted(name for name, lang in LANGUAGES.items() if lang.backend)
 
@@ -44,6 +45,7 @@ def _size(name: str, table: str) -> tuple[int, int] | None:
     try:
         source = esolangs.generate(name, table).source
     except esolangs.GeneratorCapError:
+        assert_cap_allowed(name, len(table).bit_length() - 1)
         return None
     size = source_units(source)
     if not isinstance(source, str):

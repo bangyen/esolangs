@@ -9,6 +9,7 @@ import pytest
 
 import esolangs
 from esolangs.registry import LANGUAGES
+from tests.support.generator_support import assert_cap_allowed
 
 GENERATORS = sorted(
     name for name, lang in LANGUAGES.items() if lang.backend is not None
@@ -83,6 +84,7 @@ def _check(language: str, tables: list[str]) -> None:
             try:
                 source = esolangs.generate(language, table, width=width).source
             except esolangs.GeneratorCapError:
+                assert_cap_allowed(language, len(table).bit_length() - 1)
                 continue
             if isinstance(source, esolangs.CompressedText):
                 chunks = list(source.chunks())

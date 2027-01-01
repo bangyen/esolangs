@@ -18,6 +18,7 @@ import pytest
 import esolangs
 from esolangs import ExecutionLimits, GeneratorCapError
 from esolangs.registry import LANGUAGES
+from tests.support.generator_support import assert_cap_allowed
 from tests.support.race_force import Site, corpus, forced, hooked, race_outcomes, spread
 from tests.support.witness_tables import (
     boundary_rows,
@@ -169,9 +170,14 @@ def test_forced_race_candidates_answer(name: str) -> None:
 @pytest.mark.parametrize("name", _generators())
 def test_narrow_tables_answer(name: str) -> None:
     rng = random.Random(name)
+    checked = 0
     for table in _narrow(LANGUAGES[name].backend.max_inputs):
         try:
             row = _wrong_row(name, table, {}, rng, 16)
         except GeneratorCapError:
+            assert_cap_allowed(name, len(table).bit_length() - 1)
             continue
+        checked += 1
         assert row is None, (name, row, table)
+    if not checked:
+        pytest.skip(f"{name}: every narrow table is past its proved cap")

@@ -1,6 +1,5 @@
 """Generator capabilities and conventions every generator follows."""
 
-import contextlib
 import inspect
 import json
 from pathlib import Path
@@ -12,7 +11,7 @@ from esolangs.registry import LANGUAGES
 from esolangs.registry._certification import load as load_certification
 from tests.support.cli_support import call_main
 from tests.support.evaluation import _evaluate
-from tests.support.generator_support import probe_table
+from tests.support.generator_support import assert_cap_allowed, probe_table
 from tests.support.witness_tables import witnesses
 
 
@@ -60,8 +59,10 @@ def test_structured_witnesses_build_at_the_arity_cap(name) -> None:
     """Up to the cap (or 11), structured tables build or refuse by contract."""
     inputs = min(LANGUAGES[name].backend.max_inputs or 11, 11)
     for table in witnesses(inputs)[:-1]:  # the random witness is priced per language
-        with contextlib.suppress(esolangs.GeneratorCapError):
+        try:
             esolangs.generate(name, table)
+        except esolangs.GeneratorCapError:
+            assert_cap_allowed(name, inputs)
 
 
 #: Generators whose ``GeneratorCapError`` never reaches a caller.

@@ -17,6 +17,7 @@ import esolangs
 from esolangs.exceptions import GeneratorCapError
 from esolangs.generation.wrap import balance_score
 from esolangs.registry import LANGUAGES
+from tests.support.generator_support import assert_cap_allowed
 
 #: Area may grow as ``T**1.25`` from n=12 to 14.  Fitted lower, a route that
 #: wins only at small n lowers the smaller mean and fools the fit (Vines' ground
@@ -71,9 +72,10 @@ def _cases() -> list[object]:
 @pytest.mark.cost_evidence("T**2 balanced area: ABCDirection 6ae9ae798, five more")
 @pytest.mark.parametrize("name", _cases())
 def test_balanced_area_grows_about_linearly(name: str) -> None:
-    """Exempt: a capped generator, a line-bound (``no_wrap``) language with
-    no ``balance`` hook, whose layout the generator does not choose, and a
-    recorded ``wall``: a line carries O(log T) bits, so area >= T**2/log**2 T."""
+    """Exempt: a generator with a proved resource cap, a line-bound
+    (``no_wrap``) language with no ``balance`` hook, whose layout the generator
+    does not choose, and a recorded ``wall``: a line carries O(log T) bits, so
+    area >= T**2/log**2 T.  A declared arity cap below 14 fits up to the cap."""
     language = LANGUAGES[name]
     if (
         language.backend.no_wrap
@@ -83,10 +85,15 @@ def test_balanced_area_grows_about_linearly(name: str) -> None:
         pytest.skip(language.backend.no_wrap)
     if wall := _recorded(name, "wall"):
         pytest.skip(wall)
+    # A declared arity cap below 14 (Befunge's 13) moves the fit down to it.
+    top = min(language.backend.max_inputs or 14, 14)
     try:
-        low, high = _mean_area(name, 12), _mean_area(name, 14)
+        low, high = _mean_area(name, top - 2), _mean_area(name, top)
     except GeneratorCapError as error:
+        assert_cap_allowed(name, top)
         pytest.skip(str(error))
         raise  # unreachable: skip raises; keeps ``low`` bound for checkers
     exponent = math.log(high / low) / math.log(4)
-    assert exponent <= EXPONENT, f"{name}: balanced area ~ T**{exponent:.2f} (n=12->14)"
+    assert exponent <= EXPONENT, (
+        f"{name}: balanced area ~ T**{exponent:.2f} (n={top - 2}->{top})"
+    )
