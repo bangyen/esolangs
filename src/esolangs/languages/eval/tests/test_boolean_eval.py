@@ -31,7 +31,7 @@ def _every_row(table: str) -> None:
 def test_constants_print_with_their_inputs_staged() -> None:
     for n, bit, options, template in constant_artifacts("Eval", range(1, 13)):
         assert template.source.count("$") == n
-        assert options or len(template.source) == n + 2
+        assert options or len(template.source) == n + 6
         assert template.bindings.setters == (PAIR,) * n
         for bits in ([0] * n, [1] * n):
             program = esolangs.Language("Eval").instantiate(template, bits)
@@ -63,5 +63,5 @@ def test_a_walk_answers_every_row() -> None:
         [core[row >> 5 << 4 | row & 15] for row in range(512)],
     ):
         text = "".join(map(str, table))
-        assert esolangs.generate("Eval", text).source.startswith('"')
+        assert esolangs.generate("Eval", text).source.startswith('`?~~"')
         _every_row(text)

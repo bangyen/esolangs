@@ -10,14 +10,14 @@ labels = ["linear lookup"]
 qualification = "each input drops its weight of the answers from one end, the row's place values or the weights of a sum that decides the table, and leaves one, or keeps every second entry of two rows by a string that calls itself, and the last input picks a row; a table few states answer is walked by a string run once an input"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 42, "1" = 44, "2" = 44, "3" = 46, "4" = 44, "5" = 46, "6" = 46, "7" = 48 }, source_units = 47 }
-"00001100" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 38, "7" = 38 }, source_units = 37 }
-"00110110" = { commands_by_row = { "0" = 46, "1" = 48, "2" = 48, "3" = 50, "4" = 48, "5" = 50, "6" = 50, "7" = 52 }, source_units = 51 }
-"0110" = { commands_by_row = { "0" = 31, "1" = 33, "2" = 33, "3" = 35 }, source_units = 34 }
-"01101001" = { commands_by_row = { "0" = 44, "1" = 46, "2" = 46, "3" = 48, "4" = 46, "5" = 48, "6" = 48, "7" = 50 }, source_units = 49 }
-"0110100110010110" = { commands_by_row = { "0" = 59, "1" = 61, "2" = 61, "3" = 63, "4" = 61, "5" = 63, "6" = 63, "7" = 65, "8" = 61, "9" = 63, "10" = 63, "11" = 65, "12" = 63, "13" = 65, "14" = 65, "15" = 67 }, source_units = 66 }
-"1101001101101101" = { commands_by_row = { "0" = 59, "1" = 61, "2" = 61, "3" = 63, "4" = 61, "5" = 63, "6" = 63, "7" = 65, "8" = 61, "9" = 63, "10" = 63, "11" = 65, "12" = 63, "13" = 65, "14" = 65, "15" = 67 }, source_units = 66 }
-"11111110" = { commands_by_row = { "0" = 42, "1" = 44, "2" = 44, "3" = 46, "4" = 44, "5" = 46, "6" = 46, "7" = 48 }, source_units = 47 }
+"00000001" = { commands_by_row = { "0" = 46, "1" = 48, "2" = 48, "3" = 50, "4" = 48, "5" = 50, "6" = 50, "7" = 52 }, source_units = 51 }
+"00001100" = { commands_by_row = { "0" = 38, "1" = 38, "2" = 40, "3" = 40, "4" = 40, "5" = 40, "6" = 42, "7" = 42 }, source_units = 41 }
+"00110110" = { commands_by_row = { "0" = 50, "1" = 52, "2" = 52, "3" = 54, "4" = 52, "5" = 54, "6" = 54, "7" = 56 }, source_units = 55 }
+"0110" = { commands_by_row = { "0" = 35, "1" = 37, "2" = 37, "3" = 39 }, source_units = 38 }
+"01101001" = { commands_by_row = { "0" = 48, "1" = 50, "2" = 50, "3" = 52, "4" = 50, "5" = 52, "6" = 52, "7" = 54 }, source_units = 53 }
+"0110100110010110" = { commands_by_row = { "0" = 63, "1" = 65, "2" = 65, "3" = 67, "4" = 65, "5" = 67, "6" = 67, "7" = 69, "8" = 65, "9" = 67, "10" = 67, "11" = 69, "12" = 67, "13" = 69, "14" = 69, "15" = 71 }, source_units = 70 }
+"1101001101101101" = { commands_by_row = { "0" = 63, "1" = 65, "2" = 65, "3" = 67, "4" = 65, "5" = 67, "6" = 67, "7" = 69, "8" = 65, "9" = 67, "10" = 67, "11" = 69, "12" = 67, "13" = 69, "14" = 69, "15" = 71 }, source_units = 70 }
+"11111110" = { commands_by_row = { "0" = 46, "1" = 48, "2" = 48, "3" = 50, "4" = 48, "5" = 50, "6" = 50, "7" = 52 }, source_units = 51 }
 
 [ablations]
 archive_refs = [
@@ -37,27 +37,27 @@ archive_context = { audited = "2026-10-29" }
 [ablations.marker_drop_20261227]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 802, unit = "chars" }
+source = { value = 806, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 682, 1022, 1023]
 scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.eval.generator:eval_request"
-notes = "A base change to the halving string of the two-rows-an-entry route, no route added: it tests the entry it is about to drop against the marker -2 (++=~? pops it) instead of dropping it and then testing a copy of the next, so _ALTERNATE ^~=*~=~*;^++=~?! (16) is ^~=*~=~*++=~?! (14) and the marker is used up when it is hit, so the ~; cleanup after the string goes. One ; before the string drops the first entry, which puts the marker in a drop slot and flips the kept parity: _spread swaps its halves (the upper one to the even places, the lower one turned over to the odd ones), equal to simulating the new halving at m=2..32. Net -2 chars on every program of the route, 15 commands a kept entry where it took 17. Before, n=10 random 1847 was 805 chars and 38,351 steps; now 803 and 34,263. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.992, n=10 0.998, n=12 0.999, n=14 1.000; the 12 tables at n=8, 10, 12 size 0.9985 (13 of 36 shorter, none longer), steps 0.9605 (13 faster, none slower); the guard tables at n=5..12 none longer. Rows through the public API: every row at n<=8 and 128 sampled at n=10, 12 and 14 (sparse included), 0 wrong; the new halving with the old spread fails 548 of 1,024 rows of random n=10 #0. Growth unchanged: the same stack contents and loop iterations, fewer commands each. Prototype: notes/size-round-18/eval/ (r13-pricing worktree). 802 chars since base1_20261228."
+notes = "A base change to the halving string of the two-rows-an-entry route, no route added: it tests the entry it is about to drop against the marker -2 (++=~? pops it) instead of dropping it and then testing a copy of the next, so _ALTERNATE ^~=*~=~*;^++=~?! (16) is ^~=*~=~*++=~?! (14) and the marker is used up when it is hit, so the ~; cleanup after the string goes. One ; before the string drops the first entry, which puts the marker in a drop slot and flips the kept parity: _spread swaps its halves (the upper one to the even places, the lower one turned over to the odd ones), equal to simulating the new halving at m=2..32. Net -2 chars on every program of the route, 15 commands a kept entry where it took 17. Before, n=10 random 1847 was 805 chars and 38,351 steps; now 803 and 34,263. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.992, n=10 0.998, n=12 0.999, n=14 1.000; the 12 tables at n=8, 10, 12 size 0.9985 (13 of 36 shorter, none longer), steps 0.9605 (13 faster, none slower); the guard tables at n=5..12 none longer. Rows through the public API: every row at n<=8 and 128 sampled at n=10, 12 and 14 (sparse included), 0 wrong; the new halving with the old spread fails 548 of 1,024 rows of random n=10 #0. Growth unchanged: the same stack contents and loop iterations, fewer commands each. Prototype: notes/size-round-18/eval/ (r13-pricing worktree). 802 chars since base1_20261228. 802 became 806 with the start-stack prefix (2026-12-31)."
 
 [ablations.base1_20261228]
 kind = "replay"
 baseline_revision = "9f6b42e9886ca145694ef4bfae84d662605f3f2f"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 803, after = 802, unit = "chars" }
+source = { before = 803, after = 806, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 682, 1022, 1023]
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.eval.generator:eval_request"
-notes = "A base change to the two-rows-an-entry route, no route added: the answer stack holds one 1 (~0+) where it held 0 under 1 (~00+), and the tail lowers it with ?- on a 1 where ?* turned the pair over, so =~?*. is =~?-. and every program of the route is one char and one step shorter, none longer. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.9960, n=10 0.9987, n=12 0.9997, n=14 0.9999; the 12 tables at n=8, 10, 12 0.9993 (13 of 36 shorter); random, the 12 tables and the guard tables at n=5..14: 393 shorter, 150 equal, none longer. n=10 random 1847 803 -> 802 chars, 8,562 -> 8,561 steps on row 0. Rows through the public API, every input slot executed: every row of every changed program at n<=8 and 128 sampled a set at n=10 and 12 (random, the 12 tables, guard) and on random n=14, 31,872 rows, 0 wrong; the single 1 with the old ?* tail prints 1 on every row and fails each 0-row, 2,549 of 5,120 rows of random n=8 #0..#3 and n=12 #0 (49.8%). Growth unchanged: one push and the same loop. Prototype: notes/size-round-27/eval/ (proto.py, base1 only), build checks in build/."
+notes = "A base change to the two-rows-an-entry route, no route added: the answer stack holds one 1 (~0+) where it held 0 under 1 (~00+), and the tail lowers it with ?- on a 1 where ?* turned the pair over, so =~?*. is =~?-. and every program of the route is one char and one step shorter, none longer. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.9960, n=10 0.9987, n=12 0.9997, n=14 0.9999; the 12 tables at n=8, 10, 12 0.9993 (13 of 36 shorter); random, the 12 tables and the guard tables at n=5..14: 393 shorter, 150 equal, none longer. n=10 random 1847 803 -> 802 chars, 8,562 -> 8,561 steps on row 0. Rows through the public API, every input slot executed: every row of every changed program at n<=8 and 128 sampled a set at n=10 and 12 (random, the 12 tables, guard) and on random n=14, 31,872 rows, 0 wrong; the single 1 with the old ?* tail prints 1 on every row and fails each 0-row, 2,549 of 5,120 rows of random n=8 #0..#3 and n=12 #0 (49.8%). Growth unchanged: one push and the same loop. Prototype: notes/size-round-27/eval/ (proto.py, base1 only), build checks in build/. 802 became 806 when every program gained the start-stack prefix `?~~ (2026-12-31)."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -79,7 +79,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 802
+size = 806
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.eval.generator:eval_request"
@@ -87,7 +87,7 @@ construction = "esolangs.languages.eval.generator:eval_request"
 [[evidence.anchors]]
 arity = 16
 rule = "and"
-size = 122
+size = 126
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.eval.generator:eval_request"
@@ -128,14 +128,14 @@ tests = [
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 3574, after = 2923, unit = "chars" }
+source = { before = 3574, after = 2927, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.eval.generator:eval_request"
-notes = "Each input dropped half of the entries left, by strings of semicolons run repeatedly, some 500 characters at n=12. Now one string an input keeps every second entry: the table is a queue, * reaches its other end, and a string within the string calls itself until the marker -2 comes up. An input is 4 characters and the string 35. An entry still holds two rows, now of the last input. Three random tables at n=12: 3,578, 3,539 and 3,553 -> 3,169, 3,143 and 3,134 (0.886, 0.888, 0.882), n=14 0.946, n=10 0.788; the 12 benchmark tables 0.981 at n=12, two of them, sums of the inputs, 26 characters longer: runs of semicolons saved 0.4% there and are gone. Steps at n=12 5,562 -> 38,092, linear. 4,077 rows at n=2 to 14 right, ignored inputs among them; without the turn 3,593 are wrong. Pushing an entry off a copy of the last saved 6.9% more before. Script: notes/eval-queue/. Since 2026-12-27 an entry equal to the one pushed just before it is ^, one char where it took two, the stack unchanged: random 0.941 / 0.922 / 0.921 / 0.917 at n=8 / 10 / 12 / 14, the 36 benchmark programs 0.928, none longer."
+notes = "Each input dropped half of the entries left, by strings of semicolons run repeatedly, some 500 characters at n=12. Now one string an input keeps every second entry: the table is a queue, * reaches its other end, and a string within the string calls itself until the marker -2 comes up. An input is 4 characters and the string 35. An entry still holds two rows, now of the last input. Three random tables at n=12: 3,578, 3,539 and 3,553 -> 3,169, 3,143 and 3,134 (0.886, 0.888, 0.882), n=14 0.946, n=10 0.788; the 12 benchmark tables 0.981 at n=12, two of them, sums of the inputs, 26 characters longer: runs of semicolons saved 0.4% there and are gone. Steps at n=12 5,562 -> 38,092, linear. 4,077 rows at n=2 to 14 right, ignored inputs among them; without the turn 3,593 are wrong. Pushing an entry off a copy of the last saved 6.9% more before. Script: notes/eval-queue/. Since 2026-12-27 an entry equal to the one pushed just before it is ^, one char where it took two, the stack unchanged: random 0.941 / 0.922 / 0.921 / 0.917 at n=8 / 10 / 12 / 14, the 36 benchmark programs 0.928, none longer. 2923 became 2927 with the start-stack prefix (2026-12-31)."
 
 [setters]
 # tests/proofs/test_conventions.py: a pair other than 0/1 says why.

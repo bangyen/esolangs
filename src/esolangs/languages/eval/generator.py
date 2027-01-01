@@ -11,11 +11,11 @@ string within the string calls itself until a marker comes up.
 
 A table few states answer is walked: one step held in a string and run after each
 input, O(k 2^w) commands a run for k states of w bits (:func:`_walk`; n=12 two
-adjacent ones: 159 chars, 2026-12-26).
+adjacent ones: 163 chars with the start-stack prefix, 2026-12-31).
 
 Size:
-    At most T + O(n) chars: n=10 random 1847: 802 chars, n=16 and: 122 chars.
-    Constants: n + 2 chars, n + 3 commands including frame completion.
+    At most T + O(n) chars: n=10 random 1847: 806 chars, n=16 and: 126 chars.
+    Constants: n + 6 chars, n + 7 commands including frame completion.
 """
 
 from collections.abc import Sequence
@@ -64,7 +64,7 @@ def eval(truth_table: str) -> str:  # noqa: A001 - the language is named "Eval"
 def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
-        return layout_fragments((*(_INPUT,) * n, _values(bit), "."))
+        return _on_the_left(layout_fragments((*(_INPUT,) * n, _values(bit), ".")))
     lookup = input_weights(truth_table, n)
     built = [
         _summed(each.table, each.weights) for each in (lookup, *signed_lookups(lookup))
@@ -72,7 +72,20 @@ def _layout(truth_table: str) -> TemplateLayout:
     built += filter(
         None, (_paired(lookup.table, lookup.weights), _walk(truth_table, n))
     )
-    return min(built, key=lambda layout: len(layout.source))
+    return _on_the_left(min(built, key=lambda layout: len(layout.source)))
+
+
+#: The page never says which stack a run starts on, and a backquote's value
+#: depends on it: from the left, push 1, no skip, switch twice; from the
+#: right, push 0, skip one switch, switch once.  Both end on the left, the
+#: stacks untouched.  Without it a right-hand start fails 1,406 of 2,792 rows
+#: through n=3 and sampled n=4..6 (2026-12-31).
+_LEFT = "`?~~"
+
+
+def _on_the_left(layout: TemplateLayout) -> TemplateLayout:
+    """Return ``layout`` behind :data:`_LEFT`."""
+    return layout_fragments((_LEFT, *layout.fragments()))
 
 
 def _values(bits: str) -> str:

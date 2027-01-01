@@ -51,7 +51,8 @@ Decisions:
     * ``!`` on an integer is invalid, as a number is no "Eval code" (the
       clean-room reading runs its decimal digits).
     * Characters outside the command table, whitespace included, do nothing.
-    * The run starts on the left stack.
+    * The run starts on the left stack.  The page leaves it open, so generated
+      programs first move to the left stack from either (generator ``_LEFT``).
     * ``!`` runs on the shared stacks and pointer; a ``?`` at the end of an
       evaluated program skips nothing in its caller.
     * The page's "charmode" is never defined; ``'`` is the only other mode.
