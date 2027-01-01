@@ -65,7 +65,7 @@ def _model(seed, tokens, stdin):
                 )
                 url = f"https://translate.google.com/?sl=en&tl=es&text={text}&op=translate"
                 queue = deque(map(ord, url))
-            elif bool(queue and queue[0]) == (token == "gz"):
+            elif (not queue or queue[0] != 0) == (token == "gz"):
                 partner = _partner(tokens, pc)
                 if partner is None:
                     error = "syntax"

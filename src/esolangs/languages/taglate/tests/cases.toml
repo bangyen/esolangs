@@ -14,6 +14,17 @@ source = '''
 
 tgyigz'''
 expected = "https://translate.google.com/?sl=en&tl=es&text=&op=translate"
+note = "the emptied queue counts as not zero, so gz loops and i pops it"
+stop = "fault"
+
+[[examples]]
+id = "cat"
+source = '''
+
+gyhigz'''
+stdin = "ab"
+expected = "ab"
+stop = "eof"
 
 [[spec_triggers]]
 program = "a\u0000\nd"

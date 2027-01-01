@@ -123,7 +123,7 @@ class TestTaglate:
             pytest.param("Hi", "ii", "Hi", id="output_hello"),
             pytest.param("12", "ai", "c", id="add"),
             pytest.param("12", "ei", "2", id="rotate"),
-            pytest.param("11", "gyigz", "11", id="loop_outputs_until_empty"),
+            pytest.param("11\x00", "gyigz", "11", id="loop_outputs_until_a_zero"),
             pytest.param("\x001", "gyigz", "", id="loop_skipped_when_front_zero"),
             pytest.param("1", "ji", "0", id="j_decrements_nonzero"),
             # Any other character after a ``g`` leaves the ``g`` alone.
@@ -141,6 +141,16 @@ class TestTaglate:
 
     def test_multiply_wraps(self) -> None:
         assert run_and_capture([chr(65535) + chr(2), "ci"]) == chr(65534)
+
+    def test_an_empty_queue_counts_as_not_zero(self) -> None:
+        """The page's Cat (empty seed, ``gyhigz``) copies its input to EOF."""
+        io = ScriptedIO("ab")
+        with pytest.raises(EOFError):
+            run(["", "gyhigz"], io)
+        assert io.getvalue() == "ab"
+        # ``gz`` on an empty queue jumps back, so ``i`` pops it and halts.
+        with pytest.raises(HaltError, match="queue is empty"):
+            run_and_capture(["1", "gyigz"])
 
     def test_divide_by_zero_halts(self) -> None:
         """Division by zero is invalid, so the interpreter halts on it."""
@@ -183,7 +193,7 @@ class TestTaglate:
 
     def test_the_command_lines_are_joined_without_a_separator(self) -> None:
         """``gy`` split across two lines is still one token."""
-        assert run_and_capture(["11", "g", "yigz"]) == "11"
+        assert run_and_capture(["11\x00", "g", "yigz"]) == "11"
 
     def test_unmatched_loop_markers_rejected(self) -> None:
         """An unmatched gy/gz is a malformed program."""

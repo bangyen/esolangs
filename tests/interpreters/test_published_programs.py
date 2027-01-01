@@ -12,7 +12,8 @@ is that page's stated output or the output its task defines.
 ``stop`` says how the run ends: ``halt`` (default); ``steps`` for a program
 that never halts, whose output after ``max_steps`` must start with
 ``expected``; ``eof`` for one that reads past its input, which these
-interpreters refuse rather than invent a value for.  ``decode`` names a
+interpreters refuse rather than invent a value for; ``fault`` for one whose
+stated output is followed by a halting error.  ``decode`` names a
 converter from our I/O convention to the page's (bits versus bytes, say).
 A halting run is also stepped to completion, unless ``vm = false`` or it
 draws on a ``seed``.  ``band`` marks a case past the fast band
@@ -24,7 +25,7 @@ from pathlib import Path
 
 import pytest
 
-from esolangs.exceptions import ExecutionCapError, InputExhaustedError
+from esolangs.exceptions import ExecutionCapError, HaltError, InputExhaustedError
 from esolangs.vm import complete_vm, make_vm
 from tests.support.cases import cases
 from tests.support.execution import run_observed
@@ -100,7 +101,11 @@ def test_wiki_examples(language, page, example, citation) -> None:
             vm = make_vm(language, source, stdin=stdin)
             assert complete_vm(vm, max_steps=None) == output, "stepping parity"
     else:
-        error = {"steps": ExecutionCapError, "eof": InputExhaustedError}[stop]
+        error = {
+            "steps": ExecutionCapError,
+            "eof": InputExhaustedError,
+            "fault": HaltError,
+        }[stop]
         with pytest.raises(error) as info:
             run_observed(
                 language,

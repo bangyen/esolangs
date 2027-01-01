@@ -20,11 +20,14 @@ Errors:
     HaltError: division by zero; popping an empty queue.
 
 Decisions:
-    * An empty queue reads as 0 for loop conditions: the wiki's two
-      empty-seed examples disagree -- its URL example (``tgyigz``) needs
-      ``gz`` to exit on an empty queue, while its cat (``gyhigz``) only
-      works if ``gy`` enters on one.  Reading empty as 0 follows the URL
-      example, so the cat prints nothing.
+    * An empty queue counts as not zero for loop conditions (``gy``
+      enters, ``gz`` jumps back): the page's Cat (an empty first line, then
+      ``gyhigz``) starts on an empty queue and copies its input only so; it
+      ends on EOF.  Reading empty as 0 skipped its loop and printed nothing.
+      The page's URL example (``tgyigz``) still prints its whole URL, then
+      ``i`` pops the emptied queue and halts with an error.  No reading
+      ends both cleanly: the Cat needs ``gz`` to loop on an empty queue,
+      the URL example needs it to exit.
     * A character above U+FFFF (seed or ``h``) is one value, its code
       point mod 65536, not a UTF-16 surrogate pair ("typically
       represented as UTF-16" leaves it open).
@@ -162,10 +165,10 @@ def _advance(
     elif tok == "f":
         _x, state = _pop(state)
     elif tok == "gy":
-        if not queue or queue[0] == 0:
+        if queue and queue[0] == 0:
             state = (queue, _partner(match, ind, "gy"))
     elif tok == "gz":
-        if queue and queue[0] != 0:
+        if not queue or queue[0] != 0:
             state = (queue, _partner(match, ind, "gz"))
     elif tok == "h":
         state = _push(state, byte if byte is not None else 0)
