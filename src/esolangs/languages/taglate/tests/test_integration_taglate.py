@@ -18,12 +18,14 @@ class TestAnswerMode:
     def test_output_mode_means_the_printed_answer_is_the_table(self) -> None:
         """The classification is held to the interpreters, not just asserted."""
         wrong = []
+        checked = 0
         for name in esolangs.list_languages():
             facts = esolangs.describe(name)
             if not facts.boolean_generator:
                 continue
             if facts.parameterized or facts.answer_mode != "output":
                 continue
+            checked += 1
             program = esolangs.generate(name, XOR)
             got = "".join(
                 esolangs.read_answer(
@@ -42,6 +44,8 @@ class TestAnswerMode:
             if got != XOR:
                 wrong.append((name, got))
         assert wrong == []
+        # Most generators print their answer; an empty registry checks nothing.
+        assert checked > 50
 
 
 def test_odd_arities_take_no_padding() -> None:
