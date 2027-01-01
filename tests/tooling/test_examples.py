@@ -306,8 +306,9 @@ class TestTheWritersWriteWhatTheBuildersBuild:
         module.write_set("boolean")
 
         lines = capsys.readouterr().out.splitlines()
-        assert lines
-        assert all(line.startswith("unchanged") for line in lines if ".txt" in line)
+        about = [line for line in lines if written.name in line]
+        assert about, lines
+        assert all(line.startswith("unchanged") for line in about)
 
     def test_a_png_with_the_same_pixels_is_left_alone(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

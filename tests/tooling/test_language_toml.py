@@ -31,9 +31,12 @@ PACKAGES = Path(__file__).resolve().parents[2] / "src/esolangs/languages"
 
 
 def test_every_section_is_a_known_one() -> None:
+    paths = sorted(PACKAGES.glob("*/language.toml"))
+    # An empty glob (a moved package directory) would find nothing stray.
+    assert len(paths) > 50
     stray = {
         f"{path.parent.name}: [{section}]"
-        for path in PACKAGES.glob("*/language.toml")
+        for path in paths
         for section in tomllib.loads(path.read_text(encoding="utf-8"))
         if section not in KNOWN
     }
