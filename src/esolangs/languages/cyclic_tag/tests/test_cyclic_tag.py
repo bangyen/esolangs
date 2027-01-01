@@ -7,7 +7,12 @@ from esolangs import vm
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.languages.cyclic_tag.generator import _modular_blocks, cyclic_tag
-from esolangs.languages.cyclic_tag.interpreter import _execute, _Machine, run
+from esolangs.languages.cyclic_tag.interpreter import (
+    _execute,
+    _Machine,
+    run,
+    steps_to_halt,
+)
 from esolangs.results import CompletionReport
 from esolangs.runtime._lifecycle import Completion
 from esolangs.runtime.io import ScriptedIO
@@ -161,3 +166,22 @@ def test_block_rows_answer_on_dense_and_sparse_tables() -> None:
                             table,
                             row,
                         )
+
+
+def test_steps_to_halt_counts_every_step_of_every_row() -> None:
+    """The count equals stepping on halting rows; ``None`` only on a repeat."""
+    for n in range(1, 4):
+        for table in witnesses(n):
+            template = cyclic_tag(table)
+            for row in range(1 << n):
+                bits = [int(c) for c in f"{row:0{n}b}"]
+                code = fill_runs(template, TEMPLATE_CHAR, (("0", "1"),) * n, bits)
+                machine = vm.make_vm("Cyclic tag", code)
+                if vm.run_until_halt_or_cycle(machine, limit=10**6):
+                    machine, steps = vm.make_vm("Cyclic tag", code), 0
+                    while not machine.halted:
+                        machine.step()
+                        steps += 1
+                    assert steps_to_halt(code) == steps, (table, row)
+                else:
+                    assert steps_to_halt(code) is None, (table, row)

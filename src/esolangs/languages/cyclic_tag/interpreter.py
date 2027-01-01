@@ -128,6 +128,42 @@ class _Machine:
             self.data.extend(append)
 
 
+def steps_to_halt(code: str) -> int | None:
+    """Return the steps the machine takes to halt, ``None`` once a state repeats.
+
+    Each step deletes one bit, so the steps are the bits ever queued, and a run
+    of 0s only moves the head, so it is jumped whole: the cost is per 1, not per
+    step (plain_audit stepped 422 M times, 723 s a job).  A 0 run shortens the
+    queue, so a repeat holds a 1, and Brent's method over the states after each
+    1 finds it.
+    """
+    program, queue, _ = _parse(code)
+    rules = [rule.encode() for rule in program]
+    data = bytearray(queue.encode())
+    # data[at:] is the live queue; base + at bits are deleted.
+    at = base = 0
+    seen: tuple[int, bytes] | None = None
+    power = gap = 1
+    while (one := data.find(b"1", at)) >= 0:
+        data += rules[(base + one) % len(rules)]
+        at = one + 1
+        head = (base + at) % len(rules)
+        if (
+            seen is not None
+            and seen[0] == head
+            and len(seen[1]) == len(data) - at
+            and data[at:] == seen[1]
+        ):
+            return None
+        if gap == power:
+            seen, power, gap = (head, bytes(data[at:])), 2 * power, 0
+        gap += 1
+        if at > 1 << 20 and 2 * at > len(data):
+            del data[:at]
+            base, at = base + at, 0
+    return base + len(data)
+
+
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
     """Bind fresh source-step machines; Cyclic tag has no runtime options."""
     source = require_text_source(source, options, "Cyclic tag")

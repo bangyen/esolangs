@@ -271,11 +271,27 @@ def by_area(name: str) -> bool:
 
 
 def steps(name: str, program: esolangs.Artifact, table: str) -> int:
-    """Return the steps to halt, summed over the first, last and two other rows."""
+    """Return the steps to halt, summed over the first, last and two other rows.
+
+    An interpreter's ``steps_to_halt(source)`` counts them without stepping; its
+    ``None`` is a proven repeat, a row the timer would drop.
+    """
     rows = (0, len(table) - 1, *random.Random(1).sample(range(len(table)), 2))
+    folder = LANGUAGES[name].runtime.interpreter
+    counted = getattr(
+        importlib.import_module(f"esolangs.languages.{folder}.interpreter"),
+        "steps_to_halt",
+        None,
+    )
     total = 0
     for row in rows:
         run = program.bind([int(b) for b in f"{row:0{len(table).bit_length() - 1}b}"])
+        if counted is not None and not run.stdin:
+            # A row that never halts would step until the timer drops the table.
+            if (taken := counted(run.program.source)) is None:
+                raise _OutOfTime
+            total += taken
+            continue
         vm = make_vm(name, run.program.source, stdin=run.stdin)
         while not vm.halted:
             vm.step()
