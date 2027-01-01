@@ -56,6 +56,10 @@ def corpus():
         ((11, 13, 8), "", "0", None),
     ):
         yield _source(counts), stdin, 64, output, error
+    # A lone CR or CRLF ends a line: push 1, push 2, then the closing blank line.
+    for end in ("\r", "\r\n"):
+        line = " ".join(["chicken"] * 11), " ".join(["chicken"] * 12)
+        yield end.join(line) + end, "", 64, "2", None
     for source in ("chicken hen\n", "chicken\tchicken", "CHICKEN"):
         yield source, "unread", 64, "", "syntax"
     # Named back-jump: push cond1, compute0-5, jump to the first push.
