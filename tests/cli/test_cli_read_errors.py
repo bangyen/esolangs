@@ -364,11 +364,13 @@ assert sys.stdin.read() == ""
     )
     for encoding, action, prefix, suffix in cases:
         with subtests.test(encoding=encoding, action=action):
-            options = (
-                ["--preparation-timeout", "1"]
-                if action in {"timeout", "forwarding"}
-                else []
-            )
+            # ``timeout`` checks the deadline fires, so it stays short.
+            # ``forwarding`` only carries the option through a clean read:
+            # at 1 s a loaded machine (load 190) let it fire first, exit 124.
+            options = {
+                "timeout": ["--preparation-timeout", "1"],
+                "forwarding": ["--preparation-timeout", "10"],
+            }.get(action, [])
             args = (
                 ["read-answer", REFERENCE]
                 if action == "answer"
