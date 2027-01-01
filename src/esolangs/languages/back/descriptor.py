@@ -44,6 +44,7 @@ LANGUAGE = LanguageDeclaration(
         category="tape_based",
         source_policy=LineSourcePolicy(),
         empty_program="Back program cannot be empty",
+        foreign="cell",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

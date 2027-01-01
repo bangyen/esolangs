@@ -34,6 +34,8 @@ LANGUAGE = LanguageDeclaration(
     RuntimeSpec(
         "bfstack",
         category="stack_based",
+        foreign="comment",
+        commands="><+-.,[]",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

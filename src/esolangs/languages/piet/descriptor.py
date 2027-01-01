@@ -41,6 +41,7 @@ LANGUAGE = LanguageDeclaration(
         "piet",
         source_policy=RasterSourcePolicy(),
         category="stack_based",
+        foreign="cell",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

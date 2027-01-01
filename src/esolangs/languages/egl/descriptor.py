@@ -34,6 +34,8 @@ LANGUAGE = LanguageDeclaration(
     "EGL",
     RuntimeSpec(
         "egl",
+        foreign="comment",
+        commands="0123456789,:><^v_|%+-x=#()",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

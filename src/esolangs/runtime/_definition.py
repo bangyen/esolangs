@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, fields, replace
 from enum import StrEnum
 from reprlib import recursive_repr
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, ClassVar, Literal
 
 if TYPE_CHECKING:
     from esolangs.runtime._capabilities import MachineCapabilities
@@ -90,6 +90,9 @@ class _NativePlan:
     execute: str
 
 
+_FOREIGN = frozenset({"comment", "error", "cell", "literal"})
+
+
 @dataclass(frozen=True)
 class RuntimeSpec:
     """Interpreter, source representation and runtime traits."""
@@ -109,6 +112,15 @@ class RuntimeSpec:
     category: str = "other"
     #: Optional standalone runner for runtimes with separate legacy hooks.
     completion_entrypoint: str | None = field(default=None, kw_only=True)
+    #: What a character outside the page's commands does: "comment" (no
+    #: effect and no step, docs/limitations.md), "error" (an EsolangError when
+    #: loaded or reached), "cell" (occupies a position and does nothing
+    #: there) or "literal" (the page makes it data).  Checked by
+    #: tests/interpreters/test_foreign_characters.py.
+    foreign: Literal["comment", "error", "cell", "literal"] = field(kw_only=True)
+    #: The page's one-character commands, where a comment language's commands
+    #: are characters; generated programs hold nothing else but whitespace.
+    commands: str = field(default="", kw_only=True)
     #: Typed preparation hook in the interpreter module.
     machine_preparation: str = field(kw_only=True)
 
@@ -158,6 +170,12 @@ class RuntimeSpec:
             raise ValueError("source must use a declared policy")
         if self.capabilities is None:
             raise TypeError("runtime capabilities must be declared")
+        if self.foreign not in _FOREIGN:
+            raise ValueError(f"runtime foreign must be one of {sorted(_FOREIGN)}")
+        if type(self.commands) is not str or (
+            self.commands and self.foreign != "comment"
+        ):
+            raise ValueError("runtime commands is a string, for comment languages")
         for name in ("machine_preparation", "completion_entrypoint"):
             value = getattr(self, name)
             if name == "completion_entrypoint" and value is None:

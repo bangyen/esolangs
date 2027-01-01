@@ -46,6 +46,8 @@ LANGUAGE = LanguageDeclaration(
         "smallfuck",
         category="tape_based",
         eof="the input is the initial tape, so an empty input leaves every cell 0",
+        foreign="comment",
+        commands="*<>[]",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

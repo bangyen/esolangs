@@ -32,6 +32,7 @@ LANGUAGE = LanguageDeclaration(
     "Pilas",
     RuntimeSpec(
         "pilas",
+        foreign="cell",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

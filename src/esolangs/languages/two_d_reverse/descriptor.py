@@ -51,6 +51,7 @@ LANGUAGE = LanguageDeclaration(
         reads_stdin=False,
         category="grid_based",
         empty_program="a program needs exactly one $",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

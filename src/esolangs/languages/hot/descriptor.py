@@ -34,6 +34,7 @@ LANGUAGE = LanguageDeclaration(
     "Hot",
     RuntimeSpec(
         "hot",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

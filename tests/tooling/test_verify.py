@@ -453,6 +453,7 @@ def test_generator_scope_keeps_transitive_dependents(
             name,
             runtime=RuntimeSpec(
                 name,
+                foreign="comment",
                 machine_preparation="prepare_machine",
                 completion_entrypoint="_execute",
                 capabilities=MachineCapabilities(),
@@ -942,6 +943,7 @@ def colocated_scope(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
             slug,
             runtime=RuntimeSpec(
                 slug,
+                foreign="comment",
                 machine_preparation="prepare_machine",
                 completion_entrypoint="_execute",
                 capabilities=MachineCapabilities(),

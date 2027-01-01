@@ -35,6 +35,8 @@ LANGUAGE = LanguageDeclaration(
     "FALSE",
     RuntimeSpec(
         "false",
+        foreign="comment",
+        commands="0123456789'\"[]$%\\@øO_~+-*/&|>=:;!?#.,^ßB`abcdefghijklmnopqrstuvwxyz",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

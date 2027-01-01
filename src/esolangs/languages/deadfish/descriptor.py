@@ -10,6 +10,8 @@ LANGUAGE = LanguageDeclaration(
         "deadfish",
         reads_stdin=False,
         category="register_based",
+        foreign="comment",
+        commands="idsoh",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

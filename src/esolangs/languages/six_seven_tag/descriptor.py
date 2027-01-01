@@ -44,6 +44,7 @@ LANGUAGE = LanguageDeclaration(
         reads_stdin=False,
         completion_entrypoint="_execute",
         category="queue_based",
+        foreign="error",
         machine_preparation="prepare_machine",
         capabilities=CAPABILITIES,
     ).with_native_plan(),

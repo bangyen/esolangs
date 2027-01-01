@@ -42,6 +42,7 @@ LANGUAGE = LanguageDeclaration(
         reads_stdin=False,
         category="stack_based",
         empty_program="a program needs at least one stack",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

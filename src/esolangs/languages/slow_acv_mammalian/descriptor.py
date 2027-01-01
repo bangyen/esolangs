@@ -49,6 +49,7 @@ LANGUAGE = LanguageDeclaration(
     "SLOW ACV MAMMALIAN",
     RuntimeSpec(
         "slow_acv_mammalian",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

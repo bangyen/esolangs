@@ -42,6 +42,7 @@ def test_seed_hint_tracks_registered_random_languages() -> None:
             "Draws",
             RuntimeSpec(
                 "draws",
+                foreign="comment",
                 machine_preparation="prepare_machine",
                 completion_entrypoint="_execute",
                 capabilities=MachineCapabilities(),
@@ -52,6 +53,7 @@ def test_seed_hint_tracks_registered_random_languages() -> None:
             "Quiet",
             RuntimeSpec(
                 "quiet",
+                foreign="comment",
                 machine_preparation="prepare_machine",
                 completion_entrypoint="_execute",
                 capabilities=MachineCapabilities(),

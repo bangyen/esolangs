@@ -51,6 +51,7 @@ LANGUAGE = LanguageDeclaration(
         # The counter starts "on the top-right corner of the grid", which an
         # empty grid does not have: the page gives no run for it.
         empty_program="an empty grid",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

@@ -40,6 +40,7 @@ LANGUAGE = LanguageDeclaration(
         "markont",
         reads_stdin=False,
         category="other",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

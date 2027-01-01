@@ -34,6 +34,8 @@ LANGUAGE = LanguageDeclaration(
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,
         category="stack_based",
+        foreign="comment",
+        commands=" \t\n",
         machine_preparation="prepare_machine",
         empty_program="Whitespace program is empty",
     ).with_native_plan(),

@@ -124,6 +124,10 @@ from esolangs.runtime._definition import RuntimeSpec
 LANGUAGE = LanguageDeclaration(
     "{name}", RuntimeSpec(
         "{slug}", category="{category}",
+        # What a character outside the page's commands does: "comment",
+        # "error", "cell" or "literal" (RuntimeSpec.foreign); a comment
+        # language whose commands are characters also lists them in commands.
+        foreign="error",
         machine_preparation="prepare_machine",
         capabilities=MachineCapabilities(
             completion=Completion.HALTED, debug=DebugSpec(ip="ind")
@@ -145,6 +149,10 @@ from esolangs.runtime._definition import RuntimeSpec
 LANGUAGE = LanguageDeclaration(
     "{name}", RuntimeSpec(
         "{slug}", category="{category}",
+        # What a character outside the page's commands does: "comment",
+        # "error", "cell" or "literal" (RuntimeSpec.foreign); a comment
+        # language whose commands are characters also lists them in commands.
+        foreign="error",
         machine_preparation="prepare_machine",
         capabilities=MachineCapabilities(
             completion=Completion.HALTED, debug=DebugSpec(ip="ind")

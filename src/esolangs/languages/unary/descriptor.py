@@ -53,6 +53,7 @@ LANGUAGE = LanguageDeclaration(
         source_policy=CompressedSourcePolicy(),
         category="tape_based",
         eof="stores zero",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

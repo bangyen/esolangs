@@ -44,6 +44,7 @@ LANGUAGE = LanguageDeclaration(
         "cyclic_tag",
         reads_stdin=False,
         completion_entrypoint="_execute",
+        foreign="error",
         machine_preparation="prepare_machine",
         capabilities=CAPABILITIES,
         category="queue_based",

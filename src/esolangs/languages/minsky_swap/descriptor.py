@@ -50,6 +50,7 @@ LANGUAGE = LanguageDeclaration(
         "minsky_swap",
         reads_stdin=False,
         category="register_based",
+        foreign="comment",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

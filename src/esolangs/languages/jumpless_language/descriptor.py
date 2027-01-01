@@ -33,6 +33,7 @@ LANGUAGE = LanguageDeclaration(
     RuntimeSpec(
         "jumpless_language",
         category="register_based",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

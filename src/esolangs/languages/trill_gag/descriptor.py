@@ -48,6 +48,7 @@ LANGUAGE = LanguageDeclaration(
         # "begins at the start of the program": an empty source has no
         # program to start at, and no | to separate it from the queue.
         empty_program="Trill Gag takes exactly one | after the queue",
+        foreign="error",
         machine_preparation="prepare_machine",
         capabilities=CAPABILITIES,
     ).with_native_plan(),

@@ -31,6 +31,8 @@ LANGUAGE = LanguageDeclaration(
     RuntimeSpec(
         "owo",
         category="tape_based",
+        foreign="comment",
+        commands=">-!/.,",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

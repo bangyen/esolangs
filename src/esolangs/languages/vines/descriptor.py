@@ -47,6 +47,7 @@ LANGUAGE = LanguageDeclaration(
         "vines",
         reads_stdin=False,
         category="grid_based",
+        foreign="cell",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

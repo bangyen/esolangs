@@ -39,6 +39,7 @@ def test_help_examples_follow_remaining_capabilities(monkeypatch, capsys) -> Non
             "Template Choice",
             RuntimeSpec(
                 "template_choice",
+                foreign="comment",
                 machine_preparation="prepare_machine",
                 completion_entrypoint="_execute",
                 capabilities=MachineCapabilities(),
@@ -124,6 +125,7 @@ def test_help_examples_follow_remaining_capabilities(monkeypatch, capsys) -> Non
         "Capped",
         RuntimeSpec(
             "capped",
+            foreign="comment",
             machine_preparation="prepare_machine",
             completion_entrypoint="_execute",
             capabilities=MachineCapabilities(),

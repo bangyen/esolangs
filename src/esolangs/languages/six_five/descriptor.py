@@ -33,6 +33,7 @@ LANGUAGE = LanguageDeclaration(
     RuntimeSpec(
         "six_five",
         category="tape_based",
+        foreign="comment",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

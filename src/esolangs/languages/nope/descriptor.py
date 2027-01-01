@@ -10,6 +10,7 @@ LANGUAGE = LanguageDeclaration(
         "nope",
         reads_stdin=False,
         category="other",
+        foreign="comment",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

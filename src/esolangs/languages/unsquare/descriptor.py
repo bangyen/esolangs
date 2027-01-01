@@ -33,6 +33,8 @@ LANGUAGE = LanguageDeclaration(
     "Unsquare",
     RuntimeSpec(
         "unsquare",
+        foreign="comment",
+        commands="OIAS+-xPoi><",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

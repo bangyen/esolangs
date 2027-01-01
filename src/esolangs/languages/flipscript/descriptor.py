@@ -30,6 +30,7 @@ LANGUAGE = LanguageDeclaration(
     RuntimeSpec(
         "flipscript",
         category="other",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

@@ -46,6 +46,8 @@ LANGUAGE = LanguageDeclaration(
         "dragon_eater_67_loves_eating_children",
         reads_stdin=False,
         category="queue_based",
+        foreign="comment",
+        commands="^v!,.:;[]",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

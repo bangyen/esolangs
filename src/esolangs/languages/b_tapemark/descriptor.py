@@ -33,6 +33,7 @@ LANGUAGE = LanguageDeclaration(
     "B-tapemark",
     RuntimeSpec(
         "b_tapemark",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

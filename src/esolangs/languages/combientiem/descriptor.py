@@ -44,6 +44,7 @@ LANGUAGE = LanguageDeclaration(
         "combientiem",
         reads_stdin=False,
         category="other",
+        foreign="literal",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

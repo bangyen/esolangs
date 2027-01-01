@@ -33,6 +33,7 @@ LANGUAGE = LanguageDeclaration(
     "Sonata",
     RuntimeSpec(
         "sonata",
+        foreign="literal",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

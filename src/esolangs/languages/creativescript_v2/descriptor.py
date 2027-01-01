@@ -33,6 +33,7 @@ LANGUAGE = LanguageDeclaration(
     "CreativeScript v2",
     RuntimeSpec(
         "creativescript_v2",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

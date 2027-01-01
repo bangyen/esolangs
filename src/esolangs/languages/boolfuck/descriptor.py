@@ -33,6 +33,8 @@ LANGUAGE = LanguageDeclaration(
         "boolfuck",
         category="tape_based",
         eof="EOF supplies zero bits",
+        foreign="comment",
+        commands="+<>[],;",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

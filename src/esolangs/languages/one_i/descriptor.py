@@ -32,6 +32,7 @@ LANGUAGE = LanguageDeclaration(
     "1 + i",
     RuntimeSpec(
         "one_i",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

@@ -35,6 +35,7 @@ LANGUAGE = LanguageDeclaration(
     RuntimeSpec(
         "bifunge",
         category="grid_based",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=MachineCapabilities(

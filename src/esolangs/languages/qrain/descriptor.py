@@ -33,6 +33,8 @@ LANGUAGE = LanguageDeclaration(
     "Qrain",
     RuntimeSpec(
         "qrain",
+        foreign="comment",
+        commands="<>+-.,[]",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

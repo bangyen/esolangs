@@ -35,6 +35,7 @@ LANGUAGE = LanguageDeclaration(
         "line",
         source_policy=RasterSourcePolicy(),
         category="tape_based",
+        foreign="cell",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

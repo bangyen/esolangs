@@ -48,6 +48,7 @@ LANGUAGE = LanguageDeclaration(
         "emblema",
         reads_stdin=False,
         category="register_based",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

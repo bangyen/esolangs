@@ -60,6 +60,7 @@ def test_a_language_cannot_both_wrap_and_refuse_to() -> None:
             "X",
             runtime=RuntimeSpec(
                 "fixture",
+                foreign="comment",
                 machine_preparation="prepare_machine",
                 completion_entrypoint="_execute",
                 capabilities=MachineCapabilities(),
@@ -80,6 +81,7 @@ def test_parameterized_follows_the_backend_independently_of_examples() -> None:
         "X",
         runtime=RuntimeSpec(
             "fixture",
+            foreign="comment",
             machine_preparation="prepare_machine",
             completion_entrypoint="_execute",
             capabilities=MachineCapabilities(),
@@ -92,6 +94,7 @@ def test_parameterized_follows_the_backend_independently_of_examples() -> None:
         "X",
         runtime=RuntimeSpec(
             "fixture",
+            foreign="comment",
             machine_preparation="prepare_machine",
             completion_entrypoint="_execute",
             capabilities=MachineCapabilities(),
