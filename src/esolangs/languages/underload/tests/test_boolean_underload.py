@@ -53,7 +53,7 @@ def test_wrapped_templates_execute_every_three_input_table(
             for table in witnesses(3):
                 template = underload(table, width)
                 assert max(map(len, template.split("\n"))) <= max(7, width)
-                assert template.replace("\n", "") == underload(table)
+                assert template.replace("(\n)!", "") == underload(table)
                 _check_rows(template, table, range(8))
 
 
@@ -64,7 +64,7 @@ def test_wrapped_public_templates_preserve_input_slots() -> None:
             for options in ({}, {"width": 1}, {"balance": True}):
                 template = esolangs.generate("Underload", bit * (1 << n), **options)
                 size = 5 * n + 13 if n >= 4 else 8 * n + 4
-                assert len(template.source.replace("\n", "")) == size
+                assert len(template.source.replace("(\n)!", "")) == size
                 assert underload_setters(template.source, n) == (SETTERS,) * n
                 for row in (0, 1, (1 << n) - 1):
                     bits = list(map(int, f"{row:0{n}b}"))
@@ -130,7 +130,8 @@ def test_short_selectors_keep_public_provenance_and_uniform_width() -> None:
             )
             assert execute("Underload", filled).unwrap().output == expected
             if width < 5:
-                assert max(map(len, filled.source.splitlines())) <= max(3, width)
+                # A break adds ``(`` and ``)!`` to a line: three-column tokens fit 6.
+                assert max(map(len, filled.source.splitlines())) <= max(6, width)
         with pytest.raises(esolangs.TemplateError, match="not the template"):
             esolangs.Language("Underload").instantiate(
                 template, [0, 1], truth_table="0001"
@@ -145,10 +146,11 @@ def test_short_selectors_keep_public_provenance_and_uniform_width() -> None:
 
 def test_short_selector_floor_and_actual_narrow_corpus() -> None:
     template = underload("0110", 1)
-    assert max(map(len, template.splitlines())) == 3
-    assert len(template) == 67
-    # One body for both pairs: the promise tree took 40,592.
-    assert sum(len(underload(format(value, "08b"), 1)) for value in range(256)) == 24936
+    assert max(map(len, template.splitlines())) == 6
+    assert len(template) == 157
+    # One body for both pairs: the promise tree took 40,592 before breaks were
+    # dropped strings, 24,936 with bare ones; 13,592 without any.
+    assert sum(len(underload(format(value, "08b"), 1)) for value in range(256)) == 58968
 
 
 def test_layout_provenance_does_not_ignore_output_literal_newlines() -> None:
@@ -172,7 +174,7 @@ def test_layout_provenance_does_not_ignore_output_literal_newlines() -> None:
         with pytest.raises(esolangs.TemplateError, match="not the template"):
             api.instantiate(changed, [bit], truth_table="01")
 
-    wrapped = replace(plain, source=plain.source.removesuffix("S") + "\nS")
+    wrapped = replace(plain, source=plain.source.removesuffix("S") + "(\n)!S")
     for valid in (wrapped, *(api.generate("01", width=width) for width in (1, 4, 8))):
         for bit in (0, 1):
             filled = api.instantiate(valid, [bit], truth_table="01")

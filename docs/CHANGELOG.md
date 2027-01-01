@@ -7,6 +7,14 @@ Releases before 0.10.0 are described on the
 
 ## Unreleased
 
+- **Underload refuses bare whitespace.** The page says anything whose
+  behaviour it does not give "is an error", and its examples break lines
+  inside a dropped string. Whitespace outside parentheses is now a
+  `HaltError`, and wrapped and balanced programs break lines as `(`, newline,
+  `)!`; default programs are unchanged.
+- **Eval programs start with `` `?~~ ``.** The page never says which stack a
+  run starts on; the prefix moves to the left stack from either, so answers
+  no longer depend on that choice.
 - **Smallfuck reads its input.** The page assumes input is "encoded in the
   initial state of the data storage", so stdin's `0`s and `1`s now set the
   first tape cells, and generated programs read them there instead of being
