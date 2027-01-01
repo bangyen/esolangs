@@ -59,8 +59,12 @@ from esolangs.runtime.randomness import Seeded  # noqa: E402
 # Imported by name so mypy, which checks scripts/ but not tests/, stops here.
 SAMPLES = importlib.import_module("tests.support.samples").SAMPLES
 
-#: Steps traced per program; past it a run counts as non-halting.
+#: Steps traced per random program; past it the trace ends ``capped``.
 LIMIT = 400
+#: Steps a fixed program (sample, example, generated row) may run: it is traced
+#: to its halt, and only one still running here is capped at ``LIMIT``.  At 400
+#: every LaserFuck corpus program was cut off (n <= 3 halts by 3,150 steps).
+CEILING = 100_000
 RANDOM_PROGRAMS = 3000
 #: The slowdown a refactor may cost before ``--speed`` fails it.
 SLOWDOWN = 0.10
@@ -207,9 +211,13 @@ def trace(
     ignored: frozenset[str],
     *,
     runtime: RuntimeSpec,
+    limit: int | None = LIMIT,
 ) -> list[Event]:
     """Return one event per step: views, snapshot and output so far.
 
+    ``limit`` caps the steps traced; ``None`` traces to the halt, found by an
+    untraced run of at most ``CEILING`` steps.  A trace the cap ends closes
+    with a ``("capped", limit)`` event, so truncation is never silent.
     Completion comes from the runtime declaration, never a machine-class flag.
     The runtime declares source splitting, random draws and the preparation hook:
     a string passed to a split grid built one column and every program failed alike.
@@ -224,9 +232,11 @@ def trace(
         machine = _machine(module, code, io, runtime=runtime)
     except Exception as error:
         return [("error", *_error(error))]
+    if limit is None:
+        limit = _steps_to_halt(module, program, runtime=runtime)
     events: list[Event] = []
     try:
-        for _ in range(LIMIT):
+        for _ in range(limit):
             events.append((_views(machine, ignored), machine.snapshot(), io.getvalue()))
             if machine.halted:
                 if policy is Completion.POST_HALT:
@@ -242,14 +252,39 @@ def trace(
                     )
                 break
             machine.step()
+        else:
+            events.append(("capped", limit))
     except Exception as error:
         events.append(("error", *_error(error), machine.snapshot()))
     return events
 
 
+def _steps_to_halt(
+    module: ModuleType, program: Program, *, runtime: RuntimeSpec
+) -> int:
+    """The trace length that reaches the program's halt or error, else ``LIMIT``."""
+    code, stdin = program
+    steps = 0
+    try:
+        machine = _machine(module, code, ScriptedIO(stdin), runtime=runtime)
+        while not machine.halted:
+            if steps == CEILING:
+                return LIMIT
+            machine.step()
+            steps += 1
+    except Exception:
+        pass  # the trace meets the same error at the same step
+    return steps + 1
+
+
 def _halts(events: list[Event]) -> bool:
-    """Whether a trace ended by halting: no error, and inside the step limit."""
-    return events[-1][0] != "error" and len(events) < LIMIT
+    """Whether a trace ended by halting: no error, and no cap."""
+    return events[-1][0] not in ("error", "capped")
+
+
+def _capped(events: list[Event]) -> bool:
+    """Whether a step cap, not the program, ended the trace."""
+    return events[-1][0] == "capped"
 
 
 def _cap_digits(code: str, limit: int | None) -> str:
@@ -310,6 +345,14 @@ def _example_text(page: Path, example: dict[str, str], key: str) -> str:
 
 def corpus(name: str, count: int = RANDOM_PROGRAMS, max_n: int = 3) -> list[Program]:
     """Return the sample, wiki examples, generated rows and random programs."""
+    fixed = fixed_corpus(name, max_n)
+    return fixed + _random_programs(
+        fixed, count, load_certification(LANGUAGES[name]).fuzz_max_digits
+    )
+
+
+def fixed_corpus(name: str, max_n: int = 3) -> list[Program]:
+    """Return the sample, wiki examples and generated rows."""
     language = LANGUAGES[name]
     programs: list[Program] = []
     sample = SAMPLES.get(name)
@@ -347,9 +390,7 @@ def corpus(name: str, count: int = RANDOM_PROGRAMS, max_n: int = 3) -> list[Prog
                                 name, bits, truth_table=table
                             )
                             programs.append((program, str(stdin)))
-    return programs + _random_programs(
-        programs, count, load_certification(language).fuzz_max_digits
-    )
+    return programs
 
 
 def differences(
@@ -434,8 +475,9 @@ def _worker(name: str, request: Path, mode: str) -> None:
     language = esolangs.Language(name)
     programs = [
         (language.from_json(source) if artifact else source, stdin)
-        for artifact, source, stdin in rows
+        for artifact, source, stdin, _ in rows
     ]
+    limits = [limit for *_, limit in rows]
     runtime = LANGUAGES[name].runtime
     module = importlib.import_module(INTERPRETERS[name])
     _preparation(module, runtime)
@@ -451,8 +493,8 @@ def _worker(name: str, request: Path, mode: str) -> None:
         fastest = min(_lap(module, work, runtime=runtime) for _ in range(5))
         print(json.dumps(sum(counts) * repeats / fastest))
         return
-    for program in programs:
-        events = trace(module, program, frozenset(views), runtime=runtime)
+    for program, limit in zip(programs, limits, strict=True):
+        events = trace(module, program, frozenset(views), runtime=runtime, limit=limit)
         memo: dict[int, object] = {}
         fields = (repr(_plain(event, memo)) for event in events)
         if mode == "detail":
@@ -463,7 +505,11 @@ def _worker(name: str, request: Path, mode: str) -> None:
                 data = field.encode("utf-8", "surrogatepass")
                 digest.update(len(data).to_bytes(8))
                 digest.update(data)
-            print(json.dumps((digest.hexdigest(), len(events), _halts(events))))
+            print(
+                json.dumps(
+                    (digest.hexdigest(), len(events), _halts(events), _capped(events))
+                )
+            )
 
 
 def _run_worker(src: Path, name: str, request: Path, mode: str) -> list[Any]:
@@ -510,11 +556,15 @@ def main(argv: list[str] | None = None) -> int:
 
     programs = corpus(name, args.random)
     language = esolangs.Language(name)
+    # The random programs come last, ``args.random`` of them; the fixed ones
+    # before them are traced to their halt, the random ones to ``LIMIT``.
+    fixed = max(0, len(programs) - args.random)
+    limits = [None] * fixed + [LIMIT] * (len(programs) - fixed)
     rows = [
-        (False, code, stdin)
+        (False, code, stdin, limit)
         if isinstance(code, str)
-        else (True, language.to_json(code), stdin)
-        for code, stdin in programs
+        else (True, language.to_json(code), stdin, limit)
+        for (code, stdin), limit in zip(programs, limits, strict=True)
     ]
     with tempfile.TemporaryDirectory() as directory:
         scratch = Path(directory)
@@ -530,9 +580,13 @@ def main(argv: list[str] | None = None) -> int:
             if first != second
         ]
         halting = sum(row[2] for row in after)
+        capped = [i for i, row in enumerate(after) if row[3]]
+        fixed_capped = sum(i < fixed for i in capped)
         print(
-            f"{name}: {len(rows)} programs ({halting} halt cleanly), "
-            f"{len(changes)} differ from {args.old}"
+            f"{name}: {len(rows)} programs ({halting} halt cleanly; "
+            f"{fixed_capped} of {fixed} fixed still running at {CEILING:,} "
+            f"steps and {len(capped) - fixed_capped} random at {LIMIT}, "
+            f"compared to that cap), {len(changes)} differ from {args.old}"
         )
         failed = bool(changes)
         if args.mutant is not None:
