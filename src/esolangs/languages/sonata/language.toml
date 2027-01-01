@@ -160,3 +160,6 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/sonata/tests/oracle_checks.py::check_raw_sonata",
 ]
+
+[balance_growth]
+open = "T**1.68 from n=12 to 14: 41 to 73 rules, the widest 871 to 2,790 (measured on the balance test's two random tables (seed 4242 + n), no balance hook, 2027-01-01). No syntax wall: a rule's sides are any length, so more, shorter rules would trade width for lines (not built)"
