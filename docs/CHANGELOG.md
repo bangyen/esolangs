@@ -50,6 +50,15 @@ Releases before 0.10.0 are described on the
   The pinned tables grow 6 or 7 chars (69 to 75 at n=2, 120 to 126 at n=4),
   constants 28 to 41 at n=3 and 77 to 92 at n=10; the packed and fraction
   routes, which win on random tables, are unchanged without ignored inputs.
+- **Whitespace programs touch no negative heap address.** The page says
+  nothing that makes a negative heap address valid, and the reference `wspace`
+  never returns from a store below 0. Ignored inputs were read into heap -1
+  (22 of 336 sampled programs); they now go to heap 0, which no power
+  reaches, and a state-machine walk reads each input into the least address
+  no move holds. The power and sum routes only shrink (all 65,536 tables at
+  n=4: 910 shorter, none longer; the 256 at n=3 total 22,439 to 22,415
+  chars). A walk whose least free address is 2 or more grows 2 or 3 chars
+  (two adjacent ones at n=8, 190 to 192); the random tables are unchanged.
 
 ## 3.0.0
 

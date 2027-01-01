@@ -49,7 +49,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-23
 construction = "esolangs.languages.whitespace.generator:whitespace_request"
-notes = "A table at most 15 states answer keeps their moves in the heap and calls one read-and-move subroutine an input. It saves 20.5% over the 12 benchmark tables and shortens three; the witness is a table it leaves alone."
+notes = "A table at most 15 states answer keeps their moves in the heap and calls one read-and-move subroutine an input. It saves 20.5% over the 12 benchmark tables and shortens three; the witness is a table it leaves alone. 2026-12-31: a walk reads into the least address no move holds, not heap -1 (wspace never returns from a negative store); where that address is 2 or more a walk grows 2-3 chars (two adjacent ones at n=8, 190 to 192); the 12 tables total 3397 at n=8 as before and 2 more at n=10 and n=12."
 
 [audits]
 trick_prototype = 2026-11-02
