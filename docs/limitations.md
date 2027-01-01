@@ -25,6 +25,17 @@ Unless a language says otherwise:
   runtime failure raises `HaltError`.
 - Character input consumes Unicode characters, including newlines. Integer
   input consumes whitespace-delimited signed decimal tokens.
+- Source read as lines (a grid's rows, a statement or rule a line) splits
+  at LF, CRLF and a lone CR, and nowhere else: a vertical tab, form feed,
+  NEL or U+2028 is an ordinary character of its line, whatever
+  `str.splitlines` says. One final terminator ends the last line rather
+  than starting an empty one, so `a\n` is one line and `a\n\n` two, unless
+  the page makes that line count: Chicken's "trailing newlines are
+  significant, as an empty line will produce a 0 opcode". One module does
+  the split (`runtime/_lines.py`). A page that defines the program as a
+  string of commands defines no lines, so a line end there is a character
+  like any other: Lorry's "any finite string consisting of the
+  characters `> < + - [ ]`".
 - Explicit frame stacks are uncapped.
 - A comment takes no step. Where a language ignores a character (a comment,
   whitespace between commands, a `{...}` block, or any character outside its

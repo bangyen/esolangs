@@ -7,6 +7,14 @@ Releases before 0.10.0 are described on the
 
 ## Unreleased
 
+- **One line-ending rule for line-structured source.** LF, CRLF and a lone
+  CR end a line, nothing else does, and one final terminator ends the last
+  line (docs/limitations.md). Until now the languages split their own way:
+  some at every `str.splitlines` break (a form feed, vertical tab, NEL or
+  U+2028 ended a line), some at LF only (a lone CR stayed in the line, a
+  CRLF line matched no form), and Pilas read `1.\n2\n` as three lines. Line
+  comments (`#`, `//`, 6-5's `C`) now also end at a lone CR. Chicken
+  keeps its page's significant trailing line.
 - **Qrain reports `eof_is_a_value` false.** Its page says of `,`: "At end
   of input, do nothing", and the interpreter has enqueued nothing there
   since rev 207315, but `describe()` still reported the old byte-0 read.
