@@ -24,6 +24,10 @@ def plain(table: str) -> str:
 
 ROUTES: dict[str, tuple[str, object]] = {
     "constants": ("constant_output", None),
+    "entries pushed by name": (
+        "_PUSHES",
+        ("", {"0": "Remember zero.", "1": "Remember a joy."}),
+    ),
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "inputs read in a loop": ("stored._heard", reads),
     "words of four rows": ("PRIMES", {6: 67}),

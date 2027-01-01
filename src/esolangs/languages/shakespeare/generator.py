@@ -73,13 +73,17 @@ def shakespeare(truth_table: str) -> str:
     return min(plays, key=len)
 
 
+#: Ford is 0 and Ajax set to 1 before the inputs, so an entry is pushed by name:
+#: ``Remember you.`` and ``Remember me.`` against ``zero`` and ``a joy``.
+_PUSHES = ("Ford:You joy.", {"0": "Remember you.", "1": "Remember me."})
+
+
 def _recalled(table: str, used: list[bool]) -> str:
     """Return the play that recalls an entry a row; ``used`` marks the kept inputs."""
-    # Ford is 0 and Ajax 1 until the inputs: each pushes an entry by name.
-    nouns = {"0": "you", "1": "me"}
+    setup, pushes = _PUSHES
     return (
-        f"{_HEAD}Ford:You joy.Ajax:"
-        + "".join(f"Remember {nouns[answer]}." for answer in reversed(table))
+        f"{_HEAD}{setup}Ajax:"
+        + "".join(pushes[answer] for answer in reversed(table))
         + reads(used)
         + "Ford:You are as good as I.Scene II:a.Ajax:Recall a."
         "Am I as good as zero?If so,let us proceed to scene III."
