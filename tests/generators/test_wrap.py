@@ -169,6 +169,12 @@ def test_wrapping_only_breaks_between_tokens(name: str) -> None:
         else:
             assert wrapped.replace("\n", "") == plain.replace("\n", "")
         outputs = _run(name, wrapped), _run(name, plain)
+        if example.answer_mode != "termination":
+            # Both runs agreeing is not enough: both could fail the same way.
+            # The plain layout answers what the example's own output does.
+            assert esolangs.read_answer(name, outputs[1]) == esolangs.read_answer(
+                name, example.expected
+            ), (name, outputs[1])
         if esolangs.describe(name).answer_mode == "dump":
             # A dump is the whole state, which a layout may resize (Smallfuck
             # has a tape cell a source character); the answer must survive.
@@ -385,7 +391,11 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
             if name == "back":
                 # Its contract is the head's cell; the others are scratch.
                 assert _back_cells(expected) <= {"0", "1"}
-            if not termination:
+            if termination:
+                # A halt answers 0 and a proven loop 1 (docs/usage.md).
+                wanted = "halts" if table[combo] == "0" else "diverges (cycle proven)"
+                assert expected == wanted, (name, label, bits, expected)
+            else:
                 answer = esolangs.read_answer(language.name, expected)
                 assert answer == table[combo], (name, label, bits, expected)
             if dump:
