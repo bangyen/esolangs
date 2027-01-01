@@ -73,7 +73,6 @@ DUMPS_ON_THE_POST_HALT_STEP = frozenset(
         "Minsky Swap",
         "Smallfuck",
         "Bitdeque",
-        "Bitwise Cyclic Tag",
         "LaserFuck",
         "Back",
         "Stisp",

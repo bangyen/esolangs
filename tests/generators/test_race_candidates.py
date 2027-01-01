@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 import esolangs
-from esolangs import GeneratorCapError
+from esolangs import ExecutionLimits, GeneratorCapError
 from esolangs.registry import LANGUAGES
 from tests.support.race_force import Site, corpus, forced, hooked, race_outcomes, spread
 from tests.support.witness_tables import (
@@ -67,6 +67,17 @@ _KEYED_ROWS = 4
 _SECONDS, _LEAST_ROWS = 5, 4
 
 
+#: A termination answer without a step cap is decided in an isolated worker,
+#: ~0.15 s a row: Bitwise Cyclic Tag's 142 forced block plans passed the weekly
+#: band's 30 minutes (2027-01-01).  Capped, it is decided in process, ~0.0005 s
+#: a row, and a run the cap leaves undecided raises ExecutionCapError.
+_TERMINATION_LIMITS = ExecutionLimits(max_steps=10**7)
+
+
+def _terminates(name: str) -> bool:
+    return esolangs.describe(name).answer_mode == "termination"
+
+
 def _generators() -> list[str]:
     return sorted(name for name, lang in LANGUAGES.items() if lang.backend)
 
@@ -105,14 +116,16 @@ def _wrong_row(
     artifact = esolangs.generate(name, table, **options)
     rows: Sequence[int] = range(len(table)) if n <= 6 else boundary_rows(table, rng)
     rows = rng.sample(rows, min(len(rows), most or len(rows)))
+    limits = _TERMINATION_LIMITS if _terminates(name) else None
     start = perf_counter()
     for done, row in enumerate(rows):
         if done >= _LEAST_ROWS and perf_counter() - start > _SECONDS:
             break
-        # No step limit: one routes every row through the stepping controller,
-        # ~450x the native runner on brainfuck's table walk (~200k steps a row
-        # at n = 6).  A candidate that never halts fails at the band's ceiling.
-        if artifact.evaluate(row_bits(row, n)).answer != table[row]:
+        # No step limit on a printed answer: one routes every row through the
+        # stepping controller, ~450x the native runner on brainfuck's table
+        # walk (~200k steps a row at n = 6).  A candidate that never halts
+        # fails at the band's ceiling.
+        if artifact.evaluate(row_bits(row, n), limits=limits).answer != table[row]:
             return row
     return None
 

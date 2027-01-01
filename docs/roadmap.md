@@ -58,7 +58,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | im a queue | 4.8 / 4.6 / 4.6 | | |
 | Emblema | 5.0 / 3.7 / 3.3 | | |
 | B-tapemark | 14.1 / 9.1 / 7.4 | | |
-| Bitwise Cyclic Tag | 4.3 / 4.2 / 4.1 | | |
+| Bitwise Cyclic Tag | 4.7 / 4.4 / 4.2 | | termination mode since 2027-01-01 |
 | 67tag | 4.1 / 3.5 / 3.3 | | |
 | Container | 4.3 / 3.2 / 2.8 | | |
 | Turing Code | 4.3 / 3.6 / 2.9 | | |

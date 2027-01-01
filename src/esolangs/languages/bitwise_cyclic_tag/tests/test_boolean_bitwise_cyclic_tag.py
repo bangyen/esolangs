@@ -5,14 +5,15 @@ import random
 import pytest
 
 import esolangs
+from esolangs import vm
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
+from esolangs.generation.projection import essential_inputs, read_at, signed_sum
 from esolangs.languages.bitwise_cyclic_tag import generator as boolean
 from esolangs.languages.bitwise_cyclic_tag.descriptor import PAIR as BCT_PAIR
 from esolangs.languages.bitwise_cyclic_tag.interpreter import _Machine
 from esolangs.languages.bitwise_cyclic_tag.interpreter import (
     _Machine as BctMachine,
 )
-from esolangs.languages.bitwise_cyclic_tag.interpreter import run as run_bct
 from esolangs.runtime.io import ScriptedIO
 from tests.generators.reader_support import _TABLES
 from tests.support.evaluation import _evaluate
@@ -27,15 +28,13 @@ def _bct_program(table: str, row: int) -> str:
 
 
 def _bct_answer(table: str, row: int) -> str:
-    """Return the bit the generated BCT program's last deletion consumed."""
-    io = ScriptedIO("")
-    run_bct(_bct_program(table, row), io)
-    return io.getvalue()
+    """Return ``0`` if the generated program halts, ``1`` if it repeats a state."""
+    machine = vm.make_vm("Bitwise Cyclic Tag", _bct_program(table, row))
+    return "0" if vm.run_until_halt_or_cycle(machine, limit=10**6) else "1"
 
 
 def test_bitwise_cyclic_tag_answers_every_row(monkeypatch) -> None:
-    """Every program's last deletion is its table's bit, and a 1 answer must
-    not run on into the rows below it (no cascade)."""
+    """Every program halts on its table's 0s and repeats a state on its 1s."""
     for table in _TABLES:
         n = len(table).bit_length() - 1
         for row in range(2**n):
@@ -55,6 +54,47 @@ def test_bitwise_cyclic_tag_answers_every_row(monkeypatch) -> None:
 
 
 @pytest.mark.medium
+def test_every_route_answers_sampled_rows_and_a_planted_row_fails() -> None:
+    """Every row through n=6 and 64 sampled rows at n=9 and 11 of random, sparse
+    and dense tables, each route forced; a flipped row's program is caught."""
+    rng = random.Random(1847)
+    for n, count in ((4, 3), (6, 2), (9, 1), (11, 1)):
+        for density in (0.5, 1 / 64, 0.9):
+            for _ in range(count):
+                table = "".join("01"[rng.random() < density] for _ in range(1 << n))
+                if len(set(table)) == 1:
+                    continue
+                used = essential_inputs(table, n)
+                read = read_at(table, used, n)
+                layouts = [boolean._layout(table), boolean._blocks(n, used, read)]
+                if (shared := signed_sum(read, len(used), negative=False)) is not None:
+                    weights, outputs = shared.weights, shared.outputs
+                    layouts.append(boolean._summed(n, used, weights, outputs))
+                    layouts.append(boolean._wrapped(n, used, weights, outputs))
+                rows = range(1 << n) if n < 9 else rng.sample(range(1 << n), 64)
+                for layout in filter(None, layouts):
+                    for row in rows:
+                        bits = _bits(row, n)
+                        code = fill_runs(
+                            layout.source, TEMPLATE_CHAR, [BCT_PAIR] * n, bits
+                        )
+                        machine = vm.make_vm("Bitwise Cyclic Tag", code)
+                        halts = vm.run_until_halt_or_cycle(machine, limit=10**6)
+                        assert halts == (table[row] == "0"), (table, row)
+    table = format(random.Random(3).getrandbits(64), "064b")
+    for row in (0, 17, 63):
+        flipped = table[:row] + "10"[int(table[row])] + table[row + 1 :]
+        program = fill_runs(
+            boolean.bitwise_cyclic_tag(flipped),
+            TEMPLATE_CHAR,
+            [BCT_PAIR] * 6,
+            _bits(row, 6),
+        )
+        machine = vm.make_vm("Bitwise Cyclic Tag", program)
+        assert vm.run_until_halt_or_cycle(machine, limit=10**6) != (table[row] == "0")
+
+
+@pytest.mark.medium
 def _rigid(n: int) -> str:
     """Random 0's table: at n = 2, 3, 4, 6, 8 no two inputs interchange.
 
@@ -70,10 +110,12 @@ def test_bitwise_cyclic_tag_spells_the_table_at_a_fixed_rate() -> None:
     for n in (1, 2, 3, 4, 5, 6, 8):
         rows = 2**n
         d = 1 << (n - 1) // 2
-        # Two characters a row, and no block pads: at most 8D + 4B besides.
-        blocks = 2 * rows + 8 * d + 4 * (rows // d) + 2 * n + 8
+        # Two characters a row, and no block pads: 8D + 15B besides, the
+        # fires' zeros, lane and hop included.
+        blocks = 2 * rows + 8 * d + 15 * (rows // d) + 2 * n + 8
         table = _rigid(n)
-        summed = 3 * rows + 2 * table.count("0") + 2 * n + 3
+        # The hops total one lap of productions.
+        summed = 5 * rows + 4 * n + 5
         size = len(boolean.bitwise_cyclic_tag(table))
         if 3 <= n <= 5:
             # Shared weights beat both.
@@ -83,55 +125,34 @@ def test_bitwise_cyclic_tag_spells_the_table_at_a_fixed_rate() -> None:
         assert len(boolean.bitwise_cyclic_tag("0" * rows)) < size
 
 
-def test_bitwise_cyclic_tag_walks_forward_in_a_fixed_number_of_steps() -> None:
-    """Linear in the table, wrapping only to eat a 0 answer.
-
-    Below three inputs a run ends on its row; the blocks end a delay after it.
-    """
+def test_bitwise_cyclic_tag_decides_in_a_fixed_number_of_steps() -> None:
+    """Linear in the table: a halt or a first repeat within two laps."""
     for n in (1, 2, 6):
         table = _rigid(n)
-        rows, counts = 2**n, []
-        for row in range(rows):
+        size = len(boolean.bitwise_cyclic_tag(table))
+        for row in range(2**n):
             machine = BctMachine(_bct_program(table, row), ScriptedIO(""))
-            previous, steps = -1, 0
-            while not machine.halted:
-                # A 0 answer left in the queue is eaten by the first delete
-                # after the wrap; a 1 never survives its cell.
-                assert machine.head > previous or machine.live == "0", (n, row)
-                previous = machine.head
+            seen, steps = set(), 0
+            while not machine.halted and machine.snapshot() not in seen:
+                seen.add(machine.snapshot())
                 machine.step()
                 steps += 1
-            counts.append(steps)
-        if n < 3:
-            assert max(counts) <= 2 * rows + n + 4, (n, counts)
-            assert counts == sorted(counts), (n, counts)
-        else:
-            # One pass: no command runs twice.
-            assert max(counts) < len(boolean.bitwise_cyclic_tag(table)), counts
+            assert machine.halted == (table[row] == "0"), (n, row)
+            assert steps < 2 * size, (n, row, steps)
 
 
 @pytest.mark.parametrize("n", [1, 3, 8])
 @pytest.mark.parametrize("bit", ["0", "1"])
-def test_constant_deletes_inputs_and_literal_answer(n, bit) -> None:
+def test_constant_deletes_inputs_or_keeps_its_ones(n, bit) -> None:
     if n == 1 and bit == "0":
         _check_constants()
     table = bit * (1 << n)
     template = esolangs.generate("Bitwise Cyclic Tag", table)
-    assert template.source == "0," + "$" * n + bit
-    assert len(template.source) == n + 3
+    program = "0," if bit == "0" else "110,"
+    assert template.source == program + "$" * n + bit
     for options in ({}, {"width": 1}, {"balance": True}):
         program = esolangs.generate("Bitwise Cyclic Tag", table, **options)
         assert _evaluate("Bitwise Cyclic Tag", program, inputs=n) == table
-    for row in (0, (1 << n) - 1):
-        io = ScriptedIO("")
-        machine = BctMachine(_bct_program(table, row), io)
-        for _ in range(n + 1):
-            assert not machine.halted
-            machine.step()
-        assert machine.halted
-        assert (machine.read, machine.answer, machine.program) == (n + 1, bit, "0")
-        machine.step()
-        assert io.getvalue() == bit
 
 
 def _check_constants() -> None:
@@ -149,13 +170,8 @@ def _check_constants() -> None:
                     io = ScriptedIO("7")
                     machine = _Machine(program.source, io)
                     assert machine.live == "".join(map(str, bits)) + bit
-                    for count in range(n + 1):
-                        assert machine.read == count
-                        machine.step()
-                        assert not io.getvalue()
-                    assert machine.halted
-                    assert machine.read == n + 1
-                    machine.step()
-                    assert io.getvalue() == bit
+                    halts = vm.run_until_halt_or_cycle(machine, limit=10**4)
+                    assert halts == (bit == "0")
+                    assert not io.getvalue()
                     assert io.reads == 0
                     assert io.input_char() == ord("7")

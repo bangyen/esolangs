@@ -12,8 +12,7 @@ from esolangs.runtime.io import ScriptedIO
 from tests.support import workspace_oracle as workspace
 
 _WORKSPACE = WorkspaceModel(
-    "bitwise-cyclic-tag-v2",
-    ("instruction", "live_bits", "answer", "completion_emitted", "input_cursor"),
+    "bitwise-cyclic-tag-v3", ("instruction", "live_bits", "input_cursor")
 )
 
 
@@ -32,21 +31,21 @@ def _model(source, *, cap=64):
     program, _, data = text.partition(",")
     offsets = [i for i, char in enumerate(source.split(",", 1)[0]) if char in "01"]
     number = sum((int(bit) + 1) << i for i, bit in enumerate(data))
-    head, deleted, answer, printed, output = 0, 0, None, False, ""
+    head, deleted = 0, 0
 
     def view():
         live = _word(number)
         ip = offsets[head] if program else None
-        state = head, deleted, live, answer, printed, tuple(map(int, live)), ip
-        return state, not program or not number, output, 0, 0
+        state = head, deleted, live, tuple(map(int, live)), ip
+        return state, not program or not number, "", 0, 0
 
     trace = [view()]
     for _ in range(cap):
         if not program or not number:
             break
         if program[head] == "0":
-            number, front = divmod(number - 1, 2)
-            answer, deleted = str(front), deleted + 1
+            number = (number - 1) // 2
+            deleted += 1
             head = (head + 1) % len(program)
         else:
             operand = int(program[(head + 1) % len(program)])
@@ -55,16 +54,12 @@ def _model(source, *, cap=64):
             head = (head + 2) % len(program)
         trace.append(view())
     if not program or not number:
-        for _ in range(3):
-            if not printed and answer is not None:
-                output = answer
-            printed = True
-            trace.append(view())
+        trace += [view()] * 3
     return None, trace
 
 
 def _parts(row):
-    return row[0][0], row[0][2], row[0][3], row[0][4], row[-1]
+    return row[0][0], row[0][2], row[-1]
 
 
 def _agrees(factory, source, *, cap=64):
@@ -72,7 +67,7 @@ def _agrees(factory, source, *, cap=64):
         _model(source, cap=cap),
         (factory, source, "unused λ"),
         (_WORKSPACE, _parts),
-        lambda m: (m.head, m.read, m.live, m.answer, m.printed, tuple(m.memory), m.ip),
+        lambda m: (m.head, m.read, m.live, tuple(m.memory), m.ip),
         cap=cap,
         context=source,
     )
@@ -114,15 +109,15 @@ def check_raw_bitwise_cyclic_tag():
     ]
     assert {error for error, _ in results} == {None, "syntax"}
     assert any(not trace[-1][1] for error, trace in results if error is None)
-    assert _model("110100,10")[1][-1][2] == "0"
+    assert _model("110100,10")[1][-1][1]
     live = [v[0][2] for v in _model("00111,101")[1][:7]]
     assert live == ["101", "01", "1", "11", "110", "10", "101"]
     for source, cap, bits in (
-        (",1", 64, 1),
-        ("0,1", 64, 17),
-        ("00,1", 64, 18),
-        ("0," + "0" * 80, 64, 648),
-        ("0," + "0" * 80, 80, 649),
+        (",1", 64, 0),
+        ("0,1", 64, 8),
+        ("00,1", 64, 9),
+        ("0," + "0" * 80, 64, 640),
+        ("0," + "0" * 80, 80, 640),
     ):
         trace = _model(source, cap=cap)[1]
         assert workspace.charged_bits(_WORKSPACE, map(_parts, trace)) == bits
@@ -130,10 +125,9 @@ def check_raw_bitwise_cyclic_tag():
     probe.step()
     cycle_key = probe.snapshot()
     assert probe.io.getvalue() == ""
-    probe.step()
-    assert (probe.snapshot(), probe.io.getvalue()) == (cycle_key, "1")
-    probe.step()
-    assert (probe.snapshot(), probe.io.getvalue()) == (cycle_key, "1")
+    for _ in range(2):
+        probe.step()
+        assert (probe.snapshot(), probe.io.getvalue()) == (cycle_key, "")
 
     controls = {
         "conditional": "11,0",
@@ -145,7 +139,6 @@ def check_raw_bitwise_cyclic_tag():
         "offset": " 0 ,1",
         "input": "0,1",
         "early": "0,1",
-        "repeat": "0,1",
     }
     for fault, source in controls.items():
 
@@ -162,8 +155,6 @@ def check_raw_bitwise_cyclic_tag():
             def step(self):
                 if self.halted:
                     super().step()
-                    if self.mode == "repeat":
-                        self.io.print_str(self.answer or "")
                     return
                 head = self.head
                 if self.mode == "input":
@@ -180,8 +171,7 @@ def check_raw_bitwise_cyclic_tag():
                 elif self.mode == "head":
                     self.state = (head + 1) % len(self.program), self.read
                 elif self.mode == "early" and self.halted:
-                    self.io.print_str(self.answer)
-                    self.printed = True
+                    self.io.print_str("1")
 
         with pytest.raises(AssertionError):
             _agrees(Fault, source)

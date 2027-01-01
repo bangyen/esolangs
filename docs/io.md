@@ -29,7 +29,7 @@ by `python scripts/docs/generate.py docs`.
 | BFStack | `'101'` (`char_stream`) | page input: `,` reads one Unicode character and `.` writes one. | `0` | `1` | printed | — |
 | Bifunge | `'101'` (`char_stream`) | page input: Bit I/O through big-endian byte buffers (see Decisions). | `0` | `1` | printed | — |
 | Bitdeque | setters `0` / `1` | — | `Deque: 0`<br>`Register: 0` | `Deque: 1`<br>`Register: 0` | dump (`Deque:` line) | — |
-| Bitwise Cyclic Tag | setters `0` / `1` | — | `0` | `1` | printed | — |
+| Bitwise Cyclic Tag | setters `0` / `1` | — | `halts` | `diverges` | halt/diverge | — |
 | Bleh | `'101'` (`char_stream`) | page input: `io::print` writes its arguments' bits as UTF-8, `io::debug` as `0`/`1` characters or `[]`; both return the empty bitstring. | `0` | `1` | printed | — |
 | Blindfolded Arithmetic | `'1101'` (`row_digits`) | page input: One positive decimal integer, read before the first instruction; reading at EOF raises. | `0` | `1` | printed | — |
 | Boolfuck | `'101'` (`char_stream`) | page input: Bits move least-significant first, eight to a byte ("little endian"). | `0` | `1` | printed | — |
