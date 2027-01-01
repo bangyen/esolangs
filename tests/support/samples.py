@@ -74,7 +74,6 @@ DUMPS_ON_THE_POST_HALT_STEP = frozenset(
         "Smallfuck",
         "Bitdeque",
         "Bitwise Cyclic Tag",
-        "Cyclic tag",
         "LaserFuck",
         "Back",
         "Stisp",

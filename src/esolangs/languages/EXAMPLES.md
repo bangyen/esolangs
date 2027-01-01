@@ -51,7 +51,7 @@ don't edit by hand.
 | `combientiem/combientièm.txt` | Combientièm | `0001` | `01` | embedded 01 | 'Dictionary: [("a", Comp) = "0"]\nContinuation: ""\nMode: Comp' |
 | `container/container.txt` | Container | `0001` | `01` | 01 | '0' |
 | `creativescript_v2/creativescript-v2.txt` | CreativeScript v2 | `0001` | `01` | 0 1 | '0' |
-| `cyclic_tag/cyclic-tag.txt` | Cyclic tag | `0001` | `01` | embedded 01 | '0' |
+| `cyclic_tag/cyclic-tag.txt` | Cyclic tag | `0001` | `01` | embedded 01 | (nothing) |
 | `decleq/decleq.txt` | Decleq | `0001` | `01` | 01 | '0' |
 | `egl/egl.txt` | EGL | `0001` | `01` | 01 | '0' |
 | `emblema/emblema.txt` | Emblema | `0001` | `01` | embedded 01 | 'Counter a: [0]\nCounter b: 0\nRegister r: 0' |
@@ -132,7 +132,7 @@ don't edit by hand.
 - **clockwise** -- Clockwise reads all its input bits in one go, so they go on one line -- one character per bit, not a line per bit, and not seven bits packed into a character: that packing is real but is on the output side. A line per bit, or a packed one, is read as a different row and answered wrongly
 - **combientièm** -- The page has no I/O; the whole state is printed at exit, every dictionary entry with the current definition pointer's bracketed, the continuation and the mode, and the generated programs leave that definition 0 or 1
 - **container** -- Container prints the answer; module.run returns the EXIT code.
-- **cyclic-tag** -- Inputs fill the initial queue; the final deleted bit is the answer.
+- **cyclic-tag** -- Inputs fill the initial queue; a halt means 0, a repeated state 1.
 - **emblema** -- The page has no I/O; both counters print at the halt, the current one bracketed, then the repetition number r; the generated programs leave the current counter at the answer and the other at 0
 - **fractran** -- FRACTRAN has neither input nor output: the inputs are the exponents in the starting product, and the answer is the value the run stops on -- 1 for a zero and 2 for a one
 - **globe** -- The program reads each input with ?, which "reads one byte from input", then a newline after the last, and prints the answer as '0' or '1'.

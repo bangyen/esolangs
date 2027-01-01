@@ -46,7 +46,7 @@ by `python scripts/docs/generate.py docs`.
 | Combientièm | setters `a` / `b` | Names, not digits: each node rebinds `a` and `b` to its 0 and 1 children and the input fires one; digits are the leaves' answers. ([full text](../src/esolangs/languages/combientiem/language.toml)) | `Dictionary: [("a", Comp) = "0"]`<br>`Continuation: ""`<br>`Mode: Comp` | `Dictionary: [("a", Comp) = "1"]`<br>`Continuation: ""`<br>`Mode: Comp` | dump (`Dictionary:` line) | — |
 | Container | `'101'` (`char_stream`) | page input: A read at EOF supplies zero. | `0` | `1` | printed | — |
 | CreativeScript v2 | `'1\n0\n1'` (`line_per_bit`) | page input: Whitespace-separated decimal integers; a read at EOF raises. | `0` | `1` | printed | — |
-| Cyclic tag | setters `0` / `1` | — | `0` | `1` | printed | — |
+| Cyclic tag | setters `0` / `1` | — | `halts` | `diverges` | halt/diverge | — |
 | Decleq | `'101'` (`char_stream`) | page input: `a = -2` prints `memory[b]` as a byte, `a = -1` reads one Unicode character code; both ignore `c` and fall through. | `0` | `1` | printed | — |
 | EGL | `'101'` (`char_stream`) | page input: `x` reads a character code. | `0` | `1` | printed | — |
 | Emblema | setters `!` / `+` | Commands, not digits: alphanumeric runs are labels; `!` swaps the equal registers, taking the jump, for 0, and `+` raises the index for 1. ([full text](../src/esolangs/languages/emblema/language.toml)) | `Counter a: [0]`<br>`Counter b: 0`<br>`Register r: 0` | `Counter a: [1]`<br>`Counter b: 0`<br>`Register r: 0` | dump (`Counter a:` or `Counter b:` line) | — |

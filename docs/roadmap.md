@@ -91,7 +91,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Bruijndejx | 2.3 / 2.1 / 2.0 | | |
 | Flipscript | 2.9 / 2.4 / 2.3 | | |
 | Underload | 2.9 / 2.7 / 2.7 | | |
-| Cyclic tag | 2.6 / 2.5 / 2.4 | | |
+| Cyclic tag | 3.0 / 2.6 / 2.5 | | termination mode since 2027-01-01 |
 | SendStuff | 2.8 / 2.1 / 1.8 | | |
 | Eval | 2.7 / 2.7 / 2.6 | | |
 | Unsquare | 2.3 / 2.3 / 2.2 | | |

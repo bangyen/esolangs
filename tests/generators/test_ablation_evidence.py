@@ -33,7 +33,10 @@ _PILOTS = {
     for predicate in (
         lambda lang: lang.runtime.source_kind == "raster",
         lambda lang: lang.parameterized and lang.contract.answer_mode == "output",
-        lambda lang: lang.contract.answer_mode == "termination",
+        # The languages that moved to termination since _BASELINE (2027-01-01)
+        # read no stdin; they printed there, so they cannot replay it.
+        lambda lang: lang.contract.answer_mode == "termination"
+        and lang.runtime.reads_stdin,
         lambda lang: lang.runtime.random and lang.contract.answer_mode == "output",
         lambda lang: lang.runtime.compressed_source,
     )

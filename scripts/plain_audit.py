@@ -48,7 +48,7 @@ from source_units import source_units  # noqa: E402
 import esolangs  # noqa: E402
 from esolangs.generation.grid import grid_area  # noqa: E402
 from esolangs.registry import LANGUAGES, resolve  # noqa: E402
-from esolangs.vm import make_vm  # noqa: E402
+from esolangs.vm import make_vm, run_until_halt_or_cycle  # noqa: E402
 
 #: A route is kept at this size ratio or less, on this many tables or more.
 MOST, TABLES = 0.90, 2
@@ -551,6 +551,12 @@ def answers(
                 for bit in bits:
                     slot = shipped.bindings.char * len(pair[bit])
                     program = program.replace(slot, pair[bit], 1)
+            if LANGUAGES[name].contract.answer_mode == "termination":
+                # A template that answers by halting (0) or repeating a state (1).
+                machine = make_vm(name, program)
+                halts = run_until_halt_or_cycle(machine, limit=10**7)
+                found.append("0" if halts else "1")
+                continue
         elif LANGUAGES[name].contract.answer_mode == "termination":
             result = esolangs.ProgramArtifact(program, name).evaluate(bits)
             found.append(str(result.answer))
