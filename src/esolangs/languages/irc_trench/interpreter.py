@@ -55,6 +55,7 @@ from esolangs.languages.irc_trench.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
@@ -139,7 +140,7 @@ class _Machine:
     ip_shape = "grid"
 
     def __init__(self, code: str, io: IO) -> None:
-        lines = code.splitlines()
+        lines = source_lines(code)
         width = max(map(len, lines), default=0)
         self.grid = tuple(line.ljust(width) for line in lines)
         self.size = (len(self.grid), width)

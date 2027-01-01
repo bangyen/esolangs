@@ -89,6 +89,7 @@ from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._input_retry import RejectedInput
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -488,7 +489,7 @@ def _advance(
 
 def _start(code: str) -> tuple[tuple[str, ...], _State]:
     """Split the source and find the topmost start line."""
-    lines = tuple(code.replace("\r\n", "\n").split("\n"))
+    lines = tuple(source_lines(code) or [""])
     for ind, raw in enumerate(lines):
         m = _START.fullmatch(raw.strip())
         if m:

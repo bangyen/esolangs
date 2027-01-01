@@ -51,11 +51,12 @@ Decisions:
       jump back into popped cells can run a stale value there.
     * Jump offsets count from the cell after the jump: the 99 Chickens loop
       (``push 0, push 23, sub, jump`` back to the loop head) needs it.
-    * A source line ends at ``\n``, and the text after the last ``\n`` is a
-      line even when empty: the page's "trailing newlines are significant,
-      as an empty line will produce a 0 opcode", and the original's parser.
-      So ``11 6 0`` is ``11\n6\n`` (or ``11\n6\n\n``).
-    * Words split on spaces, with ``\r`` read as a space; empty words
+    * A source line ends at LF, CRLF or a lone CR (docs/limitations.md),
+      and the text after the last one is a line even when empty: the page's
+      "trailing newlines are significant, as an empty line will produce a 0
+      opcode", and the original's parser.  So ``11 6 0`` is ``11\n6\n``
+      (or ``11\n6\n\n``).
+    * Words split on spaces; empty words
       (doubled, leading or trailing spaces) are ignored, and a tab is an
       error.
     * A falsy cell (0, ``undefined``, a hole, ``""``, ``false``, NaN)
@@ -84,6 +85,7 @@ from esolangs.languages.chicken.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import normalize_line_endings
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -240,10 +242,10 @@ def _key(value: _Value) -> int | None:
 
 def _parse(code: str) -> list[int]:
     """Return one chicken count per line."""
-    lines = code.split("\n")
+    lines = normalize_line_endings(code).split("\n")
     counts = []
     for number, line in enumerate(lines, 1):
-        words = line.replace("\r", " ").split(" ")
+        words = line.split(" ")
         if any(word not in ("chicken", "") for word in words):
             raise syntax_error(
                 f"Chicken line {number} holds something other than 'chicken'",

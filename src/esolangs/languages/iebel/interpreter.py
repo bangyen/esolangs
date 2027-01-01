@@ -54,6 +54,7 @@ from esolangs.languages.iebel.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -77,7 +78,7 @@ type _State = tuple[int, tuple[int, ...]]
 def _parse(code: str) -> tuple[_Op, ...]:
     """Read every non-blank line as ``[k:] a b c``, validating each field."""
     ops: list[_Op] = []
-    for line, text in enumerate(code.split("\n")):
+    for line, text in enumerate(source_lines(code)):
         if not text.strip():
             continue
         prefix, colon, body = text.partition(":")

@@ -105,7 +105,7 @@ def test_reads_bytes(tmp_path, monkeypatch) -> None:
     api = esolangs.Language("Pilas")
     path = tmp_path / "source.txt"
     limits = esolangs.ExecutionLimits(max_steps=8)
-    for separator in ("\n", "\r\n"):
+    for separator in ("\n", "\r\n", "\r"):
         scheduled = "  " + separator + ",."
         path.write_bytes(scheduled.encode())
         assert api.run(path, stdin="A").unwrap().output == ""
@@ -119,16 +119,23 @@ def test_reads_bytes(tmp_path, monkeypatch) -> None:
         )
         cli = run_cli("run", api.name, str(path), stdin="A")
         assert (cli.returncode, cli.stdout, cli.stderr) == (0, "", "")
+    # A lone CR ends a line as LF and CRLF do (docs/limitations.md), so
+    # each of these is three lines.
     for literal in (" \r \n,.", "  \r\r\n,."):
-        result = api.run(literal, stdin="A", limits=limits).unwrap()
-        assert (result.output, result.steps) == ("A", 4)
+        with pytest.raises(esolangs.ProgramError, match="3 lines"):
+            api.run(literal, stdin="A", limits=limits).unwrap()
 
+    # One final terminator ends the last line; a second starts a third.
     path.write_bytes((source + "\r\n").encode())
     assert api.from_file(path).source == source + "\r\n"
-    for program in (source + "\r\n", path):
+    for program in (source + "\r\n", source + "\r", path):
+        assert api.run(program, stdin="A").unwrap().output == "A"
+    path.write_bytes((source + "\r\n\r\n").encode())
+    for program in (source + "\n\n", source + "\r\n\r\n", path):
         for options in ({}, {"limits": esolangs.ExecutionLimits(max_steps=100)}):
-            with pytest.raises(esolangs.ProgramError, match="lines"):
+            with pytest.raises(esolangs.ProgramError, match="3 lines"):
                 api.run(program, stdin="A", **options).unwrap()
+    path.write_bytes((source + "\r\n").encode())
     native = api.from_file(path, normalize=True)
     assert native.source == source
     assert api.run(native, stdin="A").unwrap().output == "A"

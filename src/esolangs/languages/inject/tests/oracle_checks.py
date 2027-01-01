@@ -136,7 +136,11 @@ class _Store:
 
 
 def _model(source, stdin, cap=64):
-    lines = source.split("\n") if isinstance(source, str) else list(source)
+    lines = (
+        source.replace("\r\n", "\n").replace("\r", "\n").removesuffix("\n").split("\n")
+        if isinstance(source, str)
+        else list(source)
+    )
     try:
         spans = _labels(lines)
     except _ModelError:

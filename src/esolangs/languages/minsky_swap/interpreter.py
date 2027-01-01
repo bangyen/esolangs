@@ -42,6 +42,7 @@ from esolangs.languages.minsky_swap.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -109,7 +110,7 @@ def _parse(code: str) -> tuple[str, list[int]]:
     prog = ""
     nums: list[int] = []
 
-    lines = [line for raw in code.splitlines() if (line := raw.strip())]
+    lines = [line for raw in source_lines(code) if (line := raw.strip())]
     if lines and _RMSN_START.match(lines[0]):
         for line in lines:
             match = _RMSN.fullmatch(line)
@@ -126,7 +127,7 @@ def _parse(code: str) -> tuple[str, list[int]]:
                 prog += "~"
                 nums.append(parse_integer(match[1]) if match[1] else 1)
     else:
-        first, *rest = code.split("\n")
+        first, *rest = source_lines(code) or [""]
         prog = re.sub("[^+~*]", "", first)
         if rest:
             nums = list(map(parse_integer, _NUMBERS.findall(rest[0])))

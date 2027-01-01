@@ -28,9 +28,9 @@ Decisions:
       instructions cyclically" defines no step for an empty list.
     * Input and output are decimal text; the spec names the values, not
       their framing.
-    * "Horizontal whitespace" is space and tab; a ``\r`` passes only as part
-      of a CRLF line end, and other whitespace (vertical tab, no-break
-      space) is refused.
+    * "Horizontal whitespace" is space and tab; LF, CRLF and a lone CR end
+      a line (docs/limitations.md), and other whitespace (vertical tab,
+      no-break space) is refused.
     * Only the first input token is read (``3 4`` runs as ``3``): the page's
       program "takes one input argument".
     * The page's proof sketch gives three wrong sequences: ``a = d - a``
@@ -59,7 +59,7 @@ from esolangs.runtime.source_hints import syntax_error
 #: The register names, in the order of :attr:`_Machine.memory`.
 REGISTERS = "abcdei"
 _REGISTER_INDEX = {name: i for i, name in enumerate(REGISTERS)}
-_LINES = re.compile(r"[^;\n]+")
+_LINES = re.compile(r"[^;\r\n]+")
 _STATEMENT = re.compile(r"([a-ei])[ \t]*=[ \t]*([a-ei])[ \t]*([-+*/])[ \t]*([a-ei])")
 _EMPTY = "a Blindfolded Arithmetic program needs at least one instruction"
 #: Destination, operator, and the two source registers, as indices.
@@ -97,9 +97,6 @@ def _parse(code: str) -> tuple[tuple[_Instruction, ...], tuple[int, ...]]:
     offsets = []
     for found in _LINES.finditer(code):
         text = found.group()
-        # Keep the match's raw source offsets when removing a CRLF terminator.
-        if text.endswith("\r") and code.startswith("\n", found.end()):
-            text = text.removesuffix("\r")
         stripped = text.strip(" \t")
         if not stripped:
             continue

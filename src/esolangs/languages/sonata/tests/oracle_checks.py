@@ -16,7 +16,7 @@ _WORKSPACE = workspace.workspace_model("sonata-v1", "text stopped rendered")
 
 def _parse(source):
     rules = []
-    for line in source.split("\n"):
+    for line in source.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         if not line.strip():
             continue
         tokens = re.findall(r"[\^_][\s\S]|[\s\S]", line)

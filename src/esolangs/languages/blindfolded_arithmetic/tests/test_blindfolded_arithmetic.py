@@ -150,5 +150,7 @@ def test_ip_is_the_next_instructions_source_offset(tmp_path: Path) -> None:
         )
         cli = run_cli("run", api.name, str(path), stdin="3\n")
         assert (cli.returncode, cli.stdout, cli.stderr) == (0, "6", "")
+    # A lone CR ends a line as LF does; a vertical tab is no line end.
+    assert api.run("i=i+i\ri=i/a", stdin="3\n").unwrap().output == "6"
     with pytest.raises(ProgramError, match="not a Blindfolded Arithmetic instruction"):
-        api.run("i=i+i\ri=i/a", stdin="3\n").unwrap()
+        api.run("i=i+i\x0bi=i/a", stdin="3\n").unwrap()

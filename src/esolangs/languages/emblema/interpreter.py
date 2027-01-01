@@ -75,6 +75,7 @@ from esolangs.languages.emblema.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -99,7 +100,7 @@ type _State = tuple[int, int, tuple[int, int], int, int]
 def _parse(code: str) -> tuple[_Line, ...]:
     """Return the program's lines, labels resolved to line indexes."""
     raw: list[tuple[str, list[str], str]] = []
-    for text in code.splitlines():
+    for text in source_lines(code):
         tokens = _TOKEN.findall(text)
         if not tokens:
             continue

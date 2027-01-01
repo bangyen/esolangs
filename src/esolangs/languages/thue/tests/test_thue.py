@@ -187,11 +187,13 @@ def test_a_multi_line_state_survives_parsing() -> None:
     rules, state = _parse("a::=b\n::=\nfirst\nsecond")
     assert rules == (("a", "b"),)
     assert state == "first\nsecond"
-    source = "second\r::=~raw\rtext\r\r\n::=\r\nfirst\r\nsecond\r"
+    # LF, CRLF and a lone CR end a line, and the state's lines rejoin at LF;
+    # a form feed is a character of its line.
+    source = "second::=~raw\x0ctext\r::=\r\nfirst\rsecond\r"
     rules, state = _parse(source)
-    assert rules == (("second\r", "~raw\rtext\r"),)
-    assert state == "first\r\nsecond\r"
-    assert run_program(run, source) == "raw\rtext\r"
+    assert rules == (("second", "~raw\x0ctext"),)
+    assert state == "first\nsecond"
+    assert run_program(run, source) == "raw\x0ctext"
 
 
 @pytest.mark.parametrize(

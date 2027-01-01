@@ -125,9 +125,11 @@ def test_a_later_arrow_is_literal(tmp_path, capsys) -> None:
         assert api.run(text, stdin="a", isolated=True).unwrap().output == "b->c"
         output = call_both(["run", api.name, str(path)], capsys, stdin="a")
         assert output == ("b->c", "")
+    # LF, CRLF and a lone CR end a rule; a form feed is part of it.
     for text, expected in (
-        ("a->b->\rc\nb->other", "b->\rc"),
-        ("a->b->c\r\r\nb->other", "b->c\r"),
-        ("a->b->c\r", "b->c\r"),
+        ("a->b\rb->c->d", "c->d"),
+        ("a->b->\x0cc\nb->other", "b->\x0cc"),
+        ("a->b->c\r\r\nb->other", "b->c"),
+        ("a->b->c\r", "b->c"),
     ):
         assert api.run(text, stdin="a").unwrap().output == expected

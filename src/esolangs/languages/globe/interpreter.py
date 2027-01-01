@@ -68,6 +68,7 @@ from esolangs.languages.globe.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
@@ -168,7 +169,7 @@ def _move(result: str) -> tuple[str, str, bool]:
 
 def _parse(code: str) -> _Image:
     """Lower source to per-state rule tables over numbered names."""
-    lines = [line.strip() for line in code.splitlines()]
+    lines = [line.strip() for line in source_lines(code)]
     lines = [line for line in lines if line and not line.startswith("#")]
     header = lines[0].split(" ") if lines else []
     if len(header) != 2 or not header[0]:

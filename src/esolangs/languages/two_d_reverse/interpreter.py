@@ -63,6 +63,7 @@ from esolangs.languages.two_d_reverse.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -89,7 +90,7 @@ class _Image:
     """The padded grid, the start, and each ``;``'s jump target per heading."""
 
     def __init__(self, source: str) -> None:
-        rows = source.split("\n")
+        rows = source_lines(source) or [""]
         self.width = max(map(len, rows))
         self.height = len(rows)
         self.grid = [row.ljust(self.width) for row in rows]

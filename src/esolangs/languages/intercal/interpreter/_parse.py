@@ -10,6 +10,7 @@ from itertools import pairwise
 from typing import Any, NamedTuple
 
 from esolangs.exceptions import HaltError
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime.memory import parse_integer
 
 
@@ -525,7 +526,7 @@ def _statements(code: str) -> list[str]:
     statements: list[str] = []
     for left, right in pairwise(bounds):
         fragments: list[str] = []
-        for raw_line in code[left:right].splitlines():
+        for raw_line in source_lines(code[left:right]):
             line = raw_line.strip()
             if not line:
                 continue

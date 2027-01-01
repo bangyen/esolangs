@@ -56,6 +56,7 @@ from esolangs.languages.thue.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RandomRuntimePlan, RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._proof import BranchFailure, branch_outcomes
@@ -102,7 +103,7 @@ def _parse(code: str) -> _Program:
     The state is every line after the separator, rejoined, so a multi-line
     state survives.
     """
-    lines = code.split("\n")
+    lines = source_lines(code)
     cut = _separator(lines)
     if cut is None:
         raise syntax_error(
@@ -111,10 +112,7 @@ def _parse(code: str) -> _Program:
             ("insert a line containing only ::= between the rules and starting state"),
         )
     rules = []
-    # Each rule is LF-terminated. A preceding CR belongs to that separator;
-    # none of the initial state's characters are delimiters here.
-    rule_lines = (line.removesuffix("\r") for line in lines[:cut])
-    for line in filter(str.strip, rule_lines):
+    for line in filter(str.strip, lines[:cut]):
         head, found, tail = line.partition(_SEPARATOR)
         if not found:
             raise syntax_error(

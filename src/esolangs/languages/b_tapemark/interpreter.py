@@ -47,6 +47,7 @@ from esolangs.languages.b_tapemark.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._snapshot import SnapshotCodec
@@ -218,9 +219,7 @@ def _load(source: str) -> _State:
     cells: dict[tuple[int, int], str] = {}
     starts: list[tuple[_Point, int]] = []
     quoted = False
-    for y, line in enumerate(
-        source.replace("\r\n", "\n").replace("\r", "\n").split("\n")
-    ):
+    for y, line in enumerate(source_lines(source)):
         for x, char in enumerate(line):
             if char == '"':
                 quoted = not quoted
