@@ -46,14 +46,14 @@ archive_context = { audited = "2026-10-19" }
 [ablations.folded_decode_20261227]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 419, unit = "chars" }
+source = { value = 423, unit = "chars" }
 rows = [0, 1, 341, 682, 1023]
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.false.generator:false_request"
-notes = "Each 'c held 8 rows high bit first; every picked input was decoded by ^1& and the last three shifted the byte by products to 128 for 128&0>_. Now the byte holds row j at bit j: the picked inputs are summed by Horner on their raw bytes with one 48*(2^k-1) subtracted before O where that is shorter, and the last three build 2^j as ^47- then $*^47-* (c-47 is 1 or 2), so /1&. prints. Raced against the shifting route (ties keep it). Random tables: 0.886 at n=8 (48, all shorter), 0.954 at n=10, 0.982 at n=12, 0.996 at n=14; the 12 tables at n=8, 10, 12 0.976 (12 of 36 shorter, none longer). n=8 random 1847 122 -> 108; n=10 random 1847 328 -> 309; n=12 1,114 -> 1,104. Offsetting the pick by 1489 fails 123 of 256 rows of a random n=8 table. Script: notes/size-round-19/false/. 2026-12-31: every 'c is ASCII (0..127), and a byte from 128 up is pushed in digits: Wouter's portable interpreter reads 'c as a signed char, and 6 of 16 rows at n=4 came out wrong there. n=8 random 1847 108 -> 137, n=10 309 -> 419, n=12 1,104 -> 1,532; random tables 1.201 at n=8, 1.306 at n=10, 1.352 at n=12; the 12 tables 1.043 to 1.058. A correctness fix; no size bar applies."
+notes = "Each 'c held 8 rows high bit first; every picked input was decoded by ^1& and the last three shifted the byte by products to 128 for 128&0>_. Now the byte holds row j at bit j: the picked inputs are summed by Horner on their raw bytes with one 48*(2^k-1) subtracted before O where that is shorter, and the last three build 2^j as ^47- then $*^47-* (c-47 is 1 or 2), so /1&. prints. Raced against the shifting route (ties keep it). Random tables: 0.886 at n=8 (48, all shorter), 0.954 at n=10, 0.982 at n=12, 0.996 at n=14; the 12 tables at n=8, 10, 12 0.976 (12 of 36 shorter, none longer). n=8 random 1847 122 -> 108; n=10 random 1847 328 -> 309; n=12 1,114 -> 1,104. Offsetting the pick by 1489 fails 123 of 256 rows of a random n=8 table. Script: notes/size-round-19/false/. 2026-12-31: every 'c is ASCII (0..127), and a byte from 128 up is pushed in digits: Wouter's portable interpreter reads 'c as a signed char, and 6 of 16 rows at n=4 came out wrong there. n=8 random 1847 108 -> 137, n=10 309 -> 419, n=12 1,104 -> 1,532; random tables 1.201 at n=8, 1.306 at n=10, 1.352 at n=12; the 12 tables 1.043 to 1.058. A correctness fix; no size bar applies. 2027-01-01: 'c quotes only printable ASCII, 33 to 126, as no generated source holds a control code; a byte below 32 or 127 is digits too, two characters below 32, but a space after a number and three for 127. n=8 random 1847 137 -> 139, n=10 419 -> 423, n=12 1,532 -> 1,566; the 12 tables 1.014 at n=8, 1.012 at n=10, 1.015 at n=12 (3, 3 and 4 longer, none shorter); prime n=12 941 -> 1,053. A rule fix; no size bar applies."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -82,7 +82,7 @@ construction = "esolangs.languages.false.generator:false_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 419
+size = 423
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.false.generator:false_request"

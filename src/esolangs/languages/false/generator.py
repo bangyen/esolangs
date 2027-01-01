@@ -6,15 +6,15 @@ The plain program pushes every answer, reads the row's index and picks with
 picks one an input (:func:`_walk`; two adjacent ones: 32 chars from n=4).
 Inputs of one weight pick among one answer a sum (:func:`_weighed`; majority at
 n=12: 54 chars, 2026-12-26), and 8 rows are one ``'c``, picked by the inputs above
-them and read at one bit (:func:`_chunked`; random 1847 at n=12: 1,532 chars,
-2026-12-31).  A byte from 128 up is pushed in digits, since ``'c`` quotes ASCII
-only (:data:`_QUOTED`).  The folded decode reads the picked inputs on their raw
-bytes and divides the byte to its bit (:data:`_FOLDED`,
+them and read at one bit (:func:`_chunked`; random 1847 at n=12: 1,566 chars,
+2027-01-01).  A byte outside printable ASCII is pushed in digits, since ``'c``
+quotes that only (:data:`_QUOTED`).  The folded decode reads the picked inputs on
+their raw bytes and divides the byte to its bit (:data:`_FOLDED`,
 [ablations.folded_decode_20261227]).
 
 Size:
     O(1) for a small machine's tables, O(T) for random ones; n=10 parity:
-    28 chars, n=10 random 1847: 419 chars.
+    28 chars, n=10 random 1847: 423 chars.
 """
 
 from __future__ import annotations
@@ -120,13 +120,12 @@ _PICKED = (4, 5, 6)
 #: (2026-12-27).
 _FOLDED = True
 
-#: Codes no ``'c`` quotes: whitespace and line breaks, which layout splits on.
-_SPLIT = frozenset(code for code in range(128) if chr(code).isspace())
-
-#: Codes from here up are spelled in digits, never ``'c``: Wouter's portable
-#: interpreter reads the character as a C ``char``, negative past 127 where
-#: that is signed, and a UTF-8 source spends two bytes on it (2026-12-31).
-_QUOTED = 128
+#: The codes a ``'c`` quotes: printable ASCII but space, which layout splits
+#: on.  Past 127 Wouter's portable interpreter reads the character as a C
+#: ``char``, negative where that is signed, and a UTF-8 source spends two bytes
+#: on it (2026-12-31); below 32 and 127 are control codes, which no generated
+#: source holds (2027-01-01).  The rest are spelled in digits.
+_QUOTED = range(33, 127)
 
 
 def _chunked(rows: str, n: int, ess: list[int], *, folded: bool = False) -> str | None:
@@ -227,7 +226,7 @@ def _byte(value: int, last: int | None, before: str) -> str:
     """Push ``value``: a repeat by ``$``, else an ASCII ``'c`` or its digits."""
     if value == last:
         return "$"
-    if value < 10 or value in _SPLIT or value >= _QUOTED:
+    if value not in _QUOTED:
         return " " * before[-1:].isdigit() + str(value)
     return f"'{chr(value)}"
 
@@ -251,7 +250,7 @@ def _pushes(entries: list[int]) -> str:
         if entry == last:
             text.append("$")
             number = False
-        elif 32 < entry < 127:
+        elif entry in _QUOTED:
             text.append(f"'{chr(entry)}")
             number = False
         else:
