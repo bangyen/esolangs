@@ -34,8 +34,8 @@ Input/output:
 
 Errors:
     ProgramError: an empty program; one wider than 80 columns or taller than
-    25 rows (spaces past column 80 are dropped, not counted); a cell above
-    one byte.
+    25 rows (spaces past column 80 are dropped, not counted); a source cell
+    that is no ASCII character.
     InputExhaustedError: ``&`` or ``~`` at EOF.
     ArgumentError: an ``&`` token that is not an integer.
     HaltError: a zero divisor with no input left to read the result from; a
@@ -50,13 +50,17 @@ Decisions:
     * A pop off the empty stack yields 0, ``g`` outside the grid pushes 0,
       ``p`` outside is ignored.
     * Values are 32-bit signed, the wiki's "32-bit elements"; past that
-      aborts.  The reference's C long varies by host.  Cells are bytes,
-      0 to 255, control characters and DEL included; only the characters
-      ``str.splitlines`` breaks a row at cannot be cells.  The page says
-      "a rectangular grid of ASCII characters", but bytes win: ``g`` reads
-      a cell back as 0 to 255 either way, the generator wrote cells at 128
-      to 255 before its byte grids added controls such as ESC, and a cell
-      that is no line break survives a file round trip.
+      aborts.  The reference's C long varies by host.  Source cells are
+      ASCII, 0 to 127, control characters and DEL included: the page's
+      playfield is "a rectangular grid of ASCII characters", so a source
+      character above 127 is refused (2026-12-31; until then bytes to 255
+      were accepted, and the generator wrote cells at 128 to 255).  Only
+      the characters ``str.splitlines`` breaks a row at cannot be cells.
+      ``p`` stores its value mod 256, as the reference's byte array does:
+      the page's "character with ASCII value v" fixes no value past 127.
+      The page's Befunge-97 pseudo-quine holds curly quotes (U+2018 and
+      U+2019 around ``88``), paste damage whose one repair is the ASCII
+      ``'`` they stand for; that program is outside Befunge-93 either way.
     * Spaces past column 80 are no content: the wiki's FizzBuzz and short 99
       Bottles carry such padding.  Other content past 80x25 is refused, not
       truncated.
@@ -312,8 +316,8 @@ def _parse_grid(code: Sequence[str]) -> _Program:
             "Befunge program exceeds its 80x25 playfield",
             "keep each row at most 80 characters and the grid at most 25 rows",
         )
-    if any(ord(char) > 0xFF for row in code for char in row):
-        raise ValueError("Befunge source cells must be bytes")
+    if any(ord(char) > 0x7F for row in code for char in row):
+        raise ValueError("Befunge source cells must be ASCII")
     rows = [row.ljust(_WIDTH) for row in code]
     rows.extend(" " * _WIDTH for _ in range(_HEIGHT - len(rows)))
     return _Program(tuple(tuple(row) for row in rows))

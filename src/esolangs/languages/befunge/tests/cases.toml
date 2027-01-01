@@ -388,10 +388,10 @@ expect = "InputExhaustedError"
 claim = "~ at EOF"
 
 [[spec_triggers]]
-program = "Ā@"
+program = "\u0080@"
 stdin = ""
 expect = "ProgramError"
-claim = "a cell above one byte"
+claim = "a source cell above ASCII"
 
 [[spec_triggers]]
 program = ""

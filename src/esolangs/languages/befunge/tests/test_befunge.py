@@ -380,15 +380,12 @@ def test_string_mode_pushes_read_and_random_cells_as_characters() -> None:
     assert run_befunge('"?&~/",,,,@') == "/~&?"
 
 
-def test_only_ascii_digits_push() -> None:
-    """``²`` passes ``str.isdigit`` but is not a Befunge-93 digit: a no-op."""
-    assert run_befunge("².@") == "0 "
-
-
-def test_a_non_byte_source_cell_is_rejected() -> None:
-    """Befunge-93 playfield cells are bytes; ``Ā`` (U+0100) cannot be one."""
-    with pytest.raises(ValueError, match="bytes"):
-        run_befunge("Ā@")
+# ``²`` passes ``str.isdigit`` and was a no-op until 2026-12-31.
+@pytest.mark.parametrize("cell", ["\x80", "²", "\xff", "Ā"])
+def test_a_non_ascii_source_cell_is_rejected(cell: str) -> None:
+    """The page's playfield is "a rectangular grid of ASCII characters"."""
+    with pytest.raises(ValueError, match="ASCII"):
+        run_befunge(cell + "@")
 
 
 def test_a_value_past_32_bits_aborts_on_every_host() -> None:
@@ -411,9 +408,9 @@ def test_the_32_bit_range_is_inclusive_at_both_ends() -> None:
     assert run_befunge("99*:*:*.@") == "43046721 "
 
 
-def test_a_byte_cell_at_the_top_of_the_range_is_accepted() -> None:
-    """U+00FF is a byte: only cells above it are rejected."""
-    assert run_befunge("\xff@") == ""
+def test_an_ascii_cell_at_the_top_of_the_range_is_accepted() -> None:
+    """DEL (127) is ASCII: only cells above it are rejected."""
+    assert run_befunge("\x7f@") == ""
 
 
 def test_get_at_the_first_column_past_the_grid_reads_zero() -> None:

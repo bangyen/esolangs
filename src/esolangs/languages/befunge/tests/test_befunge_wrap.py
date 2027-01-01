@@ -23,7 +23,6 @@ from esolangs.languages.befunge.generator import (
     _min_columns,
     _packed_count,
     _plain_befunge,
-    _row_keyed,
     balance_befunge,
     befunge,
 )
@@ -74,14 +73,16 @@ def test_befunge_keeps_a_header_that_already_fits() -> None:
 def test_eighty_answers_are_one_row_and_more_are_packed() -> None:
     _check_walks()
     assert befunge(_seeded(6)).count("\n") <= 1
-    # Eight answers a byte keep n=7 on the code's row since 2026-12-28; n=8's
-    # 32 bytes moved below it when the answer became a character (2026-12-30).
+    # Cells of answers keep n=7 on the code's row since 2026-12-28, four a cell
+    # since they are ASCII (2026-12-31); n=8's moved below it when the answer
+    # became a character (2026-12-30).
     assert befunge(_seeded(7)).count("\n") == 0
     assert befunge(_seeded(8)).count("\n") == 1
     assert befunge(_seeded(10)).count("\n") > 1
-    # n=9's 64 bytes are one row below the code; the folded header it had
-    # is test_a_folded_header_leaves_no_empty_row's.
-    assert befunge(_seeded(9)).count("\n") == 1
+    # n=9's 128 cells of four answers are two rows below the code since the
+    # cells are ASCII (2026-12-31); the folded header it had is
+    # test_a_folded_header_leaves_no_empty_row's.
+    assert befunge(_seeded(9)).count("\n") == 2
 
 
 @pytest.mark.parametrize("width", [None, 1])
@@ -109,7 +110,7 @@ def test_packed_lookup_answers_every_row(inputs: int, width: int | None) -> None
     program = esolangs.generate("Befunge", table, width=width).source
     # Each cell is a byte, and none breaks a line; a requested width keeps
     # the packed cells, which control no terminal either.
-    assert max(program) <= "\xff"
+    assert max(program) <= "\x7f"
     assert len(program.splitlines()) == program.count("\n") + 1
     if width is not None:
         assert all(c.isprintable() or c in "\n\xa0\xad" for c in program)
@@ -131,7 +132,7 @@ def test_packed_lookup_controls_and_balance(inputs: int, kind: str) -> None:
         for row in range(1 << inputs)
     )
     program = esolangs.generate("Befunge", table, balance=True).source
-    assert max(program) <= "\xff"
+    assert max(program) <= "\x7f"
     assert len(program.splitlines()) <= 25
     assert max(map(len, program.splitlines())) <= 80
     for row in (0, 1, 5, 6, 479, 480, len(table) - 1):
@@ -212,9 +213,9 @@ def _shape(program: str) -> tuple[int, int, int]:
     [
         (1, 11, (7, 1, 7)),  # this seed is constant; no lookup header
         (4, 20, (34, 2, 17)),
-        (7, 1, (141, 18, 7)),  # the seven divisors in one row
-        (11, 1, (435, 22, 19)),  # the packed count's ceiling sets 19 columns
-        (13, 1, (1316, 23, 58)),  # the packed lookup's row floor
+        (7, 1, (143, 18, 7)),  # the seven divisors in one row
+        (11, 1, (474, 22, 21)),  # the packed count's ceiling sets 21 columns
+        (13, 1, (1526, 23, 66)),  # the packed lookup's row floor
     ],
 )
 def test_requested_width_builds_the_exact_grid(
@@ -230,8 +231,8 @@ def test_requested_width_builds_the_exact_grid(
         ("1" * 16, (23, 3, 7)),
         ("0010001010001001", (53, 6, 8)),
         (_seeded(6), (102, 8, 13)),
-        (_seeded(7), (112, 7, 16)),
-        (_seeded(11), (426, 15, 28)),
+        (_seeded(7), (114, 7, 16)),
+        (_seeded(11), (455, 15, 31)),
     ],
 )
 def test_balanced_grid_is_the_smallest_square(
@@ -395,10 +396,10 @@ def _drawn(inputs: int, seed: int) -> str:
 @pytest.mark.parametrize(
     ("inputs", "seed", "holds"),
     [
-        # A byte cell at ESC (27), a control character.
-        (6, 0, lambda grid: "\x1b" in grid),
+        # A byte cell at ACK (6), a control character.
+        (5, 24, lambda grid: "\x06" in grid),
         # A data row that ends in a space, which a file may lose.
-        (9, 231, lambda grid: any(row.endswith(" ") for row in grid.split("\n"))),
+        (5, 786, lambda grid: any(row.endswith(" ") for row in grid.split("\n"))),
     ],
 )
 def test_a_byte_grid_answers_alike_from_a_file_and_the_cli(
@@ -434,38 +435,13 @@ def test_the_byte_offset_skips_every_line_break() -> None:
     assert {
         code for code in range(256) if len(f"a{chr(code)}b".splitlines()) > 1
     } == _BREAKS
-    # Rows 4 and 6 make the first byte 0b1010, a line feed, so it is offset.
+    # Rows 4 and 6 make the first byte 0b1010, a line feed, and the rest are
+    # 0: the offset 139 takes them to 127 and 117, both ASCII (2026-12-31).
     table = "00001010" + "0" * 56
     grids = _byte8((1,) * 6, table)
     assert grids
     assert all(grid.split("\n") == grid.splitlines() for grid in grids)
-    assert all("1g1+&1+/" in grid or "0g1+&1+/" in grid for grid in grids)
-    assert evaluate_generated("Befunge", table) == table
-
-
-def test_a_byte_row_with_no_free_offset_has_no_lookup() -> None:
-    # Each offset 0..255 is a break or puts one in a cell of row 0's bytes.
-    words = [0, 4, 8, 12, 33, 37, 44, 65, 69, 73, 77, 98, 102, 106, 110, 150, 175]
-    words += [183, 139, 171, 179, 204, 208, 212, 216, 114, 252, 135, 142, 146]
-    words += [219, 223, 227, 248, 29, 62, 187, 21, 25, 58, 118]
-    taken = {(word - code) % 256 for word in words for code in _BREAKS}
-    assert taken | _BREAKS == set(range(256))
-    words += [0] * (128 - len(words))
-    shifts = [(low >> 2) + 2 * (low >> 1 & 1) + 4 * (low & 1) for low in range(8)]
-    table = "".join(str(word >> shift & 1) for word in words for shift in shifts)
-    assert _row_keyed((1,) * 10, table) == []
-
-
-@pytest.mark.medium
-def test_a_byte_row_keeps_its_own_offset_at_column_64() -> None:
-    table = _drawn(12, 1847)
-    (grid,) = _row_keyed((1,) * 12, table)
-    code, *rows = grid.split("\n")
-    assert '1+:"@"\\g\\' in code
-    assert code.endswith("&1+:*:*/2%68*+,@")
-    assert len(rows) == 8
-    assert {len(row) for row in rows} == {65}
-    assert not _BREAKS & {ord(row[64]) for row in rows}
+    assert all(max(grid) == "\x7f" and "u" * 7 in grid for grid in grids)
     assert evaluate_generated("Befunge", table) == table
 
 

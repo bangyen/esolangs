@@ -120,7 +120,7 @@ class _Befunge:
             rows.append(line[:80])
         if not rows or not any(rows) or len(rows) > 25:
             raise ValueError
-        if any(ord(char) > 255 for row in rows for char in row):
+        if any(ord(char) > 127 for row in rows for char in row):
             raise ValueError
         self.cells = [ord(char) for row in rows for char in row.ljust(80)]
         self.cells.extend([32] * (2000 - len(self.cells)))

@@ -10,7 +10,7 @@ execution = 13
 
 [proof_status]
 labels = ["exception"]
-qualification = "a row below the code, or after it on its row, through eighty answers, then rows of eighty, an answer or seven a character; past three kept inputs eight answers a byte, the last three dividing it by 1+a, (1+b)^2 and (1+c)^4, the byte stored less an offset, one for the grid or one a row, that keeps line breaks out of the cells; where few weighted sums of the inputs decide the table, one answer a sum; a table few states answer walks their cells, a state being its cells' column; ships through thirteen inputs; the byte grid excludes some fourteen-input tables"
+qualification = "a row below the code, or after it on its row, through eighty answers, then rows of eighty, an answer or seven or six a character; past two kept inputs four answers a cell, at @ to O, the last two dividing it by 1+a and (1+b)^2; where the table's bytes fit ASCII under an offset, eight answers a byte, the last three dividing it by 1+a, (1+b)^2 and (1+c)^4; every cell ASCII and no line break; where few weighted sums of the inputs decide the table, one answer a sum; a table few states answer walks their cells, a state being its cells' column; ships through thirteen inputs; the ASCII grid excludes some fourteen-input tables"
 
 [proof_status.audit]
 totality = "Exception"
@@ -31,12 +31,12 @@ folding_constant = "the grid is a table read by row number, with no subtree to f
 "00000001" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 14 }
 "00001100" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 19 }
 "00110110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 22 }
-"0011110011110111100001000000010001110110010000001111000111000111" = { commands_by_row = { "0" = 41, "1" = 41, "32" = 41, "63" = 41 }, source_units = 49 }
+"0011110011110111100001000000010001110110010000001111000111000111" = { commands_by_row = { "0" = 37, "1" = 37, "32" = 37, "63" = 37 }, source_units = 53 }
 "0110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9 }, source_units = 14 }
 "01101001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 16 }
 "0110100110010110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16, "8" = 16, "9" = 16, "10" = 16, "11" = 16, "12" = 16, "13" = 16, "14" = 16, "15" = 16 }, source_units = 22 }
 "01101001100101101001011001101001100101100110100101101001100101101001011001101001011010011001011001101001100101101001011001101001" = { commands_by_row = { "0" = 19, "1" = 19, "64" = 19, "127" = 19 }, source_units = 28 }
-"11000101000111100100010111000111010101100101010101011000101010010010111101001111110100111111000000000010110001100001011100100101" = { commands_by_row = { "0" = 45, "1" = 45, "64" = 45, "127" = 45 }, source_units = 61 }
+"11000101000111100100010111000111010101100101010101011000101010010010111101001111110100111111000000000010110001100001011100100101" = { commands_by_row = { "0" = 41, "1" = 41, "64" = 41, "127" = 41 }, source_units = 73 }
 "1101001101101101" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 17, "5" = 17, "6" = 17, "7" = 17, "8" = 17, "9" = 17, "10" = 17, "11" = 17, "12" = 17, "13" = 17, "14" = 17, "15" = 17 }, source_units = 34 }
 "11111110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 14 }
 
@@ -60,7 +60,7 @@ archive_context = { audited = "2026-10-19" }
 kind = "replay"
 baseline_revision = "5c7f95ec81e9dbcf457576a998efb32e06d6e923"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 880, after = 612, unit = "cells" }
+source = { before = 880, after = 880, unit = "cells" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 seed = 0
@@ -68,53 +68,49 @@ band = "fast"
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.befunge.generator:befunge_request"
-notes = "A cell held six answers at printable ASCII and the default grid was 80 wide. It now holds seven, in every bit but bit 5, so each byte has a partner and one of the two is no control and no line break (U+0085 is one to str.splitlines). The seven divisors are looked up, not computed: the header is 19 characters shorter. The default took the width with the least area, of 4 to 80, until the 2026-12-28 byte grids left the narrower widths no table to win (random n=8..13, the 12 tables and the guard all 1.000) and they were retired. Area at random n=12: seven answers alone 800, width alone 798, both 690. The 2026-12-28 byte grids (eight_answers_a_byte_20261228, offset_a_row_20261228) moved it (690 -> 585)."
+notes = "A cell held six answers at printable ASCII and the default grid was 80 wide. It now holds seven, in every bit but bit 5, so each byte has a partner and one of the two is no control and no line break (U+0085 is one to str.splitlines). The seven divisors are looked up, not computed: the header is 19 characters shorter. The default took the width with the least area, of 4 to 80, until the 2026-12-28 byte grids left the narrower widths no table to win (random n=8..13, the 12 tables and the guard all 1.000) and they were retired. Area at random n=12: seven answers alone 800, width alone 798, both 690. The 2026-12-28 byte grids (eight_answers_a_byte_20261228, offset_a_row_20261228) moved it (690 -> 585). Since 2026-12-31 every cell is ASCII (the page's \"rectangular grid of ASCII characters\"): a cell holds seven answers, bits 0 to 6, under one offset mod 128 where one keeps line breaks out (random n=9: most tables, n=11: none), else six at 64 to 127, so this witness is six a cell again, 880 cells as the baseline. Switched off alone: random 0.809, 12 tables 0.964, 5 shorter."
 
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 90, unit = "cells" }
+source = { value = 128, unit = "cells" }
 budget = 30
 seed = 0
 band = "fast"
 scale = 1
 audited = 2026-12-23
 construction = "esolangs.languages.befunge.generator:befunge_request"
-notes = "A table at most 15 states answer walks three cells a state: its moves on 0 and 1 and its answer.  It saves 18.4% over the 12 benchmark tables and shortens three: select, 111 in a row and brackets, the last 880 -> 114 cells at n=12 (690 -> 114 since cells hold seven answers).  Since 2026-12-28 this witness takes a byte grid, 126 -> 77.  Counts and comparisons keep their weighted sums, and random tables, as this witness is, their lookup."
+notes = "A table at most 15 states answer walks three cells a state: its moves on 0 and 1 and its answer.  It saves 18.4% over the 12 benchmark tables and shortens three: select, 111 in a row and brackets, the last 880 -> 114 cells at n=12 (690 -> 114 since cells hold seven answers).  Since 2026-12-28 this witness takes a byte grid, 126 -> 77; since 2026-12-31 four answers a cell, 128 (four_answers_a_cell_20261231).  Counts and comparisons keep their weighted sums, and random tables, as this witness is, their lookup."
 
 [ablations.eight_answers_a_byte_20261228]
-kind = "replay"
-baseline_revision = "19369b216abfb793d8de6ba2c3d0959402ad3b15"
+kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 126, after = 90, unit = "cells" }
-rows = [0, 85, 170, 255]
+source = { value = 128, unit = "cells" }
 budget = 30
 seed = 0
 band = "fast"
 scale = 1
-audited = 2026-12-28
+audited = 2026-12-31
 construction = "esolangs.languages.befunge.generator:befunge_request"
-notes = "Past three kept inputs a byte holds eight answers (_byte8): the last three divide it by 1+a, (1+b)^2 and (1+c)^4 and 2% takes the bit; up to six earlier ones give the column, the rest the row. Each cell is its byte less one offset k, mod 256; k is the cheapest push in 0..255 that leaves no byte str.splitlines breaks at (LF, VT, FF, CR, 0x1c-0x1e, 0x85), so cells may be control characters or DEL. Switched off alone (full against without): random n=8 0.630, n=10 0.985, n=12 1.000, n=13 1.000; 12 tables 0.920, 14 shorter; off, a guard program at n=6 grows 2.756x. Witness off: 126. None longer on random n=5..13, the 12 tables or the guard. Control: the first two divisions swapped fail 72 of random n=8 #0's 256 rows. Prototype: notes/size-round-27/befunge/."
+notes = "Past three kept inputs a byte holds eight answers (_byte8): the last three divide it by 1+a, (1+b)^2 and (1+c)^4 and 2% takes the bit; up to six earlier ones give the column, the rest the row. Each cell is its byte less one offset k, mod 256; k is the cheapest push in 0..255 that leaves no byte str.splitlines breaks at (LF, VT, FF, CR, 0x1c-0x1e, 0x85), so cells may be control characters or DEL. Switched off alone (full against without): random n=8 0.630, n=10 0.985, n=12 1.000, n=13 1.000; 12 tables 0.920, 14 shorter; off, a guard program at n=6 grows 2.756x. Witness off: 126. None longer on random n=5..13, the 12 tables or the guard. Control: the first two divisions swapped fail 72 of random n=8 #0's 256 rows. Prototype: notes/size-round-27/befunge/. Since 2026-12-31 a cell must be ASCII, so k must leave every byte in 0..127 and no break: a table's bytes must fit half the circle, which few random ones do (random n=6 and up: almost none); the replay against 19369b216 retired, as that baseline writes cells at 128 to 255 the interpreter now refuses, and this witness takes four answers a cell (128 cells, off 128). Switched off alone (scripts/plain_audit.py, 2026-12-31): 12 tables 0.984, 3 shorter; random 1.000; steps 0.980; off, a guard program over 5% longer."
 
 [ablations.offset_a_row_20261228]
-kind = "replay"
-baseline_revision = "19369b216abfb793d8de6ba2c3d0959402ad3b15"
+kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 690, after = 612, unit = "cells" }
-rows = [0, 1365, 2730, 4095]
+source = { value = 880, unit = "cells" }
 budget = 30
 seed = 0
 band = "fast"
 scale = 1
-audited = 2026-12-28
+audited = 2026-12-31
 construction = "esolangs.languages.befunge.generator:befunge_request"
-notes = "Past nine kept inputs the byte grid keeps an offset a row (_row_keyed): the first index inputs pick the row, the next six the column, and row y's offset sits at its column 64, fetched by 1+:\"@\"\\g\\ and added after the column's \\g+, so no line break is left in a grid one offset cannot clear. Switched off alone: random n=12 0.848, n=13 0.891, n=8 and n=10 1.000; 12 tables 0.994, 2 shorter; off, a guard program at n=12 grows 1.200x. Witness off: 690. None longer. Control: the offset read from column 63 fails 1,837 of random n=12 #0's 4,096 rows."
+notes = "Retired 2026-12-31: with every cell ASCII (0..127, the page's \"rectangular grid of ASCII characters\") a row's offset must bring its 64 bytes into half the circle, which no random table's rows do. Switched off alone (scripts/plain_audit.py, 2026-12-31): 12 tables 1.000, 0 shorter; random 1.000; steps 1.000; no guard program over 5% longer: under the bar, so _row_keyed went. The witness is 880 cells, six answers a cell; the replay against 19369b216 retired, as that baseline writes cells the interpreter now refuses. Before: Past nine kept inputs the byte grid keeps an offset a row (_row_keyed): the first index inputs pick the row, the next six the column, and row y's offset sits at its column 64, fetched by 1+:\"@\"\\g\\ and added after the column's \\g+, so no line break is left in a grid one offset cannot clear. Switched off alone: random n=12 0.848, n=13 0.891, n=8 and n=10 1.000; 12 tables 0.994, 2 shorter; off, a guard program at n=12 grows 1.200x. Witness off: 690. None longer. Control: the offset read from column 63 fails 1,837 of random n=12 #0's 4,096 rows."
 
 [ablations.data_on_the_code_row_20261228]
 kind = "replay"
 baseline_revision = "19369b216abfb793d8de6ba2c3d0959402ad3b15"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 126, after = 49, unit = "cells" }
+source = { before = 126, after = 53, unit = "cells" }
 rows = [0, 21, 42, 63]
 budget = 30
 seed = 0
@@ -122,7 +118,19 @@ band = "fast"
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.befunge.generator:befunge_request"
-notes = "Data that fits the code's row follows it (_inlined), at the least column the code's own push of it reaches, the gap after @ never run: the plain lookup's answers and a byte grid with no row bits. Switched off alone: random n=8 0.934, n=10 to n=13 1.000; 12 tables 0.988, 7 shorter; off, a guard program at n=7 grows 1.489x, rule (c). Witness off: 66. None longer. Control: the data fetched one column right fails 66 of a guard n=7 table's 128 rows."
+notes = "Data that fits the code's row follows it (_inlined), at the least column the code's own push of it reaches, the gap after @ never run: the plain lookup's answers and a byte grid with no row bits. Switched off alone: random n=8 0.934, n=10 to n=13 1.000; 12 tables 0.988, 7 shorter; off, a guard program at n=7 grows 1.489x, rule (c). Witness off: 66. None longer. Control: the data fetched one column right fails 66 of a guard n=7 table's 128 rows. Since 2026-12-31 the witness's 16 cells of four answers follow the code, 53 (four_answers_a_cell_20261231)."
+
+[ablations.four_answers_a_cell_20261231]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 320, unit = "cells" }
+budget = 30
+seed = 0
+band = "fast"
+scale = 1
+audited = 2026-12-31
+construction = "esolangs.languages.befunge.generator:befunge_request"
+notes = "The page's playfield is \"a rectangular grid of ASCII characters\", and seven bits hold no eight answers, so past two kept inputs a cell holds four (_nibbles): the last two divide it by 1+a and (1+b)^2 and 2% takes the bit; up to six earlier ones give the column, the rest the row, or the cells follow the code on its row. Bit 6 is set, so every cell is @ to O, with no offset and no line break. It replaced eight answers a byte, whose cells ran to 255, on random tables. Switched off alone (scripts/plain_audit.py, 2026-12-31): random 0.800, 12 tables 0.965, 4 shorter. Witness off: 400 (six a cell packed); random 1847 n=6 53 (off 126), n=8 128 (160), n=12 880 (880, six a cell wins). Against the byte grids' cells to 255 (2026-12-28 to 12-31), chars: random n=8 1.333x, n=10 1.654x, n=12 1.441x; n=13 random 1847 1,128 -> 1,551."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -152,7 +160,7 @@ construction = "esolangs.languages.befunge.generator:befunge_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 185
+size = 307
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.befunge.generator:befunge_request"
@@ -161,7 +169,7 @@ construction = "esolangs.languages.befunge.generator:befunge_request"
 arity = 13
 rule = "random"
 seed = 1847
-size = 1128
+size = 1551
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.befunge.generator:befunge_request"
