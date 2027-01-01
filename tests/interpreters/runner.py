@@ -16,13 +16,14 @@ def run_program(
     stdin: str = "",
     *,
     limit: int | None = None,
-    suppress_eof: bool = True,
+    suppress_eof: bool = False,
     **run_kwargs: Any,
 ) -> str:
     """Run ``code`` through ``run`` and return everything it printed.
 
-    Exhausted input ends the run quietly; ``suppress_eof=False`` (or
-    :func:`native_runner`) lets a test assert the ``EOFError``.
+    A read past the end of ``stdin`` raises ``EOFError``, so an interpreter
+    that over-reads after printing the right output fails; a test where
+    exhausted input is the halt passes ``suppress_eof=True``.
     """
     io = ScriptedIO(stdin)
     kwargs = dict(run_kwargs) if limit is None else {"limit": limit, **run_kwargs}
