@@ -218,3 +218,16 @@ class TestContract(SnapshotContract, StateViewContract):
     # `memory` (the containers' values) is what the tick moves.
     state_views: ClassVar[tuple[str, ...]] = ("ip", "memory")
     viewing_program: ClassVar[list[str]] = ["A=0:", "+1 A>=0"]
+
+
+def test_a_later_header_drops_the_earlier_rules() -> None:
+    """A repeated header replaces value and rules: the first ``+5`` never runs."""
+    # Kept, the first A's +5 reached A>=5 and EXIT halted on the second tick.
+    capped = execute(
+        "Container",
+        "A:\n+5 A>=0\nA:\nEXIT:\n+1 A>=5",
+        limits=ExecutionLimits(max_steps=50),
+    )
+    assert capped.status != "completed"
+    # Kept, the dropped rule's unknown container Z was still evaluated.
+    assert execute("Container", "A:\n1 Z>=0\nA:\nEXIT:\n1 A>=0").status == "completed"

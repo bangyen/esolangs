@@ -27,6 +27,8 @@ Decisions:
       computed value for that tick.
     * A later header of a name replaces the earlier one, value and rules.
     * Spaces are part of names, and a line holding ``:`` is a header.
+    * A rule line is two words, an amount and a condition, as every example
+      writes one; ``+0 A>= 2`` is rejected.
 """
 
 from __future__ import annotations
@@ -162,14 +164,17 @@ def _parse(code: list[str]) -> tuple[list[Con], _Vars]:
         if ":" in line:
             line = line[:-1]
             if "=" in line:
-                x, y = line.split("=")
-                start[x] = parse_integer(y)
-                if start[x] < 0:
+                name, y = line.split("=")
+                start[name] = parse_integer(y)
+                if start[name] < 0:
                     raise ValueError("initial container value must be nonnegative")
-                containers.append(Con(x))
             else:
-                start[line] = 0
-                containers.append(Con(line))
+                name = line
+                start[name] = 0
+            # A later header replaces the earlier one, rules too (Decisions):
+            # kept, both rule sets ran every tick.
+            containers = [c for c in containers if c.name != name]
+            containers.append(Con(name))
         elif line:
             if not containers:
                 raise syntax_error(
