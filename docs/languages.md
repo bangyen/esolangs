@@ -110,7 +110,6 @@ Languages that operate on a tape (similar to Turing machines).
 Languages that use registers to store and manipulate data.
 
 - [Blindfolded Arithmetic](https://esolangs.org/wiki/Blindfolded_Arithmetic) ([code](../src/esolangs/languages/blindfolded_arithmetic/interpreter.py))
-- [Collatz Multiverse](https://esolangs.org/wiki/Collatz_Multiverse) ([code](../src/esolangs/languages/collatz_multiverse/interpreter.py))
 - [CreativeScript v2](https://esolangs.org/wiki/CreativeScript_v2) ([code](../src/esolangs/languages/creativescript_v2/interpreter.py))
 - [Decleq](https://esolangs.org/wiki/Decleq) ([code](../src/esolangs/languages/decleq/interpreter.py))
 - [Emblema](https://esolangs.org/wiki/Emblema) ([code](../src/esolangs/languages/emblema/interpreter.py))

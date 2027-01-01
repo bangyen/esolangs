@@ -21,7 +21,7 @@ ROUTES = {
     "weighted sums": ("_summed", None),
     "state walk": ("_walked", None),
     "packed cells": ("_packed_befunge", ...),
+    "four answers a cell": ("_nibbles", []),
     "eight answers a byte": ("_byte8", []),
-    "an offset a row": ("_row_keyed", []),
     "data on the code row": ("_inlined", None),
 }

@@ -37,8 +37,10 @@ Decisions:
       could be in ``c``": writing ``-1`` moves the pointer and a result
       above zero then advances three from there.
     * A store to ``-2`` is dropped: the page gives the input port no
-      write.  The read still consumes a character, so ``-2 0 0`` skips one;
-      the generator's constant programs open with it.
+      write.  The read still consumes a character, so ``-2 0 0`` skips one.
+      No generated program stores to ``-2``, prints with a ``-3``
+      instruction whose branch matters, or runs off the end of memory:
+      they answer under every reading of these, which the tests run.
     * ``-3`` prints ``chr(value & 0xFF)``, ``-2`` reads a character's code
       point (the page: "next byte"), and reading ``-1`` gives the running
       instruction's address; the page says only "outputs value" and "IP".

@@ -5,6 +5,184 @@ public API; see [the compatibility policy](usage.md#compatibility).
 Releases before 0.10.0 are described on the
 [GitHub releases page](https://github.com/bangyen/esolangs/releases).
 
+## Unreleased
+
+- **Chicken follows the original interpreter's pad and last line.** The
+  original (torso.me `chicken.js`, 2013) leaves its stack pointer on a
+  never-written cell, so the first stack top is `undefined`, not 0:
+  `chicken chicken` prints NaN. Any falsy cell exits. A closing newline adds a
+  blank line, as the page says ("trailing newlines are significant"). Under
+  the original, constant programs printed `undefined` or NaN, and the scanned
+  route (random tables from n=11) printed -28. Constants are now a jump that
+  pops the pad (65 and 73 chars, were 1 and 24), and the scanned route is 32
+  chars longer (n=12 random 18,594 to 18,626). Other programs are unchanged.
+- **Subleq programs stop on a negative jump.** The page's stop is "jumping
+  to this address (or any other negative address)"; constant programs and
+  summed cascades printed and then ran off the end of memory, which the
+  common implementations read as zeros and start again at cell 0. Each now
+  ends its print with `0 0 -1`, 7 chars more.
+- **Underload refuses bare whitespace.** The page says anything whose
+  behaviour it does not give "is an error", and its examples break lines
+  inside a dropped string. Whitespace outside parentheses is now a
+  `HaltError`, and wrapped and balanced programs break lines as `(`, newline,
+  `)!`; default programs are unchanged.
+- **Eval programs start with `` `?~~ ``.** The page never says which stack a
+  run starts on; the prefix moves to the left stack from either, so answers
+  no longer depend on that choice.
+- **Lorry and moar cheese :3 refuse the whitespace their pages exclude.**
+  Lorry's page: "A valid lorry program is any finite string consisting of the
+  characters > < + - [ ]"; moar cheese :3's: "The program is a space-separated
+  list of instructions". Whitespace in Lorry, and a newline, tab or carriage
+  return in moar cheese :3, is now a `ProgramError`, so neither wraps:
+  `width=` and `balance=True` return the default one-line program.
+- **Smallfuck reads its input.** The page assumes input is "encoded in the
+  initial state of the data storage", so stdin's `0`s and `1`s now set the
+  first tape cells, and generated programs read them there instead of being
+  templates with `x`/`*` setters. The tape has one cell a command (`*<>[]`),
+  not a cell a source character: a comment is no longer a cell. Programs grow
+  1.6x on random tables at n=8 and 1.2x at n=12.
+- **S\*bleq programs answer under every reading of the page.** The page
+  leaves open what a `-3` instruction does besides printing, what a store to
+  `-2` does, and names no stop. Each print's jump target now holds a negative
+  number, as does the stop after it, so the run stops on the Subleq page's
+  negative jump whether or not the print branches; ignored inputs come off a
+  cell, not by a store to `-2`; no program runs off the end of memory.
+  The pinned tables grow 6 or 7 chars (69 to 75 at n=2, 120 to 126 at n=4),
+  constants 28 to 41 at n=3 and 77 to 92 at n=10; the packed and fraction
+  routes, which win on random tables, are unchanged without ignored inputs.
+- **Whitespace programs touch no negative heap address.** The page says
+  nothing that makes a negative heap address valid, and the reference `wspace`
+  never returns from a store below 0. Ignored inputs were read into heap -1
+  (22 of 336 sampled programs); they now go to heap 0, which no power
+  reaches, and a state-machine walk reads each input into the least address
+  no move holds. The power and sum routes only shrink (all 65,536 tables at
+  n=4: 910 shorter, none longer; the 256 at n=3 total 22,439 to 22,415
+  chars). A walk whose least free address is 2 or more grows 2 or 3 chars
+  (two adjacent ones at n=8, 190 to 192); the random tables are unchanged.
+
+## 3.0.0
+
+- **Removed languages.** Curation now refuses a language that is a superset,
+  subset or translation of a fame member, or whose semantics are conventional
+  or inherited from the page it cites, or that
+  rests on readings its page leaves open: `Algebraic Programming Language`,
+  `Dimensional`, `Fargo`, `kxgxyo`, `Nybbleist`, `Painfuck`, `Q-BAL`,
+  `Super SNUSP`, `Yayimhere-like esolang II` and `ZTOALC L` leave (110 to 102
+  with the two additions below).
+- **One final output per answer.** Every program of a language ends on the
+  same final output for the same answer, across every table and every n; the
+  two outputs have one width. Where a dump must grow with n (proved per
+  language in `[answer_shape]`), it is fixed per n and blank but for the
+  answer, as the recorded template states: `A Painter Ant`, `Back`, `Lorry`
+  and `Smallfuck`. Programs clean up before halting to reach it: `Back`,
+  `Bitdeque`, `Combientièm`, `!dragon!eater!67!loves!eating!children!`,
+  `Emblema`, `Markont`, `Retrograde`, `Vertical bar` and `2D-Reverse`.
+  `Minsky Swap`, `Smallfuck` and `!dragon!…` programs halt with the pointer on
+  the answer. `Vines` programs end on one 98-cell memory, all 0 but the
+  answer in its last cell.
+- **Readable dumps.** The halt dump prints the whole final state as
+  `<Label>: <value>` lines, the cell under a pointer bracketed and an instruction
+  pointer printed, in `A Painter
+  Ant` (`Grid:`), `Back`, `Retrograde`, `Smallfuck` and `Vertical bar`
+  (`Tape:`), `Backstroke` (`Instructions:`), `Bitdeque` (`Deque:`),
+  `Combientièm` (`Dictionary:`), `!dragon!…` (`Queue:`), `Emblema`
+  (`Counter a:`/`Counter b:`), `Markont` (`Book:`, `Price <symbol>:`),
+  `Minsky Swap` (`Register 1:`/`Register 2:`), `REFRACTRAN` (`Registers:` as
+  `p^k`), `Vines` (`Memory:`) and `2D-Reverse` (`Memory 1:`/`Memory 2:`).
+- **Answer values.** Both answers have one width, the shortest the output
+  can print, closest to `0`/`1`: `Turing Code` and `Caballo` `[1]`/`[2]` (were
+  `[]`/`[1]`), `INTERCAL` `I`/`V` (were `_`/`I`), `Vines` `0`/`1` (was
+  `0`/`F`), `A Painter Ant` `0`/`1` (were `o`/`@`), `Backstroke` `[(0) 1]`/`[0
+  (1)]` with one pattern, `!dragon!…` `[`/`]`. `REFRACTRAN`'s answer is register 2 itself, 0
+  for false. `Sonata`'s final string is exactly `=0` or `=1`.
+- **Setters.** One character where the page allows it, no blank unless
+  forced, `0`/`1` where the page reads them: `Bitdeque`, `Turing Code`,
+  `StackFlow` and `Vines` seeds `0`/`1`, `Trill Gag` `0`/`2`, `Emblema` `!`/`+` (were `!!`/`++`), `Eval`
+  `0`/`` ` `` (were `0=`/`` `= ``),
+  `Minsky Swap` `*`/`+` (were `**`/`++`; RMSN `decnz(5);`/`decnz(6);`),
+  `Underload` `!`/`*` at every width (were `(~~)`/`(~!)` from width 5),
+  `Retrograde` `\`/`/` (were `\`/`*`), `Backstroke` `(0) 1`/`1 (0)`.
+- **Input through the page.** Where the page defines input, programs read
+  it in the page's notation for 0 and 1, and a page with one read takes the
+  digits behind a leading `1`: `INTERCAL` reads `WRITE IN`, a line `ZERO` or
+  `ONE` an input (was a `#0`/`#1` template); `Blindfolded Arithmetic` reads
+  one number, `1` then the bits (`row_digits`, was `row_number`).
+- **`Globe` reads its input** with `?`, one `0`/`1` line an input
+  (`encode_inputs`), instead of a template: `generate` returns a runnable
+  program, and `describe()` reports `reads_input`.
+- **Interpreter changes.** `Markont` numbers are ASCII digit runs. `Malbolge`
+  reduces input mod 59049 and skips C `isspace` whitespace. `Minsky Swap`
+  is read as RMSN only when its first line starts with `inc(`, `swap(` or
+  `decnz(`. `Qrain`'s `,` reads one UTF-8 byte, not a code point mod 256.
+  `BFStack`'s unopened `]` falls through on a zero top. In `Circuit Diagram`
+  only a `-` in a line's first column reads input. `BrainIf` refuses `inc`
+  and a bare `right` or `left`. A `COD` `+` in a corridor sends one copy on
+  and one back. `Befunge` `/` and `%` round down. `Backstroke` refuses a
+  number with one parenthesis. A failing `Flipscript` guard hides the line's
+  other modifiers. `StackFlow` reads `pop 0` as stack 0, not a halt.
+- **Output and input framing.** A printed answer has nothing around it
+  (`Befunge`, `StackFlow`, `Inject`, `INTERCAL` drop a space or newline), and
+  a dump ends without a newline (17 languages). Inputs on stdin are separated,
+  not terminated: `'1\n0\n1'`, `'101'` (`Tubes` was `01`-terminated; `Globe`
+  takes `'101\n'`).
+- **`SLOW ACV MAMMALIAN`.** `LEAPFROG` runs the instruction it names, as the
+  page says ("jump to the (x - first value in array)th instruction"), not the
+  one after it. Cells wrap mod 256 and I/O mod 255.
+- **Dialect settings are removed.** `settings=`, `Language.settings()`, the
+  CLI's `--set`/`--settings` and the artifact's `settings` field go; each
+  language runs one recorded reading (`ROTfuck` backward, `B-tapemark`'s new
+  marker). Records no longer carry `settings`, and a 2.x record
+  that has the key does not load. Generated `B-tapemark` and
+  `SLOW ACV MAMMALIAN` programs answer right under every reading the page
+  leaves open.
+- **`describe()`.** `generator_shape` is `reducing` for `Caballo`,
+  `Circuit Diagram`, `!dragon!…`, `Emblema`, `Eval`, `Hot`, `Kiss`,
+  `LaserFuck`, `Monotonic Boolfuck`, `Nandypants`, `1 + i`, `Pilas`,
+  `Retrograde`, `S*bleq` and `Unsquare`; `lookup` for `Globe`; `tree` for
+  `Forbin`.
+- Add `67tag` and `Trill Gag`, each with a Boolean generator.
+- Shrink generated programs; the largest single change in each, on the
+  table it was measured on: `S*bleq` 2.8x (random `n=12`), `IRC trench` 2.0x
+  (`n=12`), `_@/"` 2.0x (`n=12`), `Very logical esolang` 1.9x (`n=12`),
+  `Forbin` 1.7x (12 tables), `Befunge` 1.6x (`n=8`), `Decleq` 1.5x (`n=10`),
+  `Taglate` 1.5x (`n=10`), `FALSE`, `Circlefuck` and `Shakespeare` 1.5x
+  (`n=8`), `Unsquare` 1.5x (`n=12`), `moar cheese :3` 1.5x (12 tables),
+  `SLOW ACV MAMMALIAN` 1.5x (`n=12`), `Hot` and `Malbolge` 1.4x (`n=14`),
+  `FRACTRAN`, `Bruijndejx`, `Subleq`, `Stisp`, `Fish`, `Pilas` and `Vines`
+  1.4x (`n=8`). By 1.1x to 1.35x: `Thue`, `Quassaunt`, `BFStack`, `LaserFuck`,
+  `1 + i`, `Line`, `Jumpless Language`, `Sonata`, `ROTfuck`, `Combientièm`,
+  `Nandypants`, `Container`, `3x`, `Qrain`, `Bifunge`, `Bleh`, `brainfuck`,
+  `Smu`, `Trml`, `Unlambda`, `Minsky Swap`, `Flipscript`, `IEBEL`, `Lorry`,
+  `StackFlow`, `EGL`, `Clockwise`, `oBrainfuck`, `Chicken`, `SendStuff`,
+  `Blindfolded Arithmetic`, `INTERCAL`, `cheeseburger`, `artppeice`,
+  `Monotonic Boolfuck`, `Turing Code`, `Boolfuck`, `Backstroke`, `Caballo`,
+  `Tubes`, `Suffolk`, `Collatz Multiverse`, `Inject`, `Bitwise Cyclic Tag`,
+  `Kiss`, `BrainIf`, `B-tapemark`, `6-5`, `Eval`, `Cyclic tag` and
+  `Underload`. Figures are per change, not compounded since 2.10.0.
+- **Some programs are longer** than in 2.10.0 (geometric mean over the 12
+  tables at `n=8`, 10 and 12). Ending on one final output per answer:
+  `Markont` 5.6x (it gives back its residue runs; pair runs recover a quarter), `A Painter Ant` 2.1x,
+  `Retrograde` 1.8x, `Vertical bar` 1.5x (area), `Back` 1.4x (area),
+  `Combientièm` 1.4x, `Smallfuck` 1.4x, `Emblema` 1.2x, `2D-Reverse` 1.2x and
+  `Bitdeque` 1.2x, these last two with narrow setters. Being correct under every
+  reading the page leaves open: `B-tapemark` 5.8x and `SLOW ACV MAMMALIAN`
+  1.4x. Reading the page's input: `Globe` 1.09x and `Blindfolded Arithmetic`
+  1.08x. One fixed memory costs `Vines` 2.9x to 4.8x against its own last
+  build (it had grown 0.78x since 2.10.0); its balanced layout now grows as
+  `T^1.82` (was `T^1.49`), still recorded open.
+- **Generator fixes.** `Vines` layouts no longer let a vine go on past the `^`
+  it feeds, which the page forbids (a seed at a `^` branches and the copy there
+  vanishes); 28 of 48 random `n=8` programs grow, at most 1.15x. `SLOW ACV MAMMALIAN` raises where its seed search had no end.
+- **Interpreter fixes.** A `Bleh` function with no patterns halts instead of
+  crashing; `LaserFuck` byte mode above U+10FFFF halts instead of reporting a
+  rejected program; `Vines` treats a box-drawing character no vine reaches as
+  a comment. A timeout while a program is read stays a timeout.
+- Faster `Markont`, `Trml`, `Thue`, `Jumpless Language`, `Circuit Diagram`
+  and `Eval` interpreters.
+- `Trill Gag` programs are smaller: a table answered by its count of 1s drops
+  its bands, and a period-18 readout holds 9 values an entry instead of 12;
+  0.68x to 0.77x on the 12 tables (`n=8` to 12, both changes together).
+
 ## 2.10.0
 
 - Add `cheeseburger`, `im a queue`, `Jumpless Language` and `Vertical bar`, and

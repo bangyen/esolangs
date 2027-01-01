@@ -61,5 +61,6 @@ LANGUAGE = LanguageDeclaration(
         "halt on the Memory: line one hex digit a cell; the answer is the "
         "last cell",
     ),
-    example=Example(expected="Memory: 0 0 0 0 F 0"),
+    # The one memory of every program: 97 cells of 0, then the answer.
+    example=Example(expected="Memory:" + " 0" * 98),
 )

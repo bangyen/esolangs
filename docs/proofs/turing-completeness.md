@@ -1,6 +1,6 @@
 # Turing completeness by two-counter machines
 
-The wiki lists Collatz Multiverse, EGL, im a queue, IRC trench, Monotonic Boolfuck,
+The wiki lists EGL, im a queue, IRC trench, Monotonic Boolfuck,
 SendStuff, Shakespeare, SLOW ACV MAMMALIAN, Vertical bar and Very logical esolang under
 "Unknown computational class" and calls Bleh's Turing completeness "suspected, but not yet proven"
 (read 2026-12-19). It also lists !dragon!eater!67!loves!eating!children!, under its
@@ -62,29 +62,6 @@ Counter `v` is the string `1^v`, and state `i` is a function `si(a, b)`.
 it fails on the empty string, the one string `[]` matches. So the counter
 picks the branch. Delaying an argument changes no value: it is made of
 literals, concatenations and matched rests, none of which loops or prints.
-
-## Collatz Multiverse
-
-Counter `v` is held as `2v + 1`. A line multiplies and adds only when its
-target is odd or zero, and this stays odd, so `a = one x + two` always adds 1 to
-the counter and `a = one x + step` with `step = -2` always takes 1 off.
-
-A test of `a` in state `i` is three lines, with `z` a variable never set:
-
-1. `none = z x + isOne[a]`. Only `isOne[1]` is set, to 1, so `none` is 1 iff
-   the counter is 0. It is always 0 or 1, so this line never halves it.
-2. `a = one x + step[none]`, where `step[0] = -2` and `step[1] = 0`.
-3. `lineNumber = z x + go[none]`, with a `go` array for each state.
-
-A jump sits on an odd line, or it would halve the line number; an unused line
-before it fixes the parity. `go` holds the line before the target, since the
-pointer then moves on. If it did not, the constants would be one higher.
-
-Constants come from `negativeOne`. An odd `n > 1` is `2m + 1` or `2m - 1` for an
-odd `m`, so doubling steps reach it through odd values only, and an even one is
-an odd one plus 1. The address constants lie in the header they help to size;
-unused lines pad it to the least length that holds them, which exists because
-a constant takes `O(log n)` lines.
 
 ## EGL
 
@@ -428,14 +405,18 @@ the pointer rests between steps.
 
 - *A step* is a column, run going down: `<?>` for a test, `<` and the bit and `>` for a
   write, `>>` or `<<` for a move.
-- *Turning.* `1?` on the spare cell turns down to left, left to up and up to right.
+- *Turning.* `1?` on the spare cell turns down to left, left to up and up to right,
+  and the `0` after each turn clears it again, so every straight run passes over a 0.
 - *A way out* turns left into a row of its own, up a lane of its own, and right along a
   row of its own to the next step's column, where `?` turns it down. A test's 1 turns
-  left at its `?`, and its 0 goes on down to a `1?`.
+  left at its `?`, steps back onto the spare cell, and its 0 goes on down to a `1?`.
+  Lanes stand two columns apart, the one between holding the row's `1`.
 - *Joining.* Below each join a `0` clears the spare cell, so a way that comes down
   from above passes the joins after it.
-- *Crossing.* Two ways cross only on blanks.
-- *Halting.* Past the last step a column of joins and blanks runs down forever and
+- *Crossing.* Two ways cross only on cells no command needs, both over a 0. The page's
+  grid has no blank cell, so each of those is a `?`, which a run over a 0 passes; the
+  start's run along row 0 is over a 1, and its cells are `1`s.
+- *Halting.* Past the last step a column of joins and fillers runs down forever and
   wraps, and the tape stays as it is.
 
 So the run repeats iff the machine halts or repeats a configuration of its own, and one
@@ -443,7 +424,9 @@ with a counter that grows each step never does. ∎
 
 [The test](../../src/esolangs/languages/vertical_bar/tests/test_vertical_bar_class.py)
 reads both stacks off the tape for eight random machines and a reversal of six bits,
-and a machine that adds to a counter forever never repeats.
+and a machine that adds to a counter forever never repeats. On a five-step machine
+the fillers are the ones the dataflow of
+[fill.py](../../src/esolangs/languages/vertical_bar/fill.py) proves do nothing.
 
 ## The other languages
 

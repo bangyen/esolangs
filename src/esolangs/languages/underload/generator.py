@@ -68,7 +68,7 @@ from esolangs.generation.projection import (
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
-from esolangs.generation.wrap import TokenWrapper
+from esolangs.generation.wrap import TokenWrapper, balance_score
 from esolangs.languages.underload.walk import walked
 
 #: The setters, one command after the frame's ``()(~!)``: ``!`` drops the
@@ -199,7 +199,31 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     head, before, after, tail = _frame(n)
     slot = (before, InputSlot(1, SETTERS), after)
     layout = layout_fragments((head, *slot * n, tail + _body(truth_table, n)))
-    return layout if width is None else _WRAPPER.wrap_template(layout, width)
+    return layout if width is None else _wrapped(layout, width)
+
+
+#: ``(`` ends a broken line and ``)!`` starts the next.
+_BREAK = 3
+
+
+def _wrapped(layout: TemplateLayout, width: int) -> TemplateLayout:
+    """Return ``layout`` folded to ``width`` columns, its breaks dropped."""
+    return _dropped(_WRAPPER.wrap_template(layout, max(width - _BREAK, 1)))
+
+
+def _dropped(layout: TemplateLayout) -> TemplateLayout:
+    """Return ``layout`` with each line break inside a string it drops.
+
+    Bare whitespace is an error, and a break inside a string that runs would
+    run it; ``(``, the break, ``)!`` pushes the break and drops it, as the
+    page's examples break their lines, and is whole wherever it is run.
+    """
+    return layout_fragments(
+        tuple(
+            part.replace("\n", "(\n)!") if isinstance(part, str) else part
+            for part in layout.fragments()
+        )
+    )
 
 
 def _frame(n: int) -> tuple[str, str, str, str]:
@@ -232,7 +256,7 @@ def underload_setters(_template: str, n: int) -> tuple[tuple[str, str], ...]:
 
 def _underload_layout_tokens(template: str) -> list[str]:
     """Ignore layout LF while retaining whole output literals as atoms."""
-    return re.findall(r"\([01]\)|[^\n]", template)
+    return re.findall(r"\([01]\)|[^\n]", template.replace("(\n)!", ""))
 
 
 def _same_layout(template: str, plain: str, _layout: object) -> bool:
@@ -247,4 +271,11 @@ def underload_request(request: GenerationRequest) -> TemplateLayout:
 
 def underload_balance_request(request: BalanceRequest) -> TemplateLayout:
     """Balance the default layout at its whole-token fit."""
-    return _WRAPPER.fit_template(request.template_source())
+    layout = request.template_source()
+    # The token fit does not see the three columns a break adds; race the
+    # widths it leaves room for, a fixed list.
+    fit = max(map(len, _WRAPPER.fit_template(layout).source.split("\n")))
+    return min(
+        (_wrapped(layout, fit + extra) for extra in range(2 * _BREAK + 2)),
+        key=lambda each: balance_score(each.source),
+    )

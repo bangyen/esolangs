@@ -38,17 +38,17 @@ def _rungs(values: list[int], index: int, into: int, *, flat: bool = False) -> s
     return add(values[0]) + rungs + drain + "]" * len(steps)
 
 
-def walk_loop(found: Machine) -> str:
+def walk_loop(found: Machine, read: str = ",>++++++[<-------->-]<") -> str:
     """Return brainfuck that runs a state machine, one pass an input.
 
     The cells are the answer, the byte, the next state, the state and a count
-    of the inputs; the pointer starts and ends on the count.  A read 1 adds
+    of the inputs; the pointer starts and ends on the count.  ``read`` leaves
+    0 or 1 in the byte, by default the byte less "0", counted off with the next
+    state's cell, and the pointer there.  A read 1 adds
     the state count to the state, and so picks the second row of moves.
     """
     _, byte, spare, state, count = range(5)
     states = len(found.answers)
-    # The byte less "0", counted off with the next state's cell.
-    read = "," + ">++++++[<-------->-]<"
     pick = f"[{_go(byte, state)}{'+' * states}{_go(state, byte)}-]"
     moves = _filled([*found.moves[0], *found.moves[1]])
     move = _rungs(moves, state, spare)

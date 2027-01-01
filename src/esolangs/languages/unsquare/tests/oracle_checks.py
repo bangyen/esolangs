@@ -63,7 +63,11 @@ def _model(code, stdin):
                 if cursor == len(stdin):
                     failure = "input"
                     continue
-                stack.append(ord(stdin[cursor]))
+                stack.append(
+                    int(stdin[cursor])
+                    if stdin[cursor] in "0123456789"
+                    else ord(stdin[cursor])
+                )
                 cursor += 1
             case ">":
                 closing = _closer(code, pc)

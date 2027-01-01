@@ -68,7 +68,7 @@ def test_inputs_past_six_walk_right_before_the_mirrors() -> None:
     table = f"{random.Random(9).getrandbits(512):0512b}"
     program = generator._mirrored(input_weights(table, 9))
     assert program is not None
-    assert program.startswith("8,")
+    assert program.startswith("9,")  # a spare column for the last read
     for row in (0, 1, 2, 129, 255, 256, 341, 511):
         io = ScriptedIO(f"{row:09b}")
         machine = _Machine(program, io)

@@ -31,4 +31,5 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
+    "pair runs": ("_pairs", ...),
 }

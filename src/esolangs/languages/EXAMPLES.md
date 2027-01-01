@@ -49,7 +49,6 @@ don't edit by hand.
 | `circuit_diagram/circuit-diagram.txt` | Circuit Diagram | `0001` | `01` | 01 | '0' |
 | `clockwise/clockwise.txt` | Clockwise | `0001` | `01` | 01 | '0' |
 | `cod/cod.txt` | COD | `0001` | `01` | 0 1 | '0' |
-| `collatz_multiverse/collatz-multiverse.txt` | Collatz Multiverse | `0001` | `01` | 0 1 | '0' |
 | `combientiem/combientièm.txt` | Combientièm | `0001` | `01` | embedded 01 | 'Dictionary: [("a", Comp) = "0"]\nContinuation: ""\nMode: Comp' |
 | `container/container.txt` | Container | `0001` | `01` | 01 | '0' |
 | `creativescript_v2/creativescript-v2.txt` | CreativeScript v2 | `0001` | `01` | 0 1 | '0' |
@@ -96,7 +95,7 @@ don't edit by hand.
 | `shakespeare/shakespeare.txt` | Shakespeare | `0001` | `01` | 0 1 | '0' |
 | `slashes/slashes.txt` | /// | `0001` | `01` | embedded 01 | '0' |
 | `slow_acv_mammalian/slow-acv-mammalian.txt` | SLOW ACV MAMMALIAN | `0001` | `01` | 01 | '0' |
-| `smallfuck/smallfuck.txt` | Smallfuck | `0001` | `01` | embedded 01 | 'Tape: [0] 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0' |
+| `smallfuck/smallfuck.txt` | Smallfuck | `0001` | `01` | 01 | 'Tape: [0] 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0' |
 | `smu/smu.txt` | Smu | `0001` | `01` | 01 | '0' |
 | `sonata/sonata.txt` | Sonata | `0001` | `01` | 01 | '=0' |
 | `stackflow/stackflow.txt` | StackFlow | `0001` | `01` | embedded 01 | '0' |
@@ -115,7 +114,7 @@ don't edit by hand.
 | `unsquare/unsquare.txt` | Unsquare | `0001` | `01` | 01 | '0' |
 | `vertical_bar/vertical-bar.txt` | Vertical bar | `0001` | `01` | embedded 01 | 'Tape: [0]\nCounter: 0 8\nDirection: right' |
 | `very_logical_esolang/very-logical-esolang.txt` | Very logical esolang | `0001` | `01` | 01 | '0' |
-| `vines/vines.txt` | Vines | `0001` | `01` | embedded 01 | 'Memory: 0 0 0 0 F 0' |
+| `vines/vines.txt` | Vines | `0001` | `01` | embedded 01 | 'Memory: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0' |
 | `whitespace/whitespace.txt` | Whitespace | `0001` | `01` | 0 1 | '0' |
 
 ## Notes
@@ -141,7 +140,7 @@ don't edit by hand.
 - **globe** -- The program reads each input with ?, which "reads one byte from input", then a newline after the last, and prints the answer as '0' or '1'.
 - **im-a-queue** -- im a queue has no I/O: each input is the bit one 1x enqueues, and the answer is the last bit removed before the halt, which the interpreter prints alone
 - **inject** -- send separates lines by newlines, so a one-line answer prints bare
-- **intercal** -- INTERCAL READ OUT prints #0$'a'$#1, 1 or 5: I for 0, V for 1
+- **intercal** -- INTERCAL READ OUT prints #0$"'a'$#1", 1 or 5: I for 0, V for 1
 - **jumpless-language** -- Characters 0/1 encode inputs; Input reads each one.
 - **laserfuck** -- the initial heading is random by spec, so the example pins the source it is drawn from: seed 0 draws heading 3
 - **lorry** -- Lorry's inputs are its initial depots 1..n and its output the final depots; the generator leaves the answer in depot 1
@@ -154,7 +153,7 @@ don't edit by hand.
 - **retrograde** -- Inputs are ordered one-instruction setters; the final tape is dumped with the current cell in brackets, and that cell is the answer; the direction of execution follows it.
 - **sendstuff** -- InputNumber reads the whole record as one decimal number
 - **slashes** -- Inputs fill the binary row index before unary selection; constant tables parse the input letters as a nonmatching rule pattern.
-- **smallfuck** -- Smallfuck defines no I/O; this implementation prints the final tape, the cell under the pointer in brackets, and the program halts with the pointer on the answer
+- **smallfuck** -- The page assumes the input is the initial tape and the output its final state: stdin's 0s and 1s set the first cells, and the program halts with the pointer on the answer
 - **smu** -- Smu reads one bit a run, low bit of each byte first, and packs its output bits into bytes the same way
 - **sonata** -- Sonata's input is its initial string and its output the final one, = and the answer
 - **stackflow** -- The page has no input; the inputs are symbols on input stacks and the answer is pushed onto the output stack, which prints it

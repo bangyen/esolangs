@@ -8,21 +8,21 @@ input `w`, in time polynomial in its length, to a program that halts iff the mac
 within a polynomial in `t` steps if the machine halts after `t`. The program may read `w` instead.
 The compilers for A Painter Ant and cheeseburger write programs that never halt, and show the halt [another way](turing-completeness.md#one-endless-pass).
 
-Of the 93 Turing complete languages 80 are efficient, and 13 are not unless two complexity classes
+Of the 92 Turing complete languages 79 are efficient, and 13 are not unless two complexity classes
 are equal.
 
 ## Efficient
 
-**Two stacks of bits are enough**, since they are a tape with a head between them. Each of these 61 has a
+**Two stacks of bits are enough**, since they are a tape with a head between them. Each of these 60 has a
 compiler for them, whose programs take polynomially many steps for each one of the machine:
 
 `///`, !dragon!eater!67!loves!eating!children!, 1 + i, 1-866-025-4037, 2D-Reverse, 3x, 6-5, `_@/"`, A Painter Ant, B-tapemark, Back, Bitdeque, bit~,
-Bleh, Blindfolded Arithmetic, Boolfuck, brainfuck, BrainIf, Bruijndejx, cheeseburger, Chicken, Circlefuck, Collatz Multiverse, Combientièm, Eval,
+Bleh, Blindfolded Arithmetic, Boolfuck, brainfuck, BrainIf, Bruijndejx, cheeseburger, Chicken, Circlefuck, Combientièm, Eval,
 FALSE, Fish, Forbin, Hot, Inject, INTERCAL, Jumpless Language, Kiss, LaserFuck, moar cheese :3, Nandypants, oBrainfuck, Piet, Pilas, Qrain, Quassaunt,
 Retrograde, ROTfuck, S*bleq, Shakespeare, Smu, Sonata, StackFlow, Stisp, Subleq, Taglate, Thue, Trml, Tubes, Turing Code, Unary, Underload, Unlambda,
 Vertical bar, Very logical esolang, Whitespace.
 
-Of these, 51 are tested with two stacks. The other 10 only spell the steps of a program that one of the 51
+Of these, 50 are tested with two stacks. The other 10 only spell the steps of a program that one of the 50
 runs, and their tests with counters check the spelling:
 
 | Tested | Same steps |
@@ -52,7 +52,7 @@ pushes the other bit.
 
 ### At a constant cost
 
-**Claim.** In 40 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
+**Claim.** In 39 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
 the machine and not on `t` or the stacks.
 
 A step is one of the interpreter's: a command, a rule applied, or in `///` a replacement. It may act on a
@@ -67,7 +67,7 @@ Three [make copies](#copies-that-are-not-shared) that cost more the longer they 
 | A stack is a number or a string, and a push or a pop is a fixed number of operations on it | 1 + i, Bleh, Blindfolded Arithmetic, Piet, Quassaunt, Shakespeare, Smu, Whitespace |
 | A rule matches the state and a top at once, and a fixed number of rules apply | `///`, Inject, Sonata, Stisp, Thue, Trml |
 | A command acts on the top, or on either end | Bitdeque, Eval, Fish, INTERCAL, Pilas, StackFlow, Underload |
-| A cell holds the place of the top | 3x, cheeseburger, Chicken, Collatz Multiverse, Jumpless Language, S\*bleq, Subleq |
+| A cell holds the place of the top | 3x, cheeseburger, Chicken, Jumpless Language, S\*bleq, Subleq |
 | Each stack has a tape of its own, and its top is under the head | Nandypants |
 | `{` and `}` put cells in and take them out, so both tops stay beside a fixed number of cells | Circlefuck |
 | One stack is the calls that are open, and a pop returns from one | FALSE |
@@ -165,7 +165,7 @@ less than `n^2`, and the theorem applies as above.
 
 So the values in the cells do not help, as it takes long to fill one. This is argued, not run.
 
-For the other 13 of the 61 it is not known. Of these:
+For the other 13 of the 60 it is not known. Of these:
 
 - A Painter Ant, Back, moar cheese :3, Retrograde, Turing Code, Vertical bar and
   !dragon!eater!67!loves!eating!children! have no input, so the theorem does not apply.

@@ -40,7 +40,7 @@ def check_raw_chicken():
     for scalar in (0, 65, 937):
         _output_case((10 + scalar, 9), "", chr(scalar))
     for condition, offset in product((0, 1), (0, 1)):
-        expected = "0" if condition and offset else "chicken"
+        expected = "undefined" if condition and offset else "chicken"
         _output_case((10 + condition, 10 + offset, 8, 1), "", expected)
     # Jump over the output arm, then jump back to it with offset -7.
     _output_case((11, 12, 8, 1, 0, 11, 10, 17, 3, 8), "", "chicken")
@@ -75,7 +75,7 @@ def _latch_witness(factory):
         "chicken-v2", ("instruction", "cells", "stopped", "input_cursor")
     )
     witness = WorkspaceWitness(model)
-    cells = ((), "", 1, 0)
+    cells = ((), "", 1, None)
     final = (4, cells, True, "chicken")
     rows = [
         (2, cells, False, ""),
@@ -93,4 +93,4 @@ def _latch_witness(factory):
             machine.step()
     witness.finish()
     assert witness.expected.written[2]
-    assert witness.measured.bits == witness.expected.bits == 62
+    assert witness.measured.bits == witness.expected.bits == 61

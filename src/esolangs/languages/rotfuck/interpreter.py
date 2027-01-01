@@ -16,7 +16,12 @@ Errors:
         error (not a clean halt), before that bracket rotates.
 
 Decisions:
-    * The page's cat ``,[`` outranks the prose's ``+`` -> ``-``: it turns backward.
+    * The cycle turns backward, ``+`` into ``]``: the page's cat ``,[`` echoes
+      only so, its ``,`` turning the ``[`` into ``.``, where forward turns it
+      into a ``]`` that fires unmatched.  "Rotated right" agrees: the list
+      shifted one place right puts ``]`` where ``+`` stood.  The prose's
+      ``+`` -> ``-`` then says where ``+`` moves in the list, not what the
+      ``+`` in the source becomes.
     * The rotation comes "after the instruction is executed", and the jump
       is part of executing it, so a bracket seeks before the rotation.
     * ``<`` at the leftmost cell grows the tape a zero cell on the left (the
@@ -24,7 +29,8 @@ Decisions:
       allowed).
     * A jump resumes at partner + 1, not on the partner, which would rotate
       once more: ``+[-.`` prints 1 then 0, not 1 then 1.  The page says only
-      "jump back to the matching ``[``".
+      "jump back to the matching ``[``", so generated programs fire no ``]``
+      and answer under either landing.
     * The tape is plain Brainfuck's, 8-bit, so ``,`` stores a code point
       mod 256 though the page prints "the Unicode character"; ``,`` at EOF
       raises; an unbalanced source runs until a partnerless bracket fires.

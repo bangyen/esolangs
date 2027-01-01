@@ -5,11 +5,13 @@ row down.  The shortest of that and four more plays ships: words of four rows
 or six on the stack (``stored.py``), and a scene for every input, or for every pair
 of two numbers' bits in step, that walks a state machine (``walk.py``).
 
-No space follows a full stop, and the cast take the shortest names.
+No space follows a full stop, and the cast take the shortest names.  Every
+sentence is one spl2c 1.2.1's grammar accepts: a constant has its article
+(``a joy``), and a value set that is not a constant follows ``as big as``.
 
 Size:
-    n=10 random 1847: 5,021 chars, n=12 random 1847: 14,360 chars.
-    O(T) characters: a word of six rows takes at most 136; n=4 parity: 564 chars.
+    n=10 random 1847: 5,204 chars, n=12 random 1847: 15,060 chars.
+    O(T) characters: a word of six rows takes at most 148; n=4 parity: 568 chars.
 """
 
 from __future__ import annotations
@@ -23,7 +25,15 @@ from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine, paired
 from esolangs.generation.projection import read_at, readings
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.shakespeare.stored import LISTEN, PRIMES, reads, stored_play
+from esolangs.languages.shakespeare.stored import (
+    DECREMENT,
+    LISTEN,
+    PRIMES,
+    noun,
+    reads,
+    stored_play,
+    you,
+)
 from esolangs.languages.shakespeare.walk import halves_play, walk_play
 from esolangs.runtime._program import Program
 
@@ -47,8 +57,7 @@ def shakespeare(truth_table: str) -> str:
     """
     n = _validate_truth_table(truth_table)
     if (answer := constant_output(truth_table)) is not None:
-        noun = "joy" if answer == "1" else "zero"
-        return f"{_HEAD}Ajax:{LISTEN * n}You are {noun}.Open your heart."
+        return f"{_HEAD}Ajax:{LISTEN * n}{you(noun(int(answer)))}.Open your heart."
     plays = []
     # Equal rows can make fewer words or a smaller machine: a random table of seven
     # inputs, one ignored, takes 1,493 chars without it and 1,336 with it.
@@ -64,16 +73,21 @@ def shakespeare(truth_table: str) -> str:
     return min(plays, key=len)
 
 
+#: Ford is 0 and Ajax set to 1 before the inputs, so an entry is pushed by name:
+#: ``Remember you.`` and ``Remember me.`` against ``zero`` and ``a joy``.
+_PUSHES = ("Ford:You joy.", {"0": "Remember you.", "1": "Remember me."})
+
+
 def _recalled(table: str, used: list[bool]) -> str:
     """Return the play that recalls an entry a row; ``used`` marks the kept inputs."""
-    nouns = {"0": "zero", "1": "joy"}
+    setup, pushes = _PUSHES
     return (
-        f"{_HEAD}Ajax:"
-        + "".join(f"Remember {nouns[answer]}." for answer in reversed(table))
+        f"{_HEAD}{setup}Ajax:"
+        + "".join(pushes[answer] for answer in reversed(table))
         + reads(used)
         + "Ford:You are as good as I.Scene II:a.Ajax:Recall a."
         "Am I as good as zero?If so,let us proceed to scene III."
-        "Ford:You are the difference between you and joy."
+        f"Ford:{DECREMENT}"
         "Let us proceed to scene II.Scene III:a.Ajax:Open your heart."
     )
 

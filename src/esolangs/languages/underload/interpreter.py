@@ -6,13 +6,16 @@ Syntax and execution:
     An empty program is valid.
 
 Errors:
-    HaltError: an unknown non-whitespace command; unbalanced parentheses;
-        stack underflow.
+    HaltError: an unknown command, whitespace outside parentheses included;
+        unbalanced parentheses; stack underflow.
 
 Decisions:
     * The spec's ``"`` quoting of ``[]<>"`` is not implemented: the wiki
       notes that no known interpreter, the reference included, implements it.
-    * Whitespace outside parentheses is a no-op, not an unknown command.
+    * Whitespace outside parentheses is an unknown command: the page says
+      "Pretty much anything whose behaviour isn't specifically given here
+      ... is an error", and its multi-line examples break lines inside a
+      dropped string, ``(`` newline ``)!``, never bare.
     * Unbalanced parentheses halt when reached, after any earlier output,
       rather than before the run.
 """
@@ -61,8 +64,6 @@ def _advance(state: _Core) -> tuple[_Core, _Effect]:
     if at >= len(program):
         return state, None
     command = program[at]
-    if command.isspace():
-        return (program, at + 1, stack), None
     if command == "(":
         value, after = _element(program, at)
         return (program, after, (value, stack)), None

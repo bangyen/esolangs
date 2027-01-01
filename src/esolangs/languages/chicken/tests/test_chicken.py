@@ -27,10 +27,14 @@ def _lines(*counts: int) -> str:
     return "".join(" ".join(["chicken"] * c) + "\n" for c in counts)
 
 
-def _go(counts: tuple[int, ...], stdin: str = "") -> str:
+def run_text(source: str, stdin: str = "") -> str:
     io = ScriptedIO(stdin)
-    run(_lines(*counts), io)
+    run(source, io)
     return io.getvalue()
+
+
+def _go(counts: tuple[int, ...], stdin: str = "") -> str:
+    return run_text(_lines(*counts), stdin)
 
 
 @pytest.mark.medium
@@ -82,7 +86,11 @@ def test_empty_program_prints_the_pad() -> None:
     from .oracle_checks import check_raw_chicken
 
     check_raw_chicken()
-    assert _go(()) == "0"
+    # The pad is never written: the original's first stack top is undefined.
+    assert _go(()) == "undefined"
+    assert run_text("chicken chicken") == "NaN"
+    # The text after the last newline is a line even when empty: an exit here.
+    assert run_text("chicken chicken chicken chicken chicken chicken chicken chicken\n\n") == "0"
     for prefix in ((), (1, 10, 3)):
         source = _lines(*prefix, 11, 10, 15, 3, 8)
         native = termination_observed("Chicken", source, "", 1)
@@ -105,8 +113,8 @@ def test_empty_program_prints_the_pad() -> None:
         ((11, 1, 2, 11, 4), "NaN"),  # "1chicken" is not a number
         ((12, 1, 2, 1, 2), "2chickenchicken"),
         ((10 + 65, 9), "A"),
-        # lands past the array; the pad is on top
-        ((11, 13, 8), "0"),
+        # lands past the array; the undefined pad is on top
+        ((11, 13, 8), "undefined"),
     ],
 )
 def test_operators_follow_javascript(counts, output) -> None:
@@ -116,7 +124,7 @@ def test_operators_follow_javascript(counts, output) -> None:
 def test_a_taken_jump_counts_from_the_next_cell() -> None:
     # cond 1, offset 2: skips the two pushes after the jump
     assert _go((11, 12, 8, 15, 16, 17)) == "7"
-    assert _go((11, 12, 8, 15, 16)) == "0"  # lands on the pad
+    assert _go((11, 12, 8, 15, 16)) == "undefined"  # lands on the pad
     assert _go((10, 12, 8, 15, 16, 17)) == "7"  # cond 0: falls through to 7
     assert _go((10, 12, 8, 15, 16)) == "6"
 
@@ -158,7 +166,8 @@ def test_load_reads_the_input_and_the_stack() -> None:
         )
         assert expected == "256" if rounds == 3 else len(expected) == 4933
         io = ScriptedIO()
-        machine = _Machine(_lines(*counts), io)
+        # No closing newline: the pad is the exit, and the first push is ``top``.
+        machine = _Machine(_lines(*counts).removesuffix("\n"), io)
         for _ in range(2 + 3 * rounds):
             assert not machine.halted
             machine.step()
@@ -290,7 +299,7 @@ def test_successful_output_finishes_at_the_exact_budget(
     assert complete_vm(vm, max_steps=3) == "A"
     assert vm.halted
     assert vm.ip == 6
-    for source, value, prefix in (("", "0", 0), ("chicken", "chicken", 1)):
+    for source, value, prefix in (("", "undefined", 0), ("chicken", "chicken", 1)):
         assert_rejected_output_retry(
             "Chicken",
             source,

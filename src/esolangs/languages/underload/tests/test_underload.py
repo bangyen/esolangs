@@ -58,9 +58,13 @@ def test_halted_step_is_a_noop() -> None:
     assert machine.snapshot() == before
 
 
-def test_pure_advance_accepts_a_halt_and_whitespace() -> None:
+def test_pure_advance_accepts_a_halt_and_refuses_bare_whitespace() -> None:
+    """The page: anything whose behaviour isn't given is an error."""
     assert _advance(("", 0, None)) == (("", 0, None), None)
-    assert _run(" \n") == ""
+    assert _run("(\n)!(a b)S") == "a b"
+    for source in (" ", "\n", "\t", "(x)S\n"):
+        with pytest.raises(HaltError):
+            _run(source)
 
 
 def test_invalid_programs_and_underflow_are_errors(subtests: pytest.Subtests) -> None:

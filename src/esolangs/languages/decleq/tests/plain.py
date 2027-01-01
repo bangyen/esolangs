@@ -1,8 +1,11 @@
 """The simplest Decleq generator: a full decision tree of countdowns.
 
-Every input is read, and a loop of 47 passes takes them all from 48 or 49 to 1
-or 2, so one more decrement jumps on a 0.  Cell 0 is negative after the entry
-jump, which makes ``0 0 c`` a jump.  Two gadgets print the digits and halt.
+Every input is read into the first operand of a copy, ``v cell next``, which
+sets its cell from cell v less 1: cells 0 and 48 hold 0 or less, cells 1 and
+49 an address, so one decrement jumps on an input of 0 or 48 and not on 1 or
+49.  The reads start late enough to put one at cell 48.  Cell 0 is negative
+after the first jump, which makes ``0 0 c`` a jump.  Two gadgets print the
+digits and halt.
 """
 
 from itertools import count
@@ -13,18 +16,15 @@ ZERO, ONE, FIRST = 3, 9, 17
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    passes = FIRST + n
-    start = -(-(passes + 1) // 3) * 3
-    code: list[object] = [0, 0, start]
+    start = max(-(-(FIRST + n) // 3) * 3, 48 - 3 * (n - 1))
+    code: list[object] = [0, FIRST, start]
     code += [-2, 15, 6, 0, 0, "end", -2, 16, 12, 0, 0, "end", 48, 49]
-    code += [0] * n + [47] + [0] * (start - passes - 1)
-    inputs = range(FIRST, passes)
-    for cell in inputs:
-        code += [-1, cell, len(code) + 3]
-    loop = len(code)
-    for cell in inputs:
-        code += [cell, cell, 0]
-    code += [passes, passes, len(code) + 6, 0, 0, loop]
+    code += [0] * (start - FIRST)
+    copies = start + 3 * n
+    for i in range(n):
+        code += [-1, copies + 3 * i, len(code) + 3]
+    for i in range(n):
+        code += [0, FIRST + i, len(code) + 3]
 
     def draw(entries: str, cell: int) -> None:
         half = len(entries) // 2

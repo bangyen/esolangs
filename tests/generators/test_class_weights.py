@@ -20,7 +20,7 @@ _NAMES = """
     A Painter Ant; artppeice; B-tapemark; Back;
     Backstroke; Befunge; BFStack; Bitdeque; Bitwise Cyclic Tag; bit~; Bleh;
     Blindfolded Arithmetic; Boolfuck; brainfuck; BrainIf; Bruijndejx; Circlefuck;
-    Clockwise; Collatz Multiverse; Container; CreativeScript v2; Cyclic tag;
+    Clockwise; Container; CreativeScript v2; Cyclic tag;
     EGL; Emblema; Eval; FALSE; Fish; Flipscript; Forbin; Globe;
     Hot; IEBEL; im a queue; Inject; INTERCAL; Jumpless Language; Kiss;
     LaserFuck; Line; Lorry; Markont; Minsky Swap; moar cheese :3;

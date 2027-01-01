@@ -4,7 +4,7 @@ oldid = 207943
 program = "1x"
 stdin = ""
 expect = "ProgramError"
-claim = "a character outside ><10?, space and newline"
+claim = "a character outside ><10? and newline"
 
 [[spec_triggers]]
 program = "\n"
@@ -18,3 +18,15 @@ stdin = ""
 expect = "output"
 output = "Tape: [1]\nCounter: 0 2\nDirection: right"
 claim = "the counter starts top-right facing right and ? turns clockwise on a 1"
+
+[[spec_triggers]]
+program = "1 0"
+stdin = ""
+expect = "ProgramError"
+claim = "a space: the page's table lists five instructions and no blank cell"
+
+[[spec_triggers]]
+program = "10\n1"
+stdin = ""
+expect = "ProgramError"
+claim = "rows of different lengths: a short row would need a blank cell"

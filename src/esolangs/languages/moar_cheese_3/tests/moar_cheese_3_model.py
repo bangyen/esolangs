@@ -1,12 +1,12 @@
 """Model moar cheese :3 from https://esolangs.org/wiki/Moar_cheese_:3 (201115).
 
-A blind reader's copy (2026-12-25), written from the page alone.  Three of our
-Decisions are built in: instructions are separated by spaces and newlines
-only, and a character outside printable ASCII and newline is an error (the
-copy also took tabs and carriage returns as separators, and any character as
-a call or an enqueue); ``(()`` and ``())`` are errors (the copy searched for
-a parse that made them enqueue a parenthesis); and ``(`` newline ``)`` is an
-error, a newline being a separator (the copy enqueued the newline).
+A blind reader's copy (2026-12-25), written from the page alone.  Two of our
+Decisions are built in: instructions are separated by spaces only, and a
+character outside printable ASCII, a newline included, is an error (the copy
+also took tabs, carriage returns and newlines as separators, and any
+character as a call or an enqueue; newlines were ours too until 2026-12-31);
+and ``(()`` and ``())`` are errors (the copy searched for a parse that made
+them enqueue a parenthesis).
 """
 
 # ruff: noqa: C901 -- the blind copy keeps its one parser.
@@ -15,8 +15,8 @@ import random
 import sys
 from collections import deque
 
-# Ours: spaces and newlines separate; nothing else is whitespace.
-_WS = " \n"
+# Ours: spaces separate; nothing else is whitespace.
+_WS = " "
 
 
 class _ParseError(Exception):
@@ -46,8 +46,8 @@ def _parse(src):
             if ch == "(":
                 if p + 1 < n and src[p + 1] == ")":
                     res.append((p + 2, ("deq",)))
-                # Ours: ``(()``, ``())`` and ``(`` newline ``)`` are errors.
-                if p + 2 < n and src[p + 2] == ")" and src[p + 1] not in "()\n":
+                # Ours: ``(()`` and ``())`` are errors.
+                if p + 2 < n and src[p + 2] == ")" and src[p + 1] not in "()":
                     res.append((p + 3, ("enq", src[p + 1])))
             elif ch != ")" and ch not in _WS:
                 res.append((p + 1, ("call", ch)))
@@ -114,8 +114,8 @@ def _out(queue):
 
 def run(source, stdin, max_steps):  # noqa: ARG001 -- no input
     """Return ``ok``, ``err`` or ``cap`` and the queue printed at a halt."""
-    # Ours: only printable ASCII and newline may appear.
-    if any(not " " <= c <= "~" and c != "\n" for c in source):
+    # Ours: only printable ASCII may appear.
+    if any(not " " <= c <= "~" for c in source):
         return ("err", "")
     try:
         old = sys.getrecursionlimit()
@@ -194,4 +194,4 @@ def _seq(rng, depth):
             parts.append(rng.choice(_NAMES) + "(" + _seq(rng, depth + 1) + ")")
         else:
             parts.append(rng.choice(_NAMES))
-    return rng.choice([" ", " ", "\n", "  "]).join(parts)
+    return rng.choice([" ", " ", "  "]).join(parts)

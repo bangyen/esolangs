@@ -13,7 +13,7 @@ PAIR = ("n", "y")
 
 
 def _backend() -> BackendDefinition:
-    from esolangs.generation.requests import BalanceRequest, GenerationRequest
+    from esolangs.generation.requests import GenerationRequest
     from esolangs.generation.template import TemplateLayout
     from esolangs.registry._backend import (
         BooleanBackend,
@@ -27,15 +27,9 @@ def _backend() -> BackendDefinition:
         entrypoint=OperationRef[GenerationRequest, TemplateLayout](
             "esolangs.languages.moar_cheese_3.generator", "moar_cheese_3_request"
         ),
-        layout=SourceLayout(
-            no_wrap=(
-                "a break inside ( ) or an input slot's ( ) changes it; balance folds"
-            ),
-            balance=OperationRef[BalanceRequest, TemplateLayout](
-                "esolangs.languages.moar_cheese_3.generator",
-                "moar_cheese_3_balance_request",
-            ),
-        ),
+        # "The program is a space-separated list of instructions": a newline
+        # is an error, so a program is one line.
+        layout=SourceLayout(no_wrap="instructions are separated by spaces only"),
         # Input bits filter a queued table; no tree of residuals.
         shape=Shape.LOOKUP,
         template=TemplateSpec(pair=PAIR),

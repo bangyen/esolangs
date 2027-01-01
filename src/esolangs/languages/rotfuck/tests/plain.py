@@ -5,7 +5,7 @@ the cell between them that the ones before it lead to, and a 1 moves on by
 twice its place value.
 """
 
-from esolangs.languages.rotfuck.generator import _Builder, _parse, _unbias
+from esolangs.languages.rotfuck.generator import _Builder, _parse
 
 
 def plain(table: str) -> str:
@@ -18,18 +18,13 @@ def plain(table: str) -> str:
         place //= 2
     # The builder spells each command as many steps on as were run before it.
     out = _Builder()
-    out.emit(_parse(code + "++++++[<++++++++>-]<."))
+    out.emit(_parse(code + "<" + "+" * 48 + "."))
     return out.text()
 
 
 ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
-    "paired rows": ("_paired", "+" * 30000),
-    "byte index": ("_byte", "+" * 30000),
+    "windowed rows": ("_windowed", "+" * 30000),
     "signed weights": ("signed_sums", ()),
-    "held walk": ("held_walks", ()),
-    "carrier-free strip": ("_free", "+" * 30000),
-    # Every doubling ``++`` and the shipped unbias after them.
-    "signed Horner fix": ("_signs", lambda k: ((1,) * k, _unbias((1 << k) - 1, up=1))),
 }

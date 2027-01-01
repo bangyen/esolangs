@@ -25,6 +25,29 @@ def masked(size: int) -> str:
     return mask
 
 
+def remarked(expression: str) -> str:
+    """Return ``expression`` with each group in the other mark than its parent's.
+
+    The outermost groups are rabbit-ears, as the generator's READ OUT has them.
+
+    A mark opens a group after an operator, at the start, or just inside
+    another group (past its unary operator); elsewhere it closes one.
+    """
+    out, stack, opens = [], [], True
+    for char in expression:
+        if char in "'\"":
+            if opens:
+                stack.append("'" if stack and stack[-1] == '"' else '"')
+                out.append(stack[-1])
+                continue
+            out.append(stack.pop())
+            continue
+        out.append(char)
+        if not (opens and char in "?&V"):
+            opens = char in "$~"
+    return "".join(out)
+
+
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
     sizes = [min(5, n - at) for at in range(0, n, 5)]
@@ -83,10 +106,11 @@ def plain(table: str) -> str:
         text, depth, _, _ = mingled(parts)
         return f"{text}~:{number}", depth + 1, None, None
 
-    # #0$'a'$#1 is 1 or 5: I or V, one width.
+    # #0$"'a'$#1" is 1 or 5: I or V, one width; the page groups every operator.
     text, depth, _, _ = pick(table, len(sizes))
-    quote = "'\""[depth % 2] if depth else ""
-    statements += [f"READ OUT #0${quote}{text}{quote}$#1", "GIVE UP"]
+    quote = "'" if depth else ""
+    shown = remarked(f'#0$"{quote}{text}{quote}$#1"')
+    statements += [f"READ OUT {shown}", "GIVE UP"]
     # WRITE IN reads input k, ZERO or ONE, into .k, the k-th slot.
     slots = iter(range(1, n + 1))
     statements = [f"WRITE IN {'+'.join(f'.{k}' for k in range(1, n + 1))}"] + [

@@ -196,7 +196,8 @@ Unless a language says otherwise:
 
 Exceptions and per-language notes:
 
-- Unsquare uses Unicode character codes where input framing is unspecified.
+- Unsquare's `i` pushes a digit's value, as the page's truth machine needs;
+  a non-digit pushes its character code.
 - Decleq uses Unicode character codes where input framing is unspecified;
   optional memory-mapped I/O is enabled.
 - Forbin expression calls retain their documented host-recursion limit.
@@ -646,10 +647,10 @@ program/tape/grid state or string/term/queue rewriting (`///`,
 `EGL`, `Globe`, `Hot`, `im a queue`, `Inject`, `Kiss`, `LaserFuck`,
 `moar cheese :3`, `oBrainfuck`, `Piet`, `ROTfuck`, `S*bleq`, `Smallfuck`,
 `Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`,
-`Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang` and `Vines`), and the remaining 34 (`1 + i`, `3x`, `6-5`,
+`Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang` and `Vines`), and the remaining 33 (`1 + i`, `3x`, `6-5`,
 `Back`, `BFStack`, `Bifunge`, `Bitdeque`,
 `Blindfolded Arithmetic`, `Boolfuck`, `Bruijndejx`, `Caballo`,
-`cheeseburger`, `Collatz Multiverse`, `Container`, `CreativeScript v2`,
+`cheeseburger`, `Container`, `CreativeScript v2`,
 `Decleq`, `Eval`, `FALSE`, `Forbin`, `FRACTRAN`,
 `IRC trench`, `Jumpless Language`, `Line`, `Markont`, `Monotonic Boolfuck`,
 `Pilas`, `Quassaunt`, `SendStuff`, `Shakespeare`,
@@ -661,7 +662,7 @@ shared routes over a larger `poly n` tree.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 102 languages.
+The collection has 101 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -818,7 +819,7 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 | Ground | Languages |
 |---|---|
 | route | Dig, 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou, HuePrism |
-| spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports, AddSubJump, Aprknia, ArrowQueue, Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C), Fackward, Flowchart, GridScript, Home Row, Movesum, NOR machine, NQ, Object disoriented, Pd.NA, Pointless, Rubic, SStack, Streetcode, StrML, Thing of Shock, thisthat, ZTOALC L; deferred: 大白话, BOOMOP, Semqain |
+| spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports, AddSubJump, Aprknia, ArrowQueue, Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C), Fackward, Flowchart, GridScript, Home Row, Movesum, NOR machine, NQ, Object disoriented, Pd.NA, Pointless, Rubic, SStack, Streetcode, StrML, Thing of Shock, thisthat, ZTOALC L, Collatz Multiverse; deferred: 大白话, BOOMOP, Semqain |
 | conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ, Fargo, Algebraic Programming Language, kxgxyo, Q-BAL, Nybbleist |
 | inherited semantics | Super SNUSP (SNUSP), Painfuck (brainfuck) |
 | token substitution | Trivial brainfuck substitution |
@@ -830,6 +831,13 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 ABCDirection's specification leaves grid edges and queue startup undefined.
 With a zero tape and an empty queue that reads as zero, the downward tracer
 cannot reach any input without crossing the left edge.
+
+Collatz Multiverse's page leaves open whether `DO` prints var1's old value or
+its new one. 48 halves to 24, so an answer printed under both readings needs a
+line that prints `\x18` before it under ours, which the bare-answer rule
+forbids; the page's "110 prints A" example fits no uniform mapping either. Its
+other open calls, where a jump lands and whether a read is an integer or a
+character's code, had been answered either way (14f23351a, 2026-12-31).
 
 Dig's [Lua interpreter](https://github.com/DeybisMelendez/Dig.lua/commit/6287c495605aeffba33813ec2cac763dfdfa6cbb)
 was pushed publicly at 02:30:33 UTC on 2020-07-09, before this repository's
@@ -1080,8 +1088,9 @@ is silent or contradictory.
 - **Subleq.** Input replaces the destination byte and falls through. Oleg
   Mazonka's `sqrun` adds the input to the destination and conditionally
   branches. Generated programs that reuse the input cell distinguish these
-  rules. `howerj/subleq` uses replacement input and fixed memory. Append
-  `0 0 -1` when a generated constant falls off the loaded image.
+  rules. `howerj/subleq` uses replacement input and fixed memory. Every
+  generated program stops on a jump to `-1` and none falls off the loaded
+  image, so memory past it may read as zeros (2026-12-31).
 - **FRACTRAN.** The package reads the starting value from the source's first
   token and prints the value the run stops on. The language has no I/O.
   Prime-power products (`2^3*5` is 40) abbreviate starting values that would
@@ -1129,15 +1138,23 @@ is silent or contradictory.
   one-character cat `,[` needs to echo; the prose's `+` into `-` makes it fire
   an unmatched `]`, and no example needs the prose's direction. A jump seeks
   its partner before the rotation ("after the instruction is executed"). The
-  wiki Hello World prints no greeting under any direction or seek timing.
+  page's `]` "jump back to the matching `[`" leaves open whether the jump lands
+  on that `[`, which then runs one rotation on as `.`, or one past it, this
+  repo's reading; generated programs fire no `]`, so they answer under both.
+  The wiki Hello World prints no greeting under any direction, seek timing or
+  landing.
 - **Smu.** The interpreter reads an unset variable as empty, as the wiki cat
   needs at EOF. Bits ride bytes low bit first, so the cat copies bytes;
   output `=` prints nothing, `(` or `)` halts, and an unbalanced program
   popped to run halts. The page's expanded cat drops the `=` after `(+=)`
   and forces a leading 1; the compact source fixes the repair.
 - **Chicken.** The stack occupies the end of a single JavaScript-valued
-  array. A pop truncates the array and a load past it is `undefined` (the
-  page's `undefined` and NaN examples need that). The input is all of stdin
+  array. As in the original (torso.me `chicken.js`), the code is padded by
+  one never-written cell, the first stack top, so it reads `undefined`
+  (`chicken chicken` prints NaN), any falsy cell exits, and a closing newline
+  adds a blank line (the page: "trailing newlines are significant"). A pop
+  truncates the array, where the original only moves its pointer, and a load
+  past it is `undefined`. The input is all of stdin
   as one string, a jump counts from the cell after it, and running off the
   array exits. Integers are exact rather than doubles, a string reads as a
   number only if blank or a decimal integer, and only decimal `&#N;`
@@ -1151,7 +1168,10 @@ is silent or contradictory.
   `words.toml`; the Python package is a cross-check only. At most two
   characters stand on stage (a third entering halts, as the page says; the
   package halts only on the next "you"). The be-verb after "You" is optional
-  (the Hello World fixture), acts number from I, a goto stays in its act and
+  (the Hello World fixture), and constants need no article, as the page's
+  prose allows; spl2c 1.2.1 drops the be-verb only before a bare constant and
+  wants an article everywhere else, so generated plays use only forms it also
+  compiles (2026-12-31). Acts number from I, a goto stays in its act and
   a missing scene is a load error. Integers are unbounded; quotient and
   remainder truncate toward zero. A read at EOF raises, so the Cat program
   echoes its input and then ends on `InputExhaustedError` (the package

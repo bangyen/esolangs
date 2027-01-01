@@ -13,7 +13,6 @@ from esolangs.runtime._definition import RuntimeSpec
 
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
-    from esolangs.generation.wrap import wrap_chars
     from esolangs.registry._backend import BooleanBackend, Shape, SourceLayout
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
@@ -22,8 +21,9 @@ def _backend() -> BackendDefinition:
         entrypoint=OperationRef[GenerationRequest, Program](
             "esolangs.languages.lorry.generator", "lorry_request"
         ),
-        # Whitespace is ignored, so any break is safe.
-        layout=SourceLayout(wrap=wrap_chars),
+        layout=SourceLayout(
+            no_wrap="a program is a string of > < + - [ ] only; a break is an error"
+        ),
         # Not a tree: a chain of index decrements over the table.
         shape=Shape.LOOKUP,
     )

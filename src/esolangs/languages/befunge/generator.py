@@ -2,19 +2,21 @@
 
 The inputs add up to a cell's place, and ``g`` reads it.  Up to 80 answers are
 the row below the code, or follow the code on its own row (:func:`_inlined`);
-more are cut into rows of 80 and found by a division, or packed seven to a
-character (:func:`_packed_befunge`).  Past three inputs a byte holds eight
-answers and the last three inputs divide it by ``1+a``, ``(1+b)**2`` and
-``(1+c)**4`` (:func:`_byte8`), under one offset that keeps line breaks out of
-the cells, or one a row (:func:`_row_keyed`; random 1847 at n=12: 690 -> 585
-cells, 2026-12-28).  Where few weighted sums of the inputs decide the table,
-the answers are one a sum (majority at n=12: 54 cells, 2026-12-26), and a
-table that few states answer walks their cells, four commands an input
-(:func:`_walked`; two adjacent ones at n=12: 114).
+more are cut into rows of 80 and found by a division, or packed seven or six to
+a character (:func:`_packed_befunge`).  Every cell is ASCII, as the page's
+"rectangular grid of ASCII characters" has it (2026-12-31).  Past two inputs
+a cell holds four answers, at ``@`` to ``O``, and the last two inputs divide it
+by ``1+a`` and ``(1+b)**2`` (:func:`_nibbles`); where the table's bytes fit
+ASCII under one offset, a byte holds eight and the last three divide it by
+``1+a``, ``(1+b)**2`` and ``(1+c)**4`` (:func:`_byte8`).  Where few weighted
+sums of the inputs decide the table, the answers are one a sum (majority at
+n=12: 54 cells, 2026-12-26), and a table that few states answer walks their
+cells, four commands an input (:func:`_walked`; two adjacent ones at n=12:
+114).
 
 Size:
     O(T) cells, O(n) executed commands, no branch or loop; n=4 parity: 22
-    chars, n=10 random 1847: 185 chars, n=13 random 1847: 1,128 chars.
+    chars, n=10 random 1847: 307 chars, n=13 random 1847: 1,551 chars.
     Constants use 2n+5 cells/commands in one row.  Narrow requests fold
     within 80x25.  An answer prints as its character (``68*+,``), not by
     ``.``, which adds a space.
@@ -58,13 +60,10 @@ _BOUND_NARROW = 18
 _BOUND_WIDE = 30
 _BOUND_PACKED = 41
 
-#: The bits of a packed cell that hold answers.  Without bit 5 each byte has a
-#: partner, and one of the two is no control character or line break.
-_BITS = (0, 1, 2, 3, 4, 6, 7)
-_WORD = len(_BITS)
-#: The cells before the packed ones: what divides a cell for each answer it holds,
-#: printable at 40 over.
-_DIVISORS = "".join(chr(40 + (1 << bit)) for bit in _BITS)
+#: The bits a packed cell may hold answers in: seven under an offset, else six.
+_WORDS = (7, 6)
+#: Six answers a cell add bit 6, so the cell is at 64 to 127, no line break.
+_HIGH = 64
 
 
 def _min_columns(count: int, bound: int) -> int:
@@ -115,7 +114,8 @@ def befunge(truth_table: str, width: int | None = None) -> str:
         reads = _row_number(weights)
         grids.append(_lookup(table, reads, None))
         grids += _summed(weights, table), _walked(weights, table)
-        grids += _row_keyed(weights, table) + _byte8(weights, table)
+        grids += _byte8(weights, table)
+        grids += _nibbles(weights, table)
         if len(table) <= 80:
             grids.append(_inlined(f"{reads}{{}}+0g{_END_CELL}".format, table))
     return min(filter(None, grids), key=_area)
@@ -191,40 +191,48 @@ def _inlined(build: Callable[[str], str], data: str) -> str | None:
 
 
 def _byte_words(
-    weights: Sequence[int], table: str
+    weights: Sequence[int], table: str, select: int = 3
 ) -> tuple[int, int, list[int]] | None:
-    """Return the column and row bits and eight answers a byte, or none.
+    """Return the column and row bits and ``2**select`` answers a cell, or none.
 
-    The last three kept inputs choose a bit by dividing the byte by ``1+a``,
-    ``(1+b)**2`` and ``(1+c)**4``; the earlier ones index the byte.
+    The last ``select`` kept inputs choose a bit by dividing the cell by
+    ``1+a``, ``(1+b)**2`` and ``(1+c)**4``; the earlier ones index the cell.
     """
-    index = sum(map(bool, weights)) - 3
-    # Past ten index bits (13 inputs) the torus cap has refused the table.
+    index = sum(map(bool, weights)) - select
+    # Past ten index bits the grid passes 64x16 (eight a cell: 13 inputs, where
+    # the torus cap has refused the table).
     if not 0 <= index <= 10:
         return None
     words = [0] * (1 << index)
     for row, answer in enumerate(table):
         if answer == "1":
-            low = row & 7
-            words[row >> 3] |= 1 << ((low >> 2) + 2 * (low >> 1 & 1) + 4 * (low & 1))
+            low = row & (1 << select) - 1
+            bit = sum((low >> select - 1 - j & 1) << j for j in range(select))
+            words[row >> select] |= 1 << bit
     columns = min(6, index)
     return columns, index - columns, words
 
 
 #: The bytes :meth:`str.splitlines` cuts a row at, which no cell may hold.
 _BREAKS = frozenset(map(ord, "\n\v\f\r\x1c\x1d\x1e\x85"))
+#: The page's playfield is "a rectangular grid of ASCII characters": a cell
+#: is one of 0..127 that breaks no line.
+_CELLS = frozenset(range(128)) - _BREAKS
 #: The divisions by the last three kept inputs, then the answer printed.
 _SELECT = ("&1+/", "&1+:*/", "&1+:*:*/")
 
 
-def _byte_reads(weights: Sequence[int], split: int, middle: str, fetch: str) -> str:
-    """Return the reads, the byte fetched and the bit printed.
+def _byte_reads(
+    weights: Sequence[int], split: int, middle: str, fetch: str, select: int = 3
+) -> str:
+    """Return the reads, the cell fetched and the bit printed.
 
     The index inputs make two numbers, the second from the ``split``-th on,
-    with ``middle`` after the first; ``fetch`` comes before the divisions.
+    with ``middle`` after the first; ``fetch`` comes before the divisions by
+    the last ``select`` inputs.
     """
     code, at = "", 0
-    index = sum(map(bool, weights)) - 3
+    index = sum(map(bool, weights)) - select
     for weight in weights:
         if not weight:
             code += "&$"
@@ -238,34 +246,22 @@ def _byte_reads(weights: Sequence[int], split: int, middle: str, fetch: str) -> 
     return code + "2%" + _END
 
 
-def _byte8(weights: Sequence[int], table: str) -> list[str]:
-    """Return lookups of eight answers a byte under one offset ``k``.
+def _cell_grids(
+    weights: Sequence[int],
+    found: tuple[int, int, list[int]],
+    add: str,
+    select: int,
+) -> list[str]:
+    """Return the grid of ``found``'s cells below the code, and on its row.
 
-    A cell holds its byte less ``k``, mod 256; ``k`` is the cheapest push in
-    0..255 that leaves no line break among the cells.  Up to six index inputs
-    pick the column, the rest the row below the code; with no row bits the
-    cells may also follow the code on its row (:func:`_inlined`).
+    Up to six index inputs pick the column, the rest the row below the code;
+    with no row bits the cells may also follow the code on its row
+    (:func:`_inlined`).  ``add`` follows the fetch.
     """
-    if (found := _byte_words(weights, table)) is None:
-        return []
-    columns, rows, words = found
-    best: tuple[str, list[int]] | None = None
-    # A fixed list of 256 offsets, so the pick always finishes; any offset it
-    # keeps is correct, since 256 is even over every power to 128.
-    for k in range(256):
-        cells = [(word - k) % 256 for word in words]
-        if _BREAKS.intersection(cells):
-            continue
-        add = _push(k) + "+" if k else ""
-        if best is None or len(add) < len(best[0]):
-            best = add, cells
-            if not k:
-                break
-    if best is None:
-        return []
-    add, cells = best
+    columns, rows, cells = found
     lead = "" if columns else "0"
-    code = _byte_reads(weights, columns, "", lead + ("1+g" if rows else "1g") + add)
+    fetch = lead + ("1+g" if rows else "1g") + add
+    code = _byte_reads(weights, columns, "", fetch, select)
     # At most 13 inputs keep the code to 80 columns; 81 needs 22.
     assert len(code) <= 80, "the byte lookup's code passes 80 columns"
     out = [
@@ -281,7 +277,9 @@ def _byte8(weights: Sequence[int], table: str) -> list[str]:
     ]
     if not rows and (
         row := _inlined(
-            lambda column: _byte_reads(weights, columns, "", f"{lead}{column}+0g{add}"),
+            lambda column: _byte_reads(
+                weights, columns, "", f"{lead}{column}+0g{add}", select
+            ),
             "".join(map(chr, cells)),
         )
     ):
@@ -289,31 +287,46 @@ def _byte8(weights: Sequence[int], table: str) -> list[str]:
     return out
 
 
-def _row_keyed(weights: Sequence[int], table: str) -> list[str]:
-    r"""Return the byte lookup with an offset a row, or none.
+def _byte8(weights: Sequence[int], table: str) -> list[str]:
+    """Return lookups of eight answers a byte under one offset ``k``.
 
-    The first index inputs pick the row and the next six the column; row
-    ``y``'s offset is its cell at column 64, fetched by ``1+:"@"\g\`` and
-    added after the column's ``\g``.
+    A cell holds its byte less ``k``, mod 256; ``k`` is the cheapest push in
+    0..255 that leaves every cell ASCII and no line break.  Bytes that no
+    half of the circle holds have none (random n=6: most tables).
     """
     if (found := _byte_words(weights, table)) is None:
         return []
     columns, rows, words = found
-    if not rows:
-        return []
-    lines = []
-    for y in range(1 << rows):
-        chunk = words[y << columns : y + 1 << columns]
-        # A fixed list of 256 offsets, so the pick always finishes.
-        for k in range(256):
-            cells = [(word - k) % 256 for word in chunk]
-            if k not in _BREAKS and not _BREAKS.intersection(cells):
+    best: tuple[str, list[int]] | None = None
+    # A fixed list of 256 offsets, so the pick always finishes; any offset it
+    # keeps is correct, since 256 is even over every power to 128.
+    for k in range(256):
+        cells = [(word - k) % 256 for word in words]
+        if not _CELLS.issuperset(cells):
+            continue
+        add = _push(k) + "+" if k else ""
+        if best is None or len(add) < len(best[0]):
+            best = add, cells
+            if not k:
                 break
-        else:
-            return []
-        lines.append("".join(map(chr, [*cells, k])))
-    code = _byte_reads(weights, rows, '1+:"@"\\g\\', "\\g+")
-    return [] if len(code) > 80 else ["\n".join([code, *lines])]
+    if best is None:
+        return []
+    add, cells = best
+    return _cell_grids(weights, (columns, rows, cells), add, 3)
+
+
+def _nibbles(weights: Sequence[int], table: str) -> list[str]:
+    """Return lookups of four answers a cell, at 64 to 79 (``@`` to ``O``).
+
+    The last two kept inputs divide the cell by ``1+a`` and ``(1+b)**2``;
+    bit 6 keeps every cell a letter or ``@``, so no offset is needed.
+    """
+    if (found := _byte_words(weights, table, 2)) is None:
+        return []
+    columns, rows, words = found
+    return _cell_grids(
+        weights, (columns, rows, [_HIGH | word for word in words]), "", 2
+    )
 
 
 def _row_number(weights: Sequence[int]) -> str:
@@ -444,18 +457,30 @@ def _fold_header(build: Callable[[str], str], columns: int) -> list[str]:
 
 
 def _packed_befunge(truth_table: str, reads: str, width: int | None) -> str:
-    """Return a lookup of seven answers a cell within the fixed torus.
+    """Return the smallest lookup of seven or six answers a cell in the torus."""
+    return min(
+        (
+            _packed_grid(reads, width, word, add, cells)
+            for word, add, cells in _packings(truth_table)
+        ),
+        key=_area,
+    )
 
-    Row ``r``'s cell is ``r // 7`` past the divisors, which are the first cells
-    below the header; the one at ``r % 7`` brings the answer to the cell's low bit.
+
+def _packed_grid(reads: str, width: int | None, word: int, add: str, cells: str) -> str:
+    """Return a lookup of ``word`` answers a cell within the fixed torus.
+
+    Row ``r``'s cell is ``r // word`` past the divisors, which are the first
+    cells below the header; the one at ``r % word`` brings the answer to the
+    cell's low bit, once ``add`` has restored the cell's word.
     """
-    count = _packed_count(len(truth_table))
+    count = word + len(cells)
     # Two-digit columns and a single-digit header offset cost 41 cells
     # beyond the input fold. Narrow layouts reserve the longer offset below;
     # the floor keeps header plus payload within the 25-row torus.
-    bound = len(reads) + _BOUND_PACKED
+    bound = len(reads) + _BOUND_PACKED + len(add)
     # The divisors share a row.
-    requested = 80 if width is None else max(width, _WORD)
+    requested = 80 if width is None else max(width, word)
     columns = min(80, max(requested, _min_columns(count, bound)))
     header_rows = _header_rows(bound, columns)
     if header_rows >= 10:
@@ -467,30 +492,56 @@ def _packed_befunge(truth_table: str, reads: str, width: int | None) -> str:
     # 58* is 40, the divisors' offset.
     folded = _fold_header(
         lambda rows: (
-            f"{reads}:{_WORD}%{rows}g58*-\\{_WORD}/{_WORD}+"
-            f":{literal}%\\{literal}/{rows}+g\\/2%{_END}"
+            f"{reads}:{word}%{rows}g58*-\\{word}/{word}+"
+            f":{literal}%\\{literal}/{rows}+g{add}\\/2%{_END}"
         ),
         columns,
     )
-    data = _DIVISORS + _packed_cells(truth_table)
+    # What divides a cell for each answer it holds, printable at 40 over.
+    data = "".join(chr(40 + (1 << bit)) for bit in range(word)) + cells
     folded.extend(data[base : base + columns] for base in range(0, count, columns))
     return "\n".join(folded)
 
 
 def _packed_count(answers: int) -> int:
-    """Return the cells ``answers`` take packed, the divisors among them."""
-    return _WORD - (-answers // _WORD)
+    """Return the cells ``answers`` take packed six a cell, the divisors among them."""
+    return _WORDS[-1] - (-answers // _WORDS[-1])
 
 
-def _packed_cells(table: str) -> str:
-    """Return a cell for every seven answers, the first in the low bit."""
-    cells = []
-    for start in range(0, len(table), _WORD):
-        word = table[start : start + _WORD]
-        cell = sum(1 << bit for bit, at in zip(_BITS, word, strict=False) if at == "1")
-        # Bit 5 is not read: it lifts 0 to 31 and 128 to 159 off the controls.
-        cells.append(chr(cell if cell & 64 else cell | 32))
-    return "".join(cells)
+def _packings(table: str) -> list[tuple[int, str, str]]:
+    """Return each packing of ``table``: answers a cell, the offset's add, cells.
+
+    Seven answers a cell hold their word less ``k``, mod 128, for the cheapest
+    push ``k`` that leaves no line break, where one does (random n=9: most
+    tables; n=11: none).  Six a cell always serve: bit 6 lifts them to 64..127.
+    """
+    words = {
+        size: [
+            sum(
+                1 << bit
+                for bit, at in enumerate(table[start : start + size])
+                if at == "1"
+            )
+            for start in range(0, len(table), size)
+        ]
+        for size in _WORDS
+    }
+    out = [(6, "", "".join(chr(_HIGH | word) for word in words[6]))]
+    best: tuple[str, list[int]] | None = None
+    # A fixed list of 128 offsets, so the pick always finishes; 128 is even
+    # over every power to 64, so the low seven bits come back.
+    for k in range(128):
+        cells = [(word - k) % 128 for word in words[7]]
+        if not _CELLS.issuperset(cells):
+            continue
+        add = _push(k) + "+" if k else ""
+        if best is None or len(add) < len(best[0]):
+            best = add, cells
+            if not k:
+                break
+    if best is not None:
+        out.append((7, best[0], "".join(map(chr, best[1]))))
+    return out
 
 
 def _literal(value: int) -> str:

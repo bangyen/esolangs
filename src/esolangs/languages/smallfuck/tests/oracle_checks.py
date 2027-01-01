@@ -1,5 +1,7 @@
-"""Source-sized tape with an independent bracket-stack parser."""
+"""A tape a command, set from stdin, with an independent bracket-stack parser."""
 
+from esolangs.exceptions import ArgumentError
+from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.oracle_support import observed
 from tests.interpreters.semantic_oracles import Observation, bracket_pairs
 from tests.support.workspace_oracle import workspace_model, workspace_view
@@ -7,12 +9,19 @@ from tests.support.workspace_oracle import workspace_model, workspace_view
 _WORKSPACE = workspace_model("smallfuck-v2", "instruction pointer tape dumped")
 
 
-def _model(code, _stdin, cap=200):
+def _model(code, stdin, cap=200):
     pairs = bracket_pairs(code)
-    tape, pc, pointer, dumped, output = [0] * len(code), 0, 0, False, ""
+    width = sum(char in "*<>[]" for char in code)
+    io = ScriptedIO(stdin)
+    text = io.input_all().removesuffix("\n")
+    if set(text) - {"0", "1"} or len(text) > width:
+        raise ArgumentError("the tape reads at most a 0 or 1 a cell")
+    read = io.position(), io.progress()
+    tape = [int(bit) for bit in text] + [0] * (width - len(text))
+    pc, pointer, dumped, output = 0, 0, False, ""
 
     def view():
-        return ((pc, pointer, tuple(tape), dumped), pc == len(code), output, 0, 0)
+        return ((pc, pointer, tuple(tape), dumped), pc == len(code), output, *read)
 
     trace = [view()]
     for _ in range(cap):
@@ -25,7 +34,7 @@ def _model(code, _stdin, cap=200):
             pc = len(code)
         elif command in "<>":
             pointer += 1 if command == ">" else -1
-            if pointer == len(code):
+            if pointer == width:
                 pc = len(code)
         elif command in "[]" and tape[pointer] == (command == "]"):
             pc = pairs[pc]
@@ -50,11 +59,15 @@ def oracle(code, stdin, cap):
 
 
 def check(factory, code, stdin):
+    error = None
     try:
         trace = _model(code, stdin)
+    except ArgumentError:
+        io = ScriptedIO(stdin)
+        io.input_all()
+        trace, error = [(None, False, "", io.position(), io.progress())], "argument"
     except ValueError:
-        trace = [(None, False, "", 0, 0)]
+        trace, error = [(None, False, "", 0, 0)], "syntax"
     checked = workspace_view(trace, _WORKSPACE, lambda row: row[0], lambda m: m.state)
-    error = "syntax" if trace[0][0] is None else None
     assert observed(factory, code, stdin, checked, cap=200) == (error, trace)
     return trace

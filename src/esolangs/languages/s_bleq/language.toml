@@ -10,14 +10,14 @@ labels = ["finite lookup"]
 qualification = "a digit a row, the load pointed at the row's, or 32 rows a literal, the row number read by one loop, divided by 32 for the literal and the rest counting the doublings that bring the row's bit to the sign; or the table as one fraction whose binary digits the row's count of doublings brings to the sign, the simplest fraction by continued fractions in the table's interval, its halves or its quarters; where shorter, inputs summed at weights of either sign through a cell a weight and tested against each change of its outputs, each class of interchangeable inputs counted in its own cell and tested class by class, or a state machine looped over the inputs"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 5 }, source_units = 64 }
-"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 7, "5" = 7, "6" = 8, "7" = 8 }, source_units = 82 }
-"00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 9, "3" = 9, "4" = 8, "5" = 8, "6" = 9, "7" = 8 }, source_units = 93 }
-"0110" = { commands_by_row = { "0" = 6, "1" = 5, "2" = 5, "3" = 5 }, source_units = 69 }
-"01101001" = { commands_by_row = { "0" = 8, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 5 }, source_units = 83 }
-"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 7, "8" = 9, "9" = 9, "10" = 9, "11" = 7, "12" = 9, "13" = 7, "14" = 7, "15" = 7 }, source_units = 96 }
-"1101001101101101" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 9, "5" = 9, "6" = 11, "7" = 11, "8" = 11, "9" = 11, "10" = 12, "11" = 11, "12" = 11, "13" = 11, "14" = 11, "15" = 11 }, source_units = 120 }
-"11111110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 5 }, source_units = 64 }
+"00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 71 }
+"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 92 }
+"00110110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 8, "6" = 9, "7" = 9 }, source_units = 99 }
+"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 5 }, source_units = 75 }
+"01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 7, "4" = 8, "5" = 7, "6" = 7, "7" = 6 }, source_units = 89 }
+"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 9, "4" = 10, "5" = 9, "6" = 9, "7" = 8, "8" = 10, "9" = 9, "10" = 9, "11" = 8, "12" = 9, "13" = 8, "14" = 8, "15" = 7 }, source_units = 102 }
+"1101001101101101" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 12, "3" = 11, "4" = 10, "5" = 10, "6" = 11, "7" = 11, "8" = 12, "9" = 11, "10" = 12, "11" = 12, "12" = 11, "13" = 11, "14" = 12, "15" = 11 }, source_units = 126 }
+"11111110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 71 }
 
 [catalogue]
 folding_ignored_read = "projection drops the input from the table; the read loop stops for one between two real ones and starts again: 18 chars before the first input, 40 between and 7 after the last, at n=8 to 12 on random tables; its cost stays fixed while a real input, 42 at n=8, doubles the literals"
@@ -113,7 +113,7 @@ construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 174
+size = 180
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
@@ -121,7 +121,7 @@ construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 113
+size = 120
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.s_bleq.generator:s_bleq_request"

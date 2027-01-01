@@ -27,7 +27,10 @@ Decisions:
     * ``#`` starts a comment to the end of the line; the page shows only
       bare integers.
     * ``-2`` prints the value of cell ``b`` mod 256 as a character ("Outputs
-      b"), and ``-1`` stores the next character's code point in it.
+      b"), and ``-1`` stores the next character's code point in it ("Set b
+      to user input").  A digit's value is the other reading: generated
+      programs use a read as the address of a cell whose value splits 0
+      and 48 from 1 and 49, and answer under both (a test flips the reading).
     * The pointer halts off the end of the store as it has grown (not of the
       source).  A read out of range is zero; a write past the end grows the
       store; a negative write indexes from the right (an error is the other

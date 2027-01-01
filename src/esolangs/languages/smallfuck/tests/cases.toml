@@ -12,3 +12,9 @@ stdin = ""
 expect = "output"
 output = "Tape: 0 0 [1]"
 claim = "prints its whole final state at halt"
+
+[[spec_triggers]]
+program = "*"
+stdin = "11"
+expect = "ArgumentError"
+claim = "more input than the tape has cells"

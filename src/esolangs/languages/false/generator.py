@@ -6,14 +6,15 @@ The plain program pushes every answer, reads the row's index and picks with
 picks one an input (:func:`_walk`; two adjacent ones: 32 chars from n=4).
 Inputs of one weight pick among one answer a sum (:func:`_weighed`; majority at
 n=12: 54 chars, 2026-12-26), and 8 rows are one ``'c``, picked by the inputs above
-them and read at one bit (:func:`_chunked`; random 1847 at n=12: 1,104 chars,
-2026-12-27; random tables 0.751 of 32-row numbers at n=12, 0.663 at n=8).  The
-folded decode reads the picked inputs on their raw bytes and divides the byte to
-its bit (:data:`_FOLDED`, [ablations.folded_decode_20261227]).
+them and read at one bit (:func:`_chunked`; random 1847 at n=12: 1,532 chars,
+2026-12-31).  A byte from 128 up is pushed in digits, since ``'c`` quotes ASCII
+only (:data:`_QUOTED`).  The folded decode reads the picked inputs on their raw
+bytes and divides the byte to its bit (:data:`_FOLDED`,
+[ablations.folded_decode_20261227]).
 
 Size:
     O(1) for a small machine's tables, O(T) for random ones; n=10 parity:
-    28 chars, n=10 random 1847: 309 chars.
+    28 chars, n=10 random 1847: 419 chars.
 """
 
 from __future__ import annotations
@@ -119,8 +120,13 @@ _PICKED = (4, 5, 6)
 #: (2026-12-27).
 _FOLDED = True
 
-#: Bytes no ``'c`` quotes: whitespace and line breaks, which layout splits on.
-_SPLIT = frozenset(code for code in range(256) if chr(code).isspace())
+#: Codes no ``'c`` quotes: whitespace and line breaks, which layout splits on.
+_SPLIT = frozenset(code for code in range(128) if chr(code).isspace())
+
+#: Codes from here up are spelled in digits, never ``'c``: Wouter's portable
+#: interpreter reads the character as a C ``char``, negative past 127 where
+#: that is signed, and a UTF-8 source spends two bytes on it (2026-12-31).
+_QUOTED = 128
 
 
 def _chunked(rows: str, n: int, ess: list[int], *, folded: bool = False) -> str | None:
@@ -218,10 +224,10 @@ def _folded(
 
 
 def _byte(value: int, last: int | None, before: str) -> str:
-    """Push ``value``: a repeat by ``$``, else ``'c`` or its digits."""
+    """Push ``value``: a repeat by ``$``, else an ASCII ``'c`` or its digits."""
     if value == last:
         return "$"
-    if value < 10 or value in _SPLIT:
+    if value < 10 or value in _SPLIT or value >= _QUOTED:
         return " " * before[-1:].isdigit() + str(value)
     return f"'{chr(value)}"
 

@@ -18,7 +18,9 @@ def plain(table: str) -> str:
     cells += [1 - int(answer) for answer in table]
     for slot in range(5, data, 3):
         cells += [slot, -2, slot + 2, pointer, slot + 1, 0]
-    cells += [4, code - 1, 0, -3, 4, 0]
+    # The print's own -3 is its jump target and the stop's, branch or not.
+    printed = pointer + 2
+    cells += [4, code - 1, 0, -3, 4, printed, 0, 0, printed]
     return " ".join(map(str, cells))
 
 

@@ -1,25 +1,27 @@
 """| generator tests."""
 
 import random
+from functools import cache
 
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
 from esolangs.generation.grid import grid_area
 from esolangs.generation.projection import signed_sum
-from esolangs.generation.template import layout_fragments
 from esolangs.languages.vertical_bar import generator
 from esolangs.languages.vertical_bar.descriptor import PAIR
 from esolangs.languages.vertical_bar.interpreter import run
-from esolangs.languages.vertical_bar.walk import grid_walk
 from esolangs.runtime.io import ScriptedIO
 from tests.support.witness_tables import parity, row_bits
 
 
+@cache
+def _layout(table: str) -> str:
+    return generator._layout(table).source
+
+
 def _source(table: str, row: int) -> str:
     n = len(table).bit_length() - 1
-    return fill_runs(
-        generator._layout(table).source, TEMPLATE_CHAR, [PAIR] * n, row_bits(row, n)
-    )
+    return fill_runs(_layout(table), TEMPLATE_CHAR, [PAIR] * n, row_bits(row, n))
 
 
 def _answer(table: str, row: int) -> str:
@@ -58,62 +60,17 @@ def test_a_sum_costs_five_columns_an_output() -> None:
         assert grid_area(generator.vertical_bar(parity(n))) == 2 * width
 
 
-def test_the_balanced_layout_is_the_squarest_route() -> None:
-    """Row pages at a random n=8; at n=8 parity the walk, 54 wide, not a sum."""
-    table = format(random.Random(1847).getrandbits(256), "0256b")
-    source = esolangs.generate("Vertical bar", table, balance=True).source
-    assert source in {drawn.source for drawn in generator._layouts(table)}
-    even = "".join(str(1 - row.bit_count() % 2) for row in range(256))
-    drawn = esolangs.generate("Vertical bar", even, balance=True).source
-    assert max(map(len, drawn.split("\n"))) == 54
-    assert _dumps(drawn, even) == {answer: {dump} for answer, dump in DUMPS.items()}
-
-
-def test_few_states_ship_a_grid_walk() -> None:
-    table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
-    assert grid_area(generator.vertical_bar(table)) == 700
-    for row in (0, 65, 2080, 4095):
-        assert _answer(table, row) == table[row]
-
-
-def test_banded_pages_pack_the_detours() -> None:
-    """Random n=8: four pages, the six other detours and the sweep in bands."""
-    table = format(random.Random(1847).getrandbits(256), "0256b")
-    banded = generator._banded(table, list(range(8)), 8)
-    assert banded is not None
-    assert grid_area(banded.source) == 1672
-    for row in (0, 1, 85, 170, 254, 255):
-        assert _answer(table, row) == table[row]
-
-
-def test_row_pages_climb_two_stems() -> None:
-    """Random n=8: eight pages a row each, 71 wide, in 18 rows; every row answers."""
-    table = format(random.Random(1847).getrandbits(256), "0256b")
-    drawn = generator._rowpages(table, list(range(8)), 8)
-    assert drawn is not None
-    assert grid_area(drawn.source) == grid_area(generator.vertical_bar(table)) == 1278
-    for row in range(256):
-        io = ScriptedIO()
-        run(fill_runs(drawn.source, TEMPLATE_CHAR, [PAIR] * 8, row_bits(row, 8)), io)
-        out = io.getvalue()
-        assert out[out.index("[") + 1] == table[row], row
-
-
-def test_row_pages_place_ignored_inputs() -> None:
-    """A slot of an input the table ignores keeps its place among the read ones.
-
-    Leading ones go on the lane's landing, the others in the head or a band.
-    """
-    table = format(random.Random(1847).getrandbits(128), "0128b")
-    for used in ([1, 2, 3, 4, 5, 6, 7], [0, 1, 2, 4, 5, 6, 7], [1, 2, 4, 5, 6, 7, 8]):
-        n = used[-1] + 1
-        drawn = generator._rowpages(table, used, n)
-        assert drawn is not None, used
-        lifted = "".join(
-            table[int("".join(str(row >> (n - 1 - i) & 1) for i in used), 2)]
-            for row in range(1 << n)
-        )
-        assert _dumps(drawn.source, lifted) == {a: {d} for a, d in DUMPS.items()}
+def test_no_program_has_a_blank_cell() -> None:
+    """The page's grid is all instructions: every row is full, with no space."""
+    rng = random.Random(1847)
+    tables = [f"{code:04b}" for code in range(16)]
+    tables += ["".join(rng.choice("01") for _ in range(1 << n)) for n in (5, 8)]
+    for table in tables:
+        for balance in (False, True):
+            source = esolangs.generate("Vertical bar", table, balance=balance).source
+            rows = source.split("\n")
+            assert " " not in source, table
+            assert len(set(map(len, rows))) == 1, table
 
 
 def _dumps(layout: str, table: str) -> dict[str, set[str]]:
@@ -141,19 +98,8 @@ def test_every_route_ends_in_the_same_two_dumps() -> None:
         for code in range(0, 256, 17) if n == 3 else range(2):
             random_table = "".join(rng.choice("01") for _ in range(1 << n))
             table = f"{code:08b}" if n == 3 else random_table
-            used = list(range(n))
-            whole = [1 << i for i in reversed(used)]
-            for clear in (True, False):
-                routes = [
-                    generator._drawn(whole, table, clear=clear),
-                    generator._banded(table, used, n, clear=clear),
-                    generator._rowpages(table, used, n, clear=clear),
-                ]
-                assert [at is None for at in routes] == [False, False, n < 7]
-                drawn += [(layout.source, table) for layout in routes if layout]
-        table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << n))
-        walk = grid_walk(table, list(range(n)), n, generator._INPUT)
-        assert walk is not None
-        drawn.append((layout_fragments(walk).source, table))
+            drawn += [
+                (layout.source, table) for layout in generator._filled_layouts(table)
+            ]
     for source, table in drawn:
         assert _dumps(source, table) == {bit: {DUMPS[bit]} for bit in set(table)}

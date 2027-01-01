@@ -42,10 +42,8 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import Machine, machine
 from esolangs.generation.named_runs import named_runs_apart
 from esolangs.generation.projection import essential_inputs, read_at
-from esolangs.generation.requests import BalanceRequest, GenerationRequest
+from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
-from esolangs.generation.token_balance import balanced_token_width
-from esolangs.generation.wrap import balance_score
 from esolangs.languages.moar_cheese_3.descriptor import PAIR
 
 _SLOT = InputSlot(1, PAIR)
@@ -405,35 +403,3 @@ def moar_cheese_3_request(request: GenerationRequest) -> TemplateLayout:
     for text in min(filter(None, found), key=len).split("$"):
         parts += [text, _SLOT]
     return layout_fragments(parts[:-1])
-
-
-def _fold(source: str, breaks: list[int], width: int) -> str:
-    """Turn the last fitting separator of each over-wide line into a newline."""
-    chars = list(source)
-    start, last = 0, None
-    for stop in [*breaks, len(source)]:
-        if stop - start > width and last is not None:
-            chars[last] = "\n"
-            start = last + 1
-        last = stop
-    return "".join(chars)
-
-
-def moar_cheese_3_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """Fold at separators, or keep the line if that is squarer.
-
-    A newline replaces a space one for one, so every slot keeps its offset;
-    the space inside ``( )`` is a byte, not a separator.
-    """
-    layout = request.template_source()
-    source = layout.source
-    breaks = [
-        i for i, c in enumerate(source) if c == " " and source[i - 1 : i + 2] != "( )"
-    ]
-    words = [
-        source[a + 1 : b]
-        for a, b in zip([-1, *breaks], [*breaks, len(source)], strict=True)
-    ]
-    width = balanced_token_width(words, " ")
-    folded = TemplateLayout(_fold(source, breaks, width), layout.spans, layout.setters)
-    return min(layout, folded, key=lambda candidate: balance_score(candidate.source))

@@ -23,7 +23,6 @@ def _backend() -> BackendDefinition:
         ConstructedLayout,
         Shape,
     )
-    from esolangs.registry._functions import FunctionRef
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
@@ -32,11 +31,6 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.intercal.generator", "intercal_request"
         ),
         layout=ConstructedLayout(
-            same_layout=FunctionRef(
-                "esolangs.languages.intercal.generator",
-                "_same_layout",
-                ("template", "plain", "_layout"),
-            ),
             balance=OperationRef[BalanceRequest, Program](
                 "esolangs.languages.intercal.generator", "intercal_balance_request"
             ),
@@ -63,7 +57,7 @@ LANGUAGE = LanguageDeclaration(
         alphabet=("ZERO", "ONE"),
         answer_pattern=r"\A(I|V)\Z",
         answer_values=("I", "V"),
-        note="INTERCAL READ OUT prints #0$'a'$#1, 1 or 5: I for 0, V for 1",
+        note="INTERCAL READ OUT prints #0$\"'a'$#1\", 1 or 5: I for 0, V for 1",
     ),
     example=Example(expected="I"),
 )

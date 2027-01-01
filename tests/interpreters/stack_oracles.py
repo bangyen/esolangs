@@ -106,8 +106,6 @@ def underload(code: str, _stdin: str, cap: int = 64) -> list[StackObservation]:
             else:
                 stack.append(code[after : after + span - 1])
                 after += span
-        elif command.isspace():
-            pass
         elif command not in "~:!*a^S" or len(stack) < (2 if command in "~*" else 1):
             error = "halt"
         elif command == "~":

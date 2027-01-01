@@ -24,8 +24,11 @@ Decisions:
     * The wiki does not define malformed dimensions, unmatched loops, or
       movement outside the grid; all three are a ProgramError.  EGL has no
       specified invalid runtime operation requiring HaltError.
-    * The spec does not define input representation; ``x`` reads the next
-      Unicode character code, including newlines.
+    * The spec does not define input representation ("a user defined
+      value"); ``x`` reads the next Unicode character code, including
+      newlines.  A digit's value is the other reading: generated programs
+      act on a read's parity only, which 48/49 and 0/1 share, and answer
+      under both (a test flips the reading).
     * The page's stated output for ``10,10:v>>_++#`` puts the 2 on the tenth
       line, third column; the mirror ``height - 1 - r`` puts it on the ninth,
       which only the prose ("row 9, column 3", one-indexed) fits; the stated

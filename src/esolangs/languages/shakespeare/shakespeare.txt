@@ -1,17 +1,18 @@
 T.Ajax,a.Ford,a.Act I:a.Scene
 I:a.[Enter Ajax and Ford]
-Ajax:Remember joy.Remember
-zero.Remember zero.Remember zero.
+Ford:You joy.
+Ajax:Remember me.Remember
+you.Remember you.Remember you.
 Ford:Listen to your heart.
-Ajax:You are the sum of I and twice
-you.
+Ajax:You are as big as the sum of I
+and twice you.
 Ford:Listen to your heart.
-Ajax:You are the sum of I and twice
-you.
+Ajax:You are as big as the sum of I
+and twice you.
 Ford:You are as good as I.Scene II:a.
 Ajax:Recall a.Am I as good as zero?If
 so,let us proceed to scene III.
-Ford:You are the difference between
-you and joy.Let us proceed to scene
+Ford:You are as big as the sum of you
+and a hog.Let us proceed to scene
 II.Scene III:a.
 Ajax:Open your heart.

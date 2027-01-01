@@ -21,8 +21,8 @@ Input/output:
     print space-separated on one line.
 
 Errors:
-    ProgramError: A character other than a command or whitespace, or an
-    unmatched bracket; raised as ValueError.
+    ProgramError: A character other than a command, whitespace included, or
+    an unmatched bracket; raised as ValueError.
     HaltError: An input token that is not a natural.
 
 Decisions:
@@ -31,8 +31,9 @@ Decisions:
       way, while re-executing ``[`` gets 20 of those 25 pairs wrong.
     * ``+`` and ``-`` on depot 0 leave it infinite: it "(always)" holds
       infinite fuel.
-    * Whitespace is ignored so long programs may wrap; the page lists only
-      the six commands as valid, so anything else is rejected.
+    * Whitespace is rejected like any other character: the page says "A
+      valid lorry program is any finite string consisting of the characters
+      > < + - [ ]", so programs never wrap.
     * The page outputs "the (first few)" depots; this prints every
       allocated depot from 1 on, so the first is always present.
     * The input is "a sequence of non-negative integers" with no text
@@ -138,11 +139,11 @@ type _SourceImage = tuple[str, Mapping[int, int]]
 
 
 def _prepare_source(source: str) -> _SourceImage:
-    code = "".join(source.split())
+    code = source
     for i, c in enumerate(code):
         if c not in _COMMANDS:
             raise ProgramError(
-                f"Lorry has no command {c!r} (position {i} after whitespace); "
+                f"Lorry has no command {c!r} (position {i}); "
                 "a Lorry program uses only > < + - [ ]"
             )
     return code, MappingProxyType(match_brackets(code))

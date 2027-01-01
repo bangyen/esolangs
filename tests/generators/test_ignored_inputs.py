@@ -79,7 +79,9 @@ def _longer(name: str) -> list[str]:
     return found
 
 
-@pytest.mark.medium
+# Slow: two builds of every table a language, 20.3 s for one on CI (weekly
+# 53021055816), over the medium band; the sharded slow job runs it every push.
+@pytest.mark.slow
 @pytest.mark.parametrize("name", GENERATORS)
 def test_leaving_ignored_inputs_out_lengthens_no_program(name: str) -> None:
     assert _longer(name) == []

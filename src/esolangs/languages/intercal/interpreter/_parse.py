@@ -190,13 +190,6 @@ _LABEL = re.compile(r"\(\s*(\d[\d\s]*)\)")
 _KEYWORDS: dict[str, re.Pattern[str]] = {}
 
 
-def _binary(operands: list[tuple[str, _Node]], right: _Node) -> _Node:
-    if len(operands) == 1:
-        operator, left = operands[0]
-        return _node(operator, left, right)
-    return _node("binary", tuple(operands), right)
-
-
 class _Parser:
     """Recursive descent over one statement body; whitespace separates tokens."""
 
@@ -319,14 +312,12 @@ class _Parser:
             while pending:
                 action, context = pending.pop()
                 if action == "binary":
-                    char = self.peek()
-                    if char and char in _MINGLES + "~":
-                        context.append(("$" if char in _MINGLES else "~", node))
+                    if self.operator(context, node):
                         pending.append((action, context))
-                        self.at += 1
                         break
                     if context:
-                        node = _binary(context, node)
+                        ((operator, left),) = context
+                        node = _node(operator, left, node)
                 elif action == "sub":
                     sigil, number, items = context
                     items.append(node)
@@ -347,6 +338,26 @@ class _Parser:
                         node = _node("u", context, node)
             else:
                 return node
+
+    def operator(self, context: list[tuple[str, _Node]], left: _Node) -> bool:
+        """Consume a binary operator after ``left`` into ``context``, if one follows.
+
+        "There is no operator precedence in INTERCAL; operators must be
+        grouped" (the page): a second operator at one level is E000.
+        """
+        char = self.peek()
+        if not char or char not in _MINGLES + "~":
+            return False
+        if context:
+            raise _fail(
+                "E000",
+                "ungrouped INTERCAL operator chain",
+                hint="group each operand that holds an operator "
+                "in sparks (') or rabbit-ears (\")",
+            )
+        context.append(("$" if char in _MINGLES else "~", left))
+        self.at += 1
+        return True
 
     def subscripts(self) -> tuple[_Node, ...]:
         items = [self.unambiguous()]

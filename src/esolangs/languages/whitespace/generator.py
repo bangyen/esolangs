@@ -2,9 +2,9 @@
 
 The stack holds the packed table and ``p = 2**index``. Each essential input
 updates ``p`` to ``p*p*(1+x)``; division by p exposes the answer bit.  An
-ignored input is read into heap -1.  Where few weighted sums of the inputs
-decide the table, an input of weight w multiplies ``p`` by ``2**w`` instead
-(:func:`_summed`).  A table that few states answer
+ignored input is read into heap 0, which no power reaches.  Where few weighted
+sums of the inputs decide the table, an input of weight w multiplies ``p`` by
+``2**w`` instead (:func:`_summed`).  A table that few states answer
 (:mod:`esolangs.generation.machine`) keeps their moves in the heap
 (:func:`_walked`).  The shortest program ships, a step used twice or more
 as a subroutine.
@@ -63,10 +63,10 @@ def _push(value: int) -> str:
     return _SPACE + _SPACE + _SPACE + bits + _LINE
 
 
-_PUSH_MINUS_ONE = _SPACE + _SPACE + _TAB + _TAB + _LINE
-
-#: Reads an ignored input.
-_SKIP = _PUSH_MINUS_ONE + _READ_NUM
+#: Reads an ignored input into heap 0.  No heap address is negative: the
+#: reference VM.hs ``store`` recurses from the address down to 0, so a store
+#: below 0 never returns.
+_SKIP = _push(0) + _READ_NUM
 
 
 def _repeated(steps: list[str]) -> list[str]:
@@ -74,17 +74,19 @@ def _repeated(steps: list[str]) -> list[str]:
     return [step for step in dict.fromkeys(steps) if steps.count(step) > 1]
 
 
-def _program(start: str, reads: dict[int, str], answer: str, n: int) -> str:
+def _program(
+    start: str, reads: dict[int, str], answer: str, n: int, skip: str = _SKIP
+) -> str:
     """Join a program's ``start``, a step an input, and ``answer``.
 
-    ``reads`` leaves out the ignored inputs.  A subroutine's label is its rank
-    in spaces.
+    ``reads`` leaves out the ignored inputs, which ``skip`` reads.  A
+    subroutine's label is its rank in spaces.
     """
     shared = _repeated(list(reads.values()))
     calls = {step: _SPACE * rank + _LINE for rank, step in enumerate(shared)}
     parts = [start]
     for i in range(n):
-        step = reads.get(i, _SKIP)
+        step = reads.get(i, skip)
         parts.append(_CALL + calls[step] if step in calls else step)
     parts += [answer, _END]
     parts += [_MARK + label + step + _RETURN for step, label in calls.items()]
@@ -122,7 +124,7 @@ def _walked(table: str, essential: list[int], n: int) -> str | None:
 
     State ``s`` is address ``4s``, or ``4s + 2`` where it answers 1: its cell
     holds its move on 0 and the next its move on 1.  An input is read into
-    heap -1 and added to the state.
+    the least address no move holds and added to the state.
     """
     if (found := machine(table)) is None:
         return None
@@ -133,10 +135,18 @@ def _walked(table: str, essential: list[int], n: int) -> str | None:
         for state, to in enumerate(row)
         if to is not None
     ]
-    step = _SKIP + _PUSH_MINUS_ONE + _RETRIEVE + _ADD + _RETRIEVE
+    held = {
+        place[state] + bit
+        for bit, row in enumerate(found.moves)
+        for state, to in enumerate(row)
+        if to is not None
+    }
+    cell = _push(min(set(range(len(held) + 1)) - held))
+    skip = cell + _READ_NUM
+    step = skip + cell + _RETRIEVE + _ADD + _RETRIEVE
     answer = _push(2) + _DIV + _push(2) + _MOD + _OUT_NUM
     start = "".join(moves) + _push(place[found.start])
-    return _program(start, dict.fromkeys(essential, step), answer, n)
+    return _program(start, dict.fromkeys(essential, step), answer, n, skip)
 
 
 def whitespace(truth_table: str) -> str:

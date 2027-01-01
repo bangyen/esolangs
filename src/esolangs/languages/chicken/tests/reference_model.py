@@ -15,8 +15,6 @@ class ModelError(Exception):
 
 def _parse(source):
     rows = source.split("\n")
-    if rows[-1] == "":
-        rows.pop()
     counts = []
     for row in rows:
         words = [word for word in row.replace("\r", " ").split(" ") if word]
@@ -83,14 +81,13 @@ def _typed(value):
 
 
 def _source(counts):
-    source = "\n".join(" ".join(["chicken"] * count) for count in counts)
-    return source + ("\n" if counts and counts[-1] == 0 else "")
+    return "\n".join(" ".join(["chicken"] * count) for count in counts)
 
 
 class Reference:
     def __init__(self, source, stdin):
         counts = _parse(source)
-        self.cells = [Marker.SELF, stdin, *counts, 0]
+        self.cells = [Marker.SELF, stdin, *counts, None]
         self.pc, self.stopped, self.output = 2, False, ""
         self.consumed = len(stdin)
 
@@ -193,9 +190,10 @@ class Reference:
             return
         instruction = self.cells[self.pc]
         self.pc += 1
-        if type(instruction) is int and 0 <= instruction <= 9:
+        if not _truth(instruction):
+            self.exit()
+        elif type(instruction) is int and 1 <= instruction <= 9:
             operations = {
-                0: self.exit,
                 1: lambda: self.cells.append("chicken"),
                 6: self.load,
                 7: self.store,

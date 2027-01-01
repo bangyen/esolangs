@@ -6,21 +6,21 @@ backlinks = 66
 bf_derivative = true
 
 [catalogue]
-folding_constant = "a walk goes past every answer, so no span is skipped; a constant table is its slots and one digit (at most 10 chars at n=8), and a constant half only changes the marks: 410 chars at n=8 for zeros and 540 for ones, against 472 for random"
+folding_constant = "a walk goes past every answer, so no span is skipped; a constant table clears its inputs and sets one digit (38 chars at n=8 for zeros, 39 for ones), and a constant half only shortens the walk: 890 chars at n=8 for zeros and 943 for ones, against 1121 for random (means of eight)"
 
 [proof_status]
-labels = ["parameterized tree"]
-qualification = "a pointer walk, whose flags step the pointer to the row's index, the inputs weighing as the row's bits or as a sum a few values of which decide the table; the last inputs may branch instead, each arm walking past its own answers and off the tape; and one loop walking a small state machine over the inputs"
+labels = ["tree"]
+qualification = "a pointer walk, whose input loops carry the later inputs right so the pointer stops past the row's index, the inputs weighing as the row's bits or as a sum a few values of which decide the table; the last inputs may branch instead, each arm walking past its own answers and off the tape; and one loop walking a small state machine over the inputs"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 9, "1" = 13, "2" = 13, "3" = 17, "4" = 13, "5" = 17, "6" = 17, "7" = 21 }, source_units = 21 }
-"00001100" = { commands_by_row = { "0" = 11, "1" = 13, "2" = 12, "3" = 14, "4" = 15, "5" = 17, "6" = 16, "7" = 18 }, source_units = 22 }
-"00110110" = { commands_by_row = { "0" = 9, "1" = 13, "2" = 16, "3" = 24, "4" = 13, "5" = 18, "6" = 24, "7" = 30 }, source_units = 30 }
-"0110" = { commands_by_row = { "0" = 7, "1" = 12, "2" = 12, "3" = 18 }, source_units = 18 }
-"01101001" = { commands_by_row = { "0" = 9, "1" = 14, "2" = 14, "3" = 21, "4" = 14, "5" = 21, "6" = 21, "7" = 25 }, source_units = 25 }
-"0110100110010110" = { commands_by_row = { "0" = 11, "1" = 16, "2" = 16, "3" = 23, "4" = 16, "5" = 23, "6" = 23, "7" = 28, "8" = 16, "9" = 23, "10" = 23, "11" = 28, "12" = 23, "13" = 28, "14" = 28, "15" = 34 }, source_units = 34 }
-"1101001101101101" = { commands_by_row = { "0" = 28, "1" = 32, "2" = 24, "3" = 26, "4" = 37, "5" = 41, "6" = 28, "7" = 32, "8" = 24, "9" = 26, "10" = 14, "11" = 21, "12" = 28, "13" = 32, "14" = 24, "15" = 26 }, source_units = 47 }
-"11111110" = { commands_by_row = { "0" = 10, "1" = 14, "2" = 14, "3" = 18, "4" = 14, "5" = 18, "6" = 18, "7" = 22 }, source_units = 22 }
+"00000001" = { commands_by_row = { "0" = 8, "1" = 9, "2" = 9, "3" = 10, "4" = 15, "5" = 22, "6" = 22, "7" = 29 }, source_units = 43 }
+"00001100" = { commands_by_row = { "0" = 13, "1" = 15, "2" = 14, "3" = 16, "4" = 18, "5" = 20, "6" = 24, "7" = 26 }, source_units = 32 }
+"00110110" = { commands_by_row = { "0" = 8, "1" = 9, "2" = 10, "3" = 11, "4" = 15, "5" = 23, "6" = 27, "7" = 32 }, source_units = 52 }
+"0110" = { commands_by_row = { "0" = 5, "1" = 7, "2" = 10, "3" = 20 }, source_units = 24 }
+"01101001" = { commands_by_row = { "0" = 8, "1" = 10, "2" = 10, "3" = 10, "4" = 16, "5" = 26, "6" = 26, "7" = 29 }, source_units = 52 }
+"0110100110010110" = { commands_by_row = { "0" = 64, "1" = 63, "2" = 63, "3" = 68, "4" = 55, "5" = 51, "6" = 60, "7" = 59, "8" = 71, "9" = 76, "10" = 68, "11" = 75, "12" = 68, "13" = 67, "14" = 67, "15" = 72 }, source_units = 90 }
+"1101001101101101" = { commands_by_row = { "0" = 12, "1" = 13, "2" = 12, "3" = 14, "4" = 12, "5" = 13, "6" = 14, "7" = 15, "8" = 25, "9" = 33, "10" = 29, "11" = 38, "12" = 29, "13" = 35, "14" = 38, "15" = 45 }, source_units = 104 }
+"11111110" = { commands_by_row = { "0" = 9, "1" = 10, "2" = 10, "3" = 11, "4" = 20, "5" = 27, "6" = 27, "7" = 32 }, source_units = 61 }
 
 [ablations]
 archive_refs = [
@@ -45,8 +45,8 @@ archive_context = { audited = "2026-10-19", unrelated = ["10.4%"] }
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 3, rule = "parity" }
-source = { value = 25, unit = "chars" }
-budget = 30
+source = { value = 52, unit = "chars" }
+budget = 60
 band = "fast"
 scale = 1
 audited = 2026-12-24
@@ -72,7 +72,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 2730
+size = 3571
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
@@ -80,7 +80,7 @@ construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 81
+size = 215
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
@@ -88,7 +88,7 @@ construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 63
+size = 205
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
@@ -105,7 +105,7 @@ growth = "sqrt T"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The tape has a cell a character of the program.
+# The tape has a cell a command of the program.
 growth = "linear"
 unit = "bits"
 
@@ -125,62 +125,58 @@ tests = [
 [ablations.no_arm_tail_20261228]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 729, unit = "chars" }
+source = { value = 1139, unit = "chars" }
 rows = [0, 85, 170, 255]
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
-notes = "A branching walk ended every arm with `<<<`. Only the last arm needs it: any other arm leaves the pointer on cell 2 or below, and every piece after an arm starts with `<`, which walks off the left end and halts. Against HEAD 19369b216: random n=8 0.956 (48 of 48 shorter), n=10 0.974, n=12 0.986, n=14 0.993; 12 tables 0.990, 13 shorter; off, the guard's prime at n=5 grows 10.8%. None longer on random n=5..14, the 12 tables or the guard n=5..14. Every row of the 203 changed programs at n<=8 and 128 sampled a size at n=10, 12, 14 (27,360 rows) right, every slot at bracket depth 0. Control: every arm losing its last two rows fails 13,167 of the 23,040 rows of the 192 random tables at n=5..8 (57.1%; n=5 67.6%, n=6 65.0%, n=7 60.8%, n=8 52.1%). Prototype: notes/size-round-27/smallfuck/ (NOTAIL). A measurement since the pointer ends on the answer (2026-12-29): the baseline's programs answer off the pointer, so they no longer replay; 456 became 457. Undone 2026-12-29 by the two-dump rule: a flagged arm clears its flag on entry, so a `]` looping back would flip the answer; every flagged arm ends with `<` again (457 became 729 with the rest of the cleanup)."
+notes = "A branching walk ended every arm with `<<<`. Only the last arm needs it: any other arm leaves the pointer on cell 2 or below, and every piece after an arm starts with `<`, which walks off the left end and halts. Against HEAD 19369b216: random n=8 0.956 (48 of 48 shorter), n=10 0.974, n=12 0.986, n=14 0.993; 12 tables 0.990, 13 shorter; off, the guard's prime at n=5 grows 10.8%. None longer on random n=5..14, the 12 tables or the guard n=5..14. Every row of the 203 changed programs at n<=8 and 128 sampled a size at n=10, 12, 14 (27,360 rows) right, every slot at bracket depth 0. Control: every arm losing its last two rows fails 13,167 of the 23,040 rows of the 192 random tables at n=5..8 (57.1%; n=5 67.6%, n=6 65.0%, n=7 60.8%, n=8 52.1%). Prototype: notes/size-round-27/smallfuck/ (NOTAIL). A measurement since the pointer ends on the answer (2026-12-29): the baseline's programs answer off the pointer, so they no longer replay; 456 became 457. Undone 2026-12-29 by the two-dump rule: a flagged arm clears its flag on entry, so a `]` looping back would flip the answer; every flagged arm ends with `<` again (457 became 729 with the rest of the cleanup). 729 became 1139 when stdin became the starting tape (2026-12-31)."
 
 [ablations.branches]
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2730 }
+source = { unit = "chars", value = 3571 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
-notes = "The pointer walk spent T of its 2.5T chars stepping to the row. The last inputs now stand side by side where the pointer stops, and each picks an arm that walks past its own answers and off the left end, which halts. An arm costs about 8 chars and each input halves the steps, so 1 to 6 inputs branch at n=4 to 14. Switched off alone: 0.861 over the 12 benchmark tables and 0.632 on three random tables at n=12. Mean chars on three random tables before and after: n=8 660 / 479, n=10 2571 / 1712, n=12 9490 / 6492, n=14 31259 / 25209. It replaces a lookup of a word of about sqrt T answers, 0.971 beside it with one table shorter (select at n=12, 2279 against 6488) and no fewer steps: the most a row takes, about 6 sqrt T, is 111, 200, 349 and 683 at n=8, 10, 12 and 14."
+notes = "The pointer walk spent T of its 2.5T chars stepping to the row. The last inputs now stand side by side where the pointer stops, and each picks an arm that walks past its own answers and off the left end, which halts. An arm costs about 8 chars and each input halves the steps, so 1 to 6 inputs branch at n=4 to 14. Switched off alone: 0.861 over the 12 benchmark tables and 0.632 on three random tables at n=12. Mean chars on three random tables before and after: n=8 660 / 479, n=10 2571 / 1712, n=12 9490 / 6492, n=14 31259 / 25209. It replaces a lookup of a word of about sqrt T answers, 0.971 beside it with one table shorter (select at n=12, 2279 against 6488) and no fewer steps: the most a row takes, about 6 sqrt T, is 111, 200, 349 and 683 at n=8, 10, 12 and 14. 2730 became 3571 when stdin became the starting tape (2026-12-31)."
 
 [ablations.pointer_walk]
 kind = "measurement"
 audited = 2026-12-22
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2730 }
+source = { unit = "chars", value = 3571 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
-notes = "Each one-character slot flags the cell under the pointer and `[>]`, with as many `>` as the input's row weight, steps on when it is set, so the pointer stops at cell 3 plus the row's index; a leftward walk paints each answer and the index's lands on cell 2. A table symmetric in its essential inputs weighs each 1: at n=12 majority fell from 4674 to 70 characters, mod-3 8803 to 69, AND 447 to 65 and parity 204 to 69. Binary weights cost 2.5T + 3n: random tables (three a size, seeds 7000+n+s) fell 78.4/72.3/74.2/66.5/56.7/47.6/31.7/19.1/4.4% at n=3..11 against the word lookup of the time; seed 1847 at ten inputs fell from 3231 to 2591. The 256 three-input tables total 7054 characters against 30627 and the four-input maximum is 61 against 239. Every row right on 1776 tables through four inputs at five widths and 276 more at n=5..11, with and without ignored inputs; a dropped mark gets 35 of 128 rows wrong and a dropped step 131 of 256 (notes/smallfuck-count/verify.py, measure.py). The pair is the same for every table (tests/proofs/test_conventions.py): `>` slots, 28 characters for that majority, would give each route its own."
+notes = "Each one-character slot flags the cell under the pointer and `[>]`, with as many `>` as the input's row weight, steps on when it is set, so the pointer stops at cell 3 plus the row's index; a leftward walk paints each answer and the index's lands on cell 2. A table symmetric in its essential inputs weighs each 1: at n=12 majority fell from 4674 to 70 characters, mod-3 8803 to 69, AND 447 to 65 and parity 204 to 69. Binary weights cost 2.5T + 3n: random tables (three a size, seeds 7000+n+s) fell 78.4/72.3/74.2/66.5/56.7/47.6/31.7/19.1/4.4% at n=3..11 against the word lookup of the time; seed 1847 at ten inputs fell from 3231 to 2591. The 256 three-input tables total 7054 characters against 30627 and the four-input maximum is 61 against 239. Every row right on 1776 tables through four inputs at five widths and 276 more at n=5..11, with and without ignored inputs; a dropped mark gets 35 of 128 rows wrong and a dropped step 131 of 256 (notes/smallfuck-count/verify.py, measure.py). The pair is the same for every table (tests/proofs/test_conventions.py): `>` slots, 28 characters for that majority, would give each route its own. 2730 became 3571 when stdin became the starting tape (2026-12-31)."
 
 [ablations.class_weights]
 kind = "measurement"
 audited = 2026-12-22
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2730 }
+source = { unit = "chars", value = 3571 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
-notes = "The pointer walk takes `counted_lookup`'s weights: inputs the table cannot tell apart share one, so a class of g is a digit of g + 1 values where binary weights spend 2^g rows. Random functions of each class's count, old to new: classes 6+6 at n=12 6559 to 163 characters and interleaved 9090 to 155, 4+4+4 9400 to 358, 10+1+1 7077 to 147; 5+5 at n=10 2662 to 125, 4+3+3 2625 to 227; 4+4 at n=8 640 to 86, 3+3+2 663 to 141. The 256 three-input tables total 6468 against 7054 and the four-input maximum is 59 against 61; random seed 1847 and the symmetric tables are unchanged. Every row right on all sixteen class tables at n=8, 10, 12 and on the 2052 tables of notes/smallfuck-count/verify.py; on 3+3+2 interleaved a dropped mark gets 3 of 256 rows wrong and a dropped step 125 (notes/smallfuck-count/classes.py)."
-
-[setters]
-# tests/proofs/test_conventions.py: a pair other than 0/1 says why.
-pair = "The only commands are `*<>[]`, so `1` cannot flip a cell: `*` flips it for 1 and the no-op `x` leaves it for 0, each still a tape cell. `0` is a no-op too; `x` over it is a choice, not forced."
+notes = "The pointer walk takes `counted_lookup`'s weights: inputs the table cannot tell apart share one, so a class of g is a digit of g + 1 values where binary weights spend 2^g rows. Random functions of each class's count, old to new: classes 6+6 at n=12 6559 to 163 characters and interleaved 9090 to 155, 4+4+4 9400 to 358, 10+1+1 7077 to 147; 5+5 at n=10 2662 to 125, 4+3+3 2625 to 227; 4+4 at n=8 640 to 86, 3+3+2 663 to 141. The 256 three-input tables total 6468 against 7054 and the four-input maximum is 59 against 61; random seed 1847 and the symmetric tables are unchanged. Every row right on all sixteen class tables at n=8, 10, 12 and on the 2052 tables of notes/smallfuck-count/verify.py; on 3+3+2 interleaved a dropped mark gets 3 of 256 rows wrong and a dropped step 125 (notes/smallfuck-count/classes.py). 2730 became 3571 when stdin became the starting tape (2026-12-31)."
 
 [answer_shape]
-dumps_vary_with_n = "A proof. The dump prints every tape cell (interpreter.py: `Tape:` and every cell in order), and the page makes the tape finite with an implementation-defined last cell; here it has one cell a source character, so a program holding n input slots dumps at least n cells and the dump's length differs between n = 1 and larger n. No other tape size helps: say every program's tape had W cells. A template embeds each input once, one slot whose `*` or `x` is the only command the input changes, so between slots the run does not depend on the input, and at each slot the machine is one of at most N = n W 2^W configurations (slot, pointer, tape). From each, the input's bit fixes the next slot configuration or the halt: a branching program of N + 1 nodes, at most (N + 2)^(2N + 2) of them, which for any fixed W is fewer than the 2^(2^n) tables at large n (W = 2: from n = 11). So the tape every table needs grows with n, and the dump with it."
+dumps_vary_with_n = "A proof. The dump prints every tape cell (interpreter.py: `Tape:` and every cell in order), and the input is the starting tape, one bit a cell, so a program reading n inputs has at least n cells and its dump at least n; at n = 1 the shortest program, `[*]`, dumps one cell, so the dump's length differs between n = 1 and larger n."
 dumps_extent = "Tape: [{answer}]{length - 1: 0}"
 
 # docs/io.md's one-sentence form of each reason over 25 words.
-[summaries.setters]
-pair = "The only commands are `*<>[]`, so `*` flips the cell for 1 and the no-op `x` leaves it for 0; `0` would do too."
+[summaries]
+input = "The page assumes input is the initial tape, so stdin's 0s and 1s set the first cells and the rest start 0."
 
 [summaries.answer_shape]
-dumps_vary_with_n = "The dump prints every cell and the tape is one cell per source character, so no fixed tape computes every table as n grows."
+dumps_vary_with_n = "The dump prints every cell and the input is the starting tape, so n inputs need at least n cells."

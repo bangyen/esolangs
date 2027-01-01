@@ -214,6 +214,9 @@ def _off_the_bits(pairs: set[tuple[str, str]]) -> set[tuple[str, str]]:
     return off
 
 
+# Medium: every width, balanced or not, at n=1-5 -- 11.2 s for one language on
+# CI (weekly 53021055816), over the fast band.
+@pytest.mark.medium
 @pytest.mark.parametrize(
     "name",
     [

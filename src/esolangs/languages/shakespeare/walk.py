@@ -11,14 +11,14 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from esolangs.generation.machine import Machine, stays
-from esolangs.languages.shakespeare.stored import LISTEN, noun
+from esolangs.languages.shakespeare.stored import DECREMENT, LISTEN, noun, you
 
 
 def _numbered(answers: Sequence[bool | None]) -> tuple[list[int], str]:
     """Number the states that answer 1 first; return what prints an answer too."""
     order = sorted(range(len(answers)), key=lambda state: not answers[state])
     ask = f"Are you worse than {noun(answers.count(True))}?"
-    print_ = f"{ask}If so,you are joy.If not,you are zero.Open your heart."
+    print_ = f"{ask}If so,you joy.If not,you are zero.Open your heart."
     return [order.index(state) for state in range(len(order))], print_
 
 
@@ -50,15 +50,15 @@ def halves_play(found: Machine, n: int, head: str) -> str:
     entries = [noun(codes[half[state]]) for state in order for half in moves]
     half = n // 2
     return (
-        f"{head}Ajax:Remember old joy.Ford:"
+        f"{head}Ajax:Remember a big joy.Ford:"
         + f"{LISTEN}Remember you." * (half - 1)
         + f"{LISTEN}Ajax:Remember I."
         + "Ford:Recall I.Ajax:Remember I." * (half - 1)
-        + f"Ford:You are {noun(codes[0])}."
-        + "Scene II:a.Ajax:Recall I.Are you better than joy?"
+        + f"Ford:{you(noun(codes[0]))}."
+        + "Scene II:a.Ajax:Recall I.Are you better than a joy?"
         + "If so,let us proceed to scene IV."
-        + "Ford:You are the sum of I and twice you."
-        + f"Ajax:{LISTEN}You are the sum of you and twice I.Ford:"
+        + "Ford:You are as big as the sum of I and twice you."
+        + f"Ajax:{LISTEN}You are as big as the sum of you and twice I.Ford:"
         + _take(entries)
         + f"Let us return to scene II.Scene IV:a.Ford:{answer}"
     )
@@ -68,26 +68,26 @@ def _take(entries: Sequence[str]) -> str:
     """Leave the entry at Ford's number in Ajax."""
     return (
         "".join(f"Remember {entry}." for entry in reversed(entries))
-        + "Scene III:a.Ford:Recall I.Ajax:You are the difference between you"
-        + " and joy.Are you worse than zero?If not,let us return to scene III."
+        + f"Scene III:a.Ford:Recall I.Ajax:{DECREMENT}"
+        + "Are you worse than zero?If not,let us return to scene III."
     )
 
 
 def walk_play(found: Machine, n: int, kept: Sequence[int], head: str) -> str:
     """Return the walk of ``found``, which reads the inputs in ``kept`` alone."""
     codes, answer = _numbered(found.answers)
-    entries = ["joy"] * (2 * len(codes))
+    entries = ["I"] * (2 * len(codes))  # a move no row takes
     for bit, moves in enumerate(found.moves):
         for state, to in enumerate(moves):
             if to is not None:
                 entries[2 * codes[state] + bit] = noun(codes[to])
     return (
-        f"{head}Ajax:{LISTEN * kept[0]}You are {noun(len(kept))}."
-        + f"Ford:You are {noun(codes[found.start])}."
+        f"{head}Ajax:{LISTEN * kept[0]}{you(noun(len(kept)))}."
+        + f"Ford:{you(noun(codes[found.start]))}."
         + f"Scene II:a.Ajax:Remember you.{_skips(kept)}{LISTEN}"
-        + "You are the sum of you and twice I.Ford:"
+        + "You are as big as the sum of you and twice I.Ford:"
         + _take(entries)
-        + "Recall I.You are the difference between you and joy."
+        + f"Recall I.{DECREMENT}"
         + "Are you better than zero?If so,let us return to scene II."
         + LISTEN * (n - 1 - kept[-1])
         + f"Ford:{answer}"

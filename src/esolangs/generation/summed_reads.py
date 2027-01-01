@@ -179,8 +179,8 @@ def _subleq_cascade(plan: _Cascade, spare: int) -> str:
         step[2] = blocks + 6 * (answer != through)
     cells = [0, 0, code, _ASCII_ZERO, _ASCII_ONE, 0, *plan.starts, *constants]
     cells += [cell for step in body for cell in step]
-    # The second block runs off the end, which halts.
-    cells += [3 + int(through), -1, 0, 0, 0, -1, 4 - int(through), -1, 0]
+    # Each block prints and stops on a negative jump, never off the end.
+    cells += [3 + int(through), -1, 0, 0, 0, -1, 4 - int(through), -1, 0, 0, 0, -1]
     return " ".join(map(str, cells))
 
 
@@ -188,7 +188,7 @@ def sbleq_summed(table: str, n: int, limit: int) -> str | None:
     """The shortest S*bleq cascade, or None where no weighing gives one.
 
     A read subtracts in place, one instruction an input.  Jumps are
-    indirect: a pointer cell a block jumped to, and one past the end.
+    indirect: a pointer cell a block jumped to.
     """
     programs = (_sbleq_cascade(plan) for plan in _cascades(table, n, limit))
     return min(programs, key=len, default=None)
@@ -197,28 +197,39 @@ def sbleq_summed(table: str, n: int, limit: int) -> str | None:
 def _sbleq_cascade(plan: _Cascade) -> str:
     constants = list(dict.fromkeys(plan.tests))
     held = 6 + len(plan.starts)
-    # A store to -2 is dropped; cell 0 holds zero, so the byte stays positive.
+    *jumps, through = plan.answers
+    jumped = list(dict.fromkeys(jumps))
+    pointers = held + len(constants)
+    # An ignored read takes its byte off a cell above every sum of reads.
+    ignored = sum(target is None for target, _ in plan.steps)
+    big = pointers + len(jumped)
     body = [
-        [-2, 0, 0]
+        [big, -2, 0]
         if target is None
         else [6 + target, -2 if source is None else 6 + source, 0]
         for target, source in plan.steps
     ]
     body += [[held - 1, held + constants.index(gap), 0] for gap in plan.tests]
-    *jumps, through = plan.answers
-    jumped = list(dict.fromkeys(jumps))
-    pointers = held + len(constants)
-    halt = pointers + len(jumped)
-    blocks = halt + 1 + 3 * len(body)
+    start = big + bool(ignored)
+    blocks = start + 3 * len(body)
     for step, answer in zip(body[len(body) - len(jumps) :], jumps, strict=True):
         step[2] = pointers + jumped.index(answer)
-    cells = [0, 0, 3, halt + 1, _ASCII_ZERO, _ASCII_ONE, *plan.starts, *constants]
+    cells = [0, 0, 3, start, _ASCII_ZERO, _ASCII_ONE, *plan.starts, *constants]
     cells += [blocks + 6 * (answer != through) for answer in jumped]
-    cells.append(blocks + 9)
+    cells += [_ASCII_ONE * ignored + 1] * bool(ignored)
     cells += [cell for step in body for cell in step]
-    # The second block runs off the end; the first jumps there.
-    cells += [-3, 4 + int(through), 0, 0, 0, halt, -3, 5 - int(through), 0]
+    cells += _sbleq_answers(blocks, 4 + int(through), 5 - int(through))
     return " ".join(map(str, cells))
+
+
+def _sbleq_answers(at: int, first: int, second: int) -> list[int]:
+    """Two blocks at ``at`` and ``at + 6``, each printing a cell, then stopping.
+
+    A block's jump targets are the first block's ``-3``, a negative target:
+    the run stops after the print whether or not a ``-3`` instruction
+    branches, on the negative jump the Subleq page stops at.
+    """
+    return [-3, first, at, 0, 0, at, -3, second, at, 0, 0, at]
 
 
 #: A count tree's node, its level and children; a child is a node or an answer.
@@ -287,9 +298,10 @@ def sbleq_classed(table: str, n: int) -> str | None:
     pointers = held + len(constants)
     # A non-integer cell is its target's pointer; code addresses are relative.
     code: list[int | _Node | str] = []
+    ignored = weights.count(0)
     for weight in weights:
-        # A store to -2 is dropped; cell 0 holds zero, so the byte stays positive.
-        code += [counts + digits.index(weight), -2, 0] if weight else [-2, 0, 0]
+        # An ignored read takes its byte off a cell above every sum of reads.
+        code += [counts + digits.index(weight) if weight else "big", -2, 0]
     placed: dict[_Node | str, int] = {}
 
     def place(node: _Node) -> None:
@@ -309,16 +321,24 @@ def sbleq_classed(table: str, n: int) -> str | None:
     place(root)
     placed["0"] = len(code)
     placed["1"] = len(code) + 6
-    # The second block runs off the end; the first jumps there.
-    code += [-3, 4, 0, 0, 0, "end", -3, 5, 0]
-    placed["end"] = len(code)
-    targets = list(dict.fromkeys(cell for cell in code if not isinstance(cell, int)))
-    start = pointers + len(targets)
+    targets = list(
+        dict.fromkeys(
+            cell for cell in code if not isinstance(cell, int) and cell != "big"
+        )
+    )
+    big = pointers + len(targets)
+    start = big + bool(ignored)
+    code += _sbleq_answers(start + len(code), 4, 5)
     starts = [_ASCII_ONE * size + 1 for size in sizes]
     cells = [0, 0, 3, start, _ASCII_ZERO, _ASCII_ONE, *starts, *constants]
     cells += [start + placed[target] for target in targets]
+    cells += [_ASCII_ONE * ignored + 1] * bool(ignored)
     cells += [
-        cell if isinstance(cell, int) else pointers + targets.index(cell)
+        cell
+        if isinstance(cell, int)
+        else big
+        if cell == "big"
+        else pointers + targets.index(cell)
         for cell in code
     ]
     return " ".join(map(str, cells))

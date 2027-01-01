@@ -1,5 +1,6 @@
 """Tests for the Whitespace Boolean generator."""
 
+import random
 from pathlib import Path
 
 import pytest
@@ -54,7 +55,7 @@ def _check_constants() -> None:
         assert peak == 5 + (2 * n + 3).bit_length() + (2 * n).bit_length()
     assert (
         sum(len(esolangs.generate("Whitespace", f"{v:08b}").source) for v in range(256))
-        == 22439
+        == 22415
     )
 
 
@@ -94,8 +95,8 @@ def _check_power_steps() -> None:
 def _check_walks() -> None:
     """Two adjacent ones, and runs of ones by threes, at n=8 in characters."""
     for rule, size in (
-        (lambda row: row & row >> 1 > 0, 190),
-        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, 311),
+        (lambda row: row & row >> 1 > 0, 192),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, 313),
     ):
         table = "".join(str(int(rule(row))) for row in range(256))
         assert len(esolangs.generate("Whitespace", table).source) == size
@@ -104,3 +105,55 @@ def _check_walks() -> None:
     kept = [row >> 6 << 5 | row & 31 for row in range(256)]
     table = "".join(str(int(row & row >> 1 > 0)) for row in kept)
     assert evaluate_generated("Whitespace", table) == table
+
+
+class _SeenHeap(dict[int, int]):
+    """A heap that records every address stored, cleared or retrieved."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.seen: set[int] = set()
+
+    def get(self, key, default=None):  # type: ignore[override]
+        self.seen.add(key)
+        return super().get(key, default)
+
+    def __setitem__(self, key: int, value: int) -> None:
+        self.seen.add(key)
+        super().__setitem__(key, value)
+
+    def pop(self, key, *default):  # type: ignore[override]
+        self.seen.add(key)
+        return super().pop(key, *default)
+
+
+@pytest.mark.medium
+def test_no_heap_address_is_negative() -> None:
+    """Reference VM.hs never returns from a store below address 0.
+
+    Every row of every table through n=3, then sampled rows of larger tables
+    covering each route and ignored inputs on each.
+    """
+    from esolangs.languages.whitespace.interpreter import _Machine
+
+    rng = random.Random(1231)
+    tables = [f"{v:0{1 << n}b}" for n in (1, 2, 3) for v in range(1 << (1 << n))]
+    for n in range(4, 11):
+        size = 1 << n
+        tables += [*asymmetric(n), "0" * (size - 1) + "1"]
+        tables += ["".join(rng.choice("01") for _ in range(size)) for _ in range(4)]
+    # A walk with the third of eight inputs ignored.
+    kept = [row >> 6 << 5 | row & 31 for row in range(256)]
+    tables.append("".join(str(int(row & row >> 1 > 0)) for row in kept))
+    for table in tables:
+        n = len(table).bit_length() - 1
+        program = esolangs.generate("Whitespace", table).source
+        rows = range(len(table)) if n <= 3 else rng.sample(range(len(table)), 4)
+        for row in rows:
+            stdin = esolangs.encode_inputs("Whitespace", list(map(int, f"{row:0{n}b}")))
+            io = ScriptedIO(stdin)
+            machine = _Machine(program, io)
+            heap = machine.heap = _SeenHeap()
+            count_steps(machine, 1_000_000)
+            assert io.getvalue() == table[row]
+            assert min(heap.seen) >= 0, (table, row)

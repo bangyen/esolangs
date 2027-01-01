@@ -1,9 +1,12 @@
 """EGL Boolean program generator: a painted grid indexed by weighted guards.
 
 The table is painted in the last of three rows, under one for reads and one for
-their counters, and folded into blocks of three (:func:`_columns`).  An input's
-``(-...)`` guard runs once when the bit is 1 and walks right by its low weight or
-down by its high one, with no branch.
+their counters, and folded into blocks of three (:func:`_columns`).  A read's
+count toggles the counter below it through a temp in a spare column, so the
+counter holds its parity: 48 or 0 leaves 0 and 49 or 1 leaves 1, the page's
+"a user defined value" leaving open which a read gives (:func:`_parity`).  An
+input's ``(-...)`` guard on the counter runs once when the bit is 1 and walks
+right by its low weight or down by its high one, with no branch.
 Inputs may weigh by a sum that decides the table, of either sign, over a row of
 answers by sum (:func:`_summed`).
 Two cells one above the other can instead hold four rows (:func:`_stacked`): the
@@ -13,14 +16,15 @@ as the painting passes it by (n=12 random 1847: 4,619 -> 4,088 chars).
 A table that few states answer is one loop over the inputs (:func:`_walked`;
 two adjacent ones at n=12: 8,156 -> 115 chars, 2026-12-26).
 Up to n=10 a cell holds two rows, as 0, 1, 2 or -1, and a read's guard
-mirrors the pointer's row and comes back, 49 passes ending on the mirror and
-48 at home (:func:`_mirrored`): up to six inputs pick among adjacent rows with
-no counter, the reads beside them, the last adds 1 to the cell and four guards
-count it down (48 random tables at n=8: 0.832 of the size, 2026-12-28).
+mirrors the pointer's row and comes back, an odd count ending on the mirror
+and an even one at home (:func:`_mirrored`): up to six inputs pick among
+adjacent rows with no counter, the reads beside them, the last's parity adds
+to the cell and four guards count it down (48 random tables at n=8: 0.832 of
+the size, 2026-12-28).
 
 Size:
     O(T) chars: at most one a row, the walks' T/2 and the decoder's, from n=6.
-    n=10 parity: 102 chars, n=10 and: 110 chars, n=10 random 1847: 1,354 chars.
+    n=10 parity: 115 chars, n=10 and: 123 chars, n=10 random 1847: 1,380 chars.
 
 Decisions:
     An indexed row is a cell or half of one, with no subtrees to fold or share.
@@ -44,8 +48,31 @@ from esolangs.generation.tape_walk import cancelled, walk_answer, walk_loop
 from esolangs.generation.wrap import balance_score, balance_width
 from esolangs.runtime._program import Program
 
-#: Read a bit into the cell, leaving the counter below it at 0.
-_SUB = "v" + "+" * 6 + "(-^" + "-" * 8 + "v)^"
+
+def _parity(flag: str, temp: str) -> str:
+    """Count a read down, toggling a flag ``flag`` away through a temp ``temp`` on.
+
+    The read is 48 or 49, or 0 or 1: the page's "a user defined value" leaves
+    open which, and both readings share the parity that ends in the flag.  The
+    flag and the temp start and end at 0; the pointer ends on the flag.
+    """
+    back = _reverse(flag)
+    home = _reverse(temp)
+    toggle = f"{temp}+{home}(-{temp}-{home}){temp}(-{home}+{temp}){home}"
+    return f"(-{flag}{toggle}{back}){flag}"
+
+
+def _reverse(moves: str) -> str:
+    """Return the moves that undo ``moves``."""
+    return moves[::-1].translate(str.maketrans("<>^v", "><v^"))
+
+
+#: The parity of a read, in the counter below it, by a temp to its right.
+_SUB = _parity("v", ">")
+#: The parity of a walked read, in the row below it, by a temp above it.
+_COUNTED = _parity("v", "^^")
+#: The parity of the last read, in the spare column, by a temp above that.
+_LAST = _parity(">", "^")
 
 
 def _windows() -> str:
@@ -125,9 +152,10 @@ def _grid(
     ]
     # An even count of blocks ends in column 0, an odd one in the bottom right
     # corner: reflecting one way or both goes home.
-    home = "%^<" if len(rows) % 2 else "_^"
-    paint = f"{columns},{3 * len(rows)}:vv{'vvv'.join(rows)}{home}"
-    reads = "".join(f"x{_SUB}(-{move})" if move else "x" for move in moves)
+    # A spare column on the right holds each guard's temp.
+    home = "%^<<" if len(rows) % 2 and columns > 1 else "_^"
+    paint = f"{columns + 1},{3 * len(rows)}:vv{'vvv'.join(rows)}{home}"
+    reads = "".join(f"x{_SUB}(-{move})^" if move else "x" for move in moves)
     return paint + ">" * start + reads + answer
 
 
@@ -208,14 +236,19 @@ def _mirrored(lookup: WeightedLookup) -> str | None:
 
     "The code within the parentheses will continue to be executed until the
     element that the loop was declared on is equal to 0" (the page), so
-    ``x(-_t-)`` on a read of 48 or 49 takes 1 from the read and 1 from its
-    mirror ``K - r`` each pass: it ends on the read after 48 passes and on the
-    mirror after 49.  ``_`` takes row ``r`` to ``height - r`` on rows 1 and up,
-    the reading fixed by the page's ``10,10:v>>_++#`` grid (the interpreter's
-    Decisions).  The table's ``2 ** j`` rows are adjacent (:func:`_mirrors`),
-    the reads in as many columns beside them; inputs past ``_MIRRORED`` walk
-    right first with counted guards, and the last adds 1 to the cell, which
-    four nested guards count down.  None under two live inputs.
+    ``x(-_t-)`` takes 1 from the read and 1 from its mirror ``K - r`` each
+    pass: it ends on the read after an even count and on the mirror after an
+    odd one, so 48 and 0 stay and 49 and 1 move, whichever the reading.  ``_``
+    takes row ``r`` to ``height - r`` on rows 1 and up, the reading fixed by
+    the page's ``10,10:v>>_++#`` grid (the interpreter's Decisions).  The
+    table's ``2 ** j`` rows are adjacent (:func:`_mirrors`), the reads in as
+    many columns beside them; inputs past ``_MIRRORED``, ahead of the last,
+    walk right first with counted guards, each counting its read's parity
+    into the row below by a temp above.  A cell holds two rows, as 0, 1, 2 or
+    -1: the last input's parity, counted in a spare column, adds to the cell
+    and four nested guards count it down.  A cell a row instead was 0.52 of
+    the size on the 256 tables at n=3 but equal at n=8 and up and on the 12
+    benchmark tables, under the bar (2026-12-31).  None under two live inputs.
     """
     weights, table = lookup
     live = [at for at, weight in enumerate(weights) if weight]
@@ -231,11 +264,11 @@ def _mirrored(lookup: WeightedLookup) -> str | None:
         bits = [at // weights[i] & 1 for i in placed]
         column = sum(bit << m for m, bit in enumerate(bits[:walked]))
         row = start
-        for k, bit in zip(ks, bits[walked:], strict=True):
+        for k, taken in zip(ks, bits[walked:], strict=True):
             mirror = k - row
             if not (0 < row < height and 0 < mirror < height and mirror != row):
                 raise AssertionError(f"a guard of {k} at row {row} has no mirror")
-            row = mirror if bit else row
+            row = mirror if taken else row
         cells[row, column] = _PAIRS[table[at : at + 2]]
     paint = []
     for row in range(first, first + (1 << len(mirrored))):
@@ -252,23 +285,21 @@ def _mirrored(lookup: WeightedLookup) -> str | None:
     reads = []
     for at in range(len(weights)):
         if at == last:
-            reads.append(f"x(-{left}+{right})")
+            reads.append(f"x{_LAST}(-<{left}+{right}>)<")
         elif at in across:
-            reads.append(f"x{_SUB}(-{'>' * (1 << across.index(at))})")
+            reads.append(f"x{_COUNTED}(-{'>' * (1 << across.index(at))})^")
         elif at in mirrored:
             k = ks[mirrored.index(at)]
             reads.append(f"x(-_{_vertical(k - height)}-)")
         else:
+            # Past the last, the read's cell is the answer's: clear it.
             reads.append("x(-)" if at > last else "x")
-    # The cell holds its value plus 48 or 49; the read, now 0, counts 48 off.
-    answer = (
-        f"++++++(-{left}--------{right}){left}+{right}+"
-        f"{left}(-{right}-{left}(-(-{right}+{left}(-)))){right}="
-    )
+    # The cell holds its value plus the last bit; the read's cell, now 0,
+    # prints the answer.
+    answer = f"{left}+{right}+{left}(-{right}-{left}(-(-{right}+{left}(-)))){right}="
     return (
-        f"{2 * columns},{height}:{'v' * first}{'v'.join(paint)}{home}{right}"
-        + "".join(reads)
-        + answer
+        f"{2 * columns + 1},{height}:{'v' * first}{'v'.join(paint)}"
+        f"{home}{right}" + "".join(reads) + answer
     )
 
 
@@ -300,17 +331,16 @@ def _stacked(lookup: WeightedLookup) -> str | None:
                 paint.append(("+" if value > 0 else "-") * abs(value))
                 low = row
     blocks = len(cells) // columns
-    home = "%<" if blocks % 2 else "_"
+    home = "%<<" if blocks % 2 else "_"
     paint.append(home + "^" * (2 - low))
+    # Each guard runs from the counter, a row above the upper cell.
     moves = [
-        "vv" + "+" * weight + "^^"
-        if weight in (1, 2)
-        else _move(weight // 4, columns, 4)
+        "v" + "+" * weight + "^" if weight in (1, 2) else _move(weight // 4, columns, 4)
         for weight in weights
     ]
-    reads = "".join(f"x{_SUB}(-{move})" if move else "x" for move in moves)
+    reads = "".join(f"x{_SUB}(-{move})^" if move else "x" for move in moves)
     answer = f"vvv++(-^+++++v)^{_countdown()}^="
-    return f"{columns},{4 * blocks}:{''.join(paint)}{reads}{answer}"
+    return f"{columns + 1},{4 * blocks}:{''.join(paint)}{reads}{answer}"
 
 
 def _summed(lookup: WeightedLookup) -> str | None:
@@ -323,6 +353,10 @@ def _summed(lookup: WeightedLookup) -> str | None:
         moves[at] = _move(weight, len(found.outputs))
     return _grid(_units(found.outputs), len(found.outputs), moves, start=-found.low)
 
+
+#: Read a byte and keep its parity, toggled in the next state's cell by the
+#: answer's: 48 or 0 leaves 0 and 49 or 1 leaves 1, whichever the reading.
+_PARITY_READ = ",[-<+>>[-<<->>]<<[->>+<<]>]>[-<+>]<"
 
 #: Brainfuck's loop, read and print in EGL.
 _FROM_BRAINFUCK = str.maketrans("[],.", "()x=")
@@ -337,7 +371,7 @@ def _walked(table: str, n: int) -> str | None:
     """
     if (found := machine(table)) is None:
         return None
-    body = ">>>>" + "+" * n + walk_loop(found) + walk_answer(found) + "."
+    body = ">>>>" + "+" * n + walk_loop(found, _PARITY_READ) + walk_answer(found) + "."
     return "5,1:" + cancelled(body).translate(_FROM_BRAINFUCK)
 
 

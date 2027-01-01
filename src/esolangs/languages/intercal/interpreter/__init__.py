@@ -72,9 +72,9 @@ Decisions:
     * Select takes its right operand's width, as some compilers do by the
       page; its main rule (16 bits when fewer than 16 are selected) is not
       followed.
-    * An ungrouped chain of binary operators groups to the right
-      (``#1 $ #2 ~ #3`` is ``#1 $ (#2 ~ #3)``), though the page says
-      operators must be grouped.
+    * An ungrouped chain of binary operators (``#1 $ #2 ~ #3``) is an E000
+      syntax error: "There is no operator precedence in INTERCAL; operators
+      must be grouped" (the page).
     * A unary operator may also come before its operand (``V.1``).
     * Two ``COME FROM`` statements aimed at one label are E555 at load: one
       thread.

@@ -46,12 +46,12 @@ def test_programs_print_the_tape_at_a_repeat(code: str, out: str) -> None:
 
 
 def test_the_counter_starts_top_right_and_wraps_rows() -> None:
-    assert [ip for ip, _ in _walk(" >\n  ", 3)] == [(0, 1), (0, 0), (0, 1)]
+    assert [ip for ip, _ in _walk("0>\n00", 3)] == [(0, 1), (0, 0), (0, 1)]
 
 
 def test_a_turn_moves_in_the_new_heading_on_the_same_step() -> None:
     # (0,1) passes on 0, (0,0) writes 1, (0,1) turns down to (1,1).
-    assert _walk("1?\n 0", 4) == [
+    assert _walk("1?\n00", 4) == [
         ((0, 1), [0]),
         ((0, 0), [0]),
         ((0, 1), [1]),
@@ -77,9 +77,9 @@ def test_a_final_newline_adds_no_row() -> None:
     assert _Machine("1\n", ScriptedIO()).grid.rows == ("1",)
 
 
-@pytest.mark.parametrize("code", ["", "\n", "x", "1\t0", "|"])
+@pytest.mark.parametrize("code", ["", "\n", "x", "1\t0", "|", "1 0", "10\n1", " "])
 def test_malformed_source_raises(code: str) -> None:
-    with pytest.raises(ValueError, match=r"grid|instruction"):
+    with pytest.raises(ValueError, match=r"grid|instruction|cells"):
         run(code, ScriptedIO())
 
 
@@ -100,8 +100,9 @@ def test_random_programs_match_the_model() -> None:
     rng = random.Random(1221)
     caught = 0
     for _ in range(600):
+        width = rng.randint(1, 8)
         rows = [
-            "".join(rng.choices("><10? ", [3, 3, 3, 3, 4, 1], k=rng.randint(0, 8)))
+            "".join(rng.choices("><10?", [3, 3, 3, 3, 4], k=width))
             for _ in range(rng.randint(1, 5))
         ]
         code = "\n".join(rows)
@@ -116,3 +117,43 @@ def test_random_programs_match_the_model() -> None:
         # The control never turns.
         caught += state_after(code.replace("?", "!"), 60) != state_after(code, 60)
     assert caught > 50
+
+
+def test_a_run_stops_where_stepping_does() -> None:
+    """``run`` keeps only some configurations, then steps back to the first repeat."""
+    rng = random.Random(1847)
+    entered = 0
+    for _ in range(400):
+        width = rng.randint(1, 8)
+        rows = [
+            "".join(rng.choices("><10?", [3, 3, 3, 3, 4], k=width))
+            for _ in range(rng.randint(1, 5))
+        ]
+        stepped = _Machine("\n".join(rows), ScriptedIO())
+        for _ in range(500):
+            if stepped.halted:
+                break
+            stepped.step()
+        else:
+            continue
+        ran = _Machine("\n".join(rows), ScriptedIO())
+        ran.finish()
+        assert (ran._state, ran.io.getvalue()) == (
+            stepped._state,
+            stepped.io.getvalue(),
+        ), rows
+        # The control: the first repeat off a ``?``, which the run steps back to.
+        y, x = stepped.ip
+        entered += stepped.grid.rows[y][x] != "?"
+    assert entered > 50
+
+
+def test_a_long_tape_steps_instead(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Past the cells its keys may hold, the run steps, to the same print."""
+    from esolangs.languages.vertical_bar import interpreter
+
+    code = ">" * 60 + "1" + "<" * 60 + "?"
+    printed = _out(code)
+    monkeypatch.setattr(interpreter, "_FAST_CELLS", 40)
+    assert interpreter._first_repeat(interpreter._parse(code)) is None
+    assert _out(code) == printed == "Tape: [1]\nCounter: 0 61\nDirection: right"

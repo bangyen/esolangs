@@ -1,8 +1,8 @@
 """Decleq Boolean programs from shared decision trees or packed word pages.
 
-Branches on each essential input (48/49 made 1/2 by 47 passes of a loop that
-decrements every essential cell once per pass; zero decrements to 0 and jumps,
-one falls through) down to single
+Branches on each essential input (read as the address of a cell it copies,
+less 1: 0 or 48 copies -1 or less and jumps, 1 or 49 an address and falls
+through, whether "Set b to user input" stores a code or a digit) down to single
 entries. A zero edge to a constant goes straight to its print gadget; a one
 edge falls into a jump. Equal subtrees are emitted once, which collapses
 the low levels (only 4 distinct 2-row subtrees exist, 16 at the next level).
@@ -18,6 +18,10 @@ ends in is row r.  Random tables (2026-12-27): 0.835 of the size at n=8 (48),
 0.912, 12 of 36 shorter.  One loop may read the word inputs instead
 (:func:`_loop_words`): 0.849 at n=8, 0.659 at n=10, 0.791 at n=12, 0.904 at
 n=14; 12 benchmark tables 0.903, 15 of 36 shorter.
+A read must lie at cell 48, so the reads start late enough, after zeros.
+Laying the tree, or the walk's blocks, in those cells instead was 0.972 of
+the size on the 12 benchmark tables and 1.000 on random n=8..14, under the
+bar (2026-12-31).
 
 Size:
     O(T) characters and O(T) steps (a loop-read word pointer counts down up
@@ -65,6 +69,14 @@ _OUT_ONE = 9  # print-"1" gadget: ``-2 k49 12``
 _K48 = 15  # constant 48 (ASCII "0"), the print-"0" gadget's operand
 _K49 = 16  # constant 49 (ASCII "1"), the print-"1" gadget's operand
 _READ_BASE = 17  # input i is read at ``_READ_BASE + i``
+_GADGETS = [-2, _K48, 6, 0, 0, 0, -2, _K49, 12, 0, 0, 0]
+
+#: An input is read as the address of a cell whose value, less 1, it gets: the
+#: character codes 48 and 49 or the digits 0 and 1, the page leaving open
+#: which.  Cell 0 is 0 or below and cell 1 an address; a read instruction
+#: ``-1 b c`` at cell 48 puts -1 there and an address at 49.  A cell of 1 or
+#: less then means an even input, whichever the reading.
+_READ_AT = 48
 
 #: Rows of a word held as a plain number, and the inputs that pick its row.
 _WORD_ROWS, _ROW_BITS = 16, 4
@@ -118,6 +130,13 @@ def _walked(truth_table: str, n: int, essential: list[int]) -> str | None:
     return _WalkBuilder(n, skip, found).build()
 
 
+def _check_reads(cells: list[int]) -> None:
+    """Fail unless an input of 0 or 48 copies a cell of 1 or less, 1 or 49 not."""
+    assert cells[0] <= 0, "an input of 0 copies -1 or less"
+    assert cells[_READ_AT] == -1, "an input of 48 copies -2"
+    assert min(cells[1], cells[_READ_AT + 1]) >= 3, "odd inputs copy 2 or more"
+
+
 def _finish(cells: list[int], digit: int) -> str:
     """Make the END target a positive decrement that falls off the image."""
     cells.extend((digit, digit, len(cells)))
@@ -133,8 +152,9 @@ class _WordLookup:
     down a table of ``2**r + 1``, which reloads a chunk counter; a loop of two
     states counts V down in chunks of ``2**r`` and the state it ends in is the
     answer.  A read stores its input as a guard's first operand, so the guard
-    reads cell 48 or 49, which must hold <= 1 and >= 2: data after the entry
-    puts the eighth read, ``-1 guard next``, at 48.  Replacing four- and
+    reads cell 0 or 48 (<= 1) or cell 1 or 49 (>= 2): data after the entry
+    puts the eighth read, ``-1 guard next``, at 48, and the entry's second
+    operand is the scratch cell.  Replacing four- and
     eight-row words in a de Bruijn cycle: n=12 random 1847 3,280 -> 2,449 chars
     (2026-12-27).
     """
@@ -196,7 +216,8 @@ class _WordLookup:
         self.root = pc()
         self.payload = self.root + 2 * self.groups - 1
         code[root_operand] = self.root
-        self.cells = [0, 0, start, 0, 0, *data, *code]
+        # Cell 1 holds an address, so a guard on an input of 1 falls through.
+        self.cells = [0, scratch, start, 0, 0, *data, *code]
 
     def emit(self, table: str) -> str:
         """Append the directory and the reversed words; halts jump past them."""
@@ -277,7 +298,7 @@ def _loop_words(table: str, n: int, inputs: list[int]) -> str | None:
     code += [counter, counter, even, 0, 0, odd + 3]
     code += [-2, zero_char, zero + 3, 0, 0, 0]
     code += [-2, one_char, zero + 9, 0, 0, 0]
-    cells = [0, 0, start, 0, 0, *data, *code]
+    cells = [0, scratch, start, 0, 0, *data, *code]
     halts = len(cells) - 7, len(cells) - 1  # the jumps after the prints
     words = 1 << k
     cells[start + 2] = len(cells) + words + 1
@@ -289,6 +310,7 @@ def _loop_words(table: str, n: int, inputs: list[int]) -> str | None:
         cells.append(int(table[x * _WORD_ROWS : (x + 1) * _WORD_ROWS][::-1], 2) + 2)
     for at in halts:
         cells[at] = len(cells)
+    assert cells[0] <= 1 < cells[1], "the guards read cells 0 and 1"
     assert cells[48] <= 1 < cells[49], "the guards read cells 48 and 49"
     return " ".join(map(str, cells))
 
@@ -309,9 +331,8 @@ class _CodeBuilder:
         self.m = len(routes)
         self.read_cells = list(range(_READ_BASE, _READ_BASE + n))
         # The code starts on a multiple of three so wrap_grid's columns are
-        # the operand columns; at most two pad cells.
-        self.counter = _READ_BASE + n  # the pass counter, after the read cells
-        self.code = -(-(self.counter + 1) // 3) * 3
+        # the operand columns, and late enough for the reads to reach cell 48.
+        self.code = max(-(-(_READ_BASE + n) // 3) * 3, _READ_AT - 3 * (n - 1))
         self.mem: list[int] = []
         self.ends = [_HALT + 2, _HALT + 8]  # the two END operands, patched last
         # A zero-selector builder has one literal leaf; the helper needs n>=1.
@@ -320,14 +341,13 @@ class _CodeBuilder:
 
     def build(self) -> str:
         """Emit the full program and return it as a space-separated string."""
-        self.mem = [0, 0, self.code, -2, _K48, 6, 0, 0, 0, -2, _K49, 12, 0, 0, 0]
-        pad = self.code - self.counter - 1
-        self.mem += [_ASCII_ZERO, _ASCII_ONE] + [0] * (self.counter - _READ_BASE)
-        self.mem += [47] + [0] * pad
-        self._emit_preamble()
+        self.mem = [0, _READ_BASE, self.code, *_GADGETS]
+        self.mem += [_ASCII_ZERO, _ASCII_ONE] + [0] * (self.code - _READ_BASE)
+        self.mem += self._preamble(self.pc())
         self.node(0, 0)
         for addr in self.ends:
             self.mem[addr] = self.pc()
+        _check_reads(self.mem)
         # ASCII zero is positive on both routes and no longer needed once
         # either print gadget has executed.
         return _finish(self.mem, _K48)
@@ -340,20 +360,22 @@ class _CodeBuilder:
         """Return the address of the next emitted instruction."""
         return len(self.mem)
 
-    def _emit_preamble(self) -> None:
-        # Read every input first. I/O targets the next instruction, so
-        # SUBBIG's jump-to-c reading runs the same program.
-        for rc in self.read_cells:
-            self.emit(-1, rc, self.pc() + 3)
-        if not self.routes:
-            return
-        # 47 passes over the essential cells (48/49 -> 1/2), counted down in a
-        # cell of 47 that exits the loop on reaching 0.
-        top = self.pc()
+    def _preamble(self, at: int) -> list[int]:
+        """Return the reads and copies, laid out from cell ``at``.
+
+        Read every input first. I/O targets the next instruction, so
+        SUBBIG's jump-to-c reading runs the same program.  An essential
+        input is read into the first operand of a copy after the reads,
+        ``v rc next``, which sets its cell from cell v (:data:`_READ_AT`).
+        """
+        cells: list[int] = []
+        copies = at + 3 * len(self.read_cells)
+        for i, rc in enumerate(self.read_cells):
+            into = copies + 3 * self.routes.index(i) if i in self.routes else rc
+            cells += [-1, into, at + len(cells) + 3]
         for i in self.routes:
-            self.emit(self.read_cells[i], self.read_cells[i], 0)
-        self.emit(self.counter, self.counter, self.pc() + 6)
-        self.emit(0, 0, top)
+            cells += [0, self.read_cells[i], at + len(cells) + 3]
+        return cells
 
     def earlier(self, level: int, row: int) -> int | None:
         """Return a constant gadget or an equal subtree already emitted, if any."""
@@ -445,68 +467,46 @@ class _WalkBuilder:
     The state is the address the dispatch jumps to; a move copies the target's
     into it.  A block writes its move on 0, leaves if the bit is 0, else
     writes its move on 1.  The instruction before each block prints its
-    answer, and the walk ends by jumping there: three below the state.  Two
-    adjacent ones at n=12: 583 -> 238 chars, 145 more steps an input (2026-12-26).
+    answer, and the walk ends by jumping there: three below the state.  Ones
+    at rows 0 and 1 of n=12: 452 chars as a tree, 243 walked (2026-12-31).
     """
 
     def __init__(self, n: int, skip: int, found: Machine) -> None:
         self.n, self.skip = n, skip
         moves, self.answers, self.start = ranked(found, lambda state: state)
         self.moves = list(zip(*moves, strict=True))
+        self.mem: list[int] = []
+        #: The operands naming each state's address, or a cell holding one more.
+        self.entries: dict[int, list[int]] = {}
+        self.cells: dict[int, list[int]] = {}
+        self.blocks: dict[int, int] = {}
+        self.jumps: list[int] = []  # the blocks' jumps to the head's top
+        self.top = self.state = -1  # set by the head
 
     def build(self) -> str:
-        """Lay out the reads, the loop, the state blocks and their cells."""
-        read, count, passes = _READ_BASE, _READ_BASE + 1, _READ_BASE + 2
-        code = -(-(passes + 1) // 3) * 3
-        mem = [0, 0, code, -2, _K48, 6, 0, 0, 0, -2, _K49, 12, 0, 0, 0]
-        mem += [_ASCII_ZERO, _ASCII_ONE, 0, self.n - self.skip + 1, 0]
-        mem += [0] * (code - len(mem))
-        #: The operands naming each state's address, or a cell holding one more.
-        entries: dict[int, list[int]] = {}
-        cells: dict[int, list[int]] = {}
+        """Lay out the reads, the loop, the state blocks and their cells.
 
-        def emit(a: int, b: int, c: int) -> int:
-            mem.extend([a, b, c])
-            return len(mem) - 3
-
-        def move(to: int) -> None:
-            cells.setdefault(to, []).append(emit(0, state, 0))
-
-        for _ in range(self.skip):
-            emit(-1, read, len(mem) + 3)
-        top = emit(count, count, 0)
-        emit(-1, read, len(mem) + 3)
-        emit(_K48, passes, 0)  # 47 passes: 48/49 -> 1/2
-        shift = emit(read, read, 0)
-        emit(passes, passes, len(mem) + 6)
-        emit(0, 0, shift)
-        state = emit(0, 0, 0) + 2
-        entries[self.start] = [state]
-        # Past the last input: jump three below the state's block.
-        mem[top + 2] = len(mem)
-        exit_ = len(mem) + 11
-        emit(state, exit_, 0)
-        emit(exit_, exit_, 0)
-        emit(exit_, exit_, 0)
-        emit(0, 0, 0)
-        blocks: dict[int, int] = {}
+        The loop's head must put a read at cell 48 (:data:`_READ_AT`), so
+        it starts late enough; the blocks follow it.
+        """
+        read, count = _READ_BASE, _READ_BASE + 1
+        head = -(-(count + 1) // 3) * 3
+        while not (
+            head <= _READ_AT < head + 3 * self.skip
+            or head + 3 * self.skip + 3 == _READ_AT
+        ):
+            head += 3
+        mem = self.mem = [0, read, head, *_GADGETS]
+        mem += [_ASCII_ZERO, _ASCII_ONE, 0, self.n - self.skip + 1]
+        self._loop(head)
         for at, (zero, one) in enumerate(self.moves):
-            emit(0, 0, _OUT_ONE if self.answers[at] else _OUT_ZERO)
-            blocks[at] = len(mem)
-            if zero == one:
-                if zero != at:
-                    move(zero)
-            elif one == at:
-                skip_to = emit(read, read, 0)
-                emit(0, 0, top)
-                mem[skip_to + 2] = len(mem)
-                move(zero)
-            else:
-                if zero != at:
-                    move(zero)
-                emit(read, read, top)
-                move(one)
-            emit(0, 0, top)
+            self._block(at, zero, one)
+        for at in self.jumps:
+            mem[at + 2] = self.top
+        entries, cells, blocks = self.entries, self.cells, self.blocks
+        for uses in cells.values():
+            for use in uses:
+                mem[use + 1] = self.state
         for to, operands in entries.items():
             for operand in operands:
                 mem[operand] = blocks[to]
@@ -515,7 +515,56 @@ class _WalkBuilder:
                 mem[use] = len(mem)
             mem.append(blocks[to] + 1)
         mem[_HALT + 2] = mem[_HALT + 8] = len(mem)
+        _check_reads(mem)
         return _finish(mem, _K48)
+
+    def _emit(self, a: int, b: int, c: int) -> int:
+        """Append one instruction and return its address."""
+        self.mem.extend([a, b, c])
+        return len(self.mem) - 3
+
+    def _move(self, to: int) -> None:
+        """Copy state ``to``'s address into the state, both patched later."""
+        self.cells.setdefault(to, []).append(self._emit(0, 0, 0))
+
+    def _block(self, at: int, zero: int, one: int) -> None:
+        """Emit the print before state ``at``'s block and the block."""
+        read = _READ_BASE
+        self._emit(0, 0, _OUT_ONE if self.answers[at] else _OUT_ZERO)
+        self.blocks[at] = len(self.mem)
+        if zero == one:
+            if zero != at:
+                self._move(zero)
+        elif one == at:
+            skip_to = self._emit(read, read, 0)
+            self.jumps.append(self._emit(0, 0, 0))
+            self.mem[skip_to + 2] = len(self.mem)
+            self._move(zero)
+        else:
+            if zero != at:
+                self._move(zero)
+            self.jumps.append(self._emit(read, read, 0))
+            self._move(one)
+        self.jumps.append(self._emit(0, 0, 0))
+
+    def _loop(self, head: int) -> None:
+        """Emit the loop's head at ``head``: reads, the dispatch and the exit."""
+        read, count, emit, mem = _READ_BASE, _READ_BASE + 1, self._emit, self.mem
+        mem.extend([0] * (head - len(mem)))
+        for _ in range(self.skip):
+            emit(-1, read, len(mem) + 3)
+        self.top = top = emit(count, count, 0)
+        emit(-1, len(mem) + 3, len(mem) + 3)  # into the copy's first operand
+        emit(0, read, len(mem) + 3)
+        self.state = state = emit(0, 0, 0) + 2
+        self.entries[self.start] = [state]
+        # Past the last input: jump three below the state's block.
+        mem[top + 2] = len(mem)
+        exit_ = len(mem) + 11
+        emit(state, exit_, 0)
+        emit(exit_, exit_, 0)
+        emit(exit_, exit_, 0)
+        emit(0, 0, 0)
 
 
 def decleq_request(request: GenerationRequest) -> Program:
