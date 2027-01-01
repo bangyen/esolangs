@@ -15,6 +15,21 @@ from functools import cache
 from itertools import pairwise
 
 LISTEN = "Listen to your heart."
+#: One less: spl2c's ``Statement`` takes a value only after ``as ADJ as``.
+DECREMENT = "You are as big as the sum of you and a hog."
+
+
+def you(value: str) -> str:
+    """Return the sentence giving the one spoken to ``value``, without its stop.
+
+    spl2c's grammar takes ``You are`` and a constant with its article, a bare
+    constant after ``You``, or ``You are as ADJ as`` and any value.
+    """
+    if value == "zero":
+        return "You are zero"
+    if value.startswith("a ") and " of " not in value and "twice" not in value:
+        return f"You {value[2:]}"
+    return f"You are as big as {value}"
 #: Rows a word, and the least prime past its values whose numbers 1 doubles to.
 PRIMES = {4: 19, 6: 67}
 
@@ -22,7 +37,7 @@ PRIMES = {4: 19, 6: 67}
 @cache
 def power(exponent: int) -> str:
     """Return a short spelling of ``2 ** exponent``, by halves and thirds."""
-    spellings = ["old " * exponent + "joy"] if exponent < 12 else []
+    spellings = ["a " + "big " * exponent + "joy"] if exponent < 12 else []
     if exponent > 2 and exponent % 2:
         spellings.append("twice " + power(exponent - 1))
     if exponent > 1 and exponent % 2 == 0:
@@ -39,7 +54,7 @@ def noun(value: int) -> str:
         return "zero"
     if value & (value - 1) == 0:
         return power(value.bit_length() - 1)
-    spellings = [f"the sum of joy and {noun(value - 1)}"]
+    spellings = [f"the sum of a joy and {noun(value - 1)}"]
     if value % 2 == 0:
         spellings.append(f"twice {noun(value // 2)}")
     low = value & -value
@@ -50,7 +65,7 @@ def noun(value: int) -> str:
 
 def reads(used: list[bool], one: str = "Ford", two: str = "Ajax") -> str:
     """``two`` hears every input; ``one`` doubles and adds the ``used`` ones."""
-    add = f"{two}:You are the sum of I and twice you."
+    add = f"{two}:{you('the sum of I and twice you')}."
     return "".join(f"{one}:{LISTEN}{add * kept}" for kept in used)
 
 
@@ -107,7 +122,7 @@ def _cast(
         if word:
             doubled = "twice " * (logs[word] - logs[last]) if last else ""
             before = "I" if at % 2 else names[at - 1]
-            scene += f"{partner}:You are {doubled + before if last else noun(word)}."
+            scene += f"{partner}:{you(doubled + before if last else noun(word))}."
             called[word] = name
         last = word
     called |= zip(named[-2:], ("I", "you"), strict=True)
@@ -127,15 +142,15 @@ def stored_play(table: str, used: list[bool], pool: tuple[str, ...], size: int) 
     return (
         f"{cast}{one}:"
         + "".join(f"Remember {called[word]}." for word in reversed(words))
-        + f"{two}:You are joy.{heard}"
-        + f"{one}:You are joy.Scene {scene}:a.{one}:Are you as good as joy?"
+        + f"{two}:You joy.{heard}"
+        + f"{one}:You joy.Scene {scene}:a.{one}:Are you as good as a joy?"
         "If so,recall I."
-        f"If so,you are the sum of {power(size)} and the remainder of the quotient "
-        f"between you and {noun(prime)}."
-        f"{two}:You are the difference between you and joy."
+        f"If so,you are as big as the sum of {power(size)} and the remainder of the "
+        f"quotient between you and {noun(prime)}."
+        f"{two}:{DECREMENT}"
         f"Are you worse than {power(sum(used))}?"
-        f"{one}:If not,you are the quotient between you and old joy."
+        f"{one}:If not,you are as big as the quotient between you and a big joy."
         f"If not,let us return to scene {scene}."
-        "You are the remainder of the quotient between you and old joy."
+        "You are as big as the remainder of the quotient between you and a big joy."
         "Open your heart."
     )

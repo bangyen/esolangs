@@ -21,16 +21,16 @@ qualification = "a character recalls the table from his stack, one entry a row; 
 folds_without_tree = true
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 68, "1" = 72, "2" = 72, "3" = 76, "4" = 64, "5" = 68, "6" = 60, "7" = 64 }, source_units = 579 }
-"00001100" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 20, "3" = 20, "4" = 25, "5" = 25, "6" = 30, "7" = 30 }, source_units = 487 }
-"00110110" = { commands_by_row = { "0" = 20, "1" = 25, "2" = 30, "3" = 35, "4" = 40, "5" = 45, "6" = 50, "7" = 55 }, source_units = 580 }
-"0110" = { commands_by_row = { "0" = 14, "1" = 19, "2" = 24, "3" = 29 }, source_units = 460 }
-"01101001" = { commands_by_row = { "0" = 76, "1" = 80, "2" = 72, "3" = 76, "4" = 64, "5" = 68, "6" = 76, "7" = 80 }, source_units = 579 }
-"0110100110010110" = { commands_by_row = { "0" = 99, "1" = 103, "2" = 95, "3" = 99, "4" = 87, "5" = 91, "6" = 99, "7" = 103, "8" = 79, "9" = 83, "10" = 91, "11" = 95, "12" = 99, "13" = 103, "14" = 95, "15" = 99 }, source_units = 564 }
-"0111100100011100011110001000010000111001001100111010011110111100001111000011011111000100110000110010010110111101010100000010110101111001110000100101000011010110111111111110110100101110001011101101001101101101010010000010010100001100000001111011011101010010" = { commands_by_row = { "0" = 126, "1" = 133, "128" = 1022, "255" = 1911 }, source_units = 2201 }
-"1001000001101010001101000101111100110001011110000100011101110101001100110101111001001000000101010110001101010010101101011110010001101110001001110100011011110001001111011011110101001010110001010111100010000111001000111110010011010001011101010000011011000010000111011001010100010110010010101011001000000111100100011110000010001011110001111101010010111011000101010101111000011111111000011010110111101011011101010010110101110010010110011110010011110010010000110110010010111111001111010110010000011110001010100110001110001011000110000010010001011001111000011101000110011110101011010101011010100000101111000111000010001101101001101111101110010101011101100000111011100000011011011001110110101111010100011100110111001100110100100101000001010000110001111101101010000001110000110111100100011100011110001000010000111001001100111010011110111100001111000011011111000100110000110010010110111101010100000010110101111001110000100101000011010110111111111110110100101110001011101101001101101101010010000010010100001100000001111011011101010010" = { commands_by_row = { "0" = 333, "1" = 340, "512" = 3917, "1023" = 7494 }, source_units = 5021 }
-"1101001101101101" = { commands_by_row = { "0" = 91, "1" = 95, "2" = 103, "3" = 107, "4" = 119, "5" = 123, "6" = 107, "7" = 111, "8" = 143, "9" = 147, "10" = 155, "11" = 159, "12" = 107, "13" = 111, "14" = 119, "15" = 123 }, source_units = 692 }
-"11111110" = { commands_by_row = { "0" = 20, "1" = 25, "2" = 30, "3" = 35, "4" = 40, "5" = 45, "6" = 50, "7" = 55 }, source_units = 577 }
+"00000001" = { commands_by_row = { "0" = 68, "1" = 72, "2" = 72, "3" = 76, "4" = 64, "5" = 68, "6" = 60, "7" = 64 }, source_units = 607 }
+"00001100" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 21, "3" = 21, "4" = 26, "5" = 26, "6" = 31, "7" = 31 }, source_units = 516 }
+"00110110" = { commands_by_row = { "0" = 21, "1" = 26, "2" = 31, "3" = 36, "4" = 41, "5" = 46, "6" = 51, "7" = 56 }, source_units = 615 }
+"0110" = { commands_by_row = { "0" = 15, "1" = 20, "2" = 25, "3" = 30 }, source_units = 489 }
+"01101001" = { commands_by_row = { "0" = 76, "1" = 80, "2" = 72, "3" = 76, "4" = 64, "5" = 68, "6" = 76, "7" = 80 }, source_units = 601 }
+"0110100110010110" = { commands_by_row = { "0" = 99, "1" = 103, "2" = 95, "3" = 99, "4" = 87, "5" = 91, "6" = 99, "7" = 103, "8" = 79, "9" = 83, "10" = 91, "11" = 95, "12" = 99, "13" = 103, "14" = 95, "15" = 99 }, source_units = 568 }
+"0111100100011100011110001000010000111001001100111010011110111100001111000011011111000100110000110010010110111101010100000010110101111001110000100101000011010110111111111110110100101110001011101101001101101101010010000010010100001100000001111011011101010010" = { commands_by_row = { "0" = 129, "1" = 136, "128" = 1025, "255" = 1914 }, source_units = 2362 }
+"1001000001101010001101000101111100110001011110000100011101110101001100110101111001001000000101010110001101010010101101011110010001101110001001110100011011110001001111011011110101001010110001010111100010000111001000111110010011010001011101010000011011000010000111011001010100010110010010101011001000000111100100011110000010001011110001111101010010111011000101010101111000011111111000011010110111101011011101010010110101110010010110011110010011110010010000110110010010111111001111010110010000011110001010100110001110001011000110000010010001011001111000011101000110011110101011010101011010100000101111000111000010001101101001101111101110010101011101100000111011100000011011011001110110101111010100011100110111001100110100100101000001010000110001111101101010000001110000110111100100011100011110001000010000111001001100111010011110111100001111000011011111000100110000110010010110111101010100000010110101111001110000100101000011010110111111111110110100101110001011101101001101101101010010000010010100001100000001111011011101010010" = { commands_by_row = { "0" = 334, "1" = 341, "512" = 3918, "1023" = 7495 }, source_units = 5204 }
+"1101001101101101" = { commands_by_row = { "0" = 91, "1" = 95, "2" = 103, "3" = 107, "4" = 119, "5" = 123, "6" = 107, "7" = 111, "8" = 143, "9" = 147, "10" = 155, "11" = 159, "12" = 107, "13" = 111, "14" = 119, "15" = 123 }, source_units = 710 }
+"11111110" = { commands_by_row = { "0" = 60, "1" = 64, "2" = 64, "3" = 68, "4" = 72, "5" = 76, "6" = 84, "7" = 88 }, source_units = 600 }
 
 [audits]
 trick_prototype = 2026-11-01
@@ -53,62 +53,62 @@ archive_context = { audited = "2026-10-29" }
 kind = "replay"
 baseline_revision = "8a8cff453ef7ac94851fe368a270a74cee068615"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 12390, after = 5021, unit = "chars" }
+source = { before = 12390, after = 5204, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
-notes = "A word of six rows is one `Remember X.`, its value a character's or spelled out; one scene halves the top word once a row and recalls the next when only the 1 above its rows is left. The characters enter in pairs, each doubling the one before, so modulo 67 they are the words in turn and naming an odd one costs no more. Every play drops the spaces after full stops and takes the shortest names. Against words of five rows with their values spelled (2026-12-25): random n=12 16,701 -> 15,015, n=14 54,313 -> 47,099, the 12 tables 0.948; steps at n=12 2,102 -> 10,831, linear in the rows. Five rows modulo 37 take as much at n=12 and 9% more at n=14. Scripts: notes/shk-stack/, notes/shk-push/."
+notes = "A word of six rows is one `Remember X.`, its value a character's or spelled out; one scene halves the top word once a row and recalls the next when only the 1 above its rows is left. The characters enter in pairs, each doubling the one before, so modulo 67 they are the words in turn and naming an odd one costs no more. Every play drops the spaces after full stops and takes the shortest names. Against words of five rows with their values spelled (2026-12-25): random n=12 16,701 -> 15,015, n=14 54,313 -> 47,099, the 12 tables 0.948; steps at n=12 2,102 -> 10,831, linear in the rows. Five rows modulo 37 take as much at n=12 and 9% more at n=14. Scripts: notes/shk-stack/, notes/shk-push/. Re-measured 2026-12-31, every sentence in spl2c 1.2.1's grammar (constants take an article, a value set follows `as big as`): 5,021 -> 5,204."
 
 [ablations.words_of_four_rows]
 kind = "replay"
 baseline_revision = "f896ee7011633647deec806e3751b7a176a33615"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 3610, after = 2201, unit = "chars" }
+source = { before = 3610, after = 2362, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
-notes = "Words of six rows bring on up to 63 characters, more than 43 words earn at n=8. Words of four, modulo 19, race them: three random tables at n=8 / 10 / 12 / 14 0.758 / 0.821 / 1.000 / 1.000, 36 benchmark tables 0.975, none longer. Words of three modulo 11 beside both save 3 to 4% more at n=8, words of five modulo 37 0.1% at n=12. The baseline has words of five rows, spelled out."
+notes = "Words of six rows bring on up to 63 characters, more than 43 words earn at n=8. Words of four, modulo 19, race them: three random tables at n=8 / 10 / 12 / 14 0.758 / 0.821 / 1.000 / 1.000, 36 benchmark tables 0.975, none longer. Words of three modulo 11 beside both save 3 to 4% more at n=8, words of five modulo 37 0.1% at n=12. The baseline has words of five rows, spelled out. Re-measured 2026-12-31, every sentence in spl2c 1.2.1's grammar (constants take an article, a value set follows `as big as`): 2,201 -> 2,362."
 
 [ablations.reading_loop]
 kind = "replay"
 baseline_revision = "f896ee7011633647deec806e3751b7a176a33615"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 3610, after = 2201, unit = "chars" }
+source = { before = 3610, after = 2362, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
-notes = "One scene hears and adds an input until the number reaches 2^n, its start at 1 marking the length, where each input took 72 characters. Three random tables at n=8 / 10 / 12 / 14: 0.859 / 0.907 / 0.955 / 0.982, 36 benchmark tables 0.950, none longer."
+notes = "One scene hears and adds an input until the number reaches 2^n, its start at 1 marking the length, where each input took 72 characters. Three random tables at n=8 / 10 / 12 / 14: 0.859 / 0.907 / 0.955 / 0.982, 36 benchmark tables 0.950, none longer. Re-measured 2026-12-31, every sentence in spl2c 1.2.1's grammar (constants take an article, a value set follows `as big as`): 2,201 -> 2,362."
 
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 10, rule = "parity" }
-source = { value = 589, unit = "chars" }
+source = { value = 611, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
-notes = "A table at most 15 states answer walks them in one scene repeated an input: the next states are pushed on Ajax and popped down to the state's entry, and Ford stacks the inputs left. Chars at n=6 / 8 / 10 / 12: two adjacent ones 985 -> 606, 1,354 -> 589, 2,464 -> 610, 6,813 -> 612; contains 101 1,012 -> 668, 1,436 -> 651, 2,635 -> 672, 7,233 -> 674; row % 5 861 -> 715, 1,270 -> 698, 1,498 -> 719, 1,780 -> 721; majority 741 -> 674, 919 -> 699, 1,097 -> 800, 1,270 -> 886; parity 498 -> 498, 618 -> 490, 738 -> 511, 858 -> 513. Of 1,662 tables 775 change, 657,125 -> 537,162, none longer, every row checked right."
+notes = "A table at most 15 states answer walks them in one scene repeated an input: the next states are pushed on Ajax and popped down to the state's entry, and Ford stacks the inputs left. Chars at n=6 / 8 / 10 / 12: two adjacent ones 985 -> 606, 1,354 -> 589, 2,464 -> 610, 6,813 -> 612; contains 101 1,012 -> 668, 1,436 -> 651, 2,635 -> 672, 7,233 -> 674; row % 5 861 -> 715, 1,270 -> 698, 1,498 -> 719, 1,780 -> 721; majority 741 -> 674, 919 -> 699, 1,097 -> 800, 1,270 -> 886; parity 498 -> 498, 618 -> 490, 738 -> 511, 858 -> 513. Of 1,662 tables 775 change, 657,125 -> 537,162, none longer, every row checked right. Re-measured 2026-12-31, every sentence in spl2c 1.2.1's grammar (constants take an article, a value set follows `as big as`): 589 -> 611."
 
 [ablations.two_numbers_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 5021, unit = "chars" }
+source = { value = 5204, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
-notes = "Ajax stacks the first half and hands it to Ford, which leaves the first input on top and a 2 below the last to end the walk, so no count is kept. Chars at n=10 / 12 / 14: a < b 2,044 -> 994 / 2,418 -> 1,058 / 2,940 -> 1,122, a = b 1,988 -> 880 / 2,337 -> 944 / 2,859 -> 1,008, a & b not 0 2,884 -> 878 / 4,733 -> 942 / 8,322 -> 1,006. 527 corpus tables: 20 changed, none grew, 456,747 -> 428,631, 80 of their rows right; 200 random machines forced onto the route, 6,400 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
+notes = "Ajax stacks the first half and hands it to Ford, which leaves the first input on top and a 2 below the last to end the walk, so no count is kept. Chars at n=10 / 12 / 14: a < b 2,044 -> 994 / 2,418 -> 1,058 / 2,940 -> 1,122, a = b 1,988 -> 880 / 2,337 -> 944 / 2,859 -> 1,008, a & b not 0 2,884 -> 878 / 4,733 -> 942 / 8,322 -> 1,006. 527 corpus tables: 20 changed, none grew, 456,747 -> 428,631, 80 of their rows right; 200 random machines forced onto the route, 6,400 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b. Re-measured 2026-12-31, every sentence in spl2c 1.2.1's grammar (constants take an article, a value set follows `as big as`): 5,021 -> 5,204."
 
 [interpreter_ablations]
 archive_refs = [

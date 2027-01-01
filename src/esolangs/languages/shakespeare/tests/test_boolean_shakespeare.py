@@ -41,7 +41,7 @@ def test_every_row_prints_its_answer() -> None:
                     len(esolangs.generate("Shakespeare", f"{v:08b}").source)
                     for v in range(256)
                 )
-                == 143822
+                == 152344
             )
 
 
@@ -75,7 +75,7 @@ def test_words_skip_ignored_inputs() -> None:
 def test_one_scene_walks_every_input() -> None:
     """With inputs ignored anywhere."""
     adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
-    assert len(esolangs.generate("Shakespeare", adjacent).source) == 622
+    assert len(esolangs.generate("Shakespeare", adjacent).source) == 646
     rules = (
         lambda row: row & row >> 1 > 0,
         lambda row: row % 5 == 0,

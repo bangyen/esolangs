@@ -601,7 +601,7 @@ four rows race them below n=12 (0.758 at n=8), and the inputs are read in a loop
 (0.859 at n=8).
 At n=12 the 683 pushes take 10,522 of 14,360 characters and the 63 names 3,142; 10% off
 by the names needs 27 characters each, and the shortest entrance found takes 50
-(2026-12-25). Names for part of the words and `twice` for the rest save nothing, and a second name in
+(2026-12-25). In spl2c 1.2.1's grammar (2026-12-31) they take 10,576 and 3,738 of 15,060. Names for part of the words and `twice` for the rest save nothing, and a second name in
 a push costs 21 characters against 16 for a push of its own. Bifunge: 68% of a
 random n=12 grid is the table at a cell a row, and no command pushes more than one
 bit, so only the other 32% can shrink. A chute that pops the row's first half in
