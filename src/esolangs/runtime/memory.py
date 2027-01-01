@@ -11,6 +11,7 @@ from fractions import Fraction
 from functools import lru_cache
 from typing import cast
 
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime.source_hints import syntax_error
 
 _DECIMAL_RE = re.compile(r"[+-]?\d(?:_?\d)*")
@@ -196,7 +197,7 @@ def parse_int_memory(code: str) -> list[int]:
     malformed program (:class:`ValueError`).
     """
     tokens: list[int] = []
-    for raw_line in code.splitlines():
+    for raw_line in source_lines(code):
         line = raw_line.split("#", 1)[0].strip()
         if not line:
             continue

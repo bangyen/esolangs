@@ -302,12 +302,20 @@ class TestParseErrors:
 
         path = tmp_path / "circuit"
         command = [sys.executable, "-m", interpreter.__name__, str(path)]
-        for newline in ("\n", "\u2028"):
+        # The one line-ending rule (docs/limitations.md): LF, CRLF and CR end
+        # the row; U+2028 is a character of it, and no Circuit Diagram one.
+        for newline in ("\n", "\r\n", "\r"):
             path.write_bytes((")-3-:" + newline).encode())
             result = subprocess.run(
                 command, input=b"", capture_output=True, check=True, timeout=5
             )
             assert (result.stdout, result.stderr) == (b"111", b"")
+        path.write_bytes(")-3-:\u2028".encode())
+        result = subprocess.run(
+            command, check=False, input=b"", capture_output=True, timeout=5
+        )
+        assert result.returncode != 0
+        assert b"unknown character '\\u2028' at (5, 0)" in result.stderr
 
 
 class TestWireLabelErrors:

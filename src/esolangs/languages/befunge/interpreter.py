@@ -55,7 +55,8 @@ Decisions:
       playfield is "a rectangular grid of ASCII characters", so a source
       character above 127 is refused (2026-12-31; until then bytes to 255
       were accepted, and the generator wrote cells at 128 to 255).  Only
-      the characters ``str.splitlines`` breaks a row at cannot be cells.
+      LF and CR cannot be cells: they end rows, by the one line-ending rule
+      of docs/limitations.md.
       ``p`` stores its value mod 256, as the reference's byte array does:
       the page's "character with ASCII value v" fixes no value past 127.
       The page's Befunge-97 pseudo-quine holds curly quotes (U+2018 and
