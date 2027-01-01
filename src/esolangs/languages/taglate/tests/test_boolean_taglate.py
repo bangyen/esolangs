@@ -51,7 +51,9 @@ def _check_walk() -> None:
         walk = walked_taglate(table)
         assert (walk is None) == (wide == 40)
         if walk is not None:
-            assert max(walk) == "}"
+            assert max(c for c in walk if c.isascii()) == "}"
+            assert max(walk) == "\U00020001"
+            assert "\U00020000" in walk
             for combo in range(0, 512, 7):
                 bits = [str(b) for b in row_bits(combo, 9)]
                 assert run_taglate(walk, bits) == table[combo]

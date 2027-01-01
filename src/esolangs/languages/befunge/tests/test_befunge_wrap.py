@@ -394,10 +394,10 @@ def _drawn(inputs: int, seed: int) -> str:
 @pytest.mark.parametrize(
     ("inputs", "seed", "holds"),
     [
-        # A byte cell at ACK (6), a control character.
-        (5, 24, lambda grid: "\x06" in grid),
+        # A byte cell of a quote, which string mode would otherwise take.
+        (5, 1593, lambda grid: '"' in grid.split("@", 1)[1]),
         # A data row that ends in a space, which a file may lose.
-        (5, 786, lambda grid: any(row.endswith(" ") for row in grid.split("\n"))),
+        (5, 1440, lambda grid: any(row.endswith(" ") for row in grid.split("\n"))),
     ],
 )
 def test_a_byte_grid_answers_alike_from_a_file_and_the_cli(
