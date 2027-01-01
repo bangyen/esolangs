@@ -15,17 +15,12 @@ _FIRST, _SECOND = ([_DRAW.randrange(2) for _ in range(64)] for _ in range(2))
 _RULES = {
     # One random table of six inputs xor another: two lookups in turn.
     "halves": lambda row: _FIRST[row >> 6] ^ _SECOND[row & 63],
-    # Two numbers share a bit: few states once their halves lie in step.
-    "held": lambda row: (row >> 6) & row & 63 != 0,
     # Two adjacent ones: a state machine walks the inputs.
     "machine": lambda row: row & row >> 1 > 0,
     # Inputs weigh 1 to 12: 79 sums, or 3,823 of least weights with signs.
     "weights": lambda row: 2 * sum(i + 1 for i in range(12) if row >> i & 1) > 78,
 }
 _SIZES = {
-    "held": """
-    ROTfuck: 387
-    """,
     "halves": """
     Emblema: 1369; Subleq: 704
     """,
@@ -35,7 +30,7 @@ _SIZES = {
     Chicken: 2809; Circlefuck: 106; Container: 165; Decleq:
     269; EGL: 128; Emblema: 607; Eval: 163; FALSE: 32; Flipscript: 169; Forbin: 110;
     IEBEL: 156; Inject: 141; INTERCAL: 469; Lorry: 662; Nandypants:
-    103; oBrainfuck: 160; Pilas: 106; Qrain: 217; ROTfuck: 1004; SLOW
+    103; oBrainfuck: 160; Pilas: 106; Qrain: 217; SLOW
     ACV MAMMALIAN: 5416; Smallfuck: 1082; Sonata: 130; StackFlow: 758; Subleq: 133;
     Suffolk: 428; Taglate: 140; Tubes: 119; Unsquare: 160; Very logical esolang:
     267; Would you rather read IRC logs while dying in a trench or die in a trench

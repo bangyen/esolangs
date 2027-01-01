@@ -29,7 +29,8 @@ Decisions:
       allowed).
     * A jump resumes at partner + 1, not on the partner, which would rotate
       once more: ``+[-.`` prints 1 then 0, not 1 then 1.  The page says only
-      "jump back to the matching ``[``".
+      "jump back to the matching ``[``", so generated programs fire no ``]``
+      and answer under either landing.
     * The tape is plain Brainfuck's, 8-bit, so ``,`` stores a code point
       mod 256 though the page prints "the Unicode character"; ``,`` at EOF
       raises; an unbalanced source runs until a partnerless bracket fires.

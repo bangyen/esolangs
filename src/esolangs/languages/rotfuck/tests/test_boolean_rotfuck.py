@@ -46,17 +46,12 @@ def test_a_pad_is_the_shortest_hidden_net_zero_run() -> None:
 
 
 @pytest.mark.medium
-def test_the_unbias_walk_answers() -> None:
+def test_the_builder_refuses_what_no_pad_places() -> None:
     from unittest.mock import patch
 
     from .oracle_checks import check_raw_rotfuck
 
     check_raw_rotfuck()
-    # Trips of 4, 4, 12 and 16.
-    for weight, low in ((1, 45), (1, 0), (3, 1), (8, 0)):
-        builder = _Builder()
-        builder.emit(_parse(boolean._unbias(weight, low) + "."))
-        assert run_rotfuck("".join(builder.src), []) == chr((-48 * weight - low) % 256)
     builder = _Builder()
     with (
         patch.object(builder, "_pair", return_value=None),
@@ -93,8 +88,8 @@ def _is_net_zero(run: Iterable[str]) -> bool:
 
 @pytest.mark.medium
 @pytest.mark.parametrize("ignored", [None, 7, 8, 9, 10])
-def test_shared_carriers_answer(ignored: int | None) -> None:
-    """The picks answer, with an ignored input before, between and after them."""
+def test_an_ignored_input_answers(ignored: int | None) -> None:
+    """An ignored input before, between and after the windows' reads."""
     rng = random.Random(ignored)
     core = "".join(rng.choices("01", k=1 << 10))
     n, table = 10, core
@@ -110,36 +105,92 @@ def test_shared_carriers_answer(ignored: int | None) -> None:
 
 
 @pytest.mark.medium
-def test_the_free_strip_answers() -> None:
-    """The carrier-free strip alone, for each sign pattern from two to eight inputs.
-
-    A random table, a sparse one and one that ignores an input, at each size; random
-    cells hold -1 to 2, so the walk's clear meets each.
-    """
+@pytest.mark.parametrize("low", [1, 2])
+def test_each_window_answers(low: int) -> None:
+    """Two and four rows a cell alone, every row, with an input ignored between."""
     from esolangs.generation.projection import read_at
 
-    rng = random.Random("backward")
-    for n in range(2, 9):
-        tables = [("".join(rng.choices("01", k=1 << n)), list(range(n)))]
+    rng = random.Random(low)
+    for n in range(low + 1, 7):
         sparse = "".join("1" if rng.random() < 1 / 8 else "0" for _ in range(1 << n))
-        tables.append((sparse, list(range(n))))
-        if n > 2:
-            skip = rng.randrange(n - 1)
-            tables.append(
-                (
-                    "".join(rng.choices("01", k=1 << n)),
-                    [*range(skip), *range(skip + 1, n)],
-                )
-            )
-        for core, used in tables:
+        for core in ("".join(rng.choices("01", k=1 << n)), sparse):
+            used = list(range(n))
+            if n > low + 1:
+                del used[rng.randrange(n - 1)]
             table = "".join(
                 core[int("".join(f"{row:0{n}b}"[at] for at in used), 2)]
                 for row in range(1 << n)
             )
-            text = boolean._free(n, used, read_at(table, used, n))
             builder = _Builder()
-            builder.emit(_parse(text))
-            program = builder.text()
-            rows = range(1 << n) if n <= 5 else rng.sample(range(1 << n), 12)
-            for row in rows:
-                assert run_rotfuck(program, [f"{row:0{n}b}"]) == table[row]
+            builder.emit(
+                _parse(boolean._windowed(n, used, read_at(table, used, n), low))
+            )
+            for row in range(1 << n):
+                assert run_rotfuck(builder.text(), [f"{row:0{n}b}"]) == table[row]
+
+
+def _flip_tables() -> list[tuple[int, str]]:
+    """Every table through n=3, and random ones at n=4, 5, 6 and 8."""
+    rng = random.Random("landing")
+    tables = [
+        (n, format(value, f"0{1 << n}b"))
+        for n in (1, 2, 3)
+        for value in range(1 << (1 << n))
+    ]
+    return tables + [
+        (n, "".join(rng.choices("01", k=1 << n)))
+        for n in (4, 5, 6, 8)
+        for _ in range(3)
+    ]
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("options", [{}, {"balance": True}, {"width": 20}])
+def test_no_close_bracket_fires_so_either_landing_answers(options: dict) -> None:
+    """The page's "jump back to the matching [" leaves the landing open.
+
+    Landing on the ``[`` runs it one rotation on, as ``.``; this repo resumes one
+    past it.  Every row is run under both, and none may fire a ``]``, so the two
+    readings run one trace.  A loop that fires, the control, prints under one.
+    """
+    from unittest.mock import patch
+
+    import esolangs
+    from esolangs.exceptions import HaltError
+    from esolangs.languages.rotfuck import interpreter
+
+    fires = []
+    landed = [False]
+    jump = interpreter._jump
+
+    def counted(chars: tuple[str, ...], rot: int, ind: int, cycle: str) -> int:
+        to = jump(chars, rot, ind, cycle)
+        if interpreter._at(chars, rot, ind, cycle) == "]":
+            fires.append(ind)
+            return to - 1 if landed[0] else to
+        return to
+
+    with patch.object(interpreter, "_jump", counted):
+        # Control: ++[-] fires its ] once; landing on the [ prints the cell, and the
+        # rotation, one on from there, runs the rest as other commands.
+        control = _Builder()
+        control.emit(_parse("++[-]."))
+        outputs = []
+        for landing in (False, True):
+            landed[0] = landing
+            try:
+                outputs.append(run_rotfuck(control.text(), []))
+            except HaltError as error:
+                outputs.append(type(error).__name__)
+        assert outputs == ["\x00", "HaltError"], outputs
+        assert len(fires) == 2
+        fires.clear()
+        wrong = 0
+        for n, table in _flip_tables():
+            program = esolangs.generate("rotfuck", table, **options)
+            for landing in (False, True):
+                landed[0] = landing
+                for row in range(1 << n):
+                    bits = [row >> n - 1 - at & 1 for at in range(n)]
+                    wrong += program.evaluate(bits).answer != table[row]
+    assert (wrong, len(fires)) == (0, 0)

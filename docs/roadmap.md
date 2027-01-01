@@ -48,6 +48,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Quassaunt | 5.3 / 2.1 / 1.0 | | |
 | Back | 6.4 / 5.4 / 5.1 | | |
 | bit~ | 5.3 / 4.9 / 4.7 | | |
+| ROTfuck | 6.7 / 6.2 / 6.0 | | loop-free since 2026-12-31 |
 | Vertical bar | 7.4 / 6.5 / 6.2 | | before the two-row routes alone (2026-12-31), about 4.7 times the area at n=12 |
 | REFRACTRAN | 5.0 / 4.1 / 3.7 | | |
 | Caballo | 4.8 / 4.7 / 4.6 | | |
@@ -73,7 +74,6 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Blindfolded Arithmetic | 9.0 / 8.8 / 8.7 | 3.83 / 3.71 / 3.67 | `blindfolded.v2.py`, `blindfolded_check.v2.py` |
 | BFStack | 3.6 / 3.2 / 3.1 | | |
 | Piet | 3.8 / 3.8 / 3.7 | | |
-| ROTfuck | 3.6 / 3.4 / 3.3 | | |
 | Minsky Swap | 3.7 / 2.8 / 2.4 | | |
 | Forbin | 3.6 / 3.0 / 2.7 | | |
 | oBrainfuck | 3.5 / 3.3 / 3.2 | | |
@@ -118,6 +118,15 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | S*bleq | 1.4 / 1.3 / 1.2 | | |
 | Subleq | 1.4 / 1.3 / 1.2 | | |
 | Circlefuck | 1.4 / 1.1 / 1.1 | | |
+
+ROTfuck went loop-free on 2026-12-31 (`[ablations.loop_free_20261231]`): the page leaves
+open where a `]` lands, and no loop answers under both readings, so a command runs at most
+once and a move costs a `<` a cell. Random tables are 1.84 to 2.50 times as long as the
+looped generator's. Two leads to win that back, both estimates, neither built: tables a few states answer (run111 at n=12 330 -> 6,524, brackets 519 -> 2,608, where a
+held walk answered) as one-hot state cells with an if block per input and state, about
+3,000 at n=12 run111; and several cells to a carrier, the low inputs dispatched by ifs in
+the decode, which trades carriers and moves for one decode a cell (about 0.75 at n=10 and
+12 random).
 
 Trill Gag (admitted 2026-12-28, not in the measurements above): its table holds one
 entry in 12 cells. Its two answer cycles read the other even classes and the walk's

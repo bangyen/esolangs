@@ -1137,7 +1137,11 @@ is silent or contradictory.
   one-character cat `,[` needs to echo; the prose's `+` into `-` makes it fire
   an unmatched `]`, and no example needs the prose's direction. A jump seeks
   its partner before the rotation ("after the instruction is executed"). The
-  wiki Hello World prints no greeting under any direction or seek timing.
+  page's `]` "jump back to the matching `[`" leaves open whether the jump lands
+  on that `[`, which then runs one rotation on as `.`, or one past it, this
+  repo's reading; generated programs fire no `]`, so they answer under both.
+  The wiki Hello World prints no greeting under any direction, seek timing or
+  landing.
 - **Smu.** The interpreter reads an unset variable as empty, as the wiki cat
   needs at EOF. Bits ride bytes low bit first, so the cat copies bytes;
   output `=` prints nothing, `(` or `)` halts, and an unbalanced program
