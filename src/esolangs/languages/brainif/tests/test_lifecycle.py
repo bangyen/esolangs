@@ -15,11 +15,15 @@ def test_factory_shares_source_with_private_tape(monkeypatch):
         return parse(line)
 
     monkeypatch.setattr(interpreter, "_parse", record)
+    lines = list(source)
     factory = interpreter.prepare_machine(source, {})
+    # Every line is parsed once, at load, and no build parses again.
+    assert parsed == lines
     first, second = factory(ScriptedIO("A")), factory(ScriptedIO("B"))
     source.clear()
     assert first.code is second.code
-    assert parsed == []
+    assert first.lines is second.lines
+    assert parsed == lines
     before = second.snapshot()
     first.step()
     assert first.memory == [65]

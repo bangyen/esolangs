@@ -1144,8 +1144,9 @@ is silent or contradictory.
 - **LaserFuck.** Exhausted input raises `EOFError`. The language inherits
   Brainfuck commands and leaves EOF unspecified.
 - **BrainIf.** The interpreter rejects unknown commands, including those
-  under a false guard. `inc`, `left` and `right` remain aliases for the
-  canonical commands.
+  under a false guard or on a line the run never reaches: every line is
+  parsed when the program loads. `inc`, `left` and `right` are errors, not
+  aliases: the page lists only `increment` and `move left/right`.
 - **SLOW ACV MAMMALIAN.** The interpreter rejects unknown words. Commands
   are uppercase and whitespace-delimited. The Hello World fixture omits
   prose annotations. Cells wrap at 256 ("any value from 0-255") and EXCRETE

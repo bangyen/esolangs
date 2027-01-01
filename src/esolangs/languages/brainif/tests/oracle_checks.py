@@ -1,4 +1,4 @@
-"""Signed-coordinate byte tape with guards evaluated on each visit."""
+"""Signed-coordinate byte tape, guards read on each visit, lines parsed at load."""
 
 import re
 from itertools import product
@@ -6,6 +6,7 @@ from itertools import product
 import pytest
 
 from esolangs.languages.brainif.interpreter import _Machine
+from esolangs.languages.brainif.interpreter import _parse as _parse_line
 from esolangs.runtime._state import WorkspaceModel
 from tests.interpreters.oracle_support import observed
 from tests.support.model_input import decimal_value
@@ -44,6 +45,12 @@ def _parse(line):
 
 
 def _model(lines, stdin):
+    # Every line is parsed at load, reached or not: a bad line refuses the
+    # program before its first step.
+    try:
+        parsed = [_parse(line) if line.strip() else None for line in lines]
+    except ValueError:
+        return "syntax", [(None, False, "", 0, 0)]
     tape = {}
     pc = head = left = right = cursor = 0
     output = ""
@@ -60,14 +67,10 @@ def _model(lines, stdin):
             break
         if step == 32:
             break
-        if not lines[pc].strip():
+        if parsed[pc] is None:
             pc += 1
             continue
-        try:
-            value, command = _parse(lines[pc])
-        except ValueError:
-            failure = "syntax"
-            continue
+        value, command = parsed[pc]
         if tape.get(head, 0) == value:
             match command:
                 case int(target):
@@ -142,7 +145,7 @@ def check_raw_brainif():
         def step(self):
             super().step()
             if self.ind == 1:
-                self.code = [self.code[0], "if 0 output"]
+                self.lines = (self.lines[0], _parse_line("if 0 output"))
 
     with pytest.raises(AssertionError):
         _check(StaleGuard, ["if 0 increment", "if 1 output"], "")
