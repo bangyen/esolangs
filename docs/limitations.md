@@ -155,6 +155,13 @@ Unless a language says otherwise:
   style) are contract: a generator that
   breaks one is fixed whatever it costs, with per-n costs in the commit
   message. The readability bar governs only optional layout choices.
+- Generated source holds no control code but newline and tab (space is
+  fine): no other C0 code, no DEL, no C1 control and no unassigned code point,
+  in every layout, unless the language's page requires one (2027-01-01). None
+  does: Taglate's seed line "can contain anything except newlines", which
+  permits but does not require them, so its cells are printable characters of
+  the same value mod 65536. `tests/generators/test_source_characters.py`
+  checks every generator, default and `width=1`.
 - A dump's format costs no program size, so readability decides it, in one
   style: one `<name>: <value>` line per part of the state, named in the
   page's own terms, in a fixed order: data structures first (tape, memory,
