@@ -18,6 +18,7 @@ from tests.support.api_support import PUBLIC_MEMBERS, SIGNATURES
 from tests.support.paths import ROOT
 from tests.support.pick import first
 from tests.support.reference import REFERENCE
+from tests.support.samples import SAMPLES
 
 TEMPLATE_LANGUAGE = first(parameterized=True, source_kind="text")
 
@@ -491,15 +492,20 @@ class TestProgramObjectsRefuseMisuse:
     @pytest.mark.parametrize("name", esolangs.list_languages())
     def test_memory_is_integer_cells_or_empty(self, name: str) -> None:
         """Three languages exposed tuples and instructions as ``list[int]``."""
+        # Every language has a sample; the example, read the way a user
+        # reads it (normalized, raster included), is a larger program.  Both
+        # must load: a load that raises is a failure, not a pass.
+        program, stdin = SAMPLES[name]
+        programs = [program]
         facts = esolangs.describe(name)
-        if not facts.examples:
-            return
-        source = (files("esolangs") / facts.examples[0]).read_bytes()
-        try:
-            vm = debugger_api.make_vm(name, source.decode())
-        except (UnicodeDecodeError, esolangs.EsolangError):
-            return
-        assert all(type(cell) is int for cell in vm.memory), name
+        if facts.examples:
+            path = files("esolangs") / facts.examples[0]
+            programs.append(
+                esolangs.Language(name).from_file(path, normalize=True).source
+            )
+        for source in programs:
+            vm = debugger_api.make_vm(name, source, stdin=stdin)
+            assert all(type(cell) is int for cell in vm.memory), name
 
     def test_a_portable_surrogate_is_refused_like_a_file(self) -> None:
         document = serialization.to_json(REFERENCE, "+.").replace('"+."', '"+.\\ud800"')
