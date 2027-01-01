@@ -86,9 +86,10 @@ def test_empty_program_prints_the_pad() -> None:
     from .oracle_checks import check_raw_chicken
 
     check_raw_chicken()
-    # The pad is never written: the original's first stack top is undefined.
-    assert _go(()) == "undefined"
-    assert run_text("chicken chicken") == "NaN"
+    # The pad is the page's EXIT, a 0: the first stack top (the original's is
+    # undefined, so it prints undefined and NaN here).
+    assert _go(()) == "0"
+    assert run_text("chicken chicken") == "2"
     # The text after the last newline is a line even when empty: an exit here.
     assert run_text(" ".join(["chicken"] * 8) + "\n\n") == "0"
     for prefix in ((), (1, 10, 3)):
@@ -113,8 +114,8 @@ def test_empty_program_prints_the_pad() -> None:
         ((11, 1, 2, 11, 4), "NaN"),  # "1chicken" is not a number
         ((12, 1, 2, 1, 2), "2chickenchicken"),
         ((10 + 65, 9), "A"),
-        # lands past the array; the undefined pad is on top
-        ((11, 13, 8), "undefined"),
+        # lands past the array; the pad's 0 is on top
+        ((11, 13, 8), "0"),
     ],
 )
 def test_operators_follow_javascript(counts, output) -> None:
@@ -124,7 +125,7 @@ def test_operators_follow_javascript(counts, output) -> None:
 def test_a_taken_jump_counts_from_the_next_cell() -> None:
     # cond 1, offset 2: skips the two pushes after the jump
     assert _go((11, 12, 8, 15, 16, 17)) == "7"
-    assert _go((11, 12, 8, 15, 16)) == "undefined"  # lands on the pad
+    assert _go((11, 12, 8, 15, 16)) == "0"  # lands on the pad
     assert _go((10, 12, 8, 15, 16, 17)) == "7"  # cond 0: falls through to 7
     assert _go((10, 12, 8, 15, 16)) == "6"
 
@@ -138,7 +139,7 @@ def test_a_string_is_truthy_even_when_it_reads_as_zero() -> None:
 def test_load_reads_the_input_and_the_stack() -> None:
     assert _go((11, 6, 1), "xy") == "y"
     assert _go((13, 6, 0)) == "6"  # cell 3 is the second line, 6 chickens
-    assert _go((16, 6, 0)) == "undefined"  # cell 6 would be the popped address
+    assert _go((16, 6, 0)) == "0"  # cell 6 is the pad
     assert _go((10 + 7, 6, 0)) == "undefined"
     assert _go((10 + 9, 6, 2)) == "undefined"  # cell 2 holds a number
 
@@ -299,7 +300,7 @@ def test_successful_output_finishes_at_the_exact_budget(
     assert complete_vm(vm, max_steps=3) == "A"
     assert vm.halted
     assert vm.ip == 6
-    for source, value, prefix in (("", "undefined", 0), ("chicken", "chicken", 1)):
+    for source, value, prefix in (("", "0", 0), ("chicken", "chicken", 1)):
         assert_rejected_output_retry(
             "Chicken",
             source,

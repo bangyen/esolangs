@@ -1173,9 +1173,9 @@ is silent or contradictory.
   The wiki Hello World prints no greeting under any direction, seek timing or
   landing.
 - **Chicken.** The stack occupies the end of a single JavaScript-valued
-  array. As in the original (torso.me `chicken.js`), the code is padded by
-  one never-written cell, the first stack top, so it reads `undefined`
-  (`chicken chicken` prints NaN), any falsy cell exits, and a closing newline
+  array. The code is padded by one EXIT cell, a 0 and the first stack top,
+  as the page says (the original, torso.me `chicken.js`, leaves it
+  `undefined`); any falsy cell exits, and a closing newline
   adds a blank line (the page: "trailing newlines are significant"). A pop
   truncates the array, where the original only moves its pointer, and a load
   past it is `undefined`. The input is all of stdin

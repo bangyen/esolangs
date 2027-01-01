@@ -17,7 +17,7 @@ the base to ``2**m`` ([ablations.input_loop_20261217],
 
 From ten inputs the rows may instead lie at the very end, packed (:func:`_packed`)
 and popped off the stack two cells at a time (:func:`_scan`), 3.67 characters a row
-against 4.5.  The code is longer (1,246 characters on random 1847 at n=12, 2026-12-31),
+against 4.5.  The code is longer (1,214 characters on random 1847 at n=12, 2027-01-01),
 so a random table takes it from 11 inputs ([ablations.scanned_pairs]).
 
 A table few states answer is walked: one loop moves the state through a table it jumps
@@ -28,9 +28,9 @@ Size:
     one-line, one per blank, and at most some 420 to line the rows up; 11 a row read as
     1 and the row after it, two a 0, when scanned.
     n=4 parity: 1,677 chars; n=8 parity: 2,567 chars; n=10 random 1847: 6,644 chars.
-    n=12 random 1847: 18,626 chars, and a row takes O(T) commands.
-    Constants: 65/73 chars, 2 commands and
-    8n+10/8n+11 written bits for zero/one, including the halt latch.
+    n=12 random 1847: 18,593 chars, and a row takes O(T) commands.
+    Constants: 1/24 chars, 1/2 commands and
+    8n+6/8n+9 written bits for zero/one, including the halt latch.
 """
 
 from esolangs.generation.helpers import _validate_truth_table
@@ -70,9 +70,10 @@ def chicken(truth_table: str) -> str:
     """Build a Chicken program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
-        # The pad is undefined, so a jump pops it with a blank line as its false
-        # condition; the cell below is then the top, and the blank line 3 exits.
-        return _line(_JUMP) + ("\nchicken\n" if bit == "1" else "\n")
+        # Two blank lines exit on the pad's 0 (the empty source would too, but a
+        # 0-char program breaks every size ratio); for one, an add pops the pad into
+        # the 1 on line 4 and the blank line 3 exits.
+        return _line(_ADD) + "\nchicken" if bit == "1" else "\n"
     programs = [_walk(truth_table, n)]
     for used in readings(truth_table, n):
         rows = read_at(truth_table, used, n)
@@ -210,10 +211,9 @@ def _scan(rows: str, used: list[int]) -> str | None:
 
     The rows are the last lines, so the table is the stack.  Cell 2 is spent after the
     first line runs, and that line's own count, ``m`` chickens, starts the counter: from
-    ten on a line pushes a number, and a jump that never jumps (the undefined pad its
-    condition) pops it with the pad, leaving the program's closing blank line, 0, as the
-    number.  The inputs are read last to first, each doubling the number and taken
-    off, which leaves minus the row.  Each pair adds its worth, and the first number
+    ten on a line pushes a number, here made 0 by the pad under it.  The inputs are
+    read last to first, each doubling the number and taken off, which leaves minus
+    the row.  Each pair adds its worth, and the first number
     not negative is 0 or 1: only those two name a cell that holds something, the array
     and the 1 itself.
     """
@@ -223,7 +223,7 @@ def _scan(rows: str, used: list[int]) -> str | None:
     ordered = _reversed(rows, m)
     trip = [_push(2), _line(_MUL), *_COUNT, *_TRUE, _line(_SUB), _push(2)]
     trip += [_line(_STORE), *_COUNT, *_BIT, _line(_SUB), *_COUNT]
-    program = [_line(m), _line(_JUMP), *trip, *_back(len(trip))]
+    program = [_line(m), _line(_MUL), *trip, *_back(len(trip))]
     # Before any pair the number is 0 only at row 0, and the answer then is cell 2:
     # the spent counter, 0.  A 1 there is a row to pass like the others.
     if ordered[0] == "1":
@@ -239,8 +239,8 @@ def _scan(rows: str, used: list[int]) -> str | None:
     # A number of 1 is itself the answer, in cell 1; at 0 the answer is in cell 2.
     program += [_push(2), *_LEFT, _line(_SUB), *_CELL, "\n"]
     cells = _packed(ordered)[::-1]
-    # The closing empty line is the number's first 0, the top once the pad is gone.
-    return "".join([*program, *(_line(1) if cell else "\n" for cell in cells), "\n"])
+    # The pad under the last row is the 0 the first line's number is multiplied by.
+    return "".join([*program, *(_line(1) if cell else "\n" for cell in cells)])
 
 
 #: The first line after the jump over a state machine's table.

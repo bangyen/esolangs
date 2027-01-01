@@ -85,13 +85,13 @@ construction = "esolangs.languages.chicken.generator:chicken_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 18626
+size = 18593
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.chicken.generator:chicken_request"
 
 [catalogue]
-folding_constant = "there is no tree to fold; a constant table is 65 or 73 chars (2026-12-31: a jump pops the undefined pad; 1 or 24 while the pad read 0), and a constant half still takes its lines, blank for 0s: 2,920 and 3,827 chars at n=8 against 3,376 for random"
+folding_constant = "there is no tree to fold; a constant table is 1 or 24 chars (2027-01-01: the pad is the page's EXIT again; 65 or 73 while it read undefined), and a constant half still takes its lines, blank for 0s: 2,920 and 3,827 chars at n=8 against 3,376 for random"
 folding_ignored_read = "projection drops the input from the table, but the input loop needs a consecutive run, so an interior ignored input falls back to unrolled reads: 824 chars at n=8 against 721 for a real input; one at either end costs 16 or 0.  Stepping over the gap inside the loop costs at least 420 (a skip compare 513+8p)"
 
 [resource_evidence]
@@ -139,14 +139,14 @@ notes = "The rows began at the first multiple of 2^m past 33 lines of code, so u
 kind = "replay"
 baseline_revision = "aafa51db854f10987143e337bde4bc307c60b7d9"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 20720, after = 18626, unit = "chars" }
+source = { before = 20720, after = 18593, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.chicken.generator:chicken_request"
-notes = "A row was a line, 4.5 characters on a random table. A pair of lines now holds a 0, or a 1 and the row after it: 2 or 9 characters for 1.5 rows on average, 3.67 a row. The rows are the last lines, so they are the stack, and a loop pops them without an address; an entry's rows are its sum plus one, so the loop counts them without a branch. The code is some 1,100 characters longer. Off alone on three random tables: 0.890 at n = 12, 0.837 at n = 14; raced, so never longer. A row runs O(T) commands, where a lookup ran O(n). After was 18,594 when audited; 18,626 once the pad read undefined, as in the original (2026-12-31): the opening multiply by the pad became a jump popping it, 32 chars."
+notes = "A row was a line, 4.5 characters on a random table. A pair of lines now holds a 0, or a 1 and the row after it: 2 or 9 characters for 1.5 rows on average, 3.67 a row. The rows are the last lines, so they are the stack, and a loop pops them without an address; an entry's rows are its sum plus one, so the loop counts them without a branch. The code is some 1,100 characters longer. Off alone on three random tables: 0.890 at n = 12, 0.837 at n = 14; raced, so never longer. A row runs O(T) commands, where a lookup ran O(n). After was 18,594 when audited; 18,626 while the pad read undefined (2026-12-31), the opening multiply by the pad a jump popping it; 18,593 with the page's 0 pad again (2027-01-01), the multiply back and no closing blank line."
 
 [ablations.countdown_20261229]
 kind = "replay"

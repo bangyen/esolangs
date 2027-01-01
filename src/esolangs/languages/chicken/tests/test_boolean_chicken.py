@@ -47,18 +47,18 @@ def _check_constants() -> None:
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
                 program = esolangs.generate("Chicken", bit * (1 << n), **options).source
-                # A jump popping the undefined pad leaves the cell under it on top.
-                assert program == _line(8) + ("\nchicken\n" if bit == "1" else "\n")
+                # Blank lines exit on the pad's 0; an add pops it into a 1.
+                assert program == (_line(2) + "\nchicken" if bit == "1" else "\n")
                 for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
                     io = ReadFirstIO(f"{row:0{n}b}")
                     machine = _Machine(program, io)
                     written = WrittenState(machine.workspace_snapshot())
-                    steps = count_steps(machine, 2, written=written)
-                    assert steps == 2
+                    steps = count_steps(machine, 1 + int(bit), written=written)
+                    assert steps == 1 + int(bit)
                     assert io.getvalue() == bit
-                    assert written.bits == 8 * n + 10 + int(bit)
+                    assert written.bits == 8 * n + 6 + 3 * int(bit)
                     assert io.past_end == 0
-    assert three_input_corpus_size("Chicken") == 304998
+    assert three_input_corpus_size("Chicken") == 304885
 
 
 @pytest.mark.medium

@@ -87,7 +87,7 @@ def _source(counts):
 class Reference:
     def __init__(self, source, stdin):
         counts = _parse(source)
-        self.cells = [Marker.SELF, stdin, *counts, None]
+        self.cells = [Marker.SELF, stdin, *counts, 0]
         self.pc, self.stopped, self.output = 2, False, ""
         self.consumed = len(stdin)
 
