@@ -163,7 +163,11 @@ def test_workspace_drops_deleted_storage():
     assert early.state != late.state
     assert early.workspace_snapshot() == late.workspace_snapshot()
     assert early.snapshot() == late.snapshot()
-    different = _Machine("0,001", ScriptedIO())
+    # The bit the step deleted is history too: 0 here, 1 above, one workspace.
+    history = _Machine("0,001", ScriptedIO())
+    history.step()
+    assert early.workspace_snapshot() == history.workspace_snapshot()
+    different = _Machine("0,110", ScriptedIO())
     different.step()
     assert early.workspace_snapshot() != different.workspace_snapshot()
 

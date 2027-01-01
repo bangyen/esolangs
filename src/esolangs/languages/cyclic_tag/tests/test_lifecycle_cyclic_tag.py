@@ -34,9 +34,13 @@ assert module in sys.modules, 'loading control did not fire'
         check=True,
         timeout=10,
     )
+    # A step count is reported only under a step limit.
+    limits = esolangs.ExecutionLimits(max_steps=100)
     for source, steps in ((",", 0), (",1", 1), (";,10", 2)):
-        native = run("Cyclic tag", source, stdin="unused").unwrap()
-        isolated = run("Cyclic tag", source, stdin="unused", isolated=True).unwrap()
+        native = run("Cyclic tag", source, stdin="unused", limits=limits).unwrap()
+        isolated = run(
+            "Cyclic tag", source, stdin="unused", limits=limits, isolated=True
+        ).unwrap()
         assert native == isolated
         assert native.output == ""
         assert native.completion == CompletionReport(Completion.HALTED)
