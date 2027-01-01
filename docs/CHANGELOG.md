@@ -7,6 +7,15 @@ Releases before 0.10.0 are described on the
 
 ## Unreleased
 
+- **Chicken follows the original interpreter's pad and last line.** The
+  original (torso.me `chicken.js`, 2013) leaves its stack pointer on a
+  never-written cell, so the first stack top is `undefined`, not 0:
+  `chicken chicken` prints NaN. Any falsy cell exits. A closing newline adds a
+  blank line, as the page says ("trailing newlines are significant"). Under
+  the original, constant programs printed `undefined` or NaN, and the scanned
+  route (random tables from n=11) printed -28. Constants are now a jump that
+  pops the pad (65 and 73 chars, were 1 and 24), and the scanned route is 32
+  chars longer (n=12 random 18,594 to 18,626). Other programs are unchanged.
 - **Underload refuses bare whitespace.** The page says anything whose
   behaviour it does not give "is an error", and its examples break lines
   inside a dropped string. Whitespace outside parentheses is now a

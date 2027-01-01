@@ -1148,8 +1148,12 @@ is silent or contradictory.
   popped to run halts. The page's expanded cat drops the `=` after `(+=)`
   and forces a leading 1; the compact source fixes the repair.
 - **Chicken.** The stack occupies the end of a single JavaScript-valued
-  array. A pop truncates the array and a load past it is `undefined` (the
-  page's `undefined` and NaN examples need that). The input is all of stdin
+  array. As in the original (torso.me `chicken.js`), the code is padded by
+  one never-written cell, the first stack top, so it reads `undefined`
+  (`chicken chicken` prints NaN), any falsy cell exits, and a closing newline
+  adds a blank line (the page: "trailing newlines are significant"). A pop
+  truncates the array, where the original only moves its pointer, and a load
+  past it is `undefined`. The input is all of stdin
   as one string, a jump counts from the cell after it, and running off the
   array exits. Integers are exact rather than doubles, a string reads as a
   number only if blank or a decimal integer, and only decimal `&#N;`

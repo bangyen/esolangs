@@ -3,8 +3,9 @@ r"""Interpreter for Chicken.
 Torbjorn Soderstedt's 2013 one-word language.  A line holds ``chicken``
 words; its count is an opcode.  One JavaScript-valued array is code, data and
 stack at once: cell 0 is the array itself, cell 1 the whole input string,
-then one cell per source line, one ``0`` (exit) pad, and the working stack
-above it.  The stack top is the array end, so a pop truncates the array and
+then one cell per source line, one never-written pad (``undefined``, which
+exits when run and is the first stack top), and the working stack above
+it.  The stack top is the array end, so a pop truncates the array and
 a push appends.  A step runs the cell at ``ip`` (which starts at 2); a run
 ends at an exit and prints the top of the stack.
 
@@ -38,21 +39,28 @@ Decisions:
       JavaScript's (``"0"`` is truthy).  Integers are exact, not doubles.
       A string reads as a number only if it is blank (0) or a decimal
       integer; anything else (``"1.5"``, ``"0x10"``) is NaN.
-    * The stack really is the array: the wiki's ``undefined`` example
-      (push 7, load) and its NaN example (push 8, load from a five-line
-      program) both read past the array end, which only holds if a pop
-      truncates.  The 99 Chickens example takes its count from cell 1.
+    * The pad follows the original (torso.me chicken.js, 2013): its setup
+      leaves the stack pointer on a fresh index, so the first top is
+      ``undefined`` and ``chicken chicken`` prints NaN.  The page's
+      ``undefined`` example (push 7, load) and NaN example (push 8, load)
+      both read never-written cells.  The 99 Chickens example takes its
+      count from cell 1.
+    * A pop truncates the array; the original only moves its pointer, so a
+      jump back into popped cells can run a stale value there.
     * Jump offsets count from the cell after the jump: the 99 Chickens loop
       (``push 0, push 23, sub, jump`` back to the loop head) needs it.
-    * A source line ends at ``\n``; the text after the last ``\n`` is a line
-      only if non-empty, so ``11 6 0`` ends in exactly one blank line.
+    * A source line ends at ``\n``, and the text after the last ``\n`` is a
+      line even when empty: the page's "trailing newlines are significant,
+      as an empty line will produce a 0 opcode", and the original's parser.
+      So ``11 6 0`` is ``11\n6\n`` (or ``11\n6\n\n``).
     * Words split on spaces, with ``\r`` read as a space; empty words
       (doubled, leading or trailing spaces) are ignored, and a tab is an
       error.
-    * Running off the array (a jump past the end or before the start)
-      exits and prints, like reading an undefined cell as opcode 0 in the
-      original; a defined non-opcode cell (a hole, a string) pushes
-      ``cell - 10`` through the default arm.
+    * A falsy cell (0, ``undefined``, a hole, ``""``, ``false``, NaN)
+      exits, as the original tests the opcode's truthiness; so does
+      running off the array (a jump past the end or before the start).  A
+      truthy non-opcode cell (a string) pushes ``cell - 10`` through the
+      default arm.
     * Only decimal ``&#N;`` entities unescape (the original's replace);
       a code point outside Unicode or a surrogate raises ``HaltError``.
     * A load whose source is a number or boolean yields ``undefined`` (the
@@ -231,8 +239,6 @@ def _key(value: _Value) -> int | None:
 def _parse(code: str) -> list[int]:
     """Return one chicken count per line."""
     lines = code.split("\n")
-    if lines[-1] == "":
-        lines.pop()
     counts = []
     for number, line in enumerate(lines, 1):
         words = line.replace("\r", " ").split(" ")
@@ -265,7 +271,7 @@ class _Machine:
         counts = _prepare_source(code) if isinstance(code, str) else code
         self.io = io
         self._writer = _BufferedOutput()
-        self.cells: list[_Value] = [SELF, io.input_all(), *counts, 0]
+        self.cells: list[_Value] = [SELF, io.input_all(), *counts, None]
         self.pointer = 2
         self.done = False
 
@@ -377,10 +383,12 @@ class _Machine:
             return
         cell = self.cells[self.pointer]
         pointer = self.pointer + 1
-        if type(cell) is int and 0 <= cell <= 9:
-            if cell == 0:
-                self._exit()
-            elif cell == 1:
+        if not _truthy(cell):
+            self._exit()  # the original's exit arm is any falsy opcode
+            self.pointer = pointer
+            return
+        if type(cell) is int and 1 <= cell <= 9:
+            if cell == 1:
                 self.cells.append("chicken")
             elif cell in (2, 3, 4, 5, 9):
                 top = self.cells[-1]
