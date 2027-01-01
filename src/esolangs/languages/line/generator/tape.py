@@ -253,7 +253,7 @@ def _packed(
     and the work is linear.  The last heads down.
     Past ``limit`` columns it gives up.
     """
-    straight, size = _straight(unit), len(cells)
+    straight, size, gap = _straight(unit), len(cells), _gap(unit)
     leads = straight, straight + _LATE * unit // 5
     # Two strands come nearest where a kink of either ends: these rows, the same
     # when turned half round, with as many in each unit.
@@ -274,7 +274,9 @@ def _packed(
             at - unit * (y == unit) if op == "<" else at
             for at, (op, y) in zip(right, product(cells, offsets), strict=True)
         ]
-        edges.append((lead, bisect_right(rows, lead), len(offsets), left, right))
+        # Turned half round, a strand's edges are these read the other way.
+        back = [-x for x in reversed(right)], [-x for x in reversed(left)]
+        edges.append((lead, bisect_right(rows, lead), len(offsets), left, right, back))
     ways: dict[tuple[int, bool], list[_Way]] = {}
     ways[0, down] = [(0, -straight, [-_FAR] * len(rows), None)]
     for start, heads in product(range(size), (True, False)):
@@ -284,38 +286,42 @@ def _packed(
         if min(column for column, *_ in found) > limit:
             raise TooWideError
         full = min(size - start, (height - 2 * straight) // unit)
-        for (lead, above, each, *sides), length in product(
-            edges, range(max(1, full - _SHORT), full + 1)
-        ):
-            if lead + length * unit + straight > height:
+        for lead, above, each, left, right, back in edges:
+            lengths = [
+                length
+                for length in range(max(1, full - _SHORT), full + 1)
+                if lead + length * unit + straight <= height
+            ]
+            if not lengths:
                 continue
-            stop, inked = start + length, slice(start * each, (start + length) * each)
-            below = len(rows) - above - length * each
-            left, right = (
-                [base[start]] * above + side[inked] + [base[stop]] * below
-                for side in sides
-            )
-            first, end = base[start], base[stop]
-            if not heads:
-                left, right = [-x for x in right[::-1]], [-x for x in left[::-1]]
-                first, end = -first, -end
-            shift, cuts = min(
-                (
+            if heads:
+                near = _reach_down(found, above, each, left, base, start, lengths)
+            else:
+                near = _reach_up(found, above, each, back[0], base, start, lengths)
+            for length, reach in zip(lengths, near, strict=True):
+                stop = start + length
+                first, end = base[start], base[stop]
+                below = len(rows) - above - length * each
+                if heads:
+                    inked = right[start * each : stop * each]
+                    edge = [first] * above + inked + [end] * below
+                else:
+                    inked = back[1][len(left) - stop * each : len(left) - start * each]
+                    first, end = -first, -end
+                    edge = [end] * below + inked + [first] * above
+                shift, cuts = min(
                     (
-                        max(
-                            column + straight - first,
-                            moved + _gap(unit) + max(map(sub, edge, left)),
-                        ),
-                        cuts,
-                    )
-                    for column, moved, edge, cuts in found
-                ),
-                key=itemgetter(0),
-            )
-            cut = cuts, cells[start:stop], lead - straight
-            ways.setdefault((stop, not heads), []).append(
-                (shift + end, shift, right, cut)
-            )
+                        (max(column + straight - first, moved + gap + most), cuts)
+                        for (column, moved, _, cuts), most in zip(
+                            found, reach, strict=True
+                        )
+                    ),
+                    key=itemgetter(0),
+                )
+                cut = cuts, cells[start:stop], lead - straight
+                ways.setdefault((stop, not heads), []).append(
+                    (shift + end, shift, edge, cut)
+                )
     last = ways.get((size, False)) or ways[size, True]
     rest = min(last, key=itemgetter(0))[-1]
     strands = [] if (size, False) in ways else [("", 0)]
@@ -323,6 +329,69 @@ def _packed(
         rest, ops, late = rest
         strands.append((ops, late))
     return strands[::-1]
+
+
+def _reach_down(
+    found: list[_Way],
+    above: int,
+    each: int,
+    left: list[int],
+    base: list[int],
+    start: int,
+    lengths: list[int],
+) -> list[list[int]]:
+    """How far each way's edge reaches past the left of a strand heading down.
+
+    One list a length in ``lengths``, one entry a way of ``found``: the most of
+    the edge less the strand's left side, row by row.  The lengths share their
+    first rows, so those are compared once and a longer one adds its last kinks.
+    """
+    reach: list[list[int]] = [[] for _ in lengths]
+    at = start * each
+    for _, _, edge, _ in found:
+        done = lengths[0] * each
+        most = max(map(sub, edge[above : above + done], left[at : at + done]))
+        if above:
+            most = max(most, max(edge[:above]) - base[start])
+        for length, out in zip(lengths, reach, strict=True):
+            rows = length * each
+            if rows > done:
+                inked = edge[above + done : above + rows], left[at + done : at + rows]
+                most, done = max(most, *map(sub, *inked)), rows
+            tail = edge[above + rows :]
+            out.append(max(most, max(tail) - base[start + length]) if tail else most)
+    return reach
+
+
+def _reach_up(
+    found: list[_Way],
+    above: int,
+    each: int,
+    back: list[int],
+    base: list[int],
+    start: int,
+    lengths: list[int],
+) -> list[list[int]]:
+    """:func:`_reach_down` for a strand heading up, ``back`` its right side turned.
+
+    Turned half round its rows run the other way, so the lengths share their
+    last rows, and a longer one adds kinks at the top.
+    """
+    reach: list[list[int]] = [[] for _ in lengths]
+    at = len(back) - start * each
+    for _, _, edge, _ in found:
+        foot, done = len(edge) - above, lengths[0] * each
+        most = max(map(sub, edge[foot - done : foot], back[at - done : at]))
+        if above:
+            most = max(most, max(edge[foot:]) + base[start])
+        for length, out in zip(lengths, reach, strict=True):
+            rows = length * each
+            if rows > done:
+                inked = edge[foot - rows : foot - done], back[at - rows : at - done]
+                most, done = max(most, *map(sub, *inked)), rows
+            head = edge[: foot - rows]
+            out.append(max(most, max(head) + base[start + length]) if head else most)
+    return reach
 
 
 def _extents(strokes: list[Stroke]) -> tuple[int, list[int], list[int]]:
