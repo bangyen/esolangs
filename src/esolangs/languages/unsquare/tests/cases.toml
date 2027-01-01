@@ -11,14 +11,14 @@ stop = "eof"
 [[examples]]
 id = "truth-machine-0"
 source = "ioAx>Io<"
-stdin = "\u0000"
+stdin = "0"
 expected = "0"
 decode = "codes"
 
 [[examples]]
 id = "truth-machine-1"
 source = "ioAx>Io<"
-stdin = "\u0001"
+stdin = "1"
 expected = "1111111111"
 decode = "codes"
 stop = "steps"
@@ -40,21 +40,6 @@ OA+++++++++++++++++++++++++++++++++++++++++++++++++++++++++Po
 ----Po
 IA++++++++++++++++Po"""
 expected = "Hello, world!"
-
-[[examples]]
-id = "talk-truth-machine-0"
-note = "Talk-page truth machine, reading the character 0"
-source = "ioA------------------------x>IA++++++++++++++++++++++++Po<"
-stdin = "0"
-expected = "0"
-
-[[examples]]
-id = "talk-truth-machine-1"
-source = "ioA------------------------x>IA++++++++++++++++++++++++Po<"
-stdin = "1"
-expected = "1111111111"
-stop = "steps"
-max_steps = 400
 
 [[spec_triggers]]
 program = ">"

@@ -196,7 +196,8 @@ Unless a language says otherwise:
 
 Exceptions and per-language notes:
 
-- Unsquare uses Unicode character codes where input framing is unspecified.
+- Unsquare's `i` pushes a digit's value, as the page's truth machine needs;
+  a non-digit pushes its character code.
 - Decleq uses Unicode character codes where input framing is unspecified;
   optional memory-mapped I/O is enabled.
 - Forbin expression calls retain their documented host-recursion limit.

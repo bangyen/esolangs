@@ -136,11 +136,35 @@ class TestUnsquare:
 
 
 class TestStepMachine:
-    def test_the_read_pushes_the_first_character(self) -> None:
-        """A character read pushes the next character code."""
+    def test_a_read_pushes_a_non_digit_s_code(self) -> None:
+        """A non-digit read pushes the next character code."""
         machine = _Machine("i", ScriptedIO("hi"))
         machine.step()
         assert machine.stack == (ord("h"),)
+
+    def test_a_read_pushes_a_digit_s_value(self) -> None:
+        """A digit read pushes its value, one digit a read."""
+        machine = _Machine("iii", ScriptedIO("019"))
+        for _ in range(3):
+            machine.step()
+        assert machine.stack == (0, 1, 9)
+
+    def test_the_page_truth_machine(self) -> None:
+        """Wiki truth machine ``ioAx>Io<``: 0 prints once and halts, 1 loops."""
+        zero = _Machine("ioAx>Io<", ScriptedIO("0"))
+        while not zero.halted:
+            zero.step()
+        assert zero.io.getvalue() == "\x00"
+        one = _Machine("ioAx>Io<", ScriptedIO("1"))
+        for _ in range(200):
+            one.step()
+        assert not one.halted
+        assert set(one.io.getvalue()) == {"\x01"}
+        assert len(one.io.getvalue()) == 50  # one print per 4-step pass
+
+    def test_the_page_cat_copies_text(self) -> None:
+        """Wiki cat ``iA>PoiA<`` copies non-digits and stops at a 0 digit."""
+        assert run_program("iA>PoiA<", "hi0") == "hi"
 
     def test_memory_views_the_accumulator_not_the_stack(self) -> None:
         """``memory`` is the accumulator; ``stack`` is the stack."""
