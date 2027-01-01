@@ -120,7 +120,13 @@ def test_subleq_rejects_negative_data_addresses(code: str) -> None:
 
 
 def test_subleq_zero_extended_memory() -> None:
-    run_subleq("10 10 -1", ScriptedIO())
+    """A read past loaded memory is 0: printed, and subtracted from itself."""
+    io = ScriptedIO()
+    run_subleq("10 -1 3", io)
+    assert io.getvalue() == "\x00"
+    io = ScriptedIO()
+    run_subleq("10 10 -1", io)
+    assert io.getvalue() == ""
 
 
 @pytest.mark.parametrize("debugger", [False, True])
