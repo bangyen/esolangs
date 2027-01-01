@@ -59,9 +59,6 @@ def _cases():
     for page in sorted(_DIR.glob("*/tests/cases.toml")):
         data = tomllib.loads(page.read_text(encoding="utf-8"))
         for example in data.get("examples", []):
-            band = example.get("band")
-            if band == "medium":
-                continue
             yield pytest.param(
                 data["language"],
                 page,
@@ -116,7 +113,8 @@ def test_wiki_examples(language, page, example, citation) -> None:
             )
         output = info.value.partial_output
     output = _DECODERS[example["decode"]](output) if "decode" in example else output
-    if stop == "steps":
+    if stop == "steps" and expected:
+        # A capped run prints the page's prefix and then more of the same.
         assert output.startswith(expected), citation
     else:
         assert output == expected, citation
