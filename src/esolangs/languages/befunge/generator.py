@@ -30,6 +30,7 @@ Decisions:
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Sequence
 from math import isqrt
 
@@ -445,15 +446,33 @@ def _fold_header(build: Callable[[str], str], columns: int) -> list[str]:
     """
     step = columns - 2
     count = 1
-    while (rows := -(-len(header := build(_literal(count))) // step)) != count:
-        count = rows
+    while len(chunks := _chunks(build(_literal(count)), step)) != count:
+        count = len(chunks)
     folded = []
-    for row, base in enumerate(range(0, len(header), step)):
-        payload = header[base : base + step].ljust(step)
+    for row, chunk in enumerate(chunks):
+        payload = chunk.ljust(step)
         folded.append(
             ">" + payload + "v" if row % 2 == 0 else "v" + payload[::-1] + "<"
         )
     return folded
+
+
+#: A pushed character (``"B"``) and any other one cell.
+_TOKEN = re.compile('"."|.', re.DOTALL)
+
+
+def _chunks(header: str, step: int) -> list[str]:
+    """Cut ``header`` into rows of at most ``step`` cells, no ``"c"`` across two.
+
+    Split, the turn between would be pushed in string mode, not run: sparse
+    n=8 at width 8 answered 0 on row 2 (2027-01-01).
+    """
+    chunks = [""]
+    for token in _TOKEN.findall(header):
+        if len(chunks[-1]) + len(token) > step:
+            chunks.append("")
+        chunks[-1] += token
+    return chunks
 
 
 def _packed_befunge(truth_table: str, reads: str, width: int | None) -> str:

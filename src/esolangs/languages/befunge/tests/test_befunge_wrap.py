@@ -19,6 +19,7 @@ from esolangs.languages.befunge.generator import (
     _BOUND_WIDE,
     _BREAKS,
     _byte8,
+    _chunks,
     _inlined,
     _min_columns,
     _packed_count,
@@ -27,6 +28,7 @@ from esolangs.languages.befunge.generator import (
     befunge,
 )
 from scripts.docs.evidence import construction_boundaries
+from scripts.plain_audit import benchmark, random_tables
 from tests.support.cli_support import call_main
 from tests.support.generator_support import (
     constant_layouts,
@@ -454,3 +456,15 @@ def test_short_data_shares_the_code_row() -> None:
     assert row.endswith(table)
     assert _inlined(lambda column: "&" * 40 + f"{column}+0g,@", table) is None
     assert evaluate_generated("Befunge", table) == table
+
+
+@pytest.mark.medium
+def test_a_fold_never_splits_a_pushed_character() -> None:
+    assert _chunks('ab"B"c', 3) == ["ab", '"B"', "c"]
+    # A pushed offset fell across a turn, which string mode pushed: at width 8
+    # random table 36 answered wrong on 132 rows, and sparse, once cells were
+    # printable, on row 2 (2027-01-01).
+    for table in (list(random_tables(8).values())[36], benchmark(8)["sparse"]):
+        prepared = esolangs.prepare("Befunge", befunge(table, 8))
+        answers = (prepared.evaluate(row_bits(r, 8)).answer for r in range(256))
+        assert "".join(answers) == table
