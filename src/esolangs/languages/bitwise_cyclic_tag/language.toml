@@ -12,7 +12,7 @@ backlinks = 179
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "a halt answers 0 and a repeated state 1: Cyclic tag's blocks, compiled one 1c a production bit and a 0 a production: the high inputs' zeros carry a marker to one block of answers, the low inputs' zeros delay its read, and one answer meets a fire, one every B phases, so no block pads to align, a payload ending one 0 after its last 1 and an all-zero block empty; the fire lands a lone 1 past every payload 1 on a run of 1 productions that one hop closes through the first fire's zeros; on few inputs, and on weighted or symmetric tables, zeros carry a marker to the production of the inputs' weighted sum, or wrap it onto the inputs' own productions, a 0 sum's empty and a 1 sum's a hop to the next"
+qualification = "a halt answers 0 and a repeated state 1: Cyclic tag's blocks, compiled one 1c a production bit and a 0 a production: the high inputs' zeros carry a marker to one block of answers, the low inputs' zeros delay its read, and one answer meets a fire, one every B phases, so no block pads to align, a payload ending one 0 after its last 1 and an all-zero block empty; the fire lands a lone 1 past every payload 1 on a run of 1 productions that one hop closes through the first fire's zeros; on few inputs, and on weighted or symmetric tables, zeros carry a marker to the production of the inputs' weighted sum, or wrap it onto the inputs' own productions, a 0 sum's empty and a 1 sum's a hop to the next; Cyclic tag's own program, compiled command for command, races, its sums weighing an input negatively across the production cycle"
 
 [catalogue]
 folding_constant = "the pointer passes one production a row, so there is no branch to skip a span; a constant table deletes its inputs unread (11 chars at n=8, 13 for 1s, which keep their 1s), and a constant first half costs 600 to 617 (0s) or 912 to 939 (1s) against 900 for random 1847 (four random other halves each, 2027-01-01)"
@@ -64,7 +64,7 @@ band = "fast"
 scale = 1
 audited = 2027-01-01
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
-notes = "The least positive weights by which few sums decide the table (generation.projection.signed_sum), one production a sum: 0.344 of the size over the 12 benchmark tables, six of them shorter. At n=12 parity and majority 9,598 -> 80, multiples of three 9,598 -> 108, brackets 9,598 -> 3,290. Negative weights add 0.901 on two tables, under the bar. The wrapped sums (E row productions after the marker and K zeros padding the data, a fixed list; off, majority n=6 35 -> 44) and the alternating pads (a 0 behind each input for parity; off, parity n=5 35 -> 37), which cover each other here, moved the witness 56 -> 53 (2026-12-28, last-deleted-bit answer). Termination mode (2027-01-01) hops each 1 sum to the next and keeps a 1 sum off the inputs' own productions: 53 -> 79. The alternating pads were retired then: with a hop behind each pad they shortened no program (2027-01-01, plain audit, every table and guard program unchanged off)."
+notes = "The least positive weights by which few sums decide the table (generation.projection.signed_sum), one production a sum: 0.344 of the size over the 12 benchmark tables, six of them shorter. At n=12 parity and majority 9,598 -> 80, multiples of three 9,598 -> 108, brackets 9,598 -> 3,290. Negative weights ship through Cyclic tag's own program compiled command for command (2027-01-01): the 12 tables 0.959 / 0.917 / 0.861 at n=8 / 10 / 12, n=12 greater 8,228 -> 2,242 and palindrome 3,698 -> 2,242, none longer. The wrapped sums (E row productions after the marker and K zeros padding the data, a fixed list; off, majority n=6 35 -> 44) and the alternating pads (a 0 behind each input for parity; off, parity n=5 35 -> 37), which cover each other here, moved the witness 56 -> 53 (2026-12-28, last-deleted-bit answer). Termination mode (2027-01-01) hops each 1 sum to the next and keeps a 1 sum off the inputs' own productions: 53 -> 79. The alternating pads were retired then: with a hop behind each pad they shortened no program (2027-01-01, plain audit, every table and guard program unchanged off)."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -124,7 +124,9 @@ construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_t
 # about n+2D+2B deletions and an append a production bit, then a 1 row's
 # lone 1 laps the program once: random 1847 at most 4,709 to halt and 9,822 to
 # repeat at n=12 (T = 4,096), 17,593 and 36,086 at n=14.  A sum appends its
-# weights in zeros and passes one production a zero, then one lap.
+# weights in zeros and passes one production a zero, then one lap.  The
+# compiled tag program runs a production's commands a tag step: greater at
+# most 8,288 at n=12 and 20,464 at n=14 (40 sampled rows).
 growth = "linear"
 unit = "commands"
 

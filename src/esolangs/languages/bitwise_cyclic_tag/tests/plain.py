@@ -32,4 +32,5 @@ ROUTES = {
     "shared weights": ("signed_sum", None),
     "wrapped sums": ("_wrapped", None),
     "lags below D": ("_lags", _three_lags),
+    "compiled tag program": ("_tag_compiled", ...),
 }

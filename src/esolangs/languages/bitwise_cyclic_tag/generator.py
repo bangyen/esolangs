@@ -17,7 +17,10 @@ after a low delay Z; a fire every B phases meets one payload bit, the one at
 last 1, and an all-zero block is empty where the marker's zeros pass it.  Fire
 p appends ``0^(last - p) 1``, last the latest phase reading a 1, so the fired
 1 lands alone past it on a run of ``1`` productions that one hop closes through
-the first fire's own zeros.
+the first fire's own zeros.  Cyclic tag's own program races too, compiled
+command for command with its queue: its sums may weigh an input negatively,
+the productions being a cycle, which wins where a comparison's or mirror's
+weights cancel.
 
 Constants: 0 deletes the embedded inputs and a ``0`` with a cyclic ``0``; 1 is
 the one production ``1``, which keeps the data's 1s.  Emission is
@@ -28,6 +31,7 @@ Size:
     in D blocks of B rows, D near sqrt(T/2) ([ablations.compiled_blocks]);
     n=10 random 1847: 2,824 chars, n=12 random 1847: 9,696 chars.
     A sum by the row index takes 5T + 4n + 5 chars, its hops one lap;
+    Cyclic tag's signed sums compiled halve n=12 greater and palindrome;
     symmetric tables count set bits: n=8 parity: 79 chars,
     n=8 and: 59 chars.
 """
@@ -47,6 +51,7 @@ from esolangs.generation.template import (
     layout_fragments,
 )
 from esolangs.languages.bitwise_cyclic_tag.descriptor import PAIR
+from esolangs.languages.cyclic_tag.generator import _layout as _tag_layout
 
 _INPUT = InputSlot(1, PAIR)
 
@@ -74,6 +79,7 @@ def _layout(truth_table: str) -> TemplateLayout:
             drawn.append(wrapped)
     if (blocks := _blocks(n, used, table)) is not None:
         drawn.append(blocks)
+    drawn.append(_tag_compiled(truth_table))
     return min(drawn, key=lambda layout: len(layout.source))
 
 
@@ -335,6 +341,18 @@ def _compiled(
     """Compile a cyclic tag system: ``1c`` a production bit, then ``0``."""
     rules = "".join("".join("1" + bit for bit in rule) + "0" for rule in productions)
     return layout_fragments((rules + ",", *queue))
+
+
+def _tag_compiled(truth_table: str) -> TemplateLayout:
+    """Compile the tag system's own termination program command for command.
+
+    Its productions and queue carry over; a state at a production boundary
+    is the tag system's state, so a halt and a repeat answer alike.
+    """
+    head, *rest = _tag_layout(truth_table).fragments()
+    assert isinstance(head, str)
+    rules, queue = head.split(",", 1)
+    return _compiled(rules.split(";"), [queue, *rest])
 
 
 def bitwise_cyclic_tag_request(request: GenerationRequest) -> TemplateLayout:
