@@ -697,7 +697,12 @@ def _unended(outputs: list[str]) -> bool:
     return all(output and not output.endswith("\n") for output in outputs)
 
 
-@pytest.mark.parametrize("name", _dumping())
+# Every dump-mode language, page outputs included: a page-defined
+# output line once ended in a newline its page never asks for (2027-01-01).
+@pytest.mark.parametrize(
+    "name",
+    [n for n in _printing() if esolangs.describe(n).answer_mode == "dump"],
+)
 def test_a_dump_ends_without_a_newline(name: str) -> None:
     outputs = _one_input_outputs(name)
     assert _unended(outputs), outputs

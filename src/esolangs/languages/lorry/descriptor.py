@@ -43,9 +43,9 @@ LANGUAGE = LanguageDeclaration(
     contract=BooleanContract(
         frame_stdin=True,
         answer_mode="dump",
-        answer_pattern=r"^([01])(?: \d+)*\n?\Z",
+        answer_pattern=r"^([01])(?: \d+)*\Z",
         note="Lorry's inputs are its initial depots 1..n and its output the "
         "final depots; the generator leaves the answer in depot 1",
     ),
-    example=Example(expected="0 0\n"),
+    example=Example(expected="0 0"),
 )
