@@ -34,7 +34,6 @@ class Example:
     table: str = "0001"
     bits: tuple[int, ...] = (0, 1)
     expected: str = "0"
-    expected_compared: bool = True
     kwargs: tuple[tuple[str, int], ...] = ()
     scale: int = 1
     #: Building it balanced is a medium-length run.

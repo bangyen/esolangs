@@ -166,8 +166,6 @@ def test_wrapping_only_breaks_between_tokens(name: str) -> None:
         same_layout = LANGUAGES[name].backend.same_layout
         if same_layout is not None:
             assert same_layout(wrapped, plain, example.build)
-        elif name == "FRACTRAN":
-            assert wrapped.split() == plain.split()
         else:
             assert wrapped.replace("\n", "") == plain.replace("\n", "")
         outputs = _run(name, wrapped), _run(name, plain)
@@ -197,12 +195,6 @@ def test_wrapping_only_breaks_between_tokens(name: str) -> None:
     # on whitespace runs, so a program with the same token sequence is the
     # same program.
     if _is_grid(name):
-        assert wrapped.split() == plain.split()
-        return
-    # Multi-line with no structural first line. Its parser sees
-    # whitespace-delimited tokens across the whole source, so flattening and
-    # repacking may move every original line break.
-    if LANGUAGES[name].id == "forbin":
         assert wrapped.split() == plain.split()
         return
     # Structural wrappers preserve the first line while reflowing commands.
@@ -358,6 +350,7 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
     example = replace(EXAMPLE_BY_ID[language.id], scale=1)
     relaid = 0
     dump = esolangs.describe(language.name).answer_mode == "dump"
+    termination = esolangs.describe(language.name).answer_mode == "termination"
     tables = _HONOUR_TABLES
     if name == "circuit_diagram":
         # Parity now fits every tested width; keep a non-affine banding probe.
@@ -392,27 +385,20 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
             if name == "back":
                 # Its contract is the head's cell; the others are scratch.
                 assert _back_cells(expected) <= {"0", "1"}
-                expected = esolangs.read_answer(language.name, expected)
-                assert expected == table[combo]
-            elif dump:
+            if not termination:
+                answer = esolangs.read_answer(language.name, expected)
+                assert answer == table[combo], (name, label, bits, expected)
+            if dump:
                 # The whole state, which a layout may resize: compare answers.
-                expected = esolangs.read_answer(language.name, expected)
-                assert expected == table[combo]
-            if name == "befunge":
-                # ``.`` prints a space after the digit and ``,`` a bare cell.
-                assert expected in (table[combo], table[combo] + " ")
-                expected = table[combo]
+                expected = answer
             for width in widths:
                 folded = _laid_out(example, emitted[width], bits, width)
                 relaid += folded != compact
                 actual = _behaviour(language.name, folded, stdin)
                 if name == "back":
                     assert _back_cells(actual) <= {"0", "1"}
+                if dump:
                     actual = esolangs.read_answer(language.name, actual)
-                elif dump:
-                    actual = esolangs.read_answer(language.name, actual)
-                if name == "befunge":
-                    actual = actual.removesuffix(" ")
                 assert actual == expected, (
                     f"{name}: laying {label} out to width {width} changed the "
                     f"answer for inputs {bits}"

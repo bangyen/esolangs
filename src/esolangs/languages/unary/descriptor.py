@@ -65,5 +65,5 @@ LANGUAGE = LanguageDeclaration(
         note="Halt means 0, a fixed cycle means 1.",
     ),
     # AND is over the size cap; this copies the second input.
-    example=Example(table="0101", bits=(1, 0), expected="", expected_compared=False),
+    example=Example(table="0101", bits=(1, 0), expected=""),
 )

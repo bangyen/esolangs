@@ -86,7 +86,7 @@ don't edit by hand.
 | `pilas/pilas.txt` | Pilas | `0001` | `01` | 01 | '0' |
 | `qrain/qrain.txt` | Qrain | `0001` | `01` | 01 | '0' |
 | `quassaunt/quassaunt.txt` | Quassaunt | `0001` | `01` | 01 | '0' |
-| `refractran/refractran.txt` | REFRACTRAN | `0001` | `01` | embedded 01 | not the answer -- see note |
+| `refractran/refractran.txt` | REFRACTRAN | `0001` | `01` | embedded 01 | 'Registers: 2^0 3^0 7^0 11^1\nSearch: reverse' |
 | `retrograde/retrograde.txt` | Retrograde | `0001` | `01` | embedded 01 | 'Tape: [0]\nDirection: forward' |
 | `rotfuck/rotfuck.txt` | ROTfuck | `0001` | `01` | 01 | '0' |
 | `s_bleq/s-bleq.txt` | S*bleq | `0001` | `01` | 01 | '0' |
@@ -106,7 +106,7 @@ don't edit by hand.
 | `trml/trml.txt` | Trml | `0001` | `01` | embedded 01 | '0' |
 | `tubes/tubes.txt` | Tubes | `0001` | `01` | 01 | '0' |
 | `turing_code/turing-code.txt` | Turing Code | `0001` | `01` | embedded 01 | '[1]' |
-| `unary/unary.txt.gz` | Unary | `0101` | `10` | 10 | not the answer -- see note |
+| `unary/unary.txt.gz` | Unary | `0101` | `10` | 10 | (nothing) |
 | `underload/underload.txt` | Underload | `0001` | `01` | embedded 01 | '0' |
 | `unlambda/unlambda.txt` | Unlambda | `0001` | `01` | 01 | '0' |
 | `unsquare/unsquare.txt` | Unsquare | `0001` | `01` | 01 | '0' |

@@ -144,3 +144,9 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/bitwise_cyclic_tag/tests/oracle_checks.py::check_raw_bitwise_cyclic_tag",
 ]
+
+[test_bands]
+# tests/generators/test_class_weights.py, serial, local (2027-01-01): 12.2 s
+# and 17.7 s, past the fast and medium hard stops under a full -n auto load.
+classes_count_whatever_order_they_are_read_in = "slow"
+signed_sums_answer_every_way_round = "slow"

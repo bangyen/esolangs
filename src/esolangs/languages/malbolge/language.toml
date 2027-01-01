@@ -195,3 +195,6 @@ notes = "Rebased construction smoke measurement only; original repair evidence i
 # (897 fit), each walked by breadth-first routes.  Intrinsic: 11.0 s serial
 # after the route loop was tightened (2027-01-01, programs byte-identical).
 every_optimization_is_listed = "slow"
+# tests/generators/test_class_weights.py: the read orders take 15.6 s serial,
+# local (2027-01-01); 21.8 s under -n auto.
+classes_count_whatever_order_they_are_read_in = "slow"

@@ -4,9 +4,6 @@ import pytest
 
 from esolangs.generation.reflow import wrap_program
 from esolangs.languages.decleq import generator as boolean
-from tests.generators.test_class_weights import (
-    test_classes_count_whatever_order_they_are_read_in as _read_orders,
-)
 from tests.support.analysis_support import assert_analysis_complement
 
 
@@ -30,10 +27,3 @@ class TestDecleq:
 @pytest.mark.parametrize("width", [0, -1])
 def test_nonpositive_width_does_not_wrap(width: int) -> None:
     assert wrap_program("a b c", "decleq", width) == "a b c"
-
-
-@pytest.mark.slow
-def test_classes_count_whatever_order_they_are_read_in() -> None:
-    """The shared read-order check, here because it takes 7.4 s locally and
-    9.1 s on CI (weekly run 52316134405)."""
-    _read_orders("Decleq")

@@ -184,8 +184,7 @@ def _foreign_mentions(
         for spelling in spellings
         # Some language IDs are common words, argument names or literals.
         # Their module imports and attributes still count as coupling.
-        if spelling.startswith(".")
-        or spelling not in {"line", "eval", "false", "FALSE"}
+        if spelling.startswith(".") or spelling not in {"line", "eval", "false"}
     )
 
 

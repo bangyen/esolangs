@@ -62,5 +62,5 @@ LANGUAGE = LanguageDeclaration(
         "final integer prints as registers p^k, and register 2 holds 1 for "
         "true and 0 for false",
     ),
-    example=Example(expected_compared=False),
+    example=Example(expected="Registers: 2^0 3^0 7^0 11^1\nSearch: reverse"),
 )

@@ -7,9 +7,9 @@ deriving Boolean I/O fields from the registry.
 both derive from :data:`BOOLEAN_EXAMPLES`.  Parameterized generators carry
 a ``fill``.  A language qualifies when its answer is recoverable from what
 it prints -- including a fixed position in a state dump -- or by
-terminating; ``answer_mode`` and ``answer_pattern`` carry which.  A
-termination answer's committed row is a halting one, so its ``expected``
-bytes are a placeholder (``expected_compared`` is false).
+terminating; ``answer_mode`` and ``answer_pattern`` carry which.  Every
+``expected`` is the program's whole output on its row, a halting one for a
+termination answer, and is compared.
 
 Template bindings come from the backend declaration, shared with runtime.
 """
@@ -64,13 +64,6 @@ class BooleanExample:
     interpreter: str
     expected: str
     inputs: tuple[str, ...] = ()
-    #: Whether ``expected`` is the program's actual output.  False where the
-    #: answer is the *halt* and the bytes written on the way out are junk:
-    #: a termination template can pop through a location while merging and
-    #: print whatever that cell holds.  ``expected`` is then a placeholder
-    #: no one should compare against -- which the manifest was presenting as
-    #: "this program outputs nothing", when it prints two bytes.
-    expected_compared: bool = True
     #: How the answer reaches the caller.  ``output`` is the usual: the
     #: program prints it.  ``termination`` means the program *halts* for a 0
     #: and a proved cycle gives a 1; a timeout is undecided.  ``dump`` means the
@@ -332,7 +325,6 @@ def _build_example_index() -> dict[str, BooleanExample]:
             example,
             stem=stem,
             scale=spec.scale,
-            expected_compared=spec.expected_compared,
         )
 
     return examples

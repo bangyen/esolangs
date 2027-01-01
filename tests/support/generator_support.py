@@ -211,6 +211,25 @@ def assert_cap_allowed(name: str, inputs: int) -> None:
     assert_proved_resource_cap(name)
 
 
+def shared_test_band(name: str, test: str) -> str | None:
+    """A language's own band for one shared test: ``[test_bands]`` in its toml."""
+    import tomllib
+    from pathlib import Path
+
+    from esolangs.registry import LANGUAGES
+
+    path = (
+        Path(esolangs.__file__).parent
+        / "languages"
+        / LANGUAGES[resolve(name)].id
+        / "language.toml"
+    )
+    if not path.exists():
+        return None
+    bands = tomllib.loads(path.read_text(encoding="utf-8")).get("test_bands", {})
+    return bands.get(test)
+
+
 def probe_table(name: str, default: str = "0110") -> str:
     """Use a compact executable witness when a proved cap forbids the corpus."""
     from esolangs.registry import LANGUAGES

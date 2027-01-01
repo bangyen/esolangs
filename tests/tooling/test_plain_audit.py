@@ -3,13 +3,13 @@
 import importlib
 import itertools
 import random
-import tomllib
 from pathlib import Path
 
 import pytest
 
 from esolangs.registry import LANGUAGES
 from scripts import plain_audit
+from tests.support.generator_support import shared_test_band
 
 GENERATORS = [
     name for name, declaration in LANGUAGES.items() if declaration.backend is not None
@@ -37,21 +37,12 @@ def test_plain_generators_answer_every_row(name) -> None:
 PACKAGES = Path(__file__).resolve().parents[2] / "src/esolangs/languages"
 
 
-def _band(name: str, test: str) -> str | None:
-    """A language's own band for one shared test: ``[test_bands]`` in its toml."""
-    path = PACKAGES / LANGUAGES[name].id / "language.toml"
-    if not path.exists():
-        return None
-    bands = tomllib.loads(path.read_text(encoding="utf-8")).get("test_bands", {})
-    return bands.get(test)
-
-
 @pytest.mark.medium
 @pytest.mark.parametrize(
     "name",
     [
         pytest.param(name, marks=pytest.mark.slow)
-        if _band(name, "every_optimization_is_listed") == "slow"
+        if shared_test_band(name, "every_optimization_is_listed") == "slow"
         else name
         for name in GENERATORS
     ],

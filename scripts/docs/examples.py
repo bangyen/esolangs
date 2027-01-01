@@ -116,10 +116,7 @@ def boolean_manifest_text() -> str:
                 or "(none)"
             )
         row = _logical_row(stem, example)
-        if not example.expected_compared:
-            expected = "not the answer -- see note"
-        else:
-            expected = repr(example.expected) if example.expected else "(nothing)"
+        expected = repr(example.expected) if example.expected else "(nothing)"
         rows.append(
             f"| `{example.language}/{example.filename}` | "
             f"{_display_name(stem)} | `{example.table}` | "
