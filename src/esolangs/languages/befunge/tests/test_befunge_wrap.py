@@ -109,11 +109,12 @@ def test_packed_lookup_answers_every_row(inputs: int, width: int | None) -> None
     table = "".join(str(rng.randrange(2)) for _ in range(1 << inputs))
     program = esolangs.generate("Befunge", table, width=width).source
     # Each cell is a byte, and none breaks a line; a requested width keeps
-    # the packed cells, which control no terminal either.
+    # the packed cells, which control no terminal either: DEL (a six-answer
+    # cell holding 63, bit 6 set) is one a terminal ignores.
     assert max(program) <= "\x7f"
     assert len(program.splitlines()) == program.count("\n") + 1
     if width is not None:
-        assert all(c.isprintable() or c in "\n\xa0\xad" for c in program)
+        assert all(c.isprintable() or c in "\n\x7f" for c in program)
     prepared = esolangs.prepare("Befunge", program)
     limits = esolangs.ExecutionLimits(max_steps=500)
     for row, expected in enumerate(table):
