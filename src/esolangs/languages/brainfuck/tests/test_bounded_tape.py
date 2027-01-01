@@ -84,7 +84,7 @@ def test_larger_tables_stay_right_of_the_start(n: int) -> None:
     tables.append(
         "".join(str(int(r >> half > r & ((1 << half) - 1))) for r in range(size))
     )
-    tables.append("".join(str(bin(r).count("1") & 1) for r in range(size)))
+    tables.append("".join(str(r.bit_count() & 1) for r in range(size)))
     for table in tables:
         rows = None if n <= 6 else sorted({0, size - 1, *rng.sample(range(size), 12)})
         _check(table, rows)

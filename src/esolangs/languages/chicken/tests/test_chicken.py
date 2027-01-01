@@ -90,7 +90,7 @@ def test_empty_program_prints_the_pad() -> None:
     assert _go(()) == "undefined"
     assert run_text("chicken chicken") == "NaN"
     # The text after the last newline is a line even when empty: an exit here.
-    assert run_text("chicken chicken chicken chicken chicken chicken chicken chicken\n\n") == "0"
+    assert run_text(" ".join(["chicken"] * 8) + "\n\n") == "0"
     for prefix in ((), (1, 10, 3)):
         source = _lines(*prefix, 11, 10, 15, 3, 8)
         native = termination_observed("Chicken", source, "", 1)
