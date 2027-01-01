@@ -117,7 +117,9 @@ def _tokens(code: str) -> list[str]:
 
 
 def _is_word(token: str) -> bool:
-    return token[0].isalnum() or token[0] in "-_"
+    # Every character, not the first: "An identifier consists of one or more
+    # letters, digits, hyphens (-), and/or underscores (_)", so ``->`` is none.
+    return all(c.isalnum() or c in "-_" for c in token)
 
 
 class _Parser:
