@@ -53,7 +53,9 @@ def test_bitwise_cyclic_tag_answers_every_row(monkeypatch) -> None:
             assert _evaluate("Bitwise Cyclic Tag", mutant, inputs=2) == "0010"
 
 
-@pytest.mark.medium
+# Slow: each row steps the VM to a halt or a repeated state, 55 s here and
+# past the medium band's hard stop on CI (run 53148014097).
+@pytest.mark.slow
 def test_every_route_answers_sampled_rows_and_a_planted_row_fails() -> None:
     """Every row through n=6 and 64 sampled rows at n=9 and 11 of random, sparse
     and dense tables, each route forced; a flipped row's program is caught."""

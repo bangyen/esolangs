@@ -52,8 +52,19 @@ def test_the_check_names_every_banned_code_point() -> None:
     assert _offending("ab c\n\td~") == []
 
 
+#: A compressed-source generator's width=1 programs run to 57 million
+#: characters on these tables (Unary, 6.7 s each, 19 s in all); CI's slower
+#: runner passed the medium band's hard stop (run 53148014097).
 @pytest.mark.medium
-@pytest.mark.parametrize("language", GENERATORS)
+@pytest.mark.parametrize(
+    "language",
+    [
+        pytest.param(name, marks=pytest.mark.slow)
+        if LANGUAGES[name].runtime.compressed_source
+        else name
+        for name in GENERATORS
+    ],
+)
 def test_small_tables_have_no_control_code(language: str) -> None:
     _check(language, SMALL)
 
