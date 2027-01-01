@@ -71,19 +71,13 @@ def _ceiling(record: str) -> float:
 @pytest.mark.cost_evidence("T**2 balanced area: ABCDirection 6ae9ae798, five more")
 @pytest.mark.parametrize("name", _cases())
 def test_balanced_area_grows_about_linearly(name: str) -> None:
-    """Exempt: a generator with a proved resource cap, a line-bound
-    (``no_wrap``) language with no ``balance`` hook, whose layout the generator
-    does not choose, and a recorded ``wall``: a line carries O(log T) bits, so
-    area >= T**2/log**2 T.  A declared arity cap below 14 fits up to the cap.
-    A recorded ``open`` growth stays over the bar and within its measured
-    ``T**x``."""
+    """Exempt: a generator with a proved resource cap, and a recorded
+    ``wall``: a line carries O(log T) bits, so area >= T**2/log**2 T.  A
+    line-bound (``no_wrap``) language is measured like any other: its default
+    layout is its balanced one, and its growth is a wall or an open record.
+    A declared arity cap below 14 fits up to the cap.  A recorded ``open``
+    growth stays over the bar and within its measured ``T**x``."""
     language = LANGUAGES[name]
-    if (
-        language.backend.no_wrap
-        and language.backend.balance is None
-        and not language.backend.layout_balance
-    ):
-        pytest.skip(language.backend.no_wrap)
     if wall := _recorded(name, "wall"):
         pytest.skip(wall)
     # A declared arity cap below 14 (Befunge's 13) moves the fit down to it.
