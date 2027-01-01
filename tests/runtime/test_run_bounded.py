@@ -17,7 +17,7 @@ pytestmark = pytest.mark.medium
 
 def test_bounded_run_matches_whole_program_execution() -> None:
     """``max_steps`` drives the machine; without it a language's runner does."""
-    compared = 0
+    compared = endless = 0
     for language, (program, stdin) in SAMPLES.items():
         seed = {"seed": 0} if LANGUAGES[language].runtime.random else {}
         bounded = esolangs.run(
@@ -28,11 +28,27 @@ def test_bounded_run_matches_whole_program_execution() -> None:
             **seed,
         )
         if isinstance(bounded.error, esolangs.ExecutionCapError):
+            # A cap is real only where the whole run is longer, or has no
+            # end to compare with: a language that never halts by itself.
+            if not esolangs.describe(language).self_halts:
+                endless += 1
+                continue
+            longer = esolangs.run(
+                language,
+                program,
+                stdin=stdin,
+                limits=esolangs.ExecutionLimits(max_steps=10_000_000),
+                **seed,
+            ).unwrap()
+            assert longer.steps is not None, language
+            assert longer.steps > 10_000, f"{language} capped a {longer.steps}-step run"
             continue
         whole = esolangs.run(language, program, stdin=stdin, **seed).unwrap()
         assert replace(bounded.unwrap(), steps=None) == whole, language
         compared += 1
     assert compared > 90
+    # Only the languages that never halt by themselves may go uncompared.
+    assert endless <= sum(not esolangs.describe(n).self_halts for n in SAMPLES)
 
 
 def test_step_exhaustion_keeps_partial_output() -> None:

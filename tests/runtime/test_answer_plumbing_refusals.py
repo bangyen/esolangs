@@ -247,7 +247,8 @@ class TestReadAnswerExplainsInWords:
             with pytest.raises(esolangs.ProgramError) as caught:
                 esolangs.read_answer(name, "garbage")
             note = facts.answer_convention
-            assert note is None or str(note) in str(caught.value), name
+            assert note is not None, f"{name} reads a dump but states no convention"
+            assert str(note) in str(caught.value), name
 
 
 class TestATimeoutCannotKillTheProcess:
