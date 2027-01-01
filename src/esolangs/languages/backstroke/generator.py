@@ -12,20 +12,21 @@ that length, whatever the table: each route is priced before any is written,
 and the shortest ships, the earlier on ties.
 
 Blocks (:func:`_blocks`, ``w`` the power of two in n/4..n/2, ``L = 2^w``): the
-inputs split into ``H`` block bits, ``log2 w`` rotation bits ``c`` and ``w`` row
-bits ``J``.  The blocks stand first, then the ``H`` and ``c`` inputs, then ``L``
-pairs of Fredkin bools, of ``D1`` and of ``D2``: ``[2 (0) 1]``, which moves
-the cell two on behind it, and ``[1 (0)]``, the next one, where the index has
-its top bit set, else ``[(0)]``; then a spare ``[(0)]``,
-the ``J`` inputs and the answers ``0``, ``1`` and ``0``.  The block routers
-bring the half that holds the row's block next to them (:func:`_halve`), and
-the last lifts it to the bools (:func:`_pick`).  The ``c`` routers rotate the
-bools' indices, the block permutes ``D1`` and ``D2`` and steps over them, and
-the ``J`` routers pick pair ``J`` as they do a block.  It is lifted to run on
-the answers ``0``, ``1``, ``0``, so the first left is bit ``c`` of
-``a(J) ^ b(J)``.  A block stores ``f`` on ``Z_2^w`` as ``b``, a bijection on
-``D2``, and ``a = f ^ b``, one on ``D1`` but for a row that takes the spare, 0
-at every bit (:func:`_split`).
+inputs split into ``H`` block bits, ``log2 w`` rotation bits ``c`` and ``w``
+row bits ``J``.  The blocks stand first, then the ``H`` and ``c`` inputs, then
+``L`` pairs of Fredkin bools, of ``D1`` and of ``D2``: ``[2 3 (0) 1]``, which
+moves the answer two on and its carrier behind it, and ``[1 2 (0)]``, the next
+answer and carrier, where the index has its top bit set, else ``[(0)]``; then
+a spare ``[(0)]``, the ``J`` inputs and the answers ``0``, ``1`` and ``0``.
+The block routers bring the half that holds the row's block next to them
+(:func:`_halve`), and the last lifts it to the bools (:func:`_pick`).  The
+``c`` routers rotate the bools' indices, the block permutes ``D1`` and ``D2``
+and steps over them, and the ``J`` routers pick pair ``J`` as they do a block.
+It is lifted to run on the answers ``0``, ``1``, ``0``, a carrier after each
+of the first two, so the first left is bit ``c`` of ``a(J) ^ b(J)``.  A block
+stores ``f`` on ``Z_2^w`` as ``b``, a bijection on ``D2``, and ``a = f ^ b``,
+one on ``D1`` but for a row that takes the spare, 0 at every bit
+(:func:`_split`).
 
 Shared blocks (:func:`_blocks` with ``shared``, raced): blocks ``2v`` and
 ``2v + 1`` keep their own ``a`` and share one ``b``, found by an exact bounded
@@ -34,16 +35,21 @@ instruction pairs them up after the block has run (:func:`_interleave`).  A
 pair with no shared ``b`` found leaves the route out.
 
 Sums (:func:`_summed`): the answers follow the routers by a weighted sum of
-the inputs, 0 as ``[(0) 1]`` and 1 as ``[0 (1)]``; a router drops its
-input's weight of them, and after n routers the first one left is the
-answer.  Few sums may decide the table, else the sum is the row number.
-Drops run on a 1 for a positive weight and on a 0 for a negative one; when
-the positive weights are more, every weight is negated and the answers are
-read from the far end.
+the inputs, 0 as ``[(0) 1]`` and 1 as ``[0 (1)]``, a carrier between each two;
+a router drops its input's weight of them with their carriers, and after n
+routers the first one left is the answer.  Few sums may decide the table, else
+the sum is the row number.  Drops run on a 1 for a positive weight and on a 0
+for a negative one; when the positive weights are more, every weight is
+negated and the answers are read from the far end.
 
 Shared subtables (:func:`_shared`): each subtable of the quasi-reduced
 diagram keeps one router pair in its depth's block, and the router running
-fetches its child's pair behind the next input.
+fetches its child's pair behind the next input.  The last routers move the
+entry that is not the answer behind themselves.
+
+The answer is the last entry before ``[1 (0)]``: every carrier, ``[2 (1) 0]``,
+that the pointer reaches has the answer behind it and moves it past the entry
+ahead, so the entries the routers leave stand behind it (2027-01-01).
 
 An input the table ignores is followed by one nop, so it reads nothing, and
 the table is projected onto the inputs it reads; a constant table is one
@@ -53,12 +59,13 @@ Every route ends ``[1 (0)]``, which swaps itself with the nop past the end,
 so the pointer ends past it on every row and the answer is never the
 bracketed instruction: else it ended on the answer after a router and on an
 input or nop before it after an ignored input or a nop bool (2026-12-30).
+The final dump ends ``<answer> [(0)] [1 (0)] [[(0)]]`` on every row.
 
 Size:
     Blocks: one length per arity for every table reading all n inputs, O(T).
-    Sums: 2 or 3 instructions per input, entries of 7 characters.
+    Sums: 2 or 3 instructions per input, entries of 7 characters and carriers of 9.
     Shared: two routers of 2k + 2 or 2k + 3 indices per subtable above k.
-    n=4 parity: 159 chars; n=10 random 1847: 2,415 chars.
+    n=4 parity: 208 chars; n=10 random 1847: 2,467 chars.
 """
 
 from __future__ import annotations
@@ -77,9 +84,15 @@ from esolangs.languages.backstroke.descriptor import ONE, PAIR, ZERO
 
 _SLOT: tuple[str | InputSlot, ...] = ("[", InputSlot(5, PAIR), "]")
 _NOP = "[(0)]"
-#: Fredkin bools: true in D1 moves the cell two on behind it, true in D2
-#: the next one; run on the answers 0, 1, 0, each changes the first left.
-_TRUE1, _TRUE2 = "[2 (0) 1]", "[1 (0)]"
+#: Fredkin bools: true in D1 moves the answer two on and its carrier behind
+#: it, true in D2 the next answer and carrier; run on the answers 0, 1, 0,
+#: each changes the first left.
+_TRUE1, _TRUE2 = "[2 3 (0) 1]", "[1 2 (0)]"
+#: [answer, self, entry] -> [entry, self, answer]: the pointer, past the
+#: carrier, runs the answer, then the next carrier with it behind.
+_CARRY = "[2 (1) 0]"
+#: The last instruction: it swaps itself with the nop past the end.
+_LAST = "[1 (0)]"
 #: Cells a slot and its routers take: a halving router alone, the two
 #: lifting routers, a rotating router alone, an ignored input's nop.
 _CELLS = {"halve": 2, "lift": 3, "rot": 2, "ignored": 2}
@@ -139,7 +152,7 @@ def _perm(mapping: Sequence[int]) -> _Perm:
 
 
 def backstroke(truth_table: str) -> str:
-    """Return a template whose first answer entry before ``[1 (0)]`` is the row's."""
+    """Return a template whose last answer entry, before ``[1 (0)]``, is the row's."""
     return _layout(truth_table).source
 
 
@@ -150,7 +163,7 @@ def _units(truth_table: str) -> list[_Unit]:
     the nop past the end, so the pointer ends past it on every row and never on
     the answer, which prints one way.
     """
-    return [*_route(truth_table), (_TRUE2,)]
+    return [*_route(truth_table), (_LAST,)]
 
 
 def _route(truth_table: str) -> list[_Unit]:
@@ -195,7 +208,8 @@ def _summed(weights: Sequence[int], table: str) -> list[_Unit]:
     """Drop a weight's entries per 1, of those that few sums or the rows need.
 
     A router moves the first entries behind itself, its input's weight of
-    them, so after n inputs the first entry left is the sum's.  A positive
+    them and their carriers, so after n inputs the first entry left is the
+    sum's, and the carriers take it past the rest.  A positive
     weight's router follows ``[1 (0)]``, which a 0 runs and a 1 skips; a
     negative weight's router follows the slot, so a 1 skips it.
     """
@@ -220,10 +234,12 @@ def _summed(weights: Sequence[int], table: str) -> list[_Unit]:
             units += _ignored()
             continue
         deeper = sum(cells[i + 1 :])
-        drop = abs(weight)
+        drop = 2 * abs(weight)
         move: _Unit = (_Perm(1 + deeper + drop, _drop(deeper, drop)),)
         units += [_SLOT, ("[1 (0)]",), move] if weight > 0 else [_SLOT, move]
-    units += [(ONE if bit == "1" else ZERO,) for bit in table]
+    for k, bit in enumerate(table):
+        units += [(_CARRY,)] if k else []
+        units.append((ONE if bit == "1" else ZERO,))
     return units
 
 
@@ -243,7 +259,7 @@ def _shared(truth_table: str) -> list[_Unit]:
     x_(d+1)] and writes [(other,) the unused pairs, self, x_(d+1), the
     child's pair], so the pointer, following it, lands on x_(d+1) with
     everything else behind it.  The last routers move the ``0`` behind
-    themselves for 1.
+    themselves for 1 and the ``1`` for 0, so the answer is left alone.
     """
     ids = subtree_ids(truth_table)
     n = len(ids) - 1
@@ -261,9 +277,9 @@ def _shared(truth_table: str) -> list[_Unit]:
                 child = ids[d + 1][2 * chunk + bit]
                 if d == n - 1:
                     if bit:
-                        units.append(("[1 (0) 2]" if child else _NOP,))
+                        units.append(("[1 (0) 2]" if child else "[2 (0) 1]",))
                     else:
-                        units.append((_perm([1, 2, 0, 3] if child else [1, 0, 2, 3]),))
+                        units.append((_perm([1, 2, 0, 3] if child else [1, 3, 0, 2]),))
                 else:
                     twin = not bit
                     fetch = _fetch(len(below), below[child], twin=twin)
@@ -337,7 +353,7 @@ def _pick(
 def _blocks(
     weights: Sequence[int], table: str, w: int, *, shared: bool = False
 ) -> list[_Unit] | None:
-    """Lay the blocks, their routers, c's, the bools, J's routers and 0 1 0.
+    """Lay the blocks, their routers, c's, the bools, J's routers and 0 C 1 C 0.
 
     With ``shared``, blocks stand in groups [A_2v, A_2v+1, B_v] (:class:`_Shared`),
     unsolved: ``None`` where there are no two blocks or the search is unpriced.
@@ -419,7 +435,7 @@ def _blocks(
                 units += _halve(2, gap, 1 << (len(used) - 1 - j))
             else:
                 units += _pick(4, [0, 1], [2, 3], gap, after)
-    return [*units, (ZERO,), (ONE,), (ZERO,)]
+    return [*units, (ZERO,), (_CARRY,), (ONE,), (_CARRY,), (ZERO,)]
 
 
 def _interleave(rows: int) -> _Perm:
