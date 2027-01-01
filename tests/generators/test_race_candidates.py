@@ -146,7 +146,10 @@ def test_forced_race_candidates_answer(name: str) -> None:
             def build(table: str, options: dict[str, Any] = options) -> object:
                 return esolangs.generate(name, table, **options)
 
-            outcomes = race_outcomes(races, build, tables, per)
+            def refused(table: str) -> None:
+                assert_cap_allowed(name, len(table).bit_length() - 1)
+
+            outcomes = race_outcomes(races, build, tables, per, refused)
             large = len(tables[0]) == 1 << _LARGE
             skipped = set(small) if large else set()
             small |= {site for site, _ in outcomes}

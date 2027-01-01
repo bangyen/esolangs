@@ -302,20 +302,33 @@ def spread[T](found: Sequence[T], most: int) -> list[T]:
 
 
 def race_outcomes(
-    races: _Races, build: Callable[[str], object], tables: Sequence[str], per: int
+    races: _Races,
+    build: Callable[[str], object],
+    tables: Sequence[str],
+    per: int,
+    refused: Callable[[str], None],
 ) -> dict[tuple[Site, int], list[str]]:
-    """Each (site, index) the tables reach, with up to ``per`` tables spread out."""
+    """Each (site, index) the tables reach, with up to ``per`` tables spread out.
+
+    ``refused`` judges each ``GeneratorCapError`` (it raises where no cap
+    allows the table), and a request that builds no table at all fails:
+    it would force nothing and pass.
+    """
     reach: dict[tuple[Site, int], list[str]] = defaultdict(list)
     races.clear()
+    built = 0
     for table in tables:
         races.seen.clear()
         try:
             build(table)
         except GeneratorCapError:
+            refused(table)
             continue
+        built += 1
         for site, count in races.seen.items():
             for index in spread(range(count), _OUTCOMES):
                 reach[site, index].append(table)
+    assert built, f"no table of {len(tables)} built"
     return {key: spread(found, per) for key, found in reach.items()}
 
 
