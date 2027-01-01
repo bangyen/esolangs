@@ -72,7 +72,7 @@ def run(source, stdin, max_steps):
             pc = match[pc]
         pc += 1
     tape += [0] * (last + 1 - len(tape))
-    return "ok", " ".join(map(str, tape[1 : last + 1])) + "\n"
+    return "ok", " ".join(map(str, tape[1 : last + 1]))
 
 
 def programs(seed, count, examples):

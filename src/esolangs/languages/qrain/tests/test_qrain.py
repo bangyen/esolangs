@@ -12,6 +12,7 @@ from esolangs.runtime._state import WorkspaceVariant
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
+from tests.support.comments import COMMENT_IDS, COMMENTS, assert_comment_takes_no_step
 from tests.support.execution import assert_cycle_proof_replays
 from tests.support.prepared_support import check_image_reuse
 
@@ -127,3 +128,8 @@ def _check_output_retry(monkeypatch: pytest.MonkeyPatch) -> None:
             assert replay.snapshot() == clean.snapshot()
             assert _capture_workspace(replay.vm) == _capture_workspace(clean.vm)
             assert exc.value.observation == partial
+
+
+@pytest.mark.parametrize("comment", COMMENTS, ids=COMMENT_IDS)
+def test_a_comment_takes_no_step(comment: str) -> None:
+    assert_comment_takes_no_step("Qrain", "~,~.~", comment, "A")

@@ -159,3 +159,8 @@ notes = "A period decode races the threshold sum and the packed lookup. The word
 
 [balance_growth]
 open = "balanced area T**1.39 from n=12 to 14 (mean of two random tables 228,484 to 1,572,516; 0.78 from n=10 to 12), 2026-12-29. Traced 2026-12-31: a rule is a line, and the balanced programs (seed 4242 + n) run 72 / 139 / 239 / 627 lines at n=8 / 10 / 12 / 14 while their width stops at 25 chars from n=12 (coefficients of at most four digits), so the square balance_score charges has a side of twice the line count. No syntax wall: a rule's coefficient is an unbounded integer, so wider coefficients that each carry more rows would trade lines for width."
+
+[test_bands]
+# tests/generators/test_class_weights.py: the read orders take 1.8 s serial,
+# local (2027-01-01), past the fast band.
+classes_count_whatever_order_they_are_read_in = "medium"

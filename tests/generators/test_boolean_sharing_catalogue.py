@@ -141,6 +141,26 @@ def test_a_sharing_generator_shrinks_a_repeated_table(name: str) -> None:
     )
 
 
+#: Every arity is built, where the test above stops at the first that shares:
+#: 3 to 9 s a language under load.
+@pytest.mark.slow
+@pytest.mark.parametrize("name", sorted(_catalogue()[1]))
+def test_a_sharing_exemption_is_not_stale(name: str) -> None:
+    """An exempt generator still shares nothing: over the bar at every arity.
+
+    A generator that starts sharing passes the test above, so its exemption
+    would only hide a later regression; delete the record instead.
+    """
+    build = generator_for(name)
+    assert build is not None
+    ratios = {n: round(_ratio(build, n), 3) for n in _ARITIES}
+    shared = {n: ratio for n, ratio in ratios.items() if ratio <= _BAR}
+    assert not shared, (
+        f"{name} shares repeated subtrees now ({shared}): delete its "
+        "sharing_exempt so the sharing test checks it"
+    )
+
+
 def test_a_closed_form_for_parity_is_not_sharing() -> None:
     """Parity against dense passed a generator that only knows parity."""
 

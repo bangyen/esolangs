@@ -23,7 +23,7 @@ from esolangs.generation.wrap import (
     wrap_space_delimited,
     wrap_tokens,
 )
-from esolangs.registry import LANGUAGES, Catalog, canonical_id
+from esolangs.registry import LANGUAGES, Catalog
 from esolangs.registry._backend import BooleanBackend
 from tests.support.divergence import diverges, terminates
 from tests.support.execution import run_observed
@@ -80,10 +80,10 @@ WIDTH_HONOURING = sorted(
 # than the example's stem.  The two differ ("6-5" against ``six_five``), and
 # a lookup by id against a stem-keyed table silently misses -- which is a
 # skip, not a failure, so the sweep below would thin out without saying so.
-EXAMPLE_BY_ID = {
-    canonical_id(stem.replace("-", " ")): example
-    for stem, example in BOOLEAN_GENERATED.items()
-}
+# The id comes from the registry's own resolution of the stem, never from
+# re-deriving it: a digit-led stem canonicalizes to a spelled-out id the
+# registry does not use.
+EXAMPLE_BY_ID = {example.language: example for example in BOOLEAN_GENERATED.values()}
 
 WRAPPED = sorted(
     name
@@ -111,6 +111,12 @@ def _wrapper_witnesses() -> list[str]:
             seen.add(key)
             chosen.append(name)
     return chosen
+
+
+def test_every_generator_has_an_example() -> None:
+    """The example table covers every generator, so no sweep thins by a key miss."""
+    backends = {lang.id for lang in LANGUAGES.values() if lang.backend is not None}
+    assert set(EXAMPLE_BY_ID) == backends
 
 
 def test_every_generator_has_a_width_policy() -> None:
@@ -160,11 +166,15 @@ def test_wrapping_only_breaks_between_tokens(name: str) -> None:
         same_layout = LANGUAGES[name].backend.same_layout
         if same_layout is not None:
             assert same_layout(wrapped, plain, example.build)
-        elif name == "FRACTRAN":
-            assert wrapped.split() == plain.split()
         else:
             assert wrapped.replace("\n", "") == plain.replace("\n", "")
         outputs = _run(name, wrapped), _run(name, plain)
+        if example.answer_mode != "termination":
+            # Both runs agreeing is not enough: both could fail the same way.
+            # The plain layout answers what the example's own output does.
+            assert esolangs.read_answer(name, outputs[1]) == esolangs.read_answer(
+                name, example.expected
+            ), (name, outputs[1])
         if esolangs.describe(name).answer_mode == "dump":
             # A dump is the whole state, which a layout may resize (Smallfuck
             # has a tape cell a source character); the answer must survive.
@@ -193,12 +203,6 @@ def test_wrapping_only_breaks_between_tokens(name: str) -> None:
     if _is_grid(name):
         assert wrapped.split() == plain.split()
         return
-    # Multi-line with no structural first line. Its parser sees
-    # whitespace-delimited tokens across the whole source, so flattening and
-    # repacking may move every original line break.
-    if LANGUAGES[name].id == "forbin":
-        assert wrapped.split() == plain.split()
-        return
     # Structural wrappers preserve the first line while reflowing commands.
     if LANGUAGES[name].backend.wrap_multiline and "\n" in plain:
         seed, _, rest = wrapped.partition("\n")
@@ -218,7 +222,7 @@ def test_wrapping_only_breaks_between_tokens(name: str) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("name", WRAPPED[::10])
+@pytest.mark.parametrize("name", WRAPPED)
 def test_every_wrapper_actually_fires(name: str) -> None:
     """Every language in the table really does wrap, given enough program."""
     example = _example(name)
@@ -352,6 +356,7 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
     example = replace(EXAMPLE_BY_ID[language.id], scale=1)
     relaid = 0
     dump = esolangs.describe(language.name).answer_mode == "dump"
+    termination = esolangs.describe(language.name).answer_mode == "termination"
     tables = _HONOUR_TABLES
     if name == "circuit_diagram":
         # Parity now fits every tested width; keep a non-affine banding probe.
@@ -386,27 +391,24 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
             if name == "back":
                 # Its contract is the head's cell; the others are scratch.
                 assert _back_cells(expected) <= {"0", "1"}
-                expected = esolangs.read_answer(language.name, expected)
-                assert expected == table[combo]
-            elif dump:
+            if termination:
+                # A halt answers 0 and a proven loop 1 (docs/usage.md).
+                wanted = "halts" if table[combo] == "0" else "diverges (cycle proven)"
+                assert expected == wanted, (name, label, bits, expected)
+            else:
+                answer = esolangs.read_answer(language.name, expected)
+                assert answer == table[combo], (name, label, bits, expected)
+            if dump:
                 # The whole state, which a layout may resize: compare answers.
-                expected = esolangs.read_answer(language.name, expected)
-                assert expected == table[combo]
-            if name == "befunge":
-                # ``.`` prints a space after the digit and ``,`` a bare cell.
-                assert expected in (table[combo], table[combo] + " ")
-                expected = table[combo]
+                expected = answer
             for width in widths:
                 folded = _laid_out(example, emitted[width], bits, width)
                 relaid += folded != compact
                 actual = _behaviour(language.name, folded, stdin)
                 if name == "back":
                     assert _back_cells(actual) <= {"0", "1"}
+                if dump:
                     actual = esolangs.read_answer(language.name, actual)
-                elif dump:
-                    actual = esolangs.read_answer(language.name, actual)
-                if name == "befunge":
-                    actual = actual.removesuffix(" ")
                 assert actual == expected, (
                     f"{name}: laying {label} out to width {width} changed the "
                     f"answer for inputs {bits}"

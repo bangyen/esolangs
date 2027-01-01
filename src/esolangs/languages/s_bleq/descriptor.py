@@ -36,6 +36,7 @@ LANGUAGE = LanguageDeclaration(
     "S*bleq",
     RuntimeSpec(
         "s_bleq",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

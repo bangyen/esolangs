@@ -15,6 +15,7 @@ from esolangs.languages.false.interpreter import (
 )
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import run_program
+from tests.support.comments import COMMENT_IDS, COMMENTS, assert_comment_takes_no_step
 from tests.support.prepared_support import check_image_reuse
 from tests.support.raises import assert_halts_with_hint, assert_rejected_with_hint
 from tests.support.vm_support import assert_rejected_output_retry
@@ -201,3 +202,11 @@ def test_bitwise_or_and_pick_beyond_the_stack() -> None:
 def test_bad_programs_carry_a_repair_hint() -> None:
     assert_rejected_with_hint("FALSE", "[", "close the lambda")
     assert_halts_with_hint("FALSE", "%", "stack is empty", "push a value")
+
+
+@pytest.mark.parametrize("comment", COMMENTS, ids=COMMENT_IDS)
+def test_a_comment_takes_no_step(comment: str) -> None:
+    """``{...}`` stands in for the letter: a-z are FALSE's variables."""
+    assert_comment_takes_no_step(
+        "FALSE", "~1~ ~2~+~.~[~1~]~!~.~", comment, letter="{z}"
+    )

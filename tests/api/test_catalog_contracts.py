@@ -301,7 +301,7 @@ def test_boolean_text_arguments_use_string_storage() -> None:
         bound.read_answer(fake)
     table = WrappedText("01")
     assert bound.encode_inputs([1], truth_table=table) == "1"
-    assert bound.read_answer(WrappedText("1\n")) == "1"
+    assert bound.read_answer(WrappedText("1")) == "1"
     for balance in (False, True):
         program = bound.generate(table, balance=balance)
         assert program == api.generate("01", balance=balance)
@@ -340,7 +340,7 @@ def test_boolean_adapters_use_stdin_contract_without_a_generator() -> None:
     assert program.evaluate([1], catalog=api.catalog).answer == "1"
 
 
-def test_read_answer_uses_the_first_group_of_the_last_match() -> None:
+def test_read_answer_uses_the_first_group_of_the_whole_match() -> None:
     class Symbols(tuple):
         def __len__(self) -> int:
             raise AssertionError("checked the symbols' overridden length")
@@ -357,7 +357,9 @@ def test_read_answer_uses_the_first_group_of_the_last_match() -> None:
         answer_pattern=r"([01])([ab])",
     )
     scoped = esolangs.registry.Catalog([replace(original, contract=contract)])
-    assert scoped.bind(REFERENCE).read_answer("0a, 1b") == "1"
+    assert scoped.bind(REFERENCE).read_answer("1b") == "1"
+    with pytest.raises(esolangs.ProgramError, match="no answer this could read"):
+        scoped.bind(REFERENCE).read_answer("0a, 1b")
     assert scoped.bind(REFERENCE).encode_inputs([1]) == "1"
     for bad in (_PretendsToBe(tuple), (_PretendsToBe(str), "1")):
         contract = replace(original.contract, alphabet=bad, answer_values=bad)
@@ -375,14 +377,14 @@ def test_read_answer_uses_the_first_group_of_the_last_match() -> None:
     [
         (
             re.compile(
-                r"(?m)^ answer : .*? ([01]) $  # final field",
+                r"(?m)^ answer : .*? ([01]) $ \n trailer  # final field",
                 re.ASCII | re.IGNORECASE | re.DOTALL | re.VERBOSE,
             ),
             "ANSWER: continued\n1\nANSWER: next\n0\ntrailer",
             ("0", "1"),
             "0",
         ),
-        (re.compile(r"\w\Z"), "no suffix answer", ("q", "r"), "1"),
+        (re.compile(r"no\ssuffix\sanswe(\w)"), "no suffix answer", ("q", "r"), "1"),
     ],
 )
 def test_compiled_answer_pattern_keeps_its_semantics_in_json(

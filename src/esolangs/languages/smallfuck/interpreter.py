@@ -2,8 +2,8 @@ r"""Interpreter for Smallfuck.
 
 Syntax and execution:
     ``*`` flips a bit, ``<>`` move, and ``[]`` loop; every other character is
-    a comment. The tape has one cell per command. Moving beyond either end
-    halts.
+    a comment, and takes no step.  The tape has one cell per command.
+    Moving beyond either end halts.
 
 Input/output:
     The page leaves I/O undefined but says "it is generally assumed that
@@ -46,6 +46,7 @@ from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.brackets import match_brackets
+from esolangs.runtime.comments import next_commands
 from esolangs.runtime.io import IO, _BufferedOutput, dump_text
 
 type _State = tuple[int, int, tuple[int, ...], bool]
@@ -83,15 +84,24 @@ def _advance(
 ) -> tuple[_State, str | None]:
     ind, ptr, tape, dumped = state
     (ind, ptr, bits, dumped), out = _advance_bits(
-        (ind, ptr, _pack(tape), dumped), code, brackets
+        (ind, ptr, _pack(tape), dumped),
+        code,
+        brackets,
+        next_commands(code, _COMMANDS),
     )
     return (ind, ptr, _unpack(bits, len(tape)), dumped), out
 
 
 def _advance_bits(
-    state: _Core, code: str, brackets: Mapping[int, int]
+    state: _Core,
+    code: str,
+    brackets: Mapping[int, int],
+    skip: tuple[int, ...] | None = None,
 ) -> tuple[_Core, str | None]:
-    """Return the next immutable state and any final tape output."""
+    """Return the next immutable state and any final tape output.
+
+    ``skip`` is the source's comment-skipping table: a comment takes no step.
+    """
     ind, ptr, tape, dumped = state
     if ind >= len(code):
         if not dumped:
@@ -113,7 +123,8 @@ def _advance_bits(
         command == "]" and (tape >> ptr) & 1
     ):
         ind = brackets[ind]
-    return (ind + (ind < len(code)), ptr, tape, dumped), None
+    ind += ind < len(code)
+    return (ind if skip is None else skip[ind], ptr, tape, dumped), None
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -121,7 +132,9 @@ _WORKSPACE_MODEL = WorkspaceModel(
 )
 
 
-type _SourceImage = tuple[str, Mapping[int, int]]
+#: Source, loop partners, and the comment-skipping table (``None`` when the
+#: source has no comment).
+type _SourceImage = tuple[str, Mapping[int, int], tuple[int, ...] | None]
 
 _COMMANDS = "*<>[]"
 
@@ -133,7 +146,11 @@ def _width(code: str) -> int:
 
 
 def _prepare_source(code: str) -> _SourceImage:
-    return code, MappingProxyType(match_brackets(code))
+    return (
+        code,
+        MappingProxyType(match_brackets(code)),
+        next_commands(code, _COMMANDS),
+    )
 
 
 def _initial(text: str, width: int) -> int:
@@ -152,14 +169,15 @@ class _Machine:
     completion = CAPABILITIES.completion
 
     def __init__(self, code: str | _SourceImage, io: IO) -> None:
-        self.code, self.brackets = (
+        self.code, self.brackets, self._skip = (
             _prepare_source(code) if isinstance(code, str) else code
         )
         self.io = io
         self._writer = _BufferedOutput()
         self.size = len(self.code)
         self.width = _width(self.code)
-        self._core: _Core = (0, 0, _initial(io.input_all(), self.width), False)
+        start = 0 if self._skip is None else self._skip[0]
+        self._core: _Core = (start, 0, _initial(io.input_all(), self.width), False)
         self._flat_bits = -1
         self._flat: tuple[int, ...] = ()
 
@@ -218,7 +236,7 @@ class _Machine:
         return (*boundary, accepted) if accepted else boundary
 
     def step(self) -> None:
-        state, output = _advance_bits(self._core, self.code, self.brackets)
+        state, output = _advance_bits(self._core, self.code, self.brackets, self._skip)
         if output is not None:
             self._writer.write(self.io, output)
         self._core = state

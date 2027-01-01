@@ -12,6 +12,7 @@ from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
 from tests.interpreters.cursorless_io import CursorlessIO
 from tests.interpreters.runner import run_program
+from tests.support.comments import COMMENT_IDS, COMMENTS, assert_comment_takes_no_step
 from tests.support.prepared_support import check_image_reuse
 
 execute = partial(run_program, run, suppress_eof=False)
@@ -134,3 +135,8 @@ def test_a_close_without_an_open_is_rejected_at_the_transition() -> None:
     transition can be asked what it does with a bare ``)``."""
     with pytest.raises(ValueError, match=re.escape("unmatched ')'")):
         _advance((0, 0, 0, (((0,) * 4,),), ()), ")", {}, 2, 2)
+
+
+@pytest.mark.parametrize("comment", COMMENTS, ids=COMMENT_IDS)
+def test_a_comment_takes_no_step(comment: str) -> None:
+    assert_comment_takes_no_step("EGL", "2,1:~+~>~+~+~=~", comment)

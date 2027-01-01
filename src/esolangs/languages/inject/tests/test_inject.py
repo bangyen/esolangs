@@ -186,7 +186,8 @@ class TestCommands:
             ]
         )
         assert _run(program) == "heLo"
-        assert _run("data;\nx\ry\ndata;\nsend data") == "x\ry"
+        assert _run("data;\nx\ry\ndata;\nsend data") == "x\ny"
+        assert _run("data;\nx\x0cy\ndata;\nsend data") == "x\x0cy"
 
         language = Language("Inject")
         path = tmp_path / "source"

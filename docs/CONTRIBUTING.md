@@ -207,7 +207,8 @@ Other size optimizations must meet all these rules:
   table barely moves their mean, and it may pay only past n=12. Score before
   building; never edit either list to suit a change.
 - **Speed comes second:** an optimization that misses both still counts if
-  it makes none of the 36 programs longer, cuts their steps to halt by at least
+  it makes none of the 36 programs longer, cuts their steps to the answer (the
+  halt, or the repeat a non-halting answer is decided by) by at least
   10% by geometric mean, and at least two of the 12 tables run in fewer steps.
   Generation time never counts.
 - **Kept only while it pays:** each optimization, switched off alone, has to
@@ -339,7 +340,7 @@ Generated programs follow `LANGUAGE`'s `BooleanContract`: by default, one
 for constant or ignored-input tables. `input_shape="char_stream"` uses bare
 characters and also covers byte-packed stdin: each bit is byte `'0'` (0x30)
 or `'1'` (0x31). A low-bit-first reader must consume the other seven bits
-before the next input (Boolfuck and Smu pack bits into bytes). `answer_mode`
+before the next input (Boolfuck packs bits into bytes). `answer_mode`
 covers state-dump and termination answers.
 
 Contract tests must check answers and consumption together, including asymmetric

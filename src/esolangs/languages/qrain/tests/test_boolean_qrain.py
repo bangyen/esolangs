@@ -108,12 +108,18 @@ def _tables(n: int, seed: int) -> list[str]:
 @pytest.mark.slow
 def test_four_row_words_answer_every_row() -> None:
     """Every word of four rows a cell, forced, on every row at n<=8, sampled above."""
+    # Every table reaches the route (2 to 16 programs on 2027-01-01): a route
+    # that stopped building would otherwise check nothing.
     for n in range(2, 9):
         for table in _tables(n, n):
-            for program in _quad_programs(table):
+            programs = list(_quad_programs(table))
+            assert len(programs) >= 2, (n, table)
+            for program in programs:
                 _forced_rows(program, table, range(1 << n))
     draw = Random(10)
     for n in (10, 12):
         for table in _tables(n, n):
-            for program in _quad_programs(table):
+            programs = list(_quad_programs(table))
+            assert len(programs) >= 2, (n, table)
+            for program in programs:
                 _forced_rows(program, table, draw.sample(range(1 << n), 4))

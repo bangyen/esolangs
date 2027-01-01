@@ -193,13 +193,18 @@ class TestEveryLanguageImplementsTheSameInterface:
         assert shape in {"offset", "grid", "line", "opaque"}, (
             f"{language} declares ip_shape={shape!r}, which nothing reads"
         )
-        shapes = set()
+        # The ip before any step is sampled too, so a machine halted from
+        # the start (an empty grid) is still checked.  A step may end the
+        # run with the language's own error; anything else is a fault.
+        shapes = {type(vm.ip)}
         for _ in range(10):
             if vm.halted:
                 break
-            shapes.add(type(vm.ip))
-            with contextlib.suppress(Exception):
+            try:
                 vm.step()
+            except esolangs.EsolangError:
+                break
+            shapes.add(type(vm.ip))
         if tuple in shapes:
             assert shape != "offset", f"{language} reports a tuple ip as an offset"
 

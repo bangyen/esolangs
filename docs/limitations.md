@@ -25,11 +25,32 @@ Unless a language says otherwise:
   runtime failure raises `HaltError`.
 - Character input consumes Unicode characters, including newlines. Integer
   input consumes whitespace-delimited signed decimal tokens.
+- Source read as lines (a grid's rows, a statement or rule a line) splits
+  at LF, CRLF and a lone CR, and nowhere else: a vertical tab, form feed,
+  NEL or U+2028 is an ordinary character of its line, whatever
+  `str.splitlines` says. One final terminator ends the last line rather
+  than starting an empty one, so `a\n` is one line and `a\n\n` two, unless
+  the page makes that line count: Chicken's "trailing newlines are
+  significant, as an empty line will produce a 0 opcode". One module does
+  the split (`runtime/_lines.py`). A page that defines the program as a
+  string of commands defines no lines, so a line end there is a character
+  like any other: Lorry's "any finite string consisting of the
+  characters `> < + - [ ]`".
 - Explicit frame stacks are uncapped.
+- A comment takes no step. Where a language ignores a character (a comment,
+  whitespace between commands, a `{...}` block, or any character outside its
+  commands), the instruction pointer passes it with the command before, so
+  a step is one command and a comment changes neither the output nor the
+  step count. The pointer still names a source position. A character whose
+  page gives it a turn (a grid cell the pointer crosses, Pilas's interleaved
+  lines) or makes it data (Combientièm's "a step removes the continuation's
+  first character", which its page defines as the step) is not a comment.
 - A language with no output prints its whole final state at the halt (a
   tape as every cell in order with the pointer marked), never one chosen
   cell, register or pointer cell. Its `answer_pattern` locates the answer in
-  that dump. A page-defined output is not a dump: Lorry prints "the (first
+  that dump. The answer is read from the whole output: a pattern matches
+  it from start to end, and with no pattern the output is exactly one answer
+  value, so any text around the answer reads as no answer. A page-defined output is not a dump: Lorry prints "the (first
   few) final values of the depots, excluding depot 0". A result that is the
   whole state is one: in Stisp, "When the call stack is empty, execution is
   complete, and the result of the execution is the current expression."
@@ -41,7 +62,8 @@ Unless a language says otherwise:
   output's shape never reveals the answer, as with the setters. So are the
   two final outputs around them, the whole dump or printed text: a wider one
   names the answer. A `final_dumps` record exempts the text around the answer.
-  Termination mode prints nothing, so it has no shape.
+  Termination mode prints nothing, so it has no shape: Unary, and Cyclic
+  tag, Bitwise Cyclic Tag and im a queue, whose data is empty at every halt.
 - A printed answer is one fixed pair for the language: the token
   `answer_pattern` captures is one of the same two values for every input and
   every input count, and the pattern has no optional part around it, so
@@ -155,6 +177,13 @@ Unless a language says otherwise:
   style) are contract: a generator that
   breaks one is fixed whatever it costs, with per-n costs in the commit
   message. The readability bar governs only optional layout choices.
+- Generated source holds no control code but newline and tab (space is
+  fine): no other C0 code, no DEL, no C1 control and no unassigned code point,
+  in every layout, unless the language's page requires one (2027-01-01). None
+  does: Taglate's seed line "can contain anything except newlines", which
+  permits but does not require them, so its cells are printable characters of
+  the same value mod 65536. `tests/generators/test_source_characters.py`
+  checks every generator, default and `width=1`.
 - A dump's format costs no program size, so readability decides it, in one
   style: one `<name>: <value>` line per part of the state, named in the
   page's own terms, in a fixed order: data structures first (tape, memory,
@@ -635,18 +664,18 @@ The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
 the sparse suite executes packed programs.
 
-Of the 76 non-`poly n` workspace rows in the
+Of the 74 non-`poly n` workspace rows in the
 [generator ledger](proofs/index.md#generator-ledger) (`2D-Reverse`,
 `B-tapemark`, `Bruijndejx`, `cheeseburger`, `Globe`, `Line`, `Markont`, `SendStuff` and
 `Tubes` `T log T`, `A Painter Ant` `sqrt T`,
-66 `linear`), 42 are forced by mutable
+64 `linear`), 40 are forced by mutable
 program/tape/grid state or string/term/queue rewriting (`///`,
 `1-866-025-4037`, `2D-Reverse`, `A Painter Ant`, `artppeice`, `B-tapemark`,
-`Backstroke`, `Bitwise Cyclic Tag`, `bit~`, `Bleh`, `brainfuck`, `Chicken`,
+`Backstroke`, `Bitwise Cyclic Tag`, `Bleh`, `brainfuck`, `Chicken`,
 `Circlefuck`, `Circuit Diagram`, `Combientièm`, `Cyclic tag`,
 `EGL`, `Globe`, `Hot`, `im a queue`, `Inject`, `Kiss`, `LaserFuck`,
 `moar cheese :3`, `oBrainfuck`, `Piet`, `ROTfuck`, `S*bleq`, `Smallfuck`,
-`Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`,
+`Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`,
 `Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang` and `Vines`), and the remaining 33 (`1 + i`, `3x`, `6-5`,
 `Back`, `BFStack`, `Bifunge`, `Bitdeque`,
 `Blindfolded Arithmetic`, `Boolfuck`, `Bruijndejx`, `Caballo`,
@@ -662,7 +691,7 @@ shared routes over a larger `poly n` tree.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 101 languages.
+The collection has 99 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -819,7 +848,7 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 | Ground | Languages |
 |---|---|
 | route | Dig, 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou, HuePrism |
-| spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports, AddSubJump, Aprknia, ArrowQueue, Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C), Fackward, Flowchart, GridScript, Home Row, Movesum, NOR machine, NQ, Object disoriented, Pd.NA, Pointless, Rubic, SStack, Streetcode, StrML, Thing of Shock, thisthat, ZTOALC L, Collatz Multiverse; deferred: 大白话, BOOMOP, Semqain |
+| spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports, AddSubJump, Aprknia, ArrowQueue, Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C), Fackward, Flowchart, GridScript, Home Row, Movesum, NOR machine, NQ, Object disoriented, Pd.NA, Pointless, Rubic, SStack, Streetcode, StrML, Thing of Shock, thisthat, ZTOALC L, Collatz Multiverse, Smu, bit~; deferred: 大白话, BOOMOP, Semqain |
 | conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ, Fargo, Algebraic Programming Language, kxgxyo, Q-BAL, Nybbleist |
 | inherited semantics | Super SNUSP (SNUSP), Painfuck (brainfuck) |
 | token substitution | Trivial brainfuck substitution |
@@ -838,6 +867,14 @@ line that prints `\x18` before it under ours, which the bare-answer rule
 forbids; the page's "110 prints A" example fits no uniform mapping either. Its
 other open calls, where a jump lands and whether a read is an integer or a
 character's code, had been answered either way (14f23351a, 2026-12-31).
+
+Smu's page defines bits only, "`|` for 0 and `+` for 1", and leaves open the
+order of the bits that make up a byte; its cat copies under both orders. bit~
+flips eight cells "according to the ASCII character code in binary", which
+leaves open which cell is the high bit, and the page has no example program.
+Reversing the order in the interpreter made every generated program answer
+wrong, 2792 of 2792 rows for each, and no construction prints a character
+correctly under both orders (2026-12-31).
 
 Dig's [Lua interpreter](https://github.com/DeybisMelendez/Dig.lua/commit/6287c495605aeffba33813ec2cac763dfdfa6cbb)
 was pushed publicly at 02:30:33 UTC on 2020-07-09, before this repository's
@@ -1002,7 +1039,9 @@ Ideas tried on 2026-12-26 (notes/scaling-removed-2/), each failing at a recorded
   The registry and generator expose only base S*bleq.
 - Cyclic tag consumes one bit, appends the current production iff it is
   one, advances the production index and halts on empty data. The input
-  is the initial queue and the answer is the last deleted bit. Use
+  is the initial queue; a halt answers 0 and a repeated state 1, as for
+  Bitwise Cyclic Tag and im a queue: the last deleted bit is history, not
+  state (the data is empty at every halt), so none is printed. Use
   semicolons between productions and a comma before the queue. Preserve
   empty productions and supply at least one.
 - Boolfuck reads little-endian bits, supplies zero at EOF, and pads
@@ -1117,15 +1156,18 @@ is silent or contradictory.
   both unstated on the wiki. The generator's labels match this.
 - **brainfuck.** The interpreter uses wrapping bytes, a tape growing in both
   directions and EOF errors; its page allows cells left of the start, and
-  two of its Hello Worlds need them. Its page describes implementation
-  conventions rather than conflicting requirements.
+  two of its Hello Worlds need them. Generated programs never move left of
+  the start cell, since the page says negative addresses "should NOT be
+  assumed to exist". Its page describes implementation conventions rather
+  than conflicting requirements.
 - **Line.** Cells are unbounded integers and the sparse tape extends in both
   directions. The spec leaves cell width and tape boundaries unspecified.
 - **LaserFuck.** Exhausted input raises `EOFError`. The language inherits
   Brainfuck commands and leaves EOF unspecified.
 - **BrainIf.** The interpreter rejects unknown commands, including those
-  under a false guard. `inc`, `left` and `right` remain aliases for the
-  canonical commands.
+  under a false guard or on a line the run never reaches: every line is
+  parsed when the program loads. `inc`, `left` and `right` are errors, not
+  aliases: the page lists only `increment` and `move left/right`.
 - **SLOW ACV MAMMALIAN.** The interpreter rejects unknown words. Commands
   are uppercase and whitespace-delimited. The Hello World fixture omits
   prose annotations. Cells wrap at 256 ("any value from 0-255") and EXCRETE
@@ -1143,15 +1185,10 @@ is silent or contradictory.
   repo's reading; generated programs fire no `]`, so they answer under both.
   The wiki Hello World prints no greeting under any direction, seek timing or
   landing.
-- **Smu.** The interpreter reads an unset variable as empty, as the wiki cat
-  needs at EOF. Bits ride bytes low bit first, so the cat copies bytes;
-  output `=` prints nothing, `(` or `)` halts, and an unbalanced program
-  popped to run halts. The page's expanded cat drops the `=` after `(+=)`
-  and forces a leading 1; the compact source fixes the repair.
 - **Chicken.** The stack occupies the end of a single JavaScript-valued
-  array. As in the original (torso.me `chicken.js`), the code is padded by
-  one never-written cell, the first stack top, so it reads `undefined`
-  (`chicken chicken` prints NaN), any falsy cell exits, and a closing newline
+  array. The code is padded by one EXIT cell, a 0 and the first stack top,
+  as the page says (the original, torso.me `chicken.js`, leaves it
+  `undefined`); any falsy cell exits, and a closing newline
   adds a blank line (the page: "trailing newlines are significant"). A pop
   truncates the array, where the original only moves its pointer, and a load
   past it is `undefined`. The input is all of stdin

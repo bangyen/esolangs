@@ -19,6 +19,10 @@ from __future__ import annotations
 
 from esolangs.generation.helpers import subtable_levels
 
+#: Cells of 0 and 1, as the generator spells every cell: no ASCII is printable there.
+_ZERO = chr(0x20000)
+_ONE = chr(0x20001)
+
 #: Rotate past the next zero.
 _PAST = "gyegze"
 #: The most subtables a level whose cells stay below 127.
@@ -37,6 +41,6 @@ def walked_taglate(truth_table: str) -> str | None:
         for zero, one in level:
             for child in (one, zero):
                 seed += str(answers[child]) if last else chr(49 + 2 * child)
-        seed += "1" * (2 * (widest - len(level))) + "\1"
+        seed += "1" * (2 * (widest - len(level))) + _ONE
     loop = f"h{_PAST}b{'e' * 2 * widest}j{_PAST}gyjf{_PAST}{_PAST}gzfegyfgzf"
-    return f"{seed}\0001\ngy{loop}gzfi"
+    return f"{seed}{_ZERO}1\ngy{loop}gzfi"

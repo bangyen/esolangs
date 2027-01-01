@@ -29,13 +29,12 @@ don't edit by hand.
 | `at_slash_quote/at-slash-quote.txt` | _@/" | `0001` | `01` | 01 | '0' |
 | `b_tapemark/b-tapemark.txt` | B-tapemark | `0001` | `01` | 01 | '0' |
 | `back/back.txt` | Back | `0001` | `01` | embedded 01 | 'Tape: 0 0 [0]\nDirection: left' |
-| `backstroke/backstroke.txt` | Backstroke | `0001` | `01` | embedded 01 | 'Instructions: [(0) 1] [0 (1)] [3 (0) 1 2] [1 (0)] [1 (0)] [(0) 1] [(0) 1] [(0)] [1 (0)] [[(0)]]' |
+| `backstroke/backstroke.txt` | Backstroke | `0001` | `01` | embedded 01 | 'Instructions: [(0) 1] [0 (1)] [2 (1) 0] [3 4 (0) 1 2] [1 2 (0)] [1 (0)] [(0) 1] [2 (1) 0] [(0) 1] [(0)] [1 (0)] [[(0)]]' |
 | `befunge/befunge.txt` | Befunge | `0001` | `01` | 0 1 | '0' |
 | `bfstack/bfstack.txt` | BFStack | `0001` | `01` | 01 | '0' |
 | `bifunge/bifunge.txt` | Bifunge | `0001` | `01` | 01 | '0' |
 | `bitdeque/bitdeque.txt` | Bitdeque | `0001` | `01` | embedded 01 | 'Deque: 0\nRegister: 0' |
-| `bitwise_cyclic_tag/bitwise-cyclic-tag.txt` | Bitwise Cyclic Tag | `0001` | `01` | embedded 01 | '0' |
-| `bit_tilde/bit~.txt` | bit~ | `0001` | `01` | 01 | '0' |
+| `bitwise_cyclic_tag/bitwise-cyclic-tag.txt` | Bitwise Cyclic Tag | `0001` | `01` | embedded 01 | (nothing) |
 | `bleh/bleh.txt` | Bleh | `0001` | `01` | 01 | '0' |
 | `blindfolded_arithmetic/blindfolded-arithmetic.txt` | Blindfolded Arithmetic | `0001` | `01` | 101 | '0' |
 | `boolfuck/boolfuck.txt` | Boolfuck | `0001` | `01` | 01 | '0' |
@@ -52,7 +51,7 @@ don't edit by hand.
 | `combientiem/combientièm.txt` | Combientièm | `0001` | `01` | embedded 01 | 'Dictionary: [("a", Comp) = "0"]\nContinuation: ""\nMode: Comp' |
 | `container/container.txt` | Container | `0001` | `01` | 01 | '0' |
 | `creativescript_v2/creativescript-v2.txt` | CreativeScript v2 | `0001` | `01` | 0 1 | '0' |
-| `cyclic_tag/cyclic-tag.txt` | Cyclic tag | `0001` | `01` | embedded 01 | '0' |
+| `cyclic_tag/cyclic-tag.txt` | Cyclic tag | `0001` | `01` | embedded 01 | (nothing) |
 | `decleq/decleq.txt` | Decleq | `0001` | `01` | 01 | '0' |
 | `egl/egl.txt` | EGL | `0001` | `01` | 01 | '0' |
 | `emblema/emblema.txt` | Emblema | `0001` | `01` | embedded 01 | 'Counter a: [0]\nCounter b: 0\nRegister r: 0' |
@@ -65,7 +64,7 @@ don't edit by hand.
 | `globe/globe.txt` | Globe | `0001` | `01` | '01\n' | '0' |
 | `hot/hot.txt` | Hot | `0001` | `01` | 01 | '0' |
 | `iebel/iebel.txt` | IEBEL | `0001` | `01` | 01 | '0' |
-| `im_a_queue/im-a-queue.txt` | im a queue | `0001` | `01` | embedded 01 | '0' |
+| `im_a_queue/im-a-queue.txt` | im a queue | `0001` | `01` | embedded 01 | (nothing) |
 | `inject/inject.txt` | Inject | `0001` | `01` | 0 1 | '0' |
 | `intercal/intercal.txt` | INTERCAL | `0001` | `01` | ZERO ONE | 'I' |
 | `irc_trench/irc-trench.txt` | Would you rather read IRC logs while dying in a trench or die in a trench while reading IRC logs? | `0001` | `01` | 01 | '0' |
@@ -73,7 +72,7 @@ don't edit by hand.
 | `kiss/kiss.txt` | Kiss | `0001` | `01` | 01 | '0' |
 | `laserfuck/laserfuck.txt` | LaserFuck | `0001` | `01` | 01 | '0' |
 | `line/line.png` | Line | `0001` | `01` | 0 1 | '0' |
-| `lorry/lorry.txt` | Lorry | `0001` | `01` | 0 1 | '0 0\n' |
+| `lorry/lorry.txt` | Lorry | `0001` | `01` | 0 1 | '0 0' |
 | `malbolge/malbolge.txt` | Malbolge | `0001` | `01` | 01 | '0' |
 | `markont/markont.txt` | Markont | `0001` | `01` | embedded 01 | 'Book: SELL 1 A MARKET\nPrice O: 0\nPrice A: 0' |
 | `minsky_swap/minsky-swap.txt` | Minsky Swap | `0001` | `01` | embedded 01 | 'Register 1: 0\nRegister 2: [0]' |
@@ -87,7 +86,7 @@ don't edit by hand.
 | `pilas/pilas.txt` | Pilas | `0001` | `01` | 01 | '0' |
 | `qrain/qrain.txt` | Qrain | `0001` | `01` | 01 | '0' |
 | `quassaunt/quassaunt.txt` | Quassaunt | `0001` | `01` | 01 | '0' |
-| `refractran/refractran.txt` | REFRACTRAN | `0001` | `01` | embedded 01 | not the answer -- see note |
+| `refractran/refractran.txt` | REFRACTRAN | `0001` | `01` | embedded 01 | 'Registers: 2^0 3^0 7^0 11^1\nSearch: reverse' |
 | `retrograde/retrograde.txt` | Retrograde | `0001` | `01` | embedded 01 | 'Tape: [0]\nDirection: forward' |
 | `rotfuck/rotfuck.txt` | ROTfuck | `0001` | `01` | 01 | '0' |
 | `s_bleq/s-bleq.txt` | S*bleq | `0001` | `01` | 01 | '0' |
@@ -96,7 +95,6 @@ don't edit by hand.
 | `slashes/slashes.txt` | /// | `0001` | `01` | embedded 01 | '0' |
 | `slow_acv_mammalian/slow-acv-mammalian.txt` | SLOW ACV MAMMALIAN | `0001` | `01` | 01 | '0' |
 | `smallfuck/smallfuck.txt` | Smallfuck | `0001` | `01` | 01 | 'Tape: [0] 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0' |
-| `smu/smu.txt` | Smu | `0001` | `01` | 01 | '0' |
 | `sonata/sonata.txt` | Sonata | `0001` | `01` | 01 | '=0' |
 | `stackflow/stackflow.txt` | StackFlow | `0001` | `01` | embedded 01 | '0' |
 | `stisp/stisp.txt` | Stisp | `0001` | `01` | embedded 01 | '0' |
@@ -108,7 +106,7 @@ don't edit by hand.
 | `trml/trml.txt` | Trml | `0001` | `01` | embedded 01 | '0' |
 | `tubes/tubes.txt` | Tubes | `0001` | `01` | 01 | '0' |
 | `turing_code/turing-code.txt` | Turing Code | `0001` | `01` | embedded 01 | '[1]' |
-| `unary/unary.txt.gz` | Unary | `0101` | `10` | 10 | not the answer -- see note |
+| `unary/unary.txt.gz` | Unary | `0101` | `10` | 10 | (nothing) |
 | `underload/underload.txt` | Underload | `0001` | `01` | embedded 01 | '0' |
 | `unlambda/unlambda.txt` | Unlambda | `0001` | `01` | 01 | '0' |
 | `unsquare/unsquare.txt` | Unsquare | `0001` | `01` | 01 | '0' |
@@ -124,9 +122,9 @@ don't edit by hand.
 - **67tag** -- 67tag has no I/O: inputs fill the starting queue and the answer is the queue at a repeated pass boundary, on the Queue: line, 0 (false) or 1 (true)
 - **a-painter-ant** -- A Painter Ant has no output: it paints a grid and the answer is the colour of the cell the ant rests on, bracketed in the grid: '[0]' (black) or '[1]' (white)
 - **back** -- Back has no output instruction and dumps its tape at halt, the cell under the tape head bracketed; the program ends with the head on the answer and clears every other cell, so its dump takes two values
-- **backstroke** -- The page has no I/O; at exit the instructions print on the Instructions: line, the pointer's one bracketed; a last [1 (0)] takes the pointer past the end, and the first of the run of [(0) 1] and [0 (1)] entries before it is the answer
+- **backstroke** -- The page has no I/O; at exit the instructions print on the Instructions: line, the pointer's one bracketed; a last [1 (0)] takes the pointer past the end, and the instruction just before it, [(0) 1] or [0 (1)], is the answer
 - **bitdeque** -- Bitdeque has no output instruction and dumps its deque and register at halt; the generator leaves exactly one bit on the deque, and that bit is the answer
-- **bitwise-cyclic-tag** -- Bitwise Cyclic Tag has no I/O vocabulary at all: the inputs are bits of the initial data-string, and the answer is the bit the last 0 deletes, which the interpreter prints alone -- so the output is the answer and there is no position to name
+- **bitwise-cyclic-tag** -- Bitwise Cyclic Tag has no I/O vocabulary at all: the inputs are bits of the initial data-string; a halt means 0, a repeated state 1
 - **blindfolded-arithmetic** -- the input is one positive integer, so the bits are its digits behind a leading 1: 1, 0, 1 is 1101
 - **caballo** -- Caballo reads its inputs as the initial stack, the first on top, and prints the surviving stack: [2] for one, [1] for zero, both nonzero as the bottom zeros vanish
 - **cheeseburger** -- Characters 0/1 encode inputs; a copy from a negative address reads one.
@@ -134,11 +132,11 @@ don't edit by hand.
 - **clockwise** -- Clockwise reads all its input bits in one go, so they go on one line -- one character per bit, not a line per bit, and not seven bits packed into a character: that packing is real but is on the output side. A line per bit, or a packed one, is read as a different row and answered wrongly
 - **combientièm** -- The page has no I/O; the whole state is printed at exit, every dictionary entry with the current definition pointer's bracketed, the continuation and the mode, and the generated programs leave that definition 0 or 1
 - **container** -- Container prints the answer; module.run returns the EXIT code.
-- **cyclic-tag** -- Inputs fill the initial queue; the final deleted bit is the answer.
+- **cyclic-tag** -- Inputs fill the initial queue; a halt means 0, a repeated state 1.
 - **emblema** -- The page has no I/O; both counters print at the halt, the current one bracketed, then the repetition number r; the generated programs leave the current counter at the answer and the other at 0
 - **fractran** -- FRACTRAN has neither input nor output: the inputs are the exponents in the starting product, and the answer is the value the run stops on -- 1 for a zero and 2 for a one
 - **globe** -- The program reads each input with ?, which "reads one byte from input", then a newline after the last, and prints the answer as '0' or '1'.
-- **im-a-queue** -- im a queue has no I/O: each input is the bit one 1x enqueues, and the answer is the last bit removed before the halt, which the interpreter prints alone
+- **im-a-queue** -- im a queue has no I/O: each input is the bit one 1x enqueues; a halt means 0, a repeated state 1
 - **inject** -- send separates lines by newlines, so a one-line answer prints bare
 - **intercal** -- INTERCAL READ OUT prints #0$"'a'$#1", 1 or 5: I for 0, V for 1
 - **jumpless-language** -- Characters 0/1 encode inputs; Input reads each one.
@@ -154,7 +152,6 @@ don't edit by hand.
 - **sendstuff** -- InputNumber reads the whole record as one decimal number
 - **slashes** -- Inputs fill the binary row index before unary selection; constant tables parse the input letters as a nonmatching rule pattern.
 - **smallfuck** -- The page assumes the input is the initial tape and the output its final state: stdin's 0s and 1s set the first cells, and the program halts with the pointer on the answer
-- **smu** -- Smu reads one bit a run, low bit of each byte first, and packs its output bits into bytes the same way
 - **sonata** -- Sonata's input is its initial string and its output the final one, = and the answer
 - **stackflow** -- The page has no input; the inputs are symbols on input stacks and the answer is pushed onto the output stack, which prints it
 - **stisp** -- Stisp has no input or output: each input is the atom 0 or 1 in the template, and the result printed at halt is the answer atom

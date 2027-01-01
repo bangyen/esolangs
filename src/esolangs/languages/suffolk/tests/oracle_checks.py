@@ -22,6 +22,17 @@ def _model(source, stdin):
     pc, pointer, accumulator, extent, cells = 0, 0, 0, 1, {}
     consumed, exhausted, output, error = 0, False, "", None
 
+    def command_at(at):
+        # A comment takes no step: the cursor passes it, wrapping, unless the
+        # source has no command to pass to.
+        if not any(char in "><!,." for char in source):
+            return at
+        while source[at] not in "><!,.":
+            at = (at + 1) % len(source)
+        return at
+
+    pc = command_at(pc)
+
     def view():
         tape = tuple(cells.get(i, 0) for i in range(extent))
         return (
@@ -58,7 +69,7 @@ def _model(source, stdin):
             else:
                 output += chr(accumulator - 1)
         if not error:
-            pc = (pc + 1) % len(source)
+            pc = command_at((pc + 1) % len(source))
         trace.append(view())
         if error:
             break

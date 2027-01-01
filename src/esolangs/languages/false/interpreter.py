@@ -45,6 +45,10 @@ Decisions:
       initial value.
     * A character that is no command is ignored like whitespace; the spec is
       silent about the rest.
+    * Whitespace, any other non-command and a ``{...}`` comment take no step
+      (docs/limitations.md): the frame's cursor passes them with the
+      command before, or on entering a lambda.  `` ` `` and ``ß``/``B`` are
+      the spec's commands, so each takes its step though it does nothing.
 """
 
 from __future__ import annotations
@@ -173,6 +177,69 @@ def _closers(code: str) -> dict[int, int]:
             "unterminated '[' in a FALSE program", "close the lambda with ]"
         )
     return pairs
+
+
+#: The spec's command characters.  ``'`` and ``"`` open a character and a
+#: string literal; ``{`` opens a comment, which :func:`_skip_table` treats as
+#: no command at all.
+_COMMANDS = frozenset("0123456789'\"[]$%\\@øO_~+-*/&|>=:;!?#.,^ßB`" + ascii_lowercase)
+
+
+def _skip_table(code: str) -> tuple[int, ...] | None:
+    """Map each position to the first command at or after it (comments take no step).
+
+    Read as :func:`_closers` reads: a ``'c`` and a string's text are never
+    comments, a ``{...}`` always is.  ``None`` when the source has no comment.
+    """
+    comment = [False] * len(code)
+    index = 0
+    while index < len(code):
+        char = code[index]
+        if char == "'":
+            index += 2
+            continue
+        if char == '"':
+            index = code.index('"', index + 1) + 1
+            continue
+        if char == "{":
+            stop = code.index("}", index) + 1
+            comment[index:stop] = [True] * (stop - index)
+            index = stop
+            continue
+        comment[index] = char not in _COMMANDS
+        index += 1
+    if not any(comment):
+        return None
+    table = [len(code)] * (len(code) + 1)
+    for at in range(len(code) - 1, -1, -1):
+        table[at] = table[at + 1] if comment[at] else at
+    return tuple(table)
+
+
+def _pass_comments(state: _Core, skip: tuple[int, ...] | None) -> _Core:
+    """Move the running frame past comments, retiring frames that run out.
+
+    ``state`` itself, not finalized, when the running frame stands on a
+    command, so a comment-free source keeps the exact states it had.  A
+    finalize that would raise (a ``#`` flag missing) is left to the next
+    step, where it raised before.
+    """
+    if skip is None:
+        return state
+    result = state
+    while True:
+        try:
+            ready = _finalize(result)
+        except HaltError:
+            return result
+        stack, variables, frames = ready
+        if not frames:
+            return result
+        frame, below = frames
+        target = min(skip[frame.pc], frame.end)
+        if target == frame.pc:
+            return result
+        result = (stack, variables, (_at(frame, target), below))
 
 
 def _pop(stack: Stack[_Value]) -> tuple[_Value, Stack[_Value]]:
@@ -460,12 +527,18 @@ _STEP_HANDLERS = (_literal_step, _stack_step, _operator_step, _control_step)
 
 
 def _advance(
-    state: _Core, code: str, closers: Mapping[int, int], char_input: int | None = None
+    state: _Core,
+    code: str,
+    closers: Mapping[int, int],
+    char_input: int | None = None,
+    skip: tuple[int, ...] | None = None,
 ) -> tuple[_Core, _Effect]:
     """Return the state after one command, and what to write.
 
     Pure: ``^``'s character code arrives as ``char_input`` and every write leaves as the
-    effect, so the frame bookkeeping is testable without a port.
+    effect, so the frame bookkeeping is testable without a port.  ``skip`` is
+    :func:`_skip_table` of the source: the comments after the command are
+    passed in the same step.
     """
     state = _finalize(state)
     stack, variables, frames = state
@@ -475,8 +548,9 @@ def _advance(
     for handler in _STEP_HANDLERS:
         result = handler(step)
         if result is not None:
-            return result
-    return _io_step(step, char_input)
+            return _pass_comments(result[0], skip), result[1]
+    advanced, effect = _io_step(step, char_input)
+    return _pass_comments(advanced, skip), effect
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -484,11 +558,14 @@ _WORKSPACE_MODEL = WorkspaceModel(
 )
 
 
-type _SourceImage = tuple[str, Mapping[int, int]]
+#: Source, lambda closers, and the comment-skipping table (``None`` when the
+#: source has no comment).
+type _SourceImage = tuple[str, Mapping[int, int], tuple[int, ...] | None]
 
 
 def _prepare_source(code: str) -> _SourceImage:
-    return code, MappingProxyType(_closers(code))
+    closers = MappingProxyType(_closers(code))
+    return code, closers, _skip_table(code)
 
 
 class _Machine:
@@ -500,11 +577,13 @@ class _Machine:
     eof_is_a_value = True
 
     def __init__(self, code: str | _SourceImage, io: IO) -> None:
-        self.code, self.closers = (
+        self.code, self.closers, self._skip = (
             _prepare_source(code) if isinstance(code, str) else code
         )
         self.io = io
-        self._core: _Core = (None, (None,) * _VARS, (_Frame(0, len(self.code)), None))
+        self._core: _Core = _pass_comments(
+            (None, (None,) * _VARS, (_Frame(0, len(self.code)), None)), self._skip
+        )
         self._writer = _BufferedOutput()
 
     @property
@@ -590,7 +669,9 @@ class _Machine:
                 # their own languages.  Letting it escape made
                 # the reference's own cat loop (``[^1_=~][,]#``) a crash.
                 char_input = None
-        advanced, effect = _advance(state, self.code, self.closers, char_input)
+        advanced, effect = _advance(
+            state, self.code, self.closers, char_input, self._skip
+        )
         if effect is None:
             self._core = advanced
             return

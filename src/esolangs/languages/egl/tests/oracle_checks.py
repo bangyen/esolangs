@@ -37,12 +37,22 @@ def _closing(code, pc):
     return pc
 
 
+def _command_at(text, at):
+    """The first command at or after ``at``: a comment takes no step, the
+    cursor passing it with the command before."""
+    while at < len(text) and text[at] not in "><^v_|%+-x=#()":
+        at += 1
+    return at
+
+
 def _model(source, stdin):
     try:
         width, height, code = _parse(source)
     except ValueError:
         return "syntax", [(None, False, "", 0, 0)]
     cells, position, loops, pc, consumed, output, error = {}, 0j, [], 0, 0, "", None
+
+    pc = _command_at(code, pc)
 
     def view():
         grid = tuple(
@@ -105,7 +115,7 @@ def _model(source, stdin):
         if not (0 <= next_position.real < width and 0 <= next_position.imag < height):
             error = "syntax"
         if not error:
-            pc, position = next_pc, next_position
+            pc, position = _command_at(code, next_pc), next_position
         trace.append(view())
         if error:
             break

@@ -7,10 +7,11 @@ The last tested input is held in answer cell ``n``; earlier tested cells feed
 apart. Equal halves advance without a test and clear their cell with ``+-``,
 as does a leaf for each input it skips. Pair leaves then preserve, complement,
 clear or set the held bit. The halt's dump is 0 but for the answer, under
-the head, and every default layout halts heading west (docs/limitations.md,
-two final outputs): a constant row turns down and back west.  A width request's
-column halts heading down: at width 1 no cell lies west of its foot.
-Width requests retain the descending layout or one-column full parity reader.
+the head, and every layout halts heading west (docs/limitations.md, two final
+outputs): a constant row turns down and back west, and a width request's
+column turns its halt west with ``/`` onto a ``*`` beside it
+(:func:`_halt_west`), so a one-column layout stands two columns wide.
+Width requests retain the descending layout or the full parity reader column.
 A chunk route races the tree: a top tree writes each leaf's ``2^m`` table bits,
 two a cell, and the inputs left, read only then, slide the pointer to the row's
 bit, which each answer carries back to a fixed cell, clearing the slide's
@@ -71,7 +72,6 @@ from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
     TemplateToken,
-    layout_tokens,
 )
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.back.descriptor import PAIR
@@ -147,6 +147,29 @@ def _under_load(tree: _Grid, units: list[TemplateToken]) -> _Grid:
     return grid
 
 
+def _halt_west(grid: _Grid) -> _Grid:
+    """Turn each halt in column 0, reached heading down, west onto a ``*``.
+
+    At width 1 no beam can halt heading west, for a westward step ends on the
+    cell it left, so the halt turns with ``/`` and wraps round to a ``*`` just
+    past its row's end.  A vertical leaf elsewhere draws its turn itself
+    (:meth:`_BackContext.leaf`).  Either way the two final outputs are the
+    default layout's.
+    """
+    turned = dict(grid)
+    for (row, column), char in grid.items():
+        if char == "*" and column == 0 and (row, 1) not in grid:
+            turned[row, 0] = "/"
+            turned[row, max(c for r, c in grid if r == row) + 1] = "*"
+    return turned
+
+
+def _column(tokens: Sequence[TemplateToken]) -> TemplateLayout:
+    """Lay ``tokens`` down column 0, one a row, the last a halt turned west."""
+    grid: _Grid = {(row, 0): token for row, token in enumerate(tokens)}
+    return _render(_rows(_halt_west(grid)))
+
+
 def _descending_back(grid: _Grid, units: list[TemplateToken]) -> TemplateLayout:
     """Reflect the tree below a downward loader, without outer entry columns."""
     top = len(units) + 1
@@ -154,11 +177,11 @@ def _descending_back(grid: _Grid, units: list[TemplateToken]) -> TemplateLayout:
     turned: _Grid = {(row, last): unit for row, unit in enumerate(["\\", *units, "/"])}
     for (row, column), char in grid.items():
         turned[top + row, last - column] = _MIRROR.get(char, char)
-    return _render(_rows(turned))
+    return _render(_rows(_halt_west(turned)))
 
 
 def _back_parity(truth_table: str, n: int) -> TemplateLayout | None:
-    """Return a one-column parity accumulator, or None for another function."""
+    """Return a column parity accumulator, or None for another function."""
     bias = parity_bias(truth_table)
     if bias is None:
         return None
@@ -167,7 +190,7 @@ def _back_parity(truth_table: str, n: int) -> TemplateLayout | None:
     rows: list[TemplateToken] = ["\\", *(">" * n), *(["-"] if bias else [])]
     for _ in range(n):
         rows.extend(("-", _BACK_INPUT, " "))
-    return layout_tokens([*rows, "*"], 1)
+    return _column([*rows, "*"])
 
 
 #: A loop that walks the pointer left to a cell of 1 beside another and stops on
@@ -401,9 +424,8 @@ def _layout(
         )
         if not balance and (width is None or width >= grid_width(flat.source)):
             return flat
-        # A width of one has no cell west of the foot, so the column halts
-        # heading down, as every width request's layout may.
-        vertical = layout_tokens(["\\", *units, "*"], 1)
+        # The column turns its halt west too (_halt_west), two columns wide.
+        vertical = _column(["\\", *units, "*"])
         if balance:
             return min(
                 flat,
@@ -509,6 +531,12 @@ class _BackContext:
             self.grid[(row, col)] = "\\"
             for k, ch in enumerate(code, 1):
                 self.grid[(row + k, col)] = ch
+            if level < self.levels:
+                # The halt turns west (east here, before the reflection) onto a
+                # ``*`` in column 4 * level + 2, which a fall there meets.  The
+                # deepest leaves stand in the last column: _halt_west wraps them.
+                self.grid[(row + len(code), col)] = "\\"
+                self.grid[(row + len(code), col + 1)] = "*"
             self.next_row = max(self.next_row, row + len(code) + 1)
         else:
             for k, ch in enumerate(code):
@@ -568,7 +596,8 @@ class _BackContext:
         A level-``k`` node is its block number; ``None`` is a horizontal leaf
         shallower than ``k`` whose code runs through the column (it ends at
         column ``4 * level + len(code)``) or an untested level-``k`` node,
-        whose clear stands in it.  One-subtrees of ``shared``
+        whose clear stands in it, or a vertical level-``k`` leaf, whose halt's
+        ``*`` does.  One-subtrees of ``shared``
         nodes are cut, and nothing deeper than ``k`` reaches the column.
         Rows are numbered in this order, so a beam falling down the column
         meets the events in it.
@@ -580,6 +609,9 @@ class _BackContext:
                 self.levels, level, self.n, self.truth_table[low : low + 2]
             )
             if not self.vertical and 4 * level + len(code) >= 4 * k + 2:
+                events.append(None)
+            elif self.vertical and level == k:
+                # Its halt turns west onto a ``*`` in the column (_halt_west).
                 events.append(None)
             return
         if self.ids[level + 1][2 * block] == self.ids[level + 1][2 * block + 1]:

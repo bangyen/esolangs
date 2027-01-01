@@ -35,6 +35,7 @@ LANGUAGE = LanguageDeclaration(
     RuntimeSpec(
         "fish",
         category="grid_based",
+        foreign="literal",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

@@ -54,7 +54,7 @@ Decisions:
       "You are" followed by "a character, constant expression, operation
       expression, or simile", a constant being a noun after zero or more
       adjectives, and no example contradicts it, so both are accepted here.
-      Generated plays use only the forms both accept (``tests/spl2c_oracle.py``).
+      Generated plays use only the forms both accept.
     * A third character entering is an error (the wiki: at most two); the
       shakespearelang package allows it and fails only on a second person.
     * Integers are unbounded; quotient and remainder truncate toward zero, as C.
@@ -66,6 +66,8 @@ Decisions:
     * A goto names a scene of its own act; a missing one is a load error.
       Acts number from I; scene numbers need only be unique per act.
     * Title and descriptions end at the first ``.``; a title stays on one line.
+    * ``Recall``'s free text ends only at ``.`` or ``!``, so
+      ``Recall: it? Open your heart!`` swallows ``Open your heart``.
 """
 
 from __future__ import annotations

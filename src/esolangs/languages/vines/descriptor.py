@@ -47,6 +47,7 @@ LANGUAGE = LanguageDeclaration(
         "vines",
         reads_stdin=False,
         category="grid_based",
+        foreign="cell",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,
@@ -55,7 +56,7 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"(?m)^Memory:(?: [0-9A-F])* ([01])\Z",
+        answer_pattern=r"\AMemory:(?: [0-9A-F])* ([01])\Z",
         answer_values=("0", "1"),
         note="Vines reports only through its memory plane, printed at the "
         "halt on the Memory: line one hex digit a cell; the answer is the "

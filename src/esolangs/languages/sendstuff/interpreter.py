@@ -107,7 +107,7 @@ _ARG = re.compile(r"[^\s()!]*")
 
 
 def _strip_comments(code: str) -> str:
-    return re.sub(r"#[^\n]*", "", code)
+    return re.sub(r"#[^\r\n]*", "", code)
 
 
 def _balanced(text: str, start: int, what: str) -> int:

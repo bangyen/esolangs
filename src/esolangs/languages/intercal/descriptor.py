@@ -45,6 +45,7 @@ LANGUAGE = LanguageDeclaration(
     RuntimeSpec(
         "intercal",
         category="variable_based",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

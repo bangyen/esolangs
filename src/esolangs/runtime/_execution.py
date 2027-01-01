@@ -24,6 +24,7 @@ from esolangs.results import ExecutionResult
 from esolangs.runtime._context import ExecutionContext
 from esolangs.runtime._interpreter_errors import interpreter_errors
 from esolangs.runtime._lifecycle import Completion, CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._program import Program, RunnerProgram
 from esolangs.runtime._validate import _has_backing_type
 from esolangs.runtime.io import ScriptedIO
@@ -209,7 +210,7 @@ def prepare_call(
 
     catalog = get_catalog(catalog)
     code = (
-        program.splitlines()
+        source_lines(program)
         if catalog.languages[name].runtime.split and isinstance(program, str)
         else program
     )

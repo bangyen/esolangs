@@ -24,7 +24,7 @@ Size:
 """
 
 import re
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections.abc import Callable
 from functools import partial
 from math import isqrt
@@ -42,13 +42,50 @@ from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.taglate.interpreter import _PREFIX, _SUFFIX, percent_encode
-from esolangs.languages.taglate.walk import walked_taglate
+from esolangs.languages.taglate.walk import _ZERO, walked_taglate
 from esolangs.runtime._program import Program
 
-#: Packed leaves and their constants are stored as astral characters: the seed
-#: reads ``ord % 65536``, so U+10000 + v carries any 16-bit value past every
-#: line break and surrogate.
-_ASTRAL = 0x10000
+#: The seed reads ``ord % 65536``, so a cell of value v is any printable
+#: character of code v mod 65536: CJK ideographs (plane 2) where they are, the
+#: BMP or plane 1 in their gaps, one fixed range a value.  Each range is
+#: printable since Unicode 15.0 (Python 3.12); 1,966 values have none, and a
+#: construction whose fixed constant is one of them is dropped.
+_CELLS = (
+    (0x0000, 0xA6DF, 2),
+    (0xA6E0, 0xA6F7, 0),
+    (0xA700, 0xB739, 2),
+    (0xB73A, 0xB73F, 0),
+    (0xB740, 0xB81D, 2),
+    (0xB81E, 0xB81F, 0),
+    (0xB820, 0xCEA1, 2),
+    (0xCEA2, 0xCEAF, 0),
+    (0xCEB0, 0xEBE0, 2),
+    (0xF000, 0xF02B, 1),
+    (0xF030, 0xF093, 1),
+    (0xF100, 0xF1AD, 1),
+    (0xF300, 0xF6D7, 1),
+    (0xF700, 0xF776, 1),
+    (0xF77B, 0xF7D9, 1),
+    (0xF800, 0xFA1D, 2),
+    (0xFA1E, 0xFA6D, 0),
+    (0xFA70, 0xFAD9, 0),
+    (0xFB46, 0xFBC2, 0),
+    (0xFBD3, 0xFD8F, 0),
+    (0xFD92, 0xFDC7, 0),
+    (0xFE76, 0xFEFC, 0),
+    (0xFF01, 0xFFBE, 0),
+)
+_FIRSTS = [first for first, _, _ in _CELLS]
+
+
+def _cell(value: int) -> str | None:
+    """The character of a seed cell of ``value``, or None where none is printable."""
+    if value == 48:
+        return "0"
+    _, last, plane = _CELLS[bisect_right(_FIRSTS, value) - 1]
+    return chr(plane << 16 | value) if value <= last else None
+
+
 #: Rotate to the zero past the leaves.
 _HOP = "gyegz"
 #: Drop a cell, keep the next, until a zero.
@@ -92,7 +129,7 @@ def _halved(table: str, used: list[int], n: int) -> str:
     for left in range(levels - 1, -1, -1):
         # The last level leaves one zero, which is dropped before the answer.
         parts += ["e" * left, _LEVEL, "e" * (left + 1) if left else "f"]
-    seed = "0" * levels + read_at(table, used, n)[::-1] + "\0" * (levels + 2)
+    seed = "0" * levels + read_at(table, used, n)[::-1] + _ZERO * (levels + 2)
     return seed + "\n" + "".join(parts) + "i"
 
 
@@ -169,8 +206,23 @@ def _tail_cells(
     return cells, "".join(reads), units
 
 
-def _spell(values: list[int]) -> str:
-    return "".join(chr(v if v == 48 else _ASTRAL + v) for v in values)
+def _spell(values: list[int]) -> str | None:
+    """The cells' characters, or None where one has no printable character."""
+    cells = list(map(_cell, values))
+    return None if None in cells else "".join(cells)  # type: ignore[arg-type]
+
+
+def _stored(top: int, spare: int, inverse: int, spell: Callable[[int], int]) -> int:
+    """``(top + r) * inverse`` for the least ``r`` below ``spare`` it can spell.
+
+    ``r`` sits below every answer bit a shift reaches, so any serves; where
+    none spells, ``r = 0`` and :func:`_spell` drops the construction.
+    """
+    for low in range(spare):
+        value = (top + low) * inverse % _WRAP
+        if _cell(spell(value)) is not None:
+            return value
+    return top * inverse % _WRAP
 
 
 def _shifted(tail: str) -> str:
@@ -182,7 +234,7 @@ def _shifted(tail: str) -> str:
     return "".join(parts) + "eedai"
 
 
-def _packed(table: str, used: list[int], n: int) -> str:
+def _packed(table: str, used: list[int], n: int) -> str | None:
     """Halve to one leaf over all but its last inputs, then shift out its bit.
 
     A leaf sits in the top half of a 16-bit cell: shifted left, its top bit is
@@ -198,24 +250,36 @@ def _packed(table: str, used: list[int], n: int) -> str:
     weights = {stream: 1 << k for k, stream in enumerate(reversed(used[levels:]))}
     cells, reads, units = _tail_cells(weights, first, n)
     inverse = pow(units, -1, _WRAP)
-    leaves = [
-        (int(projected[at : at + rows], 2) << 16 - rows) * inverse % _WRAP
+    tops = [
+        int(projected[at : at + rows], 2) << 16 - rows
         for at in range(0, len(projected), rows)
     ]
     # The first input halves first, and a 1 keeps the first of two.
-    values = [
-        leaves[int(f"{at:b}".zfill(levels)[::-1], 2)]
-        for at in reversed(range(len(leaves)))
+    tops = [
+        tops[int(f"{at:b}".zfill(levels)[::-1], 2)] for at in reversed(range(len(tops)))
     ]
+    values = [top * inverse % _WRAP for top in tops]
     # Only a leaf of zeros needs a base; it is one that no leaf cancels.
     base = 0
     if levels and 0 in values:
         base = next(b for b in range(1, len(values) + 2) if b not in values)
-    data = _spell([(base - value) % _WRAP if base else value for value in values])
+
+    def spell(value: int) -> int:
+        # A leaf the base cancels would be a zero: 65536 has no character.
+        return ((base - value) % _WRAP or _WRAP) if base else value
+
+    spare = 1 << 16 - rows
+    values = [
+        value if _cell(spell(value)) else _stored(top, spare, inverse, spell)
+        for top, value in zip(tops, values, strict=True)
+    ]
+    data = _spell(list(map(spell, values)))
     if base:
         cells.append(("b", base))
         reads += "e"
     constants = _spell([value for kind, value in cells if kind not in "xj"])
+    if data is None or constants is None:
+        return None
     tail = "".join(kind for kind, _ in cells)
     if not levels:
         return constants + data + "\n" + reads + "e" + _shifted(tail + "v")
@@ -225,11 +289,11 @@ def _packed(table: str, used: list[int], n: int) -> str:
     if first - used[0] > levels:
         passed = ("ee" if i in used else "f" for i in range(used[0], first))
         reached += "".join(passed) + _ROUND
-    seed = "0" * levels + f"\0{data}\0{constants}\0\0"
+    seed = "0" * levels + f"{_ZERO}{data}{_ZERO}{constants}{_ZERO}{_ZERO}"
     return f"{seed}\n{reached}{_LOOP}fef{reads}ffe{_shifted(tail + 'v')}"
 
 
-def _counted(counted: SignedSum, n: int) -> str:
+def _counted(counted: SignedSum, n: int) -> str | None:
     """Shift one leaf of answers by the sum of weights.
 
     The leaf is the answers, at most 16 in a cell; each set input doubles
@@ -237,8 +301,11 @@ def _counted(counted: SignedSum, n: int) -> str:
     """
     cells, reads, units = _tail_cells(dict(enumerate(counted.weights)), 0, n)
     inverse = pow(units, -1, _WRAP)
-    leaf = (int(counted.outputs, 2) << 16 - len(counted.outputs)) * inverse % _WRAP
+    rows = len(counted.outputs)
+    leaf = _stored(int(counted.outputs, 2) << 16 - rows, 1 << 16 - rows, inverse, int)
     seed = _spell([*(value for kind, value in cells if kind not in "xj"), leaf])
+    if seed is None:
+        return None
     tail = "".join(kind for kind, _ in cells)
     return seed + "\n" + reads + "e" + _shifted(tail + "v")
 
@@ -302,8 +369,9 @@ def _selected(table: str, used: list[int], n: int) -> str | None:
             kinds.append("z")
     inverse = pow(units, -1, _WRAP)
     projected = read_at(table, used, n)
+    # A low byte of 1 up keeps a leaf nonzero.
     leaves = [
-        (int(projected[at : at + 8], 2) << 8 | 1) * inverse % _WRAP
+        _stored((int(projected[at : at + 8], 2) << 8) + 1, 255, inverse, int)
         for at in range(0, len(projected), 8)
     ]
     region = "".join(kinds)
@@ -311,8 +379,10 @@ def _selected(table: str, used: list[int], n: int) -> str | None:
     while region != "if":
         commands, region = _trip(region, _GATHERS, _GATHER)
         parts += [commands, _HOP, "e"]
-    seed = _spell([*constants, 1 << 15, 48, *leaves]) + "\0"
-    return seed + "\n" + "".join(parts) + _DROP + _PICK
+    seed = _spell([*constants, 1 << 15, 48, *leaves])
+    if seed is None:
+        return None
+    return seed + _ZERO + "\n" + "".join(parts) + _DROP + _PICK
 
 
 #: Characters past ASCII a program may use: a byte a character is 256, and a
@@ -333,11 +403,11 @@ def _programs(table: str) -> list[str]:
 def _constructions(table: str) -> list[str]:
     """Return each construction's program, the base first."""
     n = _validate_truth_table(table)
-    programs = []
+    programs: list[str | None] = []
     for used in readings(table, n):
         programs.append(_halved(table, used, n))
         if not used:
-            return programs
+            return [p for p in programs if p is not None]
         if _LEAF_INPUTS:
             programs.append(_packed(table, used, n))
         programs += [
@@ -350,7 +420,7 @@ def _constructions(table: str) -> list[str]:
     for used in readings(table, n):
         if (selected := _selected(table, used, n)) is not None:
             programs.append(selected)
-    return programs
+    return [p for p in programs if p is not None]
 
 
 #: Pair commands a selection may spend on two adjacent URL characters.
@@ -423,7 +493,7 @@ def _seed_commands(seed: str) -> str:
     :data:`_CAPS` takes the fewest that serve the seed, and then the least
     ``cap`` they allow.
     """
-    targets = list(map(ord, seed))
+    targets = [ord(c) % _WRAP for c in seed]
     best = ""
     for cap in _CAPS:
         for layers in range(1, len(targets) + 2):
@@ -474,7 +544,7 @@ def _wide_seed(program: str) -> bool:
 
     URL characters only count down to a seed.
     """
-    return any(ord(c) >= _ASTRAL for c in program.partition("\n")[0])
+    return any(ord(c) % _WRAP > 127 for c in program.partition("\n")[0])
 
 
 def taglate(truth_table: str, width: int | None = None) -> str:

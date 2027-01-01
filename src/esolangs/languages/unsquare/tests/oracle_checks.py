@@ -18,12 +18,21 @@ def _closer(code, pc):
     return None if span is None else pc + span
 
 
+def _command_at(code, at):
+    """The first command at or after ``at``: a comment takes no step, the
+    cursor passing it with the command before."""
+    while at < len(code) and code[at] not in "OIAS+-xPoi><":
+        at += 1
+    return at
+
+
 def _model(code, stdin):
     stack, loops = [], []
     pc = acc = cursor = 0
     output = ""
     trace = []
     failure = None
+    pc = _command_at(code, pc)
     for step in range(33):
         halted = pc == len(code)
         state = pc, acc, tuple(stack), tuple(opening - 1 for opening in loops)
@@ -85,7 +94,7 @@ def _model(code, stdin):
                 opening = loops.pop()
                 if acc not in (0, 1):
                     destination = opening
-        pc = destination
+        pc = _command_at(code, destination)
     return failure, trace
 
 

@@ -29,7 +29,7 @@ def _parse(source):
         "out!": 1,
         **dict.fromkeys(("add!", "sub!", "mul!", "div!", "mod!"), 3),
     }
-    for line in source.split("\n"):
+    for line in source.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         if line.strip():
             text = line.lstrip()
             command, _space, rest = text.partition(" ")

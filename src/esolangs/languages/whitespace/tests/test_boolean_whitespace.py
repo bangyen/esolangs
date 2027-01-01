@@ -7,6 +7,7 @@ import pytest
 
 import esolangs
 from esolangs import run
+from esolangs.generation.wrap import balance_score
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
@@ -75,7 +76,11 @@ def _check_power_steps() -> None:
         for table in tables:
             for options in ({}, {"width": 1}, {"balance": True}):
                 program = esolangs.generate("Whitespace", table, **options).source
-                assert program == whitespace(table)
+                if options.get("balance"):
+                    # The squarest route; never less square than the default.
+                    assert balance_score(program) <= balance_score(whitespace(table))
+                else:
+                    assert program == whitespace(table)
                 # Exact saved bytes execute; stripping command terminators is invalid.
                 assert program.endswith("\n")
                 for row in (0, size // 3, size - 1):
@@ -105,6 +110,24 @@ def _check_walks() -> None:
     kept = [row >> 6 << 5 | row & 31 for row in range(256)]
     table = "".join(str(int(row & row >> 1 > 0)) for row in kept)
     assert evaluate_generated("Whitespace", table) == table
+
+
+@pytest.mark.medium
+def test_balance_chunks_the_literal() -> None:
+    """A balanced 10-input table pushes its literal in chunks: 63 lines at
+    most 122 wide, against the default's one line 1,021 wide, every row
+    answered."""
+    rng = random.Random(4252)
+    table = "".join(rng.choice("01") for _ in range(1 << 10))
+    program = esolangs.generate("Whitespace", table, balance=True)
+    rows = str(program.source).split("\n")
+    assert (len(rows), max(map(len, rows))) == (63, 122)
+    assert (
+        max(map(len, str(esolangs.generate("Whitespace", table).source).split("\n")))
+        > 1000
+    )
+    for row in range(1 << 10):
+        assert program.evaluate(list(map(int, f"{row:010b}"))).answer == table[row]
 
 
 class _SeenHeap(dict[int, int]):

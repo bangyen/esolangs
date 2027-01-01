@@ -30,6 +30,7 @@ from esolangs.runtime._files import (
     explicit_path,
     read_snapshot,
 )
+from esolangs.runtime._lines import normalize_line_endings
 from esolangs.runtime._program import Program
 from esolangs.runtime._validate import _has_backing_type, check_scale
 from esolangs.runtime.source_hints import (
@@ -258,9 +259,7 @@ def text_source(
 
 def native_text_source(source: ProgramSource | _FileSource) -> str:
     """Normalize native text line endings and remove one file terminator."""
-    return (
-        text_source(source).replace("\r\n", "\n").replace("\r", "\n").removesuffix("\n")
-    )
+    return normalize_line_endings(text_source(source)).removesuffix("\n")
 
 
 def native_file_terminator(text: str) -> str:

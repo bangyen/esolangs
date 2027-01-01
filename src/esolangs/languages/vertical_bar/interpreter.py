@@ -47,6 +47,7 @@ Decisions:
       pointer nor changes the tape, with every cell but the answer's 0.
 """
 
+import re
 from collections.abc import Mapping
 from functools import lru_cache
 from typing import Any, NamedTuple
@@ -55,6 +56,7 @@ from esolangs.languages.vertical_bar.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
@@ -83,7 +85,7 @@ class _Grid(NamedTuple):
 
 
 def _parse(code: str) -> _Grid:
-    lines = code.splitlines()
+    lines = source_lines(code)
     width = max(map(len, lines), default=0)
     if not width:
         raise syntax_error("an empty grid", "write at least one instruction")
@@ -330,28 +332,8 @@ _FAST_BYTES = 1 << 24
 type _Key = tuple[int, int, int, int, int, bytes]
 
 
-def _straight(line: str, at: int, *, forward: bool) -> tuple[str, int] | None:
-    """The commands along ``line`` from ``at`` to the next kept cell, and its place.
-
-    None where ``at`` is kept: a ``?``, or the start of a line with none.
-    """
-    if line[at] == "?":
-        return None
-    if "?" not in line:
-        if not at:
-            return None
-        return (line[at:] if forward else line[1 : at + 1][::-1]), 0
-    if forward:
-        end = line.find("?", at)
-        if end >= 0:
-            return line[at:end], end
-        end = line.find("?")
-        return line[at:] + line[:end], end
-    end = line.rfind("?", 0, at)
-    if end >= 0:
-        return line[end + 1 : at + 1][::-1], end
-    end = line.rfind("?")
-    return (line[end + 1 :] + line[: at + 1])[::-1], end
+#: The first cell that is not a ``?``.
+_NOT_TURN = re.compile(r"[^?]")
 
 
 class _Runner:
@@ -359,8 +341,8 @@ class _Runner:
 
     def __init__(self, grid: _Grid, at: _Key) -> None:
         self.rows, self.width = grid.rows, grid.width
-        #: The grid's columns, each cut at its first step, from the rows joined.
-        self.columns: dict[int, str] = {}
+        #: Each row and column by (vertical, index, forward), in running order.
+        self.lines: dict[tuple[int, int, bool], str] = {}
         self.cells = ""
         self.y, self.x, self.heading, self.pointer, lead, cells = at
         self.tape = _Tape(cells, lead)
@@ -387,31 +369,59 @@ class _Runner:
         self.y = (self.y + dy) % len(self.rows)
         self.x = (self.x + dx) % self.width
 
-    def run(self) -> int:
-        """Run straight to the next kept cell; return the steps taken."""
-        if self.heading % 2:
-            line = self.columns.get(self.x)
-            if line is None:
+    def _line(self) -> str:
+        """The row or column the counter heads along, in the order it runs it."""
+        vertical, forward = self.heading % 2, self.heading < 2
+        at = (vertical, self.x if vertical else self.y, forward)
+        line = self.lines.get(at)
+        if line is None:
+            if vertical:
                 if not self.cells:
                     self.cells = "".join(self.rows)
-                line = self.columns[self.x] = self.cells[self.x :: self.width]
-            found = _straight(line, self.y, forward=self.heading < 2)
+                line = self.cells[self.x :: self.width]
+            else:
+                line = self.rows[self.y]
+            line = self.lines[at] = line if forward else line[::-1]
+        return line
+
+    def run(self) -> int:
+        """Run straight to the next kept configuration; return the steps taken.
+
+        Kept: on a ``?`` over a 1, which turns, or on the first cell of the line
+        the counter heads along.  A run of ``?`` over a 0 does nothing, and no
+        cell is written inside it, so it is passed in one jump; each stretch
+        between two ``?`` is one :func:`_effect`.
+        """
+        vertical, forward = self.heading % 2, self.heading < 2
+        line = self._line()
+        size = len(line)
+        at = self.y if vertical else self.x
+        pos = at if forward else size - 1 - at
+        # The line's first cell, where a run along it stops, as ``pos`` counts.
+        limit = size if forward else size - 1
+        tape, steps = self.tape, 0
+        while pos % size != limit % size:
+            if line[pos] == "?":
+                if tape.cells[tape.base + self.pointer]:
+                    break
+                found = _NOT_TURN.search(line, pos)
+                end = min(found.start() if found else size, limit)
+            else:
+                end = line.find("?", pos)
+                end = min(end if end >= 0 else size, limit)
+                _, move, least, most, writes = _effect(line[pos:end])
+                tape.reach(self.pointer + least, self.pointer + most)
+                for offset, cells in writes:
+                    start = tape.base + self.pointer + offset
+                    tape.cells[start : start + len(cells)] = cells
+                self.pointer += move
+            steps += end - pos
+            pos = end % size
+        at = pos if forward else size - 1 - pos
+        if vertical:
+            self.y = at
         else:
-            found = _straight(self.rows[self.y], self.x, forward=self.heading < 2)
-        if found is None:
-            return 0
-        commands, end = found
-        if self.heading % 2:
-            self.y = end
-        else:
-            self.x = end
-        steps, move, least, most, writes = _effect(commands)
-        tape = self.tape
-        tape.reach(self.pointer + least, self.pointer + most)
-        for at, cells in writes:
-            start = tape.base + self.pointer + at
-            tape.cells[start : start + len(cells)] = cells
-        self.pointer += move
+            self.x = at
         return steps
 
     def state(self) -> _State:
@@ -432,14 +442,17 @@ def _first_repeat(grid: _Grid) -> _State | None:
     """Return the first configuration that repeats an earlier one.
 
     The fast path of :meth:`_Machine.step`'s loop, the same configuration.  Only
-    the configurations on a ``?`` are kept, and on a row or column with none, the
-    ones at its start heading along it: every cycle passes one, as a cycle with a
-    turn turns on a ``?`` and one without runs round its line.  The first
-    configuration is kept too.  Between two kept cells the counter runs straight,
-    one :func:`_effect`.  The first kept one seen again, at step k and first at
-    step s, gives the period p = k - s; the cycle starts after the kept step
-    before s, as a repeat from there would have been seen sooner.  Two runs p
-    steps apart from there meet at the first repeat.
+    the configurations :meth:`_Runner.kept` names are kept, on a ``?`` over a 1
+    or at the start of the line the counter heads along: every cycle passes one,
+    as a cycle with a turn turns on a ``?`` over a 1 and one without runs round
+    its line.  A ``?`` over a 0 is not kept: filled grids are nearly all ``?``,
+    and a key a cell there passed :data:`_FAST_BYTES` and gave up.  The first
+    configuration is kept too.  Between two stops (each ``?``, each line's start)
+    the counter runs straight, one :func:`_effect`.  The first kept one seen
+    again, at step k and first at step s, gives the period p = k - s; the cycle
+    starts after the kept step before s, as a repeat from there would have been
+    seen sooner, keeping being a function of the configuration.  Two runs p steps
+    apart from there meet at the first repeat.
 
     A key holds the tape, so None past :data:`_FAST_CELLS` cells or
     :data:`_FAST_BYTES` kept: :meth:`_Machine.step`'s keys stay O(1) a step.

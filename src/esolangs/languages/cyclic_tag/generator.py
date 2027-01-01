@@ -1,34 +1,38 @@
-"""Cyclic tag Boolean program generator: a padded sum, or a block and phase.
+"""Cyclic tag Boolean program generator: a summed gap chain, or blocks and a lane.
 
-Each step deletes the queue's first bit and, if it was 1, appends the
-current production; the production pointer advances either way.  The base
-counts the row in zeros.  The queue is the inputs, then a marker:
+Termination answers: 0 = the queue runs dry, 1 = the run repeats a state.
+Each step deletes the queue's first bit and, if it was 1, appends the current
+production; the pointer advances either way.  The queue is the inputs, then a
+marker:
 
 - Production i belongs to input i: a 1 appends one ``0`` per unit of the
   input's weight, so the queue gains ``row`` zeros.
 - The marker meets production n, ``1``, re-appends itself, then meets its
-  row's production: empty for a 1 (the marker is the last bit deleted),
-  ``0`` for a 0 (the appended 0 is).  The queue then runs dry.
+  row's production alone: empty for a 0, so the queue runs dry; for a 1,
+  ``0^(g-1) 1`` with g the distance to the next 1 row, cyclically, so the lone
+  1 hops from 1 row to 1 row and the (pointer, queue) state repeats each lap.
 
-``0110`` on row 2 is ``00;0;1;0;;;0,101``.  A constant table is one empty
-production: the inputs are deleted unread, then the literal answer.
+``0110`` is ``0;0;1;;000001;,$$1``.  A constant 0 is one empty production
+and the inputs; a constant 1 is the production ``1``, whose queue keeps its 1s.
 
 Weights that take fewer sums than rows race the row's, with and without
 negative ones: the productions are a cycle, so ``-w`` is the period less w.
 :func:`_modular_blocks` races them: the a high inputs pick one of D = 2^a
-blocks, the low ones delay its read by Z, and a ``1`` every B phases meets
+blocks, the low ones delay its read by Z, and a fire every B phases meets
 block Y's payload bit (c - Y - Z) mod B, which holds row Z; no block pads.
 A payload ends one 0 after its last 1, and an all-zero block is empty where
 the marker's zeros pass it.  The split, a lag under three and the residue c
-are a fixed list.  The pointer passes one production a row, so none folds a constant or
+are a fixed list.  Fire t appends ``0^X_t 1``, X_t the least that lands every
+row it fires past P1, the last phase reading a payload 1; from there a lane
+of ``1`` productions and a bridge ``0^(P1+1) 1`` carry the lone 1 round for
+ever.  The pointer passes one production a row, so none folds a constant or
 repeated span.
 
 Size:
-    3T + 2n + 1 chars at most by the row.  Blocks take at most
-    T + 6D + 6B + 2n + 20 chars, D near sqrt(T), in at most
-    n + 2D + 3B + 14 steps; n=10 random 1847: 1,252 chars.
-    Symmetric tables count set bits: n=8 parity: 41 chars,
-    n=8 and: 44 chars, n=16 and: 84 chars.
+    3T + 3n + 3 chars at most by the row.  Blocks take O(T) chars, D near
+    sqrt(T), and decide in O(sqrt T) steps; n=10 random 1847: 1,583 chars.
+    Symmetric tables count set bits: n=8 parity: 54 chars,
+    n=8 and: 54 chars, n=16 and: 102 chars.
 """
 
 from collections.abc import Iterable, Iterator, Sequence
@@ -53,14 +57,16 @@ _shared_sum = partial(signed_sum, negative=False)
 
 
 def cyclic_tag(truth_table: str) -> str:
-    """Return an ordered queue embed with final-deletion output."""
+    """Return an ordered queue embed answering by halt (0) or a repeat (1)."""
     return _layout(truth_table).source
 
 
 def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
-        return layout_fragments((",", *(_INPUT,) * n, bit))
+        # One production ``1``: the 0s die, the 1s persist and the queue repeats.
+        rule = "1" if bit == "1" else ""
+        return layout_fragments((rule + ",", *(_INPUT,) * n, rule))
     used = essential_inputs(truth_table, n)
     table = read_at(truth_table, used, n)
     drawn = [_summed(n, used, [1 << i for i in range(len(used))][::-1], 0, table)]
@@ -79,14 +85,17 @@ def _summed(
 ) -> TemplateLayout:
     """Append each input's weight in zeros, then meet the sum's production.
 
-    The marker's own production makes up for a ``low`` below 0.
+    The marker's own production makes up for a ``low`` below 0.  A 1 sum's
+    production hops the lone 1 to the next 1 sum, the last round the cycle.
     """
     period = n + 1 + len(table)
     # An ignored input's rule is empty: its symbol is deleted unread.
     zeros = dict(zip(used, weights, strict=True))
     rules = ["0" * (zeros.get(i, 0) % period) for i in range(n)]
     rules.append("0" * -low + "1")
-    rules.extend("" if answer == "1" else "0" for answer in table)
+    ones = [j for j, answer in enumerate(table) if answer == "1"]
+    gaps = {j: (ones[(k + 1) % len(ones)] - j - 1) % period for k, j in enumerate(ones)}
+    rules.extend("0" * gaps[j] + "1" if j in gaps else "" for j in range(len(table)))
     return _written(rules, [*[_INPUT] * n, "1"])
 
 
@@ -112,8 +121,8 @@ def _modular_blocks(n: int, used: list[int], table: str) -> TemplateLayout | Non
             best, shape = found, candidate
     assert best is not None
     assert shape is not None
-    _, lag, c, last = best
-    return _written(*_modular(shape, used, lag, c, last))
+    _, lag, c, _ = best
+    return _written(*_modular(shape, used, lag, c))
 
 
 def _lags(d: int) -> range:
@@ -217,7 +226,8 @@ class _Shape:
     def _traced(self, plan: tuple[int, ...]) -> tuple[int, ...] | None:
         """Return the plan with its early rows traced; ``None`` if one is wrong.
 
-        The rows below the lag meet blocks' productions first (:func:`_early`).
+        The rows below the lag meet blocks' productions first (:func:`_early`);
+        a row is right when exactly its 1 rows meet one fire.
         """
         chars, lag, c, last = plan
         if not lag:
@@ -227,10 +237,10 @@ class _Shape:
         productions = _Productions(self, c, lag)
         for y in range(min(lag, d)):
             for z in range(min(lag - y, w)):
-                answer, read = _early(productions, f, (y, z), lag)
-                if answer != self.table[y * w + z]:
+                run = _early_run(productions, f, (y, z), lag)
+                if run is None or (run[0] >= 0) != (self.table[y * w + z] == "1"):
                     return None
-                last = max(last, read)
+                last = max(last, _early(productions, f, (y, z), lag))
         chars += _fires(n + 1 + d, last, f, w) - _fires(n + 1 + d, plan[3], f, w)
         return chars + last - plan[3], lag, c, last
 
@@ -265,51 +275,79 @@ def _fires(start: int, last: int, f: int, w: int) -> int:
     return 0 if first > last else (last - first) // w + 1
 
 
-def _early(
-    productions: _Productions, f: int, at: tuple[int, int], lag: int
-) -> tuple[str, int]:
-    """Return row Z of block Y's answer and the last phase reading a 1.
+def _pre_start(
+    productions: _Productions, at: tuple[int, int], lag: int
+) -> tuple[int, str, int]:
+    """Step row Z of block Y to the first fire phase; return phase, queue, last 1.
 
     Its first lag - Y - Z phases meet blocks' productions: a 1 read at phase p
     appends block p - n - 1, and a payload shorter than those phases lets the
     appended blocks' own bits meet them too, so these few phases are stepped.
-    The rest of the queue is read in the run, where a 1 on a fire appends a
-    1, read last and on a fire appending another.  An empty block's row is the
-    marker's last zero.
     """
     shape = productions.shape
-    n, d, w = shape.n, shape.d, shape.w
+    n, d = shape.n, shape.d
     y, z = at
     start = n + 1 + d
     phase, last = start - (lag - y - z), -1
-    queue, answer = productions[y], "0"
+    queue = productions[y]
     while queue and phase < start:
-        answer, queue = queue[0], queue[1:]
-        if answer == "1":
+        bit, queue = queue[0], queue[1:]
+        if bit == "1":
             last = phase
             queue += productions[phase - n - 1]
         phase += 1
+    return phase, queue, last
+
+
+def _early(productions: _Productions, f: int, at: tuple[int, int], lag: int) -> int:
+    """Return the last phase an early row reads a 1 when a fire appends ``1``.
+
+    This prices the plan: the appended 1 is read last, on a fire once more.
+    """
+    w = productions.shape.w
+    phase, queue, last = _pre_start(productions, at, lag)
     if not queue:
-        return answer, last
+        return last
     if (top := queue.rfind("1")) >= 0:
         last = max(last, phase + top)
     fires = queue[(f - phase) % w :: w].count("1")
     phase += len(queue)
-    answer = "1" if fires else queue[-1]
     while fires:
         last = phase
         fires -= (phase - f) % w != 0
         phase += 1
-    return answer, last
+    return last
+
+
+def _early_run(
+    productions: _Productions, f: int, at: tuple[int, int], lag: int
+) -> tuple[int, int, int] | None:
+    """Return an early row's fire phase (-1 for none), end phase and last 1 read.
+
+    ``None`` if two of its bits meet fires.
+    """
+    w = productions.shape.w
+    phase, queue, _ = _pre_start(productions, at, lag)
+    hits = [phase + i for i in range((f - phase) % w, len(queue), w) if queue[i] == "1"]
+    if len(hits) > 1:
+        return None
+    top = queue.rfind("1")
+    return (
+        (hits[0] if hits else -1),
+        phase + len(queue),
+        phase + top if top >= 0 else -1,
+    )
 
 
 def _modular(
-    shape: _Shape, used: list[int], lag: int, c: int, last: int
+    shape: _Shape, used: list[int], lag: int, c: int
 ) -> tuple[list[str], list[str | InputSlot]]:
     """Return the productions and queue of the blocks read modulo B.
 
     The marker's rule appends its copy and D - 1 - lag zeros, so payloads pass
-    the blocks.
+    the blocks.  Row (Y, Z) from Y + Z = lag on reads its payload from phase
+    s0 + Y + Z; a 1 row meets one fire and nothing else is in the queue, so the
+    fire's ``0^X 1`` lands its 1 alone at the payload's end plus X.
     """
     n, a, d, w = shape.n, shape.a, shape.d, shape.w
     m = len(used)
@@ -326,9 +364,52 @@ def _modular(
         if k == a - 1:
             rules.append("1" + "0" * (d - 1 - lag))
             queue.append("1")
-    rules.extend(shape.payload(y, c, lag) for y in range(d))
-    f = n + 1 + d - lag + c
-    rules.extend("1" if (p - f) % w == 0 else "" for p in range(n + 1 + d, last + 1))
+    payloads = [shape.payload(y, c, lag) for y in range(d)]
+    rules.extend(payloads)
+    start = n + 1 + d
+    s0, f = start - lag, start - lag + c
+    # P1, the last phase reading a payload 1, and each fire's earliest end.
+    p1, ends = start - 1, dict[int, int]()
+    for y, payload in enumerate(payloads):
+        if (top := payload.rfind("1")) >= 0 and w - 1 >= lag - y:
+            p1 = max(p1, s0 + y + w - 1 + top)
+        for z in range(max(0, lag - y), w):
+            if shape.table[y * w + z] == "1":
+                fire = s0 + y + z + (c - y - z) % w
+                end = s0 + y + z + len(payload)
+                ends[fire] = min(ends.get(fire, end), end)
+    productions = _Productions(shape, c, lag)
+    early = [(y, z) for y in range(min(lag, d)) for z in range(min(lag - y, w))]
+    for at in early:
+        run = _early_run(productions, f, at, lag)
+        assert run is not None
+        fire, end, top = run
+        p1 = max(p1, top)
+        if fire >= 0:
+            ends[fire] = min(ends.get(fire, end), end)
+    assert ends
+    zeros = {fire: max(0, p1 + 1 - end) for fire, end in ends.items()}
+    lane = p1 + 1
+    # The latest landing: a fire's latest end plus its zeros.
+    hi = lane
+    for y, payload in enumerate(payloads):
+        for z in range(max(0, lag - y), w):
+            if shape.table[y * w + z] == "1":
+                fire = s0 + y + z + (c - y - z) % w
+                hi = max(hi, s0 + y + z + len(payload) + zeros[fire])
+    for at in early:
+        fire, end, _ = _early_run(productions, f, at, lag) or (-1, 0, 0)
+        if fire >= 0:
+            hi = max(hi, end + zeros[fire])
+    for p in range(start, hi + 1):
+        if p in zeros:
+            rules.append("0" * zeros[p] + "1")
+        elif p < lane:
+            rules.append("")
+        elif p < hi:
+            rules.append("1")
+        else:
+            rules.append("0" * lane + "1")
     return rules, queue
 
 

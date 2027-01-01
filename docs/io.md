@@ -29,8 +29,7 @@ by `python scripts/docs/generate.py docs`.
 | BFStack | `'101'` (`char_stream`) | page input: `,` reads one Unicode character and `.` writes one. | `0` | `1` | printed | — |
 | Bifunge | `'101'` (`char_stream`) | page input: Bit I/O through big-endian byte buffers (see Decisions). | `0` | `1` | printed | — |
 | Bitdeque | setters `0` / `1` | — | `Deque: 0`<br>`Register: 0` | `Deque: 1`<br>`Register: 0` | dump (`Deque:` line) | — |
-| Bitwise Cyclic Tag | setters `0` / `1` | — | `0` | `1` | printed | — |
-| bit~ | `'101'` (`char_stream`) | page input | `0` | `1` | printed | — |
+| Bitwise Cyclic Tag | setters `0` / `1` | — | `halts` | `diverges` | halt/diverge | — |
 | Bleh | `'101'` (`char_stream`) | page input: `io::print` writes its arguments' bits as UTF-8, `io::debug` as `0`/`1` characters or `[]`; both return the empty bitstring. | `0` | `1` | printed | — |
 | Blindfolded Arithmetic | `'1101'` (`row_digits`) | page input: One positive decimal integer, read before the first instruction; reading at EOF raises. | `0` | `1` | printed | — |
 | Boolfuck | `'101'` (`char_stream`) | page input: Bits move least-significant first, eight to a byte ("little endian"). | `0` | `1` | printed | — |
@@ -47,7 +46,7 @@ by `python scripts/docs/generate.py docs`.
 | Combientièm | setters `a` / `b` | Names, not digits: each node rebinds `a` and `b` to its 0 and 1 children and the input fires one; digits are the leaves' answers. ([full text](../src/esolangs/languages/combientiem/language.toml)) | `Dictionary: [("a", Comp) = "0"]`<br>`Continuation: ""`<br>`Mode: Comp` | `Dictionary: [("a", Comp) = "1"]`<br>`Continuation: ""`<br>`Mode: Comp` | dump (`Dictionary:` line) | — |
 | Container | `'101'` (`char_stream`) | page input: A read at EOF supplies zero. | `0` | `1` | printed | — |
 | CreativeScript v2 | `'1\n0\n1'` (`line_per_bit`) | page input: Whitespace-separated decimal integers; a read at EOF raises. | `0` | `1` | printed | — |
-| Cyclic tag | setters `0` / `1` | — | `0` | `1` | printed | — |
+| Cyclic tag | setters `0` / `1` | — | `halts` | `diverges` | halt/diverge | — |
 | Decleq | `'101'` (`char_stream`) | page input: `a = -2` prints `memory[b]` as a byte, `a = -1` reads one Unicode character code; both ignore `c` and fall through. | `0` | `1` | printed | — |
 | EGL | `'101'` (`char_stream`) | page input: `x` reads a character code. | `0` | `1` | printed | — |
 | Emblema | setters `!` / `+` | Commands, not digits: alphanumeric runs are labels; `!` swaps the equal registers, taking the jump, for 0, and `+` raises the index for 1. ([full text](../src/esolangs/languages/emblema/language.toml)) | `Counter a: [0]`<br>`Counter b: 0`<br>`Register r: 0` | `Counter a: [1]`<br>`Counter b: 0`<br>`Register r: 0` | dump (`Counter a:` or `Counter b:` line) | — |
@@ -60,14 +59,14 @@ by `python scripts/docs/generate.py docs`.
 | Globe | `'101\n'` (`char_stream`) | page input: `+` increments a counter (initially 0); `!` prints it as a character and resets it. | `0` | `1` | printed | — |
 | Hot | `'101'` (`char_stream`) | page input: The input is `0`/`1` characters ended by a newline or EOF; the program reads each bit preceded by a 1, then 0s forever. ([full text](../src/esolangs/languages/hot/language.toml)) | `0` | `1` | printed | — |
 | IEBEL | `'101'` (`char_stream`) | page input: `-3` reads one byte and `-2` writes one character. | `0` | `1` | printed | — |
-| im a queue | setters `0` / `1` | — | `0` | `1` | printed | — |
+| im a queue | setters `0` / `1` | — | `halts` | `diverges` | halt/diverge | — |
 | Inject | `'1\n0\n1'` (`line_per_bit`) | page input: `readto` stores the line it reads as one line, even an empty one, and at EOF empties the block instead of raising. | `0` | `1` | printed | — |
 | INTERCAL | `'ONE\nZERO\nONE'` (`line_per_bit`) | page input: Numeric `WRITE IN` at EOF raises; Turing Tape input stores 256 at EOF. | `I` | `V` | printed | **answer_pair:** Not 0/1: READ OUT prints Roman numerals, where zero is a bare overline and 2 is II, so I (1) and V (5) are smallest. ([full text](../src/esolangs/languages/intercal/language.toml)) |
 | Jumpless Language | `'101'` (`char_stream`) | page input: Characters in, characters out; a read at EOF raises. | `0` | `1` | printed | — |
 | Kiss | `'101'` (`char_stream`) | page input: The input is a string of `0`/`1` characters, ended by a newline or EOF; a read past its end raises EOFError. | `0` | `1` | printed | — |
 | LaserFuck | `'101'` (`char_stream`) | page input: `,` reads the next Unicode character code, including newlines, and raises at EOF. | `0` | `1` | page output at halt | — |
 | Line | `'1\n0\n1'` (`line_per_bit`) | page input: Input numbers are whitespace-delimited integer tokens. | `0` | `1` | printed | — |
-| Lorry | `'1\n0\n1\n'` (`line_per_bit`) | page input: Input is whitespace-separated naturals, the initial depots 1, 2, ...; absent depots are 0. | `0 0`<br>(then a newline) | `1 0`<br>(then a newline) | page output at halt | **dumps_vary_with_n:** Every allocated depot prints, and the n input depots are always allocated, so the output grows with n. ([full text](../src/esolangs/languages/lorry/language.toml))<br>**dumps_extent:** {answer}{*: 0} (stated up to the count of blank repeats) |
+| Lorry | `'1\n0\n1\n'` (`line_per_bit`) | page input: Input is whitespace-separated naturals, the initial depots 1, 2, ...; absent depots are 0. | `0 0` | `1 0` | page output at halt | **dumps_vary_with_n:** Every allocated depot prints, and the n input depots are always allocated, so the output grows with n. ([full text](../src/esolangs/languages/lorry/language.toml))<br>**dumps_extent:** {answer}{*: 0} (stated up to the count of blank repeats) |
 | Malbolge | `'101'` (`char_stream`) | page input: Input consumes consecutive Unicode characters, including newlines, each reduced mod 59049. | `0` | `1` | printed | — |
 | Markont | setters `0` / `1` | — | `Book: SELL 1 A MARKET`<br>`Price O: 0`<br>`Price A: 0` | `Book: SELL 1 A MARKET`<br>`Price O: 1`<br>`Price A: 0` | dump (`Price O:` line) | — |
 | Minsky Swap | setters `*` / `+` | Ranked in RMSN only, where nine characters is the narrowest width with two commands, `decnz(a);` and `decnz(b);`; compact `*` / `+` is unranked. ([full text](../src/esolangs/languages/minsky_swap/language.toml)) | `Register 1: 0`<br>`Register 2: [0]` | `Register 1: 0`<br>`Register 2: [1]` | dump (`Register 2:` line) | — |
@@ -88,7 +87,6 @@ by `python scripts/docs/generate.py docs`.
 | Shakespeare | `'1\n0\n1'` (`line_per_bit`) | page input: A number read takes a whitespace-delimited signed decimal token; a character read takes one Unicode character. | `0` | `1` | printed | — |
 | SLOW ACV MAMMALIAN | `'101'` (`char_stream`) | page input: ACCEPT reads one byte; PRONOUNCE writes the accumulator as a byte. | `0` | `1` | printed | — |
 | Smallfuck | `'101'` (`char_stream`) | page input: The page assumes input is the initial tape, so stdin's 0s and 1s set the first cells and the rest start 0. ([full text](../src/esolangs/languages/smallfuck/language.toml)) | `Tape: [0] 0 0` | `Tape: [1] 0 0 0` | dump (`Tape:` line) | **dumps_vary_with_n:** The dump prints every cell and the input is the starting tape, so n inputs need at least n cells. ([full text](../src/esolangs/languages/smallfuck/language.toml))<br>**dumps_extent:** Tape: [{answer}]{length - 1: 0} |
-| Smu | `'101'` (`char_stream`) | page input: One input bit per run, read from bytes low bit first; output bits pack the same way, a partial byte zero-padded at halt. ([full text](../src/esolangs/languages/smu/language.toml)) | `0` | `1` | printed | — |
 | Sonata | `'101'` (`char_stream`) | page input: The input, less one trailing newline, is the initial string; the final string prints at halt. | `=0` | `=1` | page output at halt | — |
 | StackFlow | setters `0` / `1` | — | `0` | `1` | printed | — |
 | Stisp | setters `0` / `1` | — | `0` | `1` | page output at halt | — |

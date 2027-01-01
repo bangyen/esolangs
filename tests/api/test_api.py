@@ -42,6 +42,7 @@ def test_seed_hint_tracks_registered_random_languages() -> None:
             "Draws",
             RuntimeSpec(
                 "draws",
+                foreign="comment",
                 machine_preparation="prepare_machine",
                 completion_entrypoint="_execute",
                 capabilities=MachineCapabilities(),
@@ -52,6 +53,7 @@ def test_seed_hint_tracks_registered_random_languages() -> None:
             "Quiet",
             RuntimeSpec(
                 "quiet",
+                foreign="comment",
                 machine_preparation="prepare_machine",
                 completion_entrypoint="_execute",
                 capabilities=MachineCapabilities(),
@@ -320,8 +322,11 @@ def test_runnable_guard_refuses_non_source_values() -> None:
         check_program(REFERENCE, 7)
 
 
-def test_default_answer_contract_reads_the_final_bit() -> None:
-    assert esolangs.read_answer(REFERENCE, "answer: 1\n") == "1"
+def test_default_answer_contract_reads_the_whole_output() -> None:
+    assert esolangs.read_answer(REFERENCE, "1") == "1"
+    for padded in ("answer: 1\n", "1\n", " 1"):
+        with pytest.raises(esolangs.ProgramError, match="as the whole output"):
+            esolangs.read_answer(REFERENCE, padded)
 
 
 def test_isolated_worker_requires_a_deadline() -> None:

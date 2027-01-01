@@ -227,7 +227,7 @@ class TestReadAnswerExplainsInWords:
     @pytest.mark.parametrize(
         ("output", "says"),
         [
-            ("garbage", "as the last character"),
+            ("garbage", "as the whole output"),
             ("answer: unknown\n", "expected '0' or '1'"),
             ("no digits here!", "no answer this could read"),
         ],
@@ -247,7 +247,8 @@ class TestReadAnswerExplainsInWords:
             with pytest.raises(esolangs.ProgramError) as caught:
                 esolangs.read_answer(name, "garbage")
             note = facts.answer_convention
-            assert note is None or str(note) in str(caught.value), name
+            assert note is not None, f"{name} reads a dump but states no convention"
+            assert str(note) in str(caught.value), name
 
 
 class TestATimeoutCannotKillTheProcess:

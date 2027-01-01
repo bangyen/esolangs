@@ -5,6 +5,7 @@ from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import (
     BackendDefinition,
     DeferredBackend,
+    Example,
     LanguageDeclaration,
 )
 from esolangs.runtime._definition import RuntimeSpec
@@ -43,6 +44,7 @@ LANGUAGE = LanguageDeclaration(
         "cyclic_tag",
         reads_stdin=False,
         completion_entrypoint="_execute",
+        foreign="error",
         machine_preparation="prepare_machine",
         capabilities=CAPABILITIES,
         category="queue_based",
@@ -50,6 +52,10 @@ LANGUAGE = LanguageDeclaration(
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
-        note="Inputs fill the initial queue; the final deleted bit is the answer.",
+        answer_mode="termination",
+        answer_values=("halts", "diverges"),
+        note="Inputs fill the initial queue; a halt means 0, a repeated state 1.",
     ),
+    # A halt answers 0 and prints nothing.
+    example=Example(expected=""),
 )

@@ -155,6 +155,10 @@ testpaths = ["tests", "src/esolangs/languages"]
 python_files = ["test_*.py", "*_test.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
+# A pick that matches no language fails collection rather than skipping:
+# the picks read `describe()`, the code under test, so an empty one is a
+# regression until a test says otherwise.
+empty_parameter_set_mark = "fail_at_collect"
 addopts = [
     "--strict-markers",
     "--strict-config",

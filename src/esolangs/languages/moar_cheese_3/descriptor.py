@@ -42,6 +42,7 @@ LANGUAGE = LanguageDeclaration(
         "moar_cheese_3",
         reads_stdin=False,
         category="queue_based",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

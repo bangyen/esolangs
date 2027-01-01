@@ -25,6 +25,10 @@ Decisions:
       then ``<.``) prints ``A`` once, not forever.
     * The wiki has EOF zero the accumulator and the code rerun; this also
       ends the scripted run there.
+    * Any other character is a comment and takes no step: the cursor passes
+      it with the command before, wrapping to the start.  A program with no
+      command at all passes its comments one a step, as there is no command
+      to move to; it repeats after one pass and stops.
 """
 
 from __future__ import annotations
@@ -42,8 +46,12 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
+from esolangs.runtime.comments import next_commands
 from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.source_hints import syntax_error
+
+#: The page's commands; every other character is a comment.
+COMMANDS = "><!,."
 
 #: ``(ind, ptr, acc, tape)``: an immutable value, rebound per step.  No
 #: halted flag: Suffolk has no instruction-level halt.
@@ -53,12 +61,30 @@ type _State = tuple[int, int, int, tuple[int, ...]]
 type _Core = tuple[int, int, int, persistent.Chunked[int]]
 
 
-def _advance(state: _Core, code: str, byte: int | None = None) -> _Core:
+def _cyclic_skip(code: str) -> tuple[int, ...] | None:
+    """Map each position to the first command at or after it, wrapping.
+
+    ``None`` when every character is a command, or none is (nothing to skip
+    to).
+    """
+    table = next_commands(code, COMMANDS)
+    if table is None or table[0] == len(code):
+        return None
+    return tuple(i if i < len(code) else table[0] for i in table[:-1])
+
+
+def _advance(
+    state: _Core,
+    code: str,
+    byte: int | None = None,
+    skip: tuple[int, ...] | None = None,
+) -> _Core:
     """Return the state after executing one command.
 
     ``,``'s read and ``.``'s print are the caller's: the read arrives as
     ``byte`` already summed or zeroed.  ``<`` sums and rewinds; ``!`` writes
     the clamped value and clears pointer and accumulator; the cursor wraps.
+    ``skip`` is :func:`_cyclic_skip` of the code: a comment takes no step.
     """
     ind, ptr, acc, tape = state
     sym = code[ind]
@@ -83,7 +109,8 @@ def _advance(state: _Core, code: str, byte: int | None = None) -> _Core:
     elif sym == ",":
         acc = byte if byte is not None else 0
     ind += 1
-    return (0 if ind == len(code) else ind, ptr, acc, tape)
+    ind = 0 if ind == len(code) else ind
+    return (ind if skip is None else skip[ind], ptr, acc, tape)
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -115,7 +142,9 @@ class _Machine:
         self.io = io
         self._writer = _BufferedOutput()
         self.code = code
-        self._core: _Core = (0, 0, 0, (((0,),),))
+        self._skip = _cyclic_skip(code)
+        start = 0 if self._skip is None else self._skip[0]
+        self._core: _Core = (start, 0, 0, (((0,),),))
         self._exhausted = False
 
     # The language's own names.  They are views on the current state rather
@@ -250,7 +279,7 @@ class _Machine:
         elif sym == "." and acc:
             char = chr(acc - 1)
             self._writer.write(self.io, char, first=partial(self.io.print_char, char))
-        self._core = _advance(self._core, self.code, byte)
+        self._core = _advance(self._core, self.code, byte, self._skip)
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

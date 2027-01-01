@@ -53,8 +53,7 @@ Decisions:
       route when the dequeued word names no queue.
     * The page's cyclic-tag line ``-!- 0 has joined.`` has no parentheses,
       so it reads input, as the table says, though an empty queue looks meant.
-    * Lines split on LF only; a CR stays in the line, so CRLF lines match
-      no form (a route's words drop it as whitespace).
+    * Lines end at LF, CRLF or a lone CR (docs/limitations.md).
 """
 
 import re
@@ -68,6 +67,7 @@ from esolangs.languages.artppeice.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -93,9 +93,7 @@ type _Effect = tuple[Any, ...] | None
 
 def _parse(code: str) -> tuple[_Op, ...]:
     """Parse each line into an instruction."""
-    lines = code.split("\n")
-    if lines and lines[-1] == "":
-        lines.pop()
+    lines = source_lines(code)
     if not lines:
         raise syntax_error(
             "no instructions", "write one instruction per line", error_type=ProgramError

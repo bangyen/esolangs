@@ -14,7 +14,9 @@ from esolangs.runtime.io import ScriptedIO
 def check_byte_lifecycle(name: str, set_command: str) -> None:
     """Check full bytes, final padding and idle completion through public routes."""
     for bits in range(1, 10):
-        source = set_command + ";" * bits + " "
+        # ``>`` is the idle last command the flush waits for; a comment
+        # would take no step (docs/limitations.md), so it cannot be one.
+        source = set_command + ";" * bits + ">"
         debug = make_debugger(name, source)
         for _ in range(bits + 1):
             debug.step()

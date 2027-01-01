@@ -35,6 +35,8 @@ Decisions:
       source).  A read out of range is zero; a write past the end grows the
       store; a negative write indexes from the right (an error is the other
       reading).
+    * The page's ``[[Category:No IO]]`` contradicts its I/O section; the
+      section is specific, so it is followed.
 """
 
 from __future__ import annotations

@@ -2,7 +2,8 @@
 
 Syntax:
     ASCII ``H`` and ``Q`` are case-insensitive. ``9`` prints the song and
-    ``+`` increments an accumulator. Other characters are ignored.
+    ``+`` increments an accumulator. Other characters are ignored and take
+    no step (docs/limitations.md).
 
 Input/output:
     No input is read. ``H`` prints "Hello, world!" followed by a newline.
@@ -32,7 +33,11 @@ from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._source import text_source
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
+from esolangs.runtime.comments import past_comments
 from esolangs.runtime.io import IO, _BufferedOutput
+
+#: The page's commands; every other character is a comment.
+_COMMANDS = "HhQq9+"
 
 type _State = tuple[int, int]
 
@@ -72,7 +77,7 @@ def _advance(state: _State, code: str) -> tuple[_State, str | None]:
         output = _SONG
     elif command == "+":
         accumulator += 1
-    return (ind + 1, accumulator), output
+    return (past_comments(code, ind + 1, _COMMANDS), accumulator), output
 
 
 class _Machine:
@@ -83,7 +88,7 @@ class _Machine:
         self.size = len(code)
         self.io = io
         self._writer = _BufferedOutput()
-        self.state: _State = (0, 0)
+        self.state: _State = (past_comments(code, 0, _COMMANDS), 0)
 
     @property
     def halted(self) -> bool:

@@ -171,9 +171,8 @@ class Debugger(_ExecutionController):
         its rewrite relation, excluding an external provider's future draws;
         random-machine cycle proofs require the branching protocol.
 
-        The post-halt dump writes output without changing most snapshots
-        (Cyclic tag records the dump in its snapshot). The underlying
-        machine must provide ``snapshot()``.
+        The post-halt dump writes output without changing most snapshots.
+        The underlying machine must provide ``snapshot()``.
         """
         return self._read_snapshot()[0]
 

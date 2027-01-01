@@ -9,32 +9,39 @@ from esolangs.languages.im_a_queue.tests.im_a_queue_model import simulate
 from esolangs.runtime.io import ScriptedIO
 
 
-def _out(code: str) -> str:
-    io = ScriptedIO()
-    run(code, io)
-    return io.getvalue()
+def _removed(code: str) -> str:
+    """Return the bits a halting run removes, in order; nothing is printed."""
+    machine = _Machine(code, ScriptedIO())
+    removed = ""
+    while not machine.halted:
+        front = machine.live[:1]
+        removes = machine.program[machine.position] == ";"
+        machine.step()
+        removed += front if removes else ""
+    assert machine.io.getvalue() == ""
+    return removed
 
 
 @pytest.mark.parametrize(
     ("code", "out"),
     [
         # ``1x`` enqueues whatever the first bit is; ``;`` removes from the front.
-        ("1011;;;", "1"),
-        ("1110;;;", "0"),
+        ("1011;;;", "01"),
+        ("1110;;;", "10"),
         # ``0x`` enqueues if the first bit is 1, and leaves that bit.
-        ("1100;;;", "0"),
+        ("1100;;;", "10"),
         ("1001;;", "0"),
         # On an empty queue it does nothing.
         ("01;", ""),
         # ``;`` halts once the queue is empty, in whichever pass.
-        ("1110;;;;", "0"),
+        ("1110;;;;", "10"),
         # No instruction, so no step to run.
         ("", ""),
         (" 1\n1 ;\t; ", "1"),
     ],
 )
 def test_commands(code: str, out: str) -> None:
-    assert _out(code) == out
+    assert _removed(code) == out
 
 
 def test_the_queue_outlives_a_pass() -> None:
@@ -60,7 +67,7 @@ def test_the_position_points_into_the_source() -> None:
         machine.step()
     assert seen == [(0, []), (4, [1]), (5, [])]
     machine.step()
-    assert machine.io.getvalue() == "1"
+    assert machine.io.getvalue() == ""
 
 
 def _ours(code: str, cap: int) -> tuple[str, str]:
@@ -73,7 +80,7 @@ def _ours(code: str, cap: int) -> tuple[str, str]:
         machine.step()
         if machine.halted:
             return "ok", io.getvalue()
-    return "cap", machine.answer or ""
+    return "cap", machine.live
 
 
 @pytest.mark.medium

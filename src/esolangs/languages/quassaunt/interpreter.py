@@ -39,6 +39,10 @@ Decisions:
       run literally, so they keep its leading ``@@``.
     * Empty words (``a??b``, a trailing ``?``) are skipped.
     * The halting cases above get no result from the wiki.
+    * Deleting an unset variable halts.  The page's superset test, with its
+      line-145 order repaired as line 211 writes it, deletes ``[DummyTop]``
+      twice and so halts here; a no-op reading would continue, but the
+      example fails later on other typos either way.
     * A ``##``/``^^`` name the wiki does not define halts; it calls them only
       reserved.
     * Two of the wiki's five emulated conditions run.  Its "disjoint or equal"

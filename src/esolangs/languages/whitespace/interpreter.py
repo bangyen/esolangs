@@ -63,6 +63,8 @@ Decisions:
     * A read at EOF raises InputExhaustedError.
     * An empty program is refused; falling off a nonempty one halts.
     * A character read stores its Unicode code point, not only ASCII.
+    * The whole program is parsed before it runs, so a malformed command
+      after ``end`` refuses it; the reference parses lazily.
 """
 
 from __future__ import annotations
@@ -144,7 +146,12 @@ def _parse(code: str) -> tuple[list[_Instruction], list[int]]:
         return char
 
     def number() -> int:
-        negative = take() == _TAB
+        # "Numbers start with a sign (␠ for positive or ␉ for negative)":
+        # a line feed is neither.
+        sign = take()
+        if sign == _LINE:
+            raise ProgramError("Whitespace number needs a sign, not a line feed")
+        negative = sign == _TAB
         # Base 2 converts in linear time; doubling an int per digit does not.
         digits = label().replace(_SPACE, "0").replace(_TAB, "1")
         value = int(digits or "0", 2)
@@ -174,7 +181,7 @@ def _parse(code: str) -> tuple[list[_Instruction], list[int]]:
             elif command == _LINE:
                 instructions.append((choose(_STACK, take()), 0))
             else:
-                kind = "copy" if take() == _SPACE else "slide"
+                kind = choose({_SPACE: "copy", _LINE: "slide"}, take())
                 instructions.append((kind, number()))
         elif imp == _TAB:
             command = take()

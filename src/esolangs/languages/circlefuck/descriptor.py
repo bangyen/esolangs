@@ -36,6 +36,7 @@ LANGUAGE = LanguageDeclaration(
     "Circlefuck",
     RuntimeSpec(
         "circlefuck",
+        foreign="comment",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

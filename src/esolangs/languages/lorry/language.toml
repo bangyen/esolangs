@@ -199,7 +199,10 @@ unit = "characters"
 
 [answer_shape]
 dumps_vary_with_n = "A proof, resting on one reading. The page: a program's input determines \"the initial values of the first few depots after depot 0\", and \"The output of a lorry program are the (first few) final values of the depots, excluding depot 0\". interpreter.py's Decision reads that as every allocated depot (\"The page outputs \\\"the (first few)\\\" depots; this prints every allocated depot from 1 on\"), and its Input/output: \"At halt the depots from 1 through the last one allocated (an input or a depot the lorry reached), at least depot 1, print\". The n inputs are depots 1 to n, allocated on every row, so every final output at n prints at least n values: an output of L values cannot be the one at n = L + 1."
-dumps_extent = "{answer}{*: 0}\n"
+dumps_extent = "{answer}{*: 0}"
 
 [summaries.answer_shape]
 dumps_vary_with_n = "Every allocated depot prints, and the n input depots are always allocated, so the output grows with n."
+
+[balance_growth]
+wall = "whitespace, a newline included, is a ProgramError (interpreter.py Errors), so a program is one line of the six commands; T table bits need about T/log2(6) of them, so the side is the length and area >= c*T**2 (T**1.67 from n=12 to 14, one line of 7,437 to 23,690 chars, measured on the balance test's two random tables (seed 4242 + n), no balance hook, 2027-01-01)"

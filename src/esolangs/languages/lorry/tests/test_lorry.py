@@ -30,29 +30,29 @@ def test_page_addition_example(x: int, y: int) -> None:
 
 def test_empty_loop_burns_the_whole_tank() -> None:
     # `[` enters with 1 burnt, then each `]` burns one until the tank is dry.
-    assert _run("-----[]>+", "") == "0\n"
+    assert _run("-----[]>+", "") == "0"
 
 
 def test_moves_and_transfers_need_fuel() -> None:
-    assert _run(">+", "5") == "5\n"  # empty tank: nothing moves
-    assert _run("--->+", "5") == "6\n"
-    assert _run("<<", "") == "0\n"  # no fuel, and depot 0 has no left
+    assert _run(">+", "5") == "5"  # empty tank: nothing moves
+    assert _run("--->+", "5") == "6"
+    assert _run("<<", "") == "0"  # no fuel, and depot 0 has no left
 
 
 def test_left_at_depot_zero_keeps_fuel() -> None:
     # `<` at depot 0 burns nothing, so the one unit still carries the lorry.
-    assert _run("-<>", "") == "0\n"
-    assert _run("--<>+", "") == "1\n"
+    assert _run("-<>", "") == "0"
+    assert _run("--<>+", "") == "1"
 
 
 def test_depot_zero_is_infinite_and_empty_depots_give_nothing() -> None:
-    assert _run("-+-+-+-->-+", "0") == "1\n"  # `-` on empty depot 1 adds none
-    assert _run("--->--<<+", "1 7") == "0 7\n"
+    assert _run("-+-+-+-->-+", "0") == "1"  # `-` on empty depot 1 adds none
+    assert _run("--->--<<+", "1 7") == "0 7"
 
 
 def test_dump_covers_every_reached_depot() -> None:
-    assert _run("", "") == "0\n"
-    assert _run("----->>>", "1") == "1 0 0\n"
+    assert _run("", "") == "0"
+    assert _run("----->>>", "1") == "1 0 0"
 
 
 def test_input_must_be_naturals() -> None:

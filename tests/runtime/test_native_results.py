@@ -21,9 +21,27 @@ def _check_completion_worker(language, source, options, expected) -> None:
         )
 
 
+#: Every ninth language per push; the weekly sweep takes the rest.
+_SAMPLED = sorted(LANGUAGES)[::9]
+
+
 @pytest.mark.medium
-@pytest.mark.parametrize("language", sorted(LANGUAGES)[::9])
+@pytest.mark.parametrize("language", _SAMPLED)
 def test_native_driver_reports_completion(language):
+    _check_native_completion(language)
+
+
+@pytest.mark.weekly
+@pytest.mark.cost_evidence(
+    "the [::9] sample left eight in nine languages unchecked (0f3387f54); "
+    "32 s for the rest"
+)
+@pytest.mark.parametrize("language", sorted(set(LANGUAGES) - set(_SAMPLED)))
+def test_every_unsampled_native_driver_reports_completion(language):
+    _check_native_completion(language)
+
+
+def _check_native_completion(language) -> None:
     lang = LANGUAGES[language]
     sample, sample_stdin = SAMPLES[language]
     if lang.backend is None:

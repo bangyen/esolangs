@@ -12,6 +12,7 @@ from esolangs.languages.hq9.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.interpreters.runner import run_program
+from tests.support.comments import COMMENT_IDS, COMMENTS, assert_comment_takes_no_step
 from tests.support.vm_support import assert_rejected_output_retry
 from tests.support.workspace_oracle import WorkspaceOracle
 
@@ -85,7 +86,7 @@ def test_execution_order_and_silent_accumulator(
         "☃Q",
         "☃Q",
         "☃Q",
-        prefix=1,
+        prefix=0,  # ``☃`` is a comment and takes no step
         monkeypatch=monkeypatch,
         unchanged_if_unwritten=True,
         following_writes=(),
@@ -140,3 +141,8 @@ def test_song_covers_every_verse_and_singular_boundary() -> None:
         "Go to the store and buy some more, 99 bottles of beer on the wall."
     )
     assert run_program(run, "99") == run_program(run, "9") * 2
+
+
+@pytest.mark.parametrize("comment", COMMENTS, ids=COMMENT_IDS)
+def test_a_comment_takes_no_step(comment: str) -> None:
+    assert_comment_takes_no_step("HQ9+", "~+~H~+~", comment)

@@ -33,6 +33,8 @@ Decisions:
     * Fractions are reduced, then tested as exact rationals ("results in an
       integer value"), so an unreduced ``6/6`` always fires: ``3 6/6 2/3``
       ends at 3, where the page's prime-power reading would give 2.
+    * Placeholders (``@name``) are refused: every term is a decimal
+      integer, a product of powers, or an integer pair.
 """
 
 from __future__ import annotations
@@ -114,7 +116,7 @@ def _valuation(value: int, prime: int) -> tuple[int, int]:
 
 def _parse(code: str) -> _Image:
     """Return the initial integer, reduced fractions and source offsets."""
-    clean = re.sub(r"#[^\n]*", lambda m: " " * len(m[0]), code)
+    clean = re.sub(r"#[^\r\n]*", lambda m: " " * len(m[0]), code)
     tokens = list(re.finditer(r"\S+", clean))
     if not tokens:
         raise syntax_error("REFRACTRAN needs an initial integer", "start with 1")

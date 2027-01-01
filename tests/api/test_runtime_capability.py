@@ -102,7 +102,8 @@ if sys.argv[2] == 'RuntimeSpec':
         def isidentifier(self):
             raise AssertionError('runtime called a hook name override')
     options = dict(machine_preparation=HookName('prepare_machine'),
-                   completion_entrypoint=HookName('_execute'), capabilities=object())
+                   completion_entrypoint=HookName('_execute'), capabilities=object(),
+                   foreign='comment')
 record = schema[sys.argv[2]](**options)
 assert is_dataclass(record)
 for key in ('machine_preparation', 'completion_entrypoint'):

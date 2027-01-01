@@ -32,6 +32,7 @@ LANGUAGE = LanguageDeclaration(
     "Unlambda",
     RuntimeSpec(
         "unlambda",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

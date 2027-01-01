@@ -14,10 +14,11 @@ class ModelError(Exception):
 
 
 def _parse(source):
-    rows = source.split("\n")
+    # LF, CRLF or a lone CR ends a line (docs/limitations.md).
+    rows = source.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     counts = []
     for row in rows:
-        words = [word for word in row.replace("\r", " ").split(" ") if word]
+        words = [word for word in row.split(" ") if word]
         if any(word != "chicken" for word in words):
             raise ModelError("syntax")
         counts.append(len(words))
@@ -87,7 +88,7 @@ def _source(counts):
 class Reference:
     def __init__(self, source, stdin):
         counts = _parse(source)
-        self.cells = [Marker.SELF, stdin, *counts, None]
+        self.cells = [Marker.SELF, stdin, *counts, 0]
         self.pc, self.stopped, self.output = 2, False, ""
         self.consumed = len(stdin)
 

@@ -54,6 +54,7 @@ LANGUAGE = LanguageDeclaration(
     RuntimeSpec(
         "befunge",
         category="grid_based",
+        foreign="cell",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

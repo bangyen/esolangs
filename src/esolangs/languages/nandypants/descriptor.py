@@ -35,6 +35,7 @@ LANGUAGE = LanguageDeclaration(
     "Nandypants",
     RuntimeSpec(
         "nandypants",
+        foreign="comment",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

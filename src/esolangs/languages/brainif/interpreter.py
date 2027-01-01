@@ -22,8 +22,8 @@ Decisions:
       fires).
     * ``input`` stores the character's code point mod 256, and ``output``
       prints ``chr(cell)``, so 128-255 print as Latin-1.
-    * A malformed line raises when it is reached, guard or not, not before
-      the run.
+    * Every line is parsed when the program loads, so a malformed line
+      raises before the run, reached or not, guard or not.
     * ``input`` at EOF raises: the page gives EOF no value.
     * A guard is any integer literal (``+65`` and ``6_5`` are 65); one
       outside 0-255 never fires.
@@ -35,8 +35,8 @@ Decisions:
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
-from functools import cache, partial
+from collections.abc import Mapping
+from functools import partial
 from typing import Any
 
 from esolangs.languages.brainif.lifecycle import CAPABILITIES
@@ -189,12 +189,16 @@ class _Machine:
         code: list[str] | tuple[str, ...],
         io: IO,
         *,
-        parse_line: Callable[[str], _Line] = _parse,
+        lines: tuple[_Line, ...] | None = None,
     ) -> None:
-        """Start with a single zero cell at the origin."""
+        """Start with a single zero cell at the origin.
+
+        Every line is parsed here, so an unknown command on a line the run
+        never reaches still raises (the Decisions above).
+        """
         self.io = io
         self.code = code
-        self._parse_line = parse_line
+        self.lines = tuple(map(_parse, code)) if lines is None else lines
         # ``halted`` is read twice per line -- once by ``run``'s loop and
         # once by ``step``'s guard -- so the length is taken once here.
         self.size = len(code)
@@ -278,12 +282,12 @@ class _Machine:
     def step(self) -> None:
         """Execute one line, advancing the cursor.
 
-        The shell parses, does I/O and rejects; I/O happens only when the guard
+        The shell does I/O (lines were parsed at load); I/O happens only when the guard
         passes, so an ``input`` whose guard fails consumes nothing.
         """
         if self.halted:
             return
-        parsed = self._parse_line(self.code[self.state[0]])
+        parsed = self.lines[self.state[0]]
         byte = None
         if parsed is not None:
             _ind, ptr, cells = self.state
@@ -300,13 +304,13 @@ class _Machine:
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
-    """Share source lines and parse each reached line on demand."""
+    """Parse every source line once, at load, and share the parsed lines."""
     source = require_split_source(source, options, "brainif")
     code = tuple(source)
-    parse_line = cache(_parse)
+    lines = tuple(map(_parse, code))
 
     def build(io: IO) -> _Machine:
-        return _Machine(code, io, parse_line=parse_line)
+        return _Machine(code, io, lines=lines)
 
     return RuntimePlan(
         build, lambda io: drive(build(io), policy=CAPABILITIES.completion)

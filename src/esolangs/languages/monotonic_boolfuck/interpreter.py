@@ -5,7 +5,8 @@ Syntax and execution:
     tape: ``1`` sets it, ``,`` reads a bit into it when it is 0 (and consumes a
     bit with no effect when it is 1), ``;`` writes it, ``<`` and ``>`` move the
     pointer, ``[`` skips past its ``]`` when the bit is 0, and ``]`` jumps back to
-    its ``[``, which tests again.  Other characters are ignored.
+    its ``[``, which tests again.  Other characters are comments and take
+    no step.
 
 Input/output:
     Bits move least-significant first, eight to a byte.  Unicode input is
@@ -57,6 +58,7 @@ class _Machine(_BitTapeMachine):
     )
 
     set_command = "1"
+    commands = "1<>[],;"
 
     def _set_bit(self, ptr: int) -> None:
         self.ones.add(ptr)
@@ -69,7 +71,7 @@ class _Machine(_BitTapeMachine):
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
     """Retain validated loops while each run owns its tape and byte buffers."""
     source = require_text_source(source, options, "monotonic_boolfuck")
-    program = BracketProgram.parse(source)
+    program = BracketProgram.parse(source, commands=_Machine.commands)
     return RuntimePlan.driven(
         partial(_Machine, program), policy=CAPABILITIES.completion
     )

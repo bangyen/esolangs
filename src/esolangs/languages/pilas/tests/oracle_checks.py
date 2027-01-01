@@ -25,7 +25,9 @@ def _partner(line, at, step):
 
 
 def _lines(source):
-    lines = source.split("\n")
+    lines = (
+        source.replace("\r\n", "\n").replace("\r", "\n").removesuffix("\n").split("\n")
+    )
     if len(lines) > 2:
         raise ValueError
     lines += [""] * (2 - len(lines))

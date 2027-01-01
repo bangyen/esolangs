@@ -48,7 +48,11 @@ def _params(key: str) -> list[object]:
     params = []
     for name in _printing():
         owed = _record(name, OWED + key)
-        marks = [pytest.mark.xfail(strict=True, reason=owed)] if owed else []
+        marks = (
+            [pytest.mark.xfail(strict=True, raises=AssertionError, reason=owed)]
+            if owed
+            else []
+        )
         params.append(pytest.param(name, marks=marks, id=name))
     return params
 
@@ -431,7 +435,11 @@ def _constant_params() -> list[object]:
     params = []
     for name in _printing():
         owed = _record(name, OWED + "constant_output")
-        marks = [pytest.mark.xfail(strict=True, reason=owed)] if owed else []
+        marks = (
+            [pytest.mark.xfail(strict=True, raises=AssertionError, reason=owed)]
+            if owed
+            else []
+        )
         if _record(name, "final_dumps"):
             marks = [pytest.mark.skip(reason="final_dumps: no program ends in two")]
         params.append(pytest.param(name, marks=marks, id=name))
@@ -697,7 +705,12 @@ def _unended(outputs: list[str]) -> bool:
     return all(output and not output.endswith("\n") for output in outputs)
 
 
-@pytest.mark.parametrize("name", _dumping())
+# Every dump-mode language, page outputs included: a page-defined
+# output line once ended in a newline its page never asks for (2027-01-01).
+@pytest.mark.parametrize(
+    "name",
+    [n for n in _printing() if esolangs.describe(n).answer_mode == "dump"],
+)
 def test_a_dump_ends_without_a_newline(name: str) -> None:
     outputs = _one_input_outputs(name)
     assert _unended(outputs), outputs
@@ -713,3 +726,60 @@ def test_a_dump_ending_in_a_newline_is_refused(
         interpreter, "dump_text", lambda *lines: "".join(f"{x}\n" for x in lines)
     )
     assert not _unended(_one_input_outputs(name))
+
+
+def _padded(output: str) -> list[str]:
+    """The output with one character added before or after it: a blank, a
+    bit, or a copy of its own first or last character."""
+    extra = {" ", "\n", "0", "1", output[:1], output[-1:]} - {""}
+    return sorted({pad + output for pad in extra} | {output + pad for pad in extra})
+
+
+def _misread(read: Any, outputs: list[str]) -> list[str]:
+    """Each padded output that ``read`` still turns into a bit."""
+    loose = []
+    for output in outputs:
+        for padded in _padded(output):
+            with contextlib.suppress(esolangs.ProgramError):
+                read(padded)
+                loose.append(padded)
+    return loose
+
+
+# Every printing language over the constancy test's tables, final_dumps ones too.
+@pytest.mark.slow
+@pytest.mark.parametrize("name", _printing())
+def test_the_answer_is_read_from_the_whole_output(
+    monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """Every final output reads whole, and one character more reads as no answer."""
+    rows = final_rows(monkeypatch, name, _constant_tables())
+    values = LANGUAGES[name].contract.answer_values
+    assert all(answer in values for *_, answer, _ in rows), rows[:4]
+    outputs = sorted({output for *_, output in rows})
+    loose = _misread(lambda output: esolangs.read_answer(name, output), outputs)
+    assert not loose, loose[:4]
+
+
+def test_a_pattern_that_admits_text_around_the_answer_is_refused() -> None:
+    """Positive control: a pattern with slack reads a padded output; a whole
+    one reads none, and neither does the bare reading."""
+    from esolangs.operations.boolean_io import _answer_token
+
+    def reader(pattern: re.Pattern[str] | None) -> Any:
+        def read(output: str) -> str:
+            token = _answer_token(output, pattern)
+            if token not in ("0", "1"):
+                raise esolangs.ProgramError(f"no answer in {output!r}")
+            return token
+
+        return read
+
+    dumps = ["Tape: 0 [1]", "Tape: 0 [0]"]
+    assert _misread(reader(re.compile(r"Tape: (?:0 )*\[([01])\].*")), dumps)
+    assert _misread(reader(re.compile(r"\s*Tape: (?:0 )*\[([01])\]")), dumps)
+    assert not _misread(reader(re.compile(r"Tape: (?:0 )*\[([01])\]")), dumps)
+    assert not _misread(reader(None), ["0", "1"])
+    with pytest.raises(esolangs.ProgramError):
+        reader(None)("junk0")
+    assert _answer_token("Tape: 0 [1]\n", re.compile(r"Tape: 0 \[([01])\]")) is None

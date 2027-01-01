@@ -2,6 +2,8 @@
 
 from itertools import product
 
+import pytest
+
 from esolangs.languages.stisp.interpreter import _Machine, run
 from esolangs.languages.stisp.tests.oracle_checks import check_raw_stisp
 from esolangs.runtime.io import ScriptedIO
@@ -83,3 +85,10 @@ def test_deep_rule_substitution() -> None:
     template = "(" * depth + "x" + ")" * depth
     source = f"x -> wrap[] = {template}; A -> wrap[]"
     assert _result(source) == template.replace("x", "A")
+
+
+@pytest.mark.parametrize("code", ["->", "x -> f[->] = (x ->);\nA -> f[->]"])
+def test_the_arrow_is_not_an_identifier(code: str) -> None:
+    """The page's identifiers are letters, digits, ``-`` and ``_`` only."""
+    with pytest.raises(Exception, match="expected an S-expression"):
+        _result(code)

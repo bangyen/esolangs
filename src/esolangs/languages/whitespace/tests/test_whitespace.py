@@ -71,6 +71,20 @@ def wrun(program: str, stdin: str = "") -> str:
     return run_program(run, program, stdin)
 
 
+@pytest.mark.parametrize(
+    ("program", "match"),
+    [
+        # push 1, push 2, [S][T][T] 1: the page assigns [S][T] only ␠ and ␊.
+        ("   \t\n   \t \n \t\t \t\n\t\n \t\n\n\n", "no command"),
+        # push with a line-feed sign: "a sign (␠ for positive or ␉ for negative)".
+        ("  \n \n \t\n\t\t\t\n \t\n\n\n", "needs a sign"),
+    ],
+)
+def test_unassigned_forms_are_rejected(program: str, match: str) -> None:
+    with pytest.raises(ProgramError, match=match):
+        run(program, IO())
+
+
 def test_malformed_programs_are_rejected() -> None:
     with pytest.raises(ProgramError, match="ends inside"):
         run("   ", IO())  # ends inside the push

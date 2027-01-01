@@ -31,6 +31,7 @@ LANGUAGE = LanguageDeclaration(
     "Decleq",
     RuntimeSpec(
         "decleq",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

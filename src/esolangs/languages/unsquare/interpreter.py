@@ -1,4 +1,4 @@
-"""Interpreter for Unsquare.
+r"""Interpreter for Unsquare.
 
 Syntax and execution:
     A stack with an accumulator: ``O``/``I`` push 0/1, ``A`` pops into the
@@ -35,8 +35,12 @@ Decisions:
       point (so -2**32 prints NUL), else the value in decimal.
     * ``i`` at EOF raises rather than pushing 0, so the page's cat ends on
       an EOF error.
-    * The accumulator starts at 0; other characters are no-ops; a bracket
-      without a partner halts even where no jump would be taken.
+    * The accumulator starts at 0; other characters are comments and take
+      no step; a bracket without a partner halts even where no jump would be
+      taken.
+    * Output is characters by code point, so the cat prints a digit 2-9 as
+      U+0002-U+0009 (``Hi 29!`` gives ``Hi \x02\t!``) and the truth machine
+      prints U+0000 or U+0001, not ``0`` or ``1``.
 """
 
 from __future__ import annotations
@@ -56,6 +60,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
+from esolangs.runtime.comments import next_commands
 from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.memory import format_integer
 
@@ -106,11 +111,13 @@ def _advance(
     code: str,
     byte: int | None = None,
     target: int | None = None,
+    skip: tuple[int, ...] | None = None,
 ) -> _Core:
     """Return the state after executing the command at the cursor.
 
     ``>`` records ``ind - 1`` so the shared increment leaves the jump stack
-    one before the bracket, and ``<`` lands back on it.
+    one before the bracket, and ``<`` lands back on it.  ``skip`` is the
+    source's comment-skipping table: a comment takes no step.
     """
     ind, acc, stack, jumps = state
     char = code[ind]
@@ -148,7 +155,8 @@ def _advance(
         opening, jumps = jumps[-1], jumps[:-1]
         if acc not in (0, 1):
             ind = opening
-    return (ind + 1, acc, stack, jumps)
+    ind += 1
+    return (ind if skip is None else skip[ind], acc, stack, jumps)
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -157,11 +165,16 @@ _WORKSPACE_MODEL = WorkspaceModel(
 )
 
 
-type _SourceImage = tuple[str, Mapping[int, int | None]]
+#: The page's commands; every other character is a comment.
+COMMANDS = "OIAS+-xPoi><"
+
+#: Source, loop partners, and the comment-skipping table (``None`` when the
+#: source has no comment).
+type _SourceImage = tuple[str, Mapping[int, int | None], tuple[int, ...] | None]
 
 
 def _prepare_source(code: str) -> _SourceImage:
-    return code, MappingProxyType(_partners(code))
+    return code, MappingProxyType(_partners(code)), next_commands(code, COMMANDS)
 
 
 class _Machine:
@@ -171,13 +184,14 @@ class _Machine:
         """Start with empty stacks, a zero accumulator, at the first token."""
         self.io = io
         self._writer = _BufferedOutput()
-        self.code, self._partners = (
+        self.code, self._partners, self._skip = (
             _prepare_source(code) if isinstance(code, str) else code
         )
         # ``halted`` is read twice per command -- once by ``run``'s loop and
         # once by ``step``'s guard -- so the length is taken once here.
         self.size = len(self.code)
-        self._core: _Core = (0, 0, None, ())
+        start = 0 if self._skip is None else self._skip[0]
+        self._core: _Core = (start, 0, None, ())
         self._input_reads = 0
 
     # The language's own names.  They are views on the current state rather
@@ -317,7 +331,7 @@ class _Machine:
         elif char == "i":
             byte = _read_value(self.io.input_char())
             self._input_reads += 1
-        self._core = _advance(self._core, self.code, byte, target)
+        self._core = _advance(self._core, self.code, byte, target, self._skip)
 
 
 def _read_value(code: int) -> int:

@@ -34,6 +34,8 @@ LANGUAGE = LanguageDeclaration(
     RuntimeSpec(
         "suffolk",
         completion_entrypoint="_execute",
+        foreign="comment",
+        commands="><!,.",
         machine_preparation="prepare_machine",
         capabilities=CAPABILITIES,
         category="tape_based",

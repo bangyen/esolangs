@@ -39,7 +39,10 @@ Decisions:
     * Whitespace around a line is ignored, so an indented ``name;`` is still
       a label.
     * Block structure is fixed at parse; a written-in ``foo;`` is inert.  The
-      innermost block is the shortest span.
+      innermost block is the shortest span.  An ``inject`` that rewrites a
+      delimiter's text leaves the block for ``send``, but ``skip`` re-reads
+      the line and no longer skips it: ``inject b=a/c`` before ``b; skip a;
+      a; b;`` (one command a line) loops.
     * ``inject`` uses :mod:`re` line by line ("Replaces the label-block ...
       according to the regex" names no text form), so an emptied line stays
       a line, and ``R`` is a ``re`` template.
@@ -59,6 +62,7 @@ from esolangs.languages.inject.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -111,11 +115,7 @@ class _Image(NamedTuple):
 
 def _parse(code: str | list[str]) -> _Image:
     """Retain the initial text and validated label spans."""
-    lines = (
-        tuple(code.replace("\r\n", "\n").split("\n"))
-        if isinstance(code, str)
-        else tuple(code)
-    )
+    lines = tuple(source_lines(code) or [""]) if isinstance(code, str) else tuple(code)
     return _Image(lines, MappingProxyType(_spans(lines)))
 
 

@@ -65,7 +65,9 @@ def test_say_prints_the_rest_of_the_line_and_a_plus_b_adds(
         assert api.prepare(path).run(limits=limits, isolated=True) == bounded
         result = run_cli("run", api.name, str(path))
         assert (result.returncode, result.stdout, result.stderr) == (0, expected, "")
-    assert output("say! a\r") == "a\r"
+    assert output("say! a\r") == "a"
+    assert output("say! a\rsay! b") == "ab"
+    assert output("say! a\x0c") == "a\x0c"
     assert output("in! a\nin! b\nadd! a b c\nout! c", "2\n40\n") == "42"
     for source, value, stdin, prefix in (
         ("say! ab", "ab", "", 0),

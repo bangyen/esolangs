@@ -34,10 +34,13 @@ Decisions:
     * The page leaves the output notation to the implementation; each
       symbol prints as its name, and a newline separates two, so a
       one-symbol answer prints bare.
-    * Lines end at LF; a CR is not stripped.
+    * Lines end at LF, CRLF or a lone CR (docs/limitations.md).
     * A program needs at least one stack, and a stack one rule line per
       symbol.
     * A tab in a symbol name is accepted without the page's warning.
+    * A symbol name has at least one character: the page's "an arbitrary set
+      of printable characters" names no empty symbol, so two backticks with
+      nothing between them are rejected.
 """
 
 from __future__ import annotations
@@ -52,6 +55,7 @@ from esolangs.runtime import persistent
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -75,7 +79,7 @@ class _Image:
     """Parsed stacks: symbol names, rules, initial contents and output stacks."""
 
     def __init__(self, source: str) -> None:
-        lines = source.split("\n")
+        lines = source_lines(source)
         defined: list[
             tuple[list[str], dict[str, tuple[list[tuple[int, str]], int | None]]]
         ] = []

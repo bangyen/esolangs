@@ -50,6 +50,9 @@ Decisions:
     * A second function of one name is refused rather than merged, a
       program needs ``main``, and ``io::print`` of bits that are not whole
       UTF-8 bytes halts; the page says none of these.
+    * The page's Simple Numbers example halts: it calls the three-pattern
+      ``bitSum`` and ``bitCarry`` with two arguments, which match no branch.
+      Passing the carry ``C`` as the third argument runs it.
 """
 
 from __future__ import annotations

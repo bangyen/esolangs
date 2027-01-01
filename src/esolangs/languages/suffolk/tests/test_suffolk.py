@@ -8,6 +8,7 @@ import pytest
 from esolangs.languages.suffolk.interpreter import _Machine, run
 from esolangs.runtime.io import IO, ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
+from tests.support.comments import COMMENT_IDS, COMMENTS, assert_comment_takes_no_step
 
 
 def run_and_capture(code: str) -> str:
@@ -113,3 +114,8 @@ class TestStepMachine:
         machine.step()
         machine.step()  # one whole pass
         assert machine.snapshot() == before
+
+
+@pytest.mark.parametrize("comment", COMMENTS, ids=COMMENT_IDS)
+def test_a_comment_takes_no_step(comment: str) -> None:
+    assert_comment_takes_no_step("Suffolk", "~,~.~", comment, "A")

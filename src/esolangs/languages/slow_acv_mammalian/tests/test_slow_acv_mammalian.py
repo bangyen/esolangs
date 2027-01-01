@@ -113,14 +113,35 @@ class TestMammalian:
         assert machine.lst[0] == ()
         assert machine.ptr == 0
 
-    def test_fast_run_covers_each_control_branch(self) -> None:
-        run(
-            "CONSUME SEED CONFLAGRATE EXCRETE CONSUME FISSION DIGEST SPRINT",
-            ScriptedIO(),
-        )
-        run("CONSUME SPRINT ACCEPT", ScriptedIO("\n"))
-        run("SEED LEAPFROG", ScriptedIO())
-        run("ACCEPT DIGEST LEAPFROG", ScriptedIO("A\n"))
+    @pytest.mark.parametrize(
+        ("code", "stdin", "state"),
+        [
+            (
+                "CONSUME SEED CONFLAGRATE EXCRETE CONSUME FISSION DIGEST SPRINT",
+                "",
+                (0, 0, ((), (3,), (4,), (5,), (5,), (7,))),
+            ),
+            ("CONSUME SPRINT ACCEPT", "\n", (0, 0, ((10,), *[(0,)] * 5))),
+            ("SEED LEAPFROG", "", (0, 0, ((1,), (2,), (3,), (4,), (5,), (6,)))),
+            ("ACCEPT DIGEST LEAPFROG", "A\n", (0, 65, ((0, 65), *[(0,)] * 5))),
+        ],
+    )
+    def test_fast_run_covers_each_control_branch(
+        self, code: str, stdin: str, state: tuple
+    ) -> None:
+        """The fast run takes each branch; the stepped machine pins where it ends.
+
+        None prints, so the stepped state (pointer, accumulator, the first
+        six arrays) is what is checked, and the fast run must read the same
+        input and print nothing.
+        """
+        io = ScriptedIO(stdin)
+        run(code, io)
+        machine = _Machine(code, ScriptedIO(stdin))
+        while not machine.halted:
+            machine.step()
+        assert (io.getvalue(), io.position()) == ("", machine.io.position())
+        assert (machine.ptr, machine.acc, machine.lst[:6]) == state
 
 
 class TestPartial:

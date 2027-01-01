@@ -44,6 +44,7 @@ LANGUAGE = LanguageDeclaration(
     "SendStuff",
     RuntimeSpec(
         "sendstuff",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

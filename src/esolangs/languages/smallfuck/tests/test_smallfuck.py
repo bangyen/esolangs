@@ -11,6 +11,7 @@ from esolangs.languages.smallfuck.tests.oracle_checks import _WORKSPACE, check, 
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
 from tests.interpreters.semantic_oracles import agrees
+from tests.support.comments import COMMENT_IDS, COMMENTS, assert_comment_takes_no_step
 from tests.support.prepared_support import check_image_reuse
 from tests.support.vm_support import assert_rejected_output_retry
 from tests.support.workspace_oracle import charged_bits, check_erasures
@@ -149,3 +150,8 @@ def test_transition_preserves_its_state_and_reports_output() -> None:
         (3, 2, (0, 0, 1), True),
         "Tape: 0 0 [1]",
     )
+
+
+@pytest.mark.parametrize("comment", COMMENTS, ids=COMMENT_IDS)
+def test_a_comment_takes_no_step(comment: str) -> None:
+    assert_comment_takes_no_step("Smallfuck", "~*~>~*~[~*]~", comment, "00")

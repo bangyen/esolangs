@@ -12,7 +12,6 @@ from tests.interpreters.contract import (
 )
 from tests.interpreters.runner import run_program
 from tests.support.generator_support import measure_run
-from tests.support.vm_support import assert_rejected_output_retry
 
 #: The wiki's example: program ``00111`` on data ``101``, read off the
 #: published table as the data-string before each command.  The system never
@@ -56,7 +55,7 @@ class TestTheOtherWikiExamples:
             deleted += bit if machine.read != read else ""
         assert machine.halted
         assert deleted == "10110"
-        assert run_program(run, "110100,10") == "0"
+        assert run_program(run, "110100,10") == ""
 
     def test_the_collatz_program_walks_3_5_8_4_2_1(self) -> None:
         """Data at each 24-command cycle start, from the published table."""
@@ -73,9 +72,20 @@ class TestTheOtherWikiExamples:
         assert starts[14] == "010001010001010001010001"
 
 
+def _deleted(code: str) -> str:
+    """Return the bits a halting run deletes, in order."""
+    machine = _Machine(code, ScriptedIO())
+    deleted = ""
+    while not machine.halted:
+        read, bit = machine.read, machine.live[0]
+        machine.step()
+        deleted += bit if machine.read != read else ""
+    return deleted
+
+
 class TestBitwiseCyclicTag:
     @pytest.mark.medium
-    def test_the_answer_is_the_last_deletion(self, monkeypatch) -> None:
+    def test_a_halt_prints_nothing(self, monkeypatch) -> None:
         from esolangs.languages.bitwise_cyclic_tag import interpreter
         from esolangs.languages.bitwise_cyclic_tag.tests.oracle_checks import (
             check_raw_bitwise_cyclic_tag,
@@ -88,23 +98,21 @@ class TestBitwiseCyclicTag:
             interpreter,
             "_parse",
             monkeypatch,
-            cases=(("", "0"),) * 3,
+            cases=(("", ""),) * 3,
         )
         check_raw_bitwise_cyclic_tag()
-        assert run_program(run, "0,1") == "1"
-        assert run_program(run, "0,0") == "0"
-        # Two deletions, and the second one is what is reported.
-        assert run_program(run, "00,10") == "0"
-        assert run_program(run, "00,01") == "1"
+        for code in ("0,1", "0,0", "00,10", "00,01"):
+            assert run_program(run, code) == ""
+        assert _deleted("00,10") == "10"
 
     def test_a_one_appends_its_operand_only_on_a_one(self) -> None:
         """``10`` after a ``1`` extends the data, so a third bit is deleted."""
-        assert run_program(run, "1000,11") == "0"  # the appended 0 is last out
-        assert run_program(run, "1000,01") == "1"  # no append, so 1 is last out
+        assert _deleted("1000,11") == "110"
+        assert _deleted("1000,01") == "01"
 
-    def test_an_empty_data_string_halts_with_no_answer(self) -> None:
-        """The wiki's first sentence, and nothing was ever deleted."""
-        assert run_program(run, "0011,") == ""
+    def test_an_empty_data_string_halts_at_once(self) -> None:
+        """The wiki's first sentence."""
+        assert _deleted("0011,") == ""
         assert run_program(run, "0011") == ""
 
     def test_bad_programs_are_refused(self) -> None:
@@ -113,30 +121,16 @@ class TestBitwiseCyclicTag:
         with pytest.raises(ValueError, match="not a Bitwise Cyclic Tag bit"):
             run_program(run, "0012,1")
 
-    def test_the_answer_prints_once_however_far_it_is_stepped(
-        self, monkeypatch
-    ) -> None:
-        """The post-halt step prints it, and only the first one does."""
+    def test_a_halted_machine_stays_put(self) -> None:
         io_obj = ScriptedIO()
         machine = _Machine("0,1", io_obj)
-        while not machine.halted:
-            machine.step()
-        assert io_obj.getvalue() == ""  # nothing until the step past the halt
         machine.step()
-        assert io_obj.getvalue() == "1"
+        assert machine.halted
+        before = machine.snapshot()
         for _ in range(3):
             machine.step()
-        assert io_obj.getvalue() == "1"
-        assert_rejected_output_retry(
-            "Bitwise Cyclic Tag",
-            "0,1",
-            "1",
-            "1",
-            prefix=1,
-            monkeypatch=monkeypatch,
-            unchanged_if_unwritten=True,
-            following_writes=(),
-        )
+        assert machine.snapshot() == before
+        assert io_obj.getvalue() == ""
 
     def test_a_deleted_prefix_is_not_part_of_the_state(self) -> None:
         """Two runs that differ only in what they have already deleted agree."""
@@ -154,11 +148,11 @@ class TestContract(SnapshotContract, CycleContract, StateViewContract):
     stepping_program = "00,11"
     halting_program = "0,1"
     looping_program = "110,1"
-    state_views = ("ip", "memory", "head", "read", "answer", "live")
+    state_views = ("ip", "memory", "head", "read", "live")
     viewing_program = "00,11"
 
 
-def test_workspace_drops_deleted_storage_but_keeps_the_answer():
+def test_workspace_drops_deleted_storage():
     machines = []
     for prefix in ("", "000"):
         machine = _Machine("0," + prefix + "101", ScriptedIO())
@@ -169,7 +163,11 @@ def test_workspace_drops_deleted_storage_but_keeps_the_answer():
     assert early.state != late.state
     assert early.workspace_snapshot() == late.workspace_snapshot()
     assert early.snapshot() == late.snapshot()
-    different = _Machine("0,001", ScriptedIO())
+    # The bit the step deleted is history too: 0 here, 1 above, one workspace.
+    history = _Machine("0,001", ScriptedIO())
+    history.step()
+    assert early.workspace_snapshot() == history.workspace_snapshot()
+    different = _Machine("0,110", ScriptedIO())
     different.step()
     assert early.workspace_snapshot() != different.workspace_snapshot()
 
@@ -186,7 +184,7 @@ def test_repeating_append_delete_discards_consumed_bits():
 def test_raw_resource_witnesses_use_the_owned_projection(monkeypatch):
     machine = _Machine("0,101", ScriptedIO())
     steps, written = measure_run(machine)
-    assert (steps, written.bits) == (3, 32)  # live queue: 24; answer: 8
+    assert (steps, written.bits) == (3, 24)  # the live queue
     monkeypatch.setattr(_Machine, "workspace_snapshot", lambda _self: ())
     with pytest.raises(TypeError, match="WorkspaceSnapshot"):
         measure_run(_Machine("0,101", ScriptedIO()))

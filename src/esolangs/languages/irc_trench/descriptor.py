@@ -21,6 +21,7 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.irc_trench.generator", "irc_trench_request"
         ),
         layout=SourceLayout(
+            layout_balance=True,
             no_wrap="the layers walk a grid; a break moves cells",
             grid=True,
         ),
@@ -35,6 +36,7 @@ LANGUAGE = LanguageDeclaration(
     RuntimeSpec(
         "irc_trench",
         category="grid_based",
+        foreign="cell",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

@@ -155,8 +155,9 @@ class TestOperandRange:
         # absolute jump to 3 whenever the input sits at pc 0, so this one is
         # reached from a countdown instead: after the read at pc 3 the
         # pointer must fall through to the marker at pc 6, not back to 3.
+        # The marker's jump goes back to the read, which then finds no input.
         code = "9 9 3 -1 10 0 -2 11 0 1 0 66 0 0 999"
-        assert _run(code, "Z") == "B"
+        assert _run(code, "Z", eof_halts=True) == "B"
 
     def test_truncated_final_instruction(self) -> None:
         # Memory ends mid-instruction: cell 6 is a lone `7` with no b and no

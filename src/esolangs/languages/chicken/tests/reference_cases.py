@@ -22,7 +22,7 @@ def corpus():
     for scalar in (0, 65, 937):
         yield _source((10 + scalar, 9)), "", 12, chr(scalar), None
     for condition, offset in product((0, 1), (0, 1)):
-        output = "undefined" if condition and offset else "chicken"
+        output = "0" if condition and offset else "chicken"
         yield _source((10 + condition, 10 + offset, 8, 1)), "", 12, output, None
     for counts, output in (
         ((11, 12, 8, 1, 0, 11, 10, 17, 3, 8), "chicken"),
@@ -32,7 +32,7 @@ def corpus():
         yield _source(counts), "", 12, output, None
     # The first102 source/input families and their caps stay above this point.
     for counts, stdin, output, error in (
-        ((), "", "undefined", None),
+        ((), "", "0", None),
         ((1,), "", "chicken", None),
         ((12, 1, 2), "", "2chicken", None),
         ((11, 1, 2, 11, 4), "", "NaN", None),
@@ -53,9 +53,13 @@ def corpus():
         ((10, 11, 3, 9), "", "&#-1;", None),
         ((11, 19, *((19, 4) * 7), 7), "", "", "limit"),
         ((12, 1, 2, 1, 2), "", "2chickenchicken", None),
-        ((11, 13, 8), "", "undefined", None),
+        ((11, 13, 8), "", "0", None),
     ):
         yield _source(counts), stdin, 64, output, error
+    # A lone CR or CRLF ends a line: push 1, push 2, then the closing blank line.
+    for end in ("\r", "\r\n"):
+        line = " ".join(["chicken"] * 11), " ".join(["chicken"] * 12)
+        yield end.join(line) + end, "", 64, "2", None
     for source in ("chicken hen\n", "chicken\tchicken", "CHICKEN"):
         yield source, "unread", 64, "", "syntax"
     # Named back-jump: push cond1, compute0-5, jump to the first push.

@@ -3,11 +3,10 @@ r"""Interpreter for Chicken.
 Torbjorn Soderstedt's 2013 one-word language.  A line holds ``chicken``
 words; its count is an opcode.  One JavaScript-valued array is code, data and
 stack at once: cell 0 is the array itself, cell 1 the whole input string,
-then one cell per source line, one never-written pad (``undefined``, which
-exits when run and is the first stack top), and the working stack above
-it.  The stack top is the array end, so a pop truncates the array and
-a push appends.  A step runs the cell at ``ip`` (which starts at 2); a run
-ends at an exit and prints the top of the stack.
+then one cell per source line, one ``0`` (exit) pad, the first stack top,
+and the working stack above it.  The stack top is the array end, so a pop
+truncates the array and a push appends.  A step runs the cell at ``ip``
+(which starts at 2); a run ends at an exit and prints the top of the stack.
 
 Syntax:
     0 exit.  1 push ``"chicken"``.  2, 3, 4 add, subtract, multiply: pop
@@ -39,21 +38,25 @@ Decisions:
       JavaScript's (``"0"`` is truthy).  Integers are exact, not doubles.
       A string reads as a number only if it is blank (0) or a decimal
       integer; anything else (``"1.5"``, ``"0x10"``) is NaN.
-    * The pad follows the original (torso.me chicken.js, 2013): its setup
-      leaves the stack pointer on a fresh index, so the first top is
-      ``undefined`` and ``chicken chicken`` prints NaN.  The page's
-      ``undefined`` example (push 7, load) and NaN example (push 8, load)
-      both read never-written cells.  The 99 Chickens example takes its
+    * The pad is a ``0``: the page's code segment "is automatically padded
+      with a single EXIT instruction".  The original (torso.me chicken.js,
+      2013) leaves that cell unwritten, so its first top is ``undefined``;
+      the page decides.  The page's ``undefined`` example (push 7, load)
+      and NaN example (push 8, load) both read cells past the stack, so
+      they print the same under either pad, taking the newline before a
+      ``</pre>`` as formatting: counted, it is a blank line that makes the
+      NaN example load the pad and print 1.  The 99 Chickens example takes its
       count from cell 1.
     * A pop truncates the array; the original only moves its pointer, so a
       jump back into popped cells can run a stale value there.
     * Jump offsets count from the cell after the jump: the 99 Chickens loop
       (``push 0, push 23, sub, jump`` back to the loop head) needs it.
-    * A source line ends at ``\n``, and the text after the last ``\n`` is a
-      line even when empty: the page's "trailing newlines are significant,
-      as an empty line will produce a 0 opcode", and the original's parser.
-      So ``11 6 0`` is ``11\n6\n`` (or ``11\n6\n\n``).
-    * Words split on spaces, with ``\r`` read as a space; empty words
+    * A source line ends at LF, CRLF or a lone CR (docs/limitations.md),
+      and the text after the last one is a line even when empty: the page's
+      "trailing newlines are significant, as an empty line will produce a 0
+      opcode", and the original's parser.  So ``11 6 0`` is ``11\n6\n``
+      (or ``11\n6\n\n``).
+    * Words split on spaces; empty words
       (doubled, leading or trailing spaces) are ignored, and a tab is an
       error.
     * A falsy cell (0, ``undefined``, a hole, ``""``, ``false``, NaN)
@@ -82,6 +85,7 @@ from esolangs.languages.chicken.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import normalize_line_endings
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -238,10 +242,10 @@ def _key(value: _Value) -> int | None:
 
 def _parse(code: str) -> list[int]:
     """Return one chicken count per line."""
-    lines = code.split("\n")
+    lines = normalize_line_endings(code).split("\n")
     counts = []
     for number, line in enumerate(lines, 1):
-        words = line.replace("\r", " ").split(" ")
+        words = line.split(" ")
         if any(word not in ("chicken", "") for word in words):
             raise syntax_error(
                 f"Chicken line {number} holds something other than 'chicken'",
@@ -271,7 +275,7 @@ class _Machine:
         counts = _prepare_source(code) if isinstance(code, str) else code
         self.io = io
         self._writer = _BufferedOutput()
-        self.cells: list[_Value] = [SELF, io.input_all(), *counts, None]
+        self.cells: list[_Value] = [SELF, io.input_all(), *counts, 0]
         self.pointer = 2
         self.done = False
 

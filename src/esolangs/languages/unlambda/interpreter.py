@@ -37,6 +37,8 @@ Decisions:
     * Text after the one expression is refused, not ignored.
     * A continuation restores control only; ``@``'s current character is not
       rolled back.
+    * Upper-case builtins (``K``, ``I``) are refused; the page writes them
+      lower-case only.
 """
 
 from __future__ import annotations
@@ -51,6 +53,7 @@ from esolangs.languages.unlambda.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import line_end
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._snapshot import SnapshotCodec
@@ -338,7 +341,7 @@ def _tokens(code: str) -> list[_Term | None]:
         if char.isspace():
             continue
         if char == "#":
-            found = code.find("\n", index)
+            found = line_end(code, index)
             index = len(code) if found < 0 else found + 1
             continue
         if char == "`":

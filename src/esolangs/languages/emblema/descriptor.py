@@ -1,7 +1,7 @@
 """Runtime and compiler capabilities for Emblema."""
 
 from esolangs.languages.emblema.lifecycle import CAPABILITIES
-from esolangs.registry._contracts import BooleanContract
+from esolangs.registry._contracts import DECIMAL, BooleanContract
 from esolangs.registry._language import (
     BackendDefinition,
     DeferredBackend,
@@ -48,6 +48,7 @@ LANGUAGE = LanguageDeclaration(
         "emblema",
         reads_stdin=False,
         category="register_based",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,
@@ -56,7 +57,10 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"(?m)^Counter [ab]: \[([01])\]$",
+        answer_pattern=(
+            rf"\ACounter a: (?:\[([01])\]\nCounter b: {DECIMAL}"
+            rf"|{DECIMAL}\nCounter b: \[([01])\])\nRegister r: {DECIMAL}\Z"
+        ),
         answer_values=("0", "1"),
         note="The page has no I/O; both counters print at the halt, the "
         "current one bracketed, then the repetition number r; the "

@@ -5,6 +5,7 @@ from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import (
     BackendDefinition,
     DeferredBackend,
+    Example,
     LanguageDeclaration,
 )
 from esolangs.runtime._definition import RuntimeSpec
@@ -45,14 +46,18 @@ LANGUAGE = LanguageDeclaration(
         "im_a_queue",
         reads_stdin=False,
         category="queue_based",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
-        note="im a queue has no I/O: each input is the bit one 1x enqueues, "
-        "and the answer is the last bit removed before the halt, which the "
-        "interpreter prints alone",
+        answer_mode="termination",
+        answer_values=("halts", "diverges"),
+        note="im a queue has no I/O: each input is the bit one 1x enqueues; "
+        "a halt means 0, a repeated state 1",
     ),
+    # A halt answers 0 and prints nothing.
+    example=Example(expected=""),
 )

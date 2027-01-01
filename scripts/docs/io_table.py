@@ -20,8 +20,10 @@ PACKAGES = ROOT / "src/esolangs/languages"
 _SAMPLE_BITS = [1, 0, 1]
 #: A dump whose pattern starts at a labelled line (``Tape:``) reads this
 #: package's whole-state print; any other reads the page's own halt output
-#: (Caballo's stack, FRACTRAN's n).
-_LABELLED = re.compile(r"(?:\(\?m\))?(?:\^|\\A)([A-Z][^:]*):")
+#: (Caballo's stack, FRACTRAN's n).  The pattern states the whole dump, so
+#: the labels shown are those at or above each of the answer's groups.
+_LABEL = re.compile(r"(?:\\A)?([A-Z][^:]*):")
+_GROUP = re.compile(r"(?<!\\)\((?!\?)")
 PAGE_OUTPUT = "page output at halt"
 _MODES = {"output": "printed", "termination": "halt/diverge"}
 #: A reason over this many words shows its ``[summaries]`` sentence instead.
@@ -89,19 +91,17 @@ def answer_mode(record: esolangs.LanguageInfo) -> str:
     """Return how the program answers; a halt output is a dump or the page's own."""
     if record.answer_mode != "dump":
         return _MODES[record.answer_mode]
-    label = _LABELLED.match(record.answer_pattern or "")
-    if label is None:
+    pattern = record.answer_pattern or ""
+    if _LABEL.match(pattern) is None:
         return PAGE_OUTPUT
-    # Emblema's `Counter [ab]:` is a regex class; show the labels it names.
-    text = label.group(1).replace(chr(92), "")
-    cls = re.search(r"\[(\w+)\]", text)
-    labels = (
-        [text[: cls.start()] + c + text[cls.end() :] for c in cls.group(1)]
-        if cls
-        else [text]
-    )
-    spans = " or ".join(_code(one + ":") for one in labels)
-    return f"dump ({spans} line)"
+    text, labels = "", []
+    for line in pattern.split(r"\n"):
+        label = _LABEL.match(line)
+        text = label.group(1).replace(chr(92), "") if label else text
+        # A group on a line whose label sits on an earlier line (a grid row).
+        if _GROUP.search(line) and _code(text + ":") not in labels:
+            labels.append(_code(text + ":"))
+    return f"dump ({' or '.join(labels)} line)"
 
 
 def _printed(name: str, record: esolangs.LanguageInfo) -> tuple[str, str]:

@@ -124,3 +124,6 @@ tests = [
 "0110100110010110" = { commands_by_row = { "0" = 90, "1" = 90, "2" = 90, "3" = 90, "4" = 90, "5" = 90, "6" = 90, "7" = 90, "8" = 90, "9" = 90, "10" = 90, "11" = 90, "12" = 90, "13" = 90, "14" = 90, "15" = 90 }, source_units = 328 }
 "1101001101101101" = { commands_by_row = { "0" = 95, "1" = 95, "2" = 95, "3" = 95, "4" = 95, "5" = 95, "6" = 95, "7" = 95, "8" = 95, "9" = 95, "10" = 95, "11" = 95, "12" = 95, "13" = 95, "14" = 95, "15" = 95 }, source_units = 347 }
 "11111110" = { commands_by_row = { "0" = 86, "1" = 86, "2" = 86, "3" = 86, "4" = 86, "5" = 86, "6" = 86, "7" = 86 }, source_units = 309 }
+
+[balance_growth]
+open = "T**1.46 from n=12 to 14: 1,835 to 5,037 lines at most 7 wide (measured on the balance test's two random tables (seed 4242 + n), no balance hook, 2027-01-01). No wall proved: an address is an unbounded natural, though only the cell it names is used, so whether a line can carry more than O(log L) bits is open"

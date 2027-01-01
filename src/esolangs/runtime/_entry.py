@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
 
 from esolangs.runtime._files import explicit_path
+from esolangs.runtime._lines import normalize_line_endings, source_lines
 from esolangs.runtime._source import (
     compressed_text_source,
     native_text_source,
@@ -27,7 +28,7 @@ if TYPE_CHECKING:
     from esolangs.raster import Raster
 
 #: How ``run`` wants the source: the whole string, the lines with newlines
-#: (``readlines()``), or without (``splitlines()``).  A grid language handed
+#: (``readlines()``), or without (:func:`source_lines`).  A grid language handed
 #: kept newlines reads a column too many, so these are not interchangeable.
 SourceShape = Literal["text", "keep", "strip"]
 # These loaders accept exact path spellings without needing a pathlib.Path.
@@ -62,16 +63,16 @@ def script_main(
     spelling = sys.argv[1]
     if loader is None:
         source: Any = text_source(explicit_path(spelling))
-        source = source.replace("\r\n", "\n").replace("\r", "\n")
+        source = normalize_line_endings(source)
     elif any(loader is read for read in _TEXT_LOADERS):
         reader = cast("Callable[[PathLike[str]], Any]", loader)
         source = reader(explicit_path(spelling))
     else:
         source = loader(Path(spelling))
     if shape == "keep":
-        source = source.splitlines(keepends=True)
+        source = source_lines(source, keepends=True)
     elif shape == "strip":
-        source = source.splitlines()
+        source = source_lines(source)
     code = run(source, _standard_io())
     if code is not None:
         sys.exit(code)

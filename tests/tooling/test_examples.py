@@ -252,7 +252,8 @@ def _check_example(name: str) -> None:
         vm._machine.interrupt()
         vm.step()
         got = vm.output
-    elif isinstance(program, str):
+    elif not isinstance(program, Raster):
+        # Text or compressed text (Unary's zeros): the VM runs either.
         # language-owners: ["Suffolk"]
         # Suffolk used to need a branch here: its reading programs stopped
         # on an escaping ``EOFError`` rather than halting, so the prover had
@@ -268,19 +269,6 @@ def _check_example(name: str) -> None:
         if halted:
             vm.step()
         got = vm.output
-    if not BOOLEAN_GENERATED[name].expected_compared:
-        # The constructed 123 template pops through location -2 while
-        # merging, and a ``2`` there prints whatever the cell holds --
-        # junk bytes that are deliberately not the answer, which is the
-        # proven halt asserted above.  The retired stored plans happened
-        # to have a silent halting row; the construction does not, so the
-        # bytes are not compared.
-        #
-        # Read from the entry rather than matched on the name, so the
-        # manifest generated from these entries can say the same thing:
-        # rendering ``expected`` for this one advertised "outputs nothing"
-        # for a program that prints two bytes.
-        return
     assert got == expected, (
         f"{name} prints {got!r} on the example row; if that is its whole "
         "correct output, declare it as example=Example(expected=...) in the "
@@ -318,8 +306,9 @@ class TestTheWritersWriteWhatTheBuildersBuild:
         module.write_set("boolean")
 
         lines = capsys.readouterr().out.splitlines()
-        assert lines
-        assert all(line.startswith("unchanged") for line in lines if ".txt" in line)
+        about = [line for line in lines if written.name in line]
+        assert about, lines
+        assert all(line.startswith("unchanged") for line in about)
 
     def test_a_png_with_the_same_pixels_is_left_alone(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

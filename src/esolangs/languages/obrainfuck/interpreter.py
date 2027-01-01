@@ -22,8 +22,8 @@ Decisions:
       capital is MediaWiki's.
     * A closer may precede its opener: the page calls ``][`` "a valid
       program that falls into an infinite loop".
-    * Cells, tape growth and ``,`` follow this repo's Brainfuck; the page
-      changes only pairing.
+    * Cells, tape growth, ``,`` and comments (no step) follow this repo's
+      Brainfuck; the page changes only pairing.
     * Brainfuck's compiled fast path is not reused: its ``[-]`` and
       transfer peepholes assume the substring's brackets pair together,
       false under ordinal pairing (``[[-]]`` pairs the first ``[`` with the
@@ -38,7 +38,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Any
 
-from esolangs.languages.brainfuck.interpreter import _Machine
+from esolangs.languages.brainfuck.interpreter import COMMANDS, _Machine
 from esolangs.languages.obrainfuck.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
@@ -47,6 +47,7 @@ from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.brackets import BracketProgram, unmatched
+from esolangs.runtime.comments import next_commands
 from esolangs.runtime.io import IO
 
 
@@ -69,7 +70,8 @@ def ordinal_brackets(code: str) -> dict[int, int]:
 
 def parse(code: str) -> BracketProgram:
     """Return ``code`` with its read-only ordinal loop map."""
-    return BracketProgram(code, MappingProxyType(ordinal_brackets(code)))
+    pairs = MappingProxyType(ordinal_brackets(code))
+    return BracketProgram(code, pairs, next_commands(code, COMMANDS))
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

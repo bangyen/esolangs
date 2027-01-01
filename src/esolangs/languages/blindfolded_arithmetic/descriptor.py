@@ -35,6 +35,7 @@ LANGUAGE = LanguageDeclaration(
     "Blindfolded Arithmetic",
     RuntimeSpec(
         "blindfolded_arithmetic",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

@@ -53,6 +53,7 @@ from esolangs.languages.pilas.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._linked_stack import Stack, from_values, values
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
@@ -103,7 +104,7 @@ def _braces(line: str) -> Mapping[int, int]:
 
 def _parse(code: str) -> _Image:
     """Retain both source lines and their matched braces."""
-    lines = code.replace("\r\n", "\n").split("\n")
+    lines = source_lines(code) or [""]
     if len(lines) > 2:
         raise syntax_error(
             f"{len(lines)} lines; Pilas programs have two",

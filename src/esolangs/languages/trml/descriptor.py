@@ -37,6 +37,7 @@ LANGUAGE = LanguageDeclaration(
         category="program_based",
         reads_stdin=False,
         empty_program="Trml needs semicolon-terminated statements followed by '$'",
+        foreign="literal",
         machine_preparation="prepare_machine",
         completion_entrypoint="complete",
         capabilities=MachineCapabilities(debug=DebugSpec(views=("text",))),

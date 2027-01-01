@@ -9,7 +9,9 @@ Syntax and execution:
     wiki's first sentence.  No parsed operation is invalid (no HaltError).
 
 Input/output:
-    Nothing is read; the bit the last ``0`` consumes prints at the end, if any.
+    Nothing is read and nothing is printed: a run halts or it repeats a state
+    (the program position and the data-string), so generated programs answer
+    by termination.
 
 Errors:
     ProgramError: a character outside ``01,`` (whitespace is ignored); a
@@ -20,9 +22,11 @@ Decisions:
       no file format, so the source carries both strings separated by a
       comma, program first, whitespace ignored (long programs may span
       lines); with no comma it is a program and no data.
-    * BCT has no I/O vocabulary, and the wiki puts a simulated machine's
-      "input and output" in "the sequence of deleted data-bits", so the
-      answer is the bit the last ``0`` consumes.
+    * BCT has no I/O vocabulary.  The wiki puts a simulated machine's
+      "input and output" in "the sequence of deleted data-bits", but the
+      last deleted bit is history, not state (the data-string is empty at
+      every halt), so a generated program answers 0 by halting and 1 by
+      repeating a state.
 """
 
 from __future__ import annotations
@@ -37,9 +41,9 @@ from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime._validate import require_text_source
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO
 from esolangs.runtime.source_hints import syntax_error
 
 #: Program position and lifetime deletion count. Only the former controls execution.
@@ -97,29 +101,23 @@ def _advance(state: _State, program: str, bit: str) -> tuple[_State, str | None]
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
-    "bitwise-cyclic-tag-v2",
-    ("instruction", "live_bits", "answer", "completion_emitted", "input_cursor"),
+    "bitwise-cyclic-tag-v3", ("instruction", "live_bits", "input_cursor")
 )
 
 
 class _Machine:
     """Per-run state: the program position, and a cursor into the data."""
 
-    #: The answer is written on the step *after* the halt, so a caller that
-    #: stops at ``halted`` has driven the program right and holds no output.
     completion = CAPABILITIES.completion
 
     def __init__(self, code: str | _Image, io: IO) -> None:
         """Allocate fresh queue state for literal or prepared source."""
         self.io = io
-        self._writer = _BufferedOutput()
         self.program, data, self.offsets = (
             _parse(code) if isinstance(code, str) else code
         )
         self.data = deque(data)
-        self._answer: str | None = None
         self.state: _State = (0, 0)
-        self.printed = False
 
     @property
     def head(self) -> int:
@@ -130,11 +128,6 @@ class _Machine:
     def read(self) -> int:
         """Number of bits deleted so far."""
         return self.state[1]
-
-    @property
-    def answer(self) -> str | None:
-        """The bit the last ``0`` consumed, if one has."""
-        return self._answer
 
     @property
     def live(self) -> str:
@@ -163,16 +156,9 @@ class _Machine:
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
-        accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
             instruction=self.state[0],
             live_bits=self.live,
-            answer=self.answer,
-            completion_emitted=(
-                WorkspaceVariant("pending_output", (self.printed, accepted))
-                if accepted
-                else self.printed
-            ),
             input_cursor=self.io.progress(),
         )
 
@@ -180,30 +166,18 @@ class _Machine:
         """Return the complete internal state, hashable for cycle detection.
 
         The *live* data-string, the unreachable deleted prefix dropped so two
-        instants differing only there are one.  ``printed`` stays out.
+        instants differing only there are one.
         """
-        head = self.head
-        boundary = (
-            self.program,
-            head,
-            self.live,
-            self.answer,
-            self.io.progress(),
-        )
-        accepted = self._writer.accepted
-        return (*boundary, accepted) if accepted else boundary
+        return (self.program, self.head, self.live, self.io.progress())
 
     def step(self) -> None:
-        """Execute one command, printing the answer once the data runs out."""
+        """Execute one command; a halted machine stays put."""
         if self.halted:
-            if not self.printed and (answer := self.answer) is not None:
-                self._writer.write(self.io, answer)
-            self.printed = True
             return
         read = self.state[1]
         self.state, append = _advance(self.state, self.program, self.data[0])
         if self.read != read:
-            self._answer = self.data.popleft()
+            self.data.popleft()
         elif append is not None:
             self.data.append(append)
 
@@ -216,13 +190,13 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 
 def _execute(code: str | _Image, io: IO) -> CompletionReport:
-    """Run a BCT program, printing the bit its last deletion consumed."""
+    """Run a BCT program until its data-string empties."""
     machine = _Machine(code, io)
     return drive(machine, policy=CAPABILITIES.completion)
 
 
 def run(code: str, io: IO) -> None:
-    """Run a BCT program, printing the bit its last deletion consumed."""
+    """Run a BCT program until its data-string empties; nothing is printed."""
     _execute(code, io)
 
 

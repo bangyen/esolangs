@@ -48,6 +48,13 @@ def _model(code, stdin):
         state = pc, ptr, buffered, remaining, *outgoing
         return state, ones, memory, halted, output, consumed, consumed
 
+    def command_at(at):
+        # A comment takes no step: the cursor passes it with the command before.
+        while at < len(code) and code[at] not in "1,;<>[]":
+            at += 1
+        return at
+
+    pc = command_at(pc)
     trace = [view()]
     for _ in range(_CAP):
         if pc == len(code):
@@ -70,7 +77,7 @@ def _model(code, stdin):
                 tape.append(0)
         elif (command == "[" and not tape[index]) or command == "]":
             next_pc = pairs[pc] + (command == "[")
-        pc = next_pc
+        pc = command_at(next_pc)
         trace.append(view())
     if pc == len(code):
         trace.extend([view()] * 3)

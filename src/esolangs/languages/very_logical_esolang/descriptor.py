@@ -30,6 +30,7 @@ LANGUAGE = LanguageDeclaration(
     "Very logical esolang",
     RuntimeSpec(
         "very_logical_esolang",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

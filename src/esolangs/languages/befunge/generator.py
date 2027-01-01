@@ -3,11 +3,12 @@
 The inputs add up to a cell's place, and ``g`` reads it.  Up to 80 answers are
 the row below the code, or follow the code on its own row (:func:`_inlined`);
 more are cut into rows of 80 and found by a division, or packed seven or six to
-a character (:func:`_packed_befunge`).  Every cell is ASCII, as the page's
-"rectangular grid of ASCII characters" has it (2026-12-31).  Past two inputs
-a cell holds four answers, at ``@`` to ``O``, and the last two inputs divide it
-by ``1+a`` and ``(1+b)**2`` (:func:`_nibbles`); where the table's bytes fit
-ASCII under one offset, a byte holds eight and the last three divide it by
+a character (:func:`_packed_befunge`).  Every cell is printable ASCII, as the
+page's "rectangular grid of ASCII characters" has it (2026-12-31) and no source
+holds a control code (2027-01-01).  Past two inputs a cell holds four answers,
+at ``@`` to ``O``, and the last two inputs divide it by ``1+a`` and
+``(1+b)**2`` (:func:`_nibbles`); where the table's bytes fit printable ASCII
+under one offset, a byte holds eight and the last three divide it by
 ``1+a``, ``(1+b)**2`` and ``(1+c)**4`` (:func:`_byte8`).  Where few weighted
 sums of the inputs decide the table, the answers are one a sum (majority at
 n=12: 54 cells, 2026-12-26), and a table that few states answer walks their
@@ -30,6 +31,7 @@ Decisions:
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Sequence
 from math import isqrt
 
@@ -62,8 +64,14 @@ _BOUND_PACKED = 41
 
 #: The bits a packed cell may hold answers in: seven under an offset, else six.
 _WORDS = (7, 6)
-#: Six answers a cell add bit 6, so the cell is at 64 to 127, no line break.
+#: Six answers a cell add bit 6, so the cell is at 64 to 126; all six, which
+#: would be DEL, are ``?`` (63), the same mod 64, which is all the decode reads.
 _HIGH = 64
+
+
+def _six(word: int) -> str:
+    """The printable cell of six answers ``word``."""
+    return chr(_HIGH | word if word < 63 else word)
 
 
 def _min_columns(count: int, bound: int) -> int:
@@ -213,11 +221,10 @@ def _byte_words(
     return columns, index - columns, words
 
 
-#: The bytes :meth:`str.splitlines` cuts a row at, which no cell may hold.
-_BREAKS = frozenset(map(ord, "\n\v\f\r\x1c\x1d\x1e\x85"))
 #: The page's playfield is "a rectangular grid of ASCII characters": a cell
-#: is one of 0..127 that breaks no line.
-_CELLS = frozenset(range(128)) - _BREAKS
+#: is printable ASCII, space to ``~``, as no generated source holds a control
+#: code (docs/limitations.md, 2027-01-01).
+_CELLS = frozenset(range(32, 127))
 #: The divisions by the last three kept inputs, then the answer printed.
 _SELECT = ("&1+/", "&1+:*/", "&1+:*:*/")
 
@@ -291,8 +298,8 @@ def _byte8(weights: Sequence[int], table: str) -> list[str]:
     """Return lookups of eight answers a byte under one offset ``k``.
 
     A cell holds its byte less ``k``, mod 256; ``k`` is the cheapest push in
-    0..255 that leaves every cell ASCII and no line break.  Bytes that no
-    half of the circle holds have none (random n=6: most tables).
+    0..255 that leaves every cell printable ASCII.  Bytes that no 95 in a
+    row of the circle hold have none (random n=6: most tables).
     """
     if (found := _byte_words(weights, table)) is None:
         return []
@@ -445,15 +452,33 @@ def _fold_header(build: Callable[[str], str], columns: int) -> list[str]:
     """
     step = columns - 2
     count = 1
-    while (rows := -(-len(header := build(_literal(count))) // step)) != count:
-        count = rows
+    while len(chunks := _chunks(build(_literal(count)), step)) != count:
+        count = len(chunks)
     folded = []
-    for row, base in enumerate(range(0, len(header), step)):
-        payload = header[base : base + step].ljust(step)
+    for row, chunk in enumerate(chunks):
+        payload = chunk.ljust(step)
         folded.append(
             ">" + payload + "v" if row % 2 == 0 else "v" + payload[::-1] + "<"
         )
     return folded
+
+
+#: A pushed character (``"B"``) and any other one cell.
+_TOKEN = re.compile('"."|.', re.DOTALL)
+
+
+def _chunks(header: str, step: int) -> list[str]:
+    """Cut ``header`` into rows of at most ``step`` cells, no ``"c"`` across two.
+
+    Split, the turn between would be pushed in string mode, not run: sparse
+    n=8 at width 8 answered 0 on row 2 (2027-01-01).
+    """
+    chunks = [""]
+    for token in _TOKEN.findall(header):
+        if len(chunks[-1]) + len(token) > step:
+            chunks.append("")
+        chunks[-1] += token
+    return chunks
 
 
 def _packed_befunge(truth_table: str, reads: str, width: int | None) -> str:
@@ -512,8 +537,8 @@ def _packings(table: str) -> list[tuple[int, str, str]]:
     """Return each packing of ``table``: answers a cell, the offset's add, cells.
 
     Seven answers a cell hold their word less ``k``, mod 128, for the cheapest
-    push ``k`` that leaves no line break, where one does (random n=9: most
-    tables; n=11: none).  Six a cell always serve: bit 6 lifts them to 64..127.
+    push ``k`` that leaves every cell printable, where one does.  Six a cell
+    always serve (:func:`_six`).
     """
     words = {
         size: [
@@ -526,7 +551,7 @@ def _packings(table: str) -> list[tuple[int, str, str]]:
         ]
         for size in _WORDS
     }
-    out = [(6, "", "".join(chr(_HIGH | word) for word in words[6]))]
+    out = [(6, "", "".join(map(_six, words[6])))]
     best: tuple[str, list[int]] | None = None
     # A fixed list of 128 offsets, so the pick always finishes; 128 is even
     # over every power to 64, so the low seven bits come back.

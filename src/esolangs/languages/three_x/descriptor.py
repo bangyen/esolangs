@@ -30,6 +30,8 @@ LANGUAGE = LanguageDeclaration(
     "3x",
     RuntimeSpec(
         "three_x",
+        foreign="comment",
+        commands="3x?!v^#()[]",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

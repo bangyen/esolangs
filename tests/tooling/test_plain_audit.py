@@ -3,13 +3,15 @@
 import importlib
 import itertools
 import random
-import tomllib
 from pathlib import Path
 
 import pytest
 
+import esolangs
+from esolangs.limits import ExecutionLimits
 from esolangs.registry import LANGUAGES
 from scripts import plain_audit
+from tests.support.generator_support import shared_test_band
 
 GENERATORS = [
     name for name, declaration in LANGUAGES.items() if declaration.backend is not None
@@ -37,21 +39,12 @@ def test_plain_generators_answer_every_row(name) -> None:
 PACKAGES = Path(__file__).resolve().parents[2] / "src/esolangs/languages"
 
 
-def _band(name: str, test: str) -> str | None:
-    """A language's own band for one shared test: ``[test_bands]`` in its toml."""
-    path = PACKAGES / LANGUAGES[name].id / "language.toml"
-    if not path.exists():
-        return None
-    bands = tomllib.loads(path.read_text(encoding="utf-8")).get("test_bands", {})
-    return bands.get(test)
-
-
 @pytest.mark.medium
 @pytest.mark.parametrize(
     "name",
     [
         pytest.param(name, marks=pytest.mark.slow)
-        if _band(name, "every_optimization_is_listed") == "slow"
+        if shared_test_band(name, "every_optimization_is_listed") == "slow"
         else name
         for name in GENERATORS
     ],
@@ -138,6 +131,69 @@ def test_a_route_that_hurts_the_guard_set_more_than_it_helps_goes() -> None:
     off = {("random", 6): 94, ("ignored 0", 8): 112, ("prime", 8): 109}
     by_route[plain_audit.GUARDED + "rows"] = off
     assert plain_audit.failing(by_route) == []
+
+
+#: The generators whose rows are decided other than by a halt: by not halting
+#: (a repeat, stepped or counted by ``decided_steps``), or by a periodic run.
+NOT_HALTING = [
+    name
+    for name in GENERATORS
+    if LANGUAGES[name].contract.answer_mode == "termination"
+    or not esolangs.describe(name).steppable_to_answer
+]
+#: Those of them that a cap refuses the benchmark tables.
+CAPPED = [
+    name
+    for name in NOT_HALTING
+    if not plain_audit.admitted(name, [plain_audit.benchmark(8)["parity"]])
+]
+UNDECIDED_BY_HALTING = [name for name in NOT_HALTING if name not in CAPPED]
+
+
+@pytest.mark.parametrize("name", UNDECIDED_BY_HALTING)
+def test_a_row_answered_by_not_halting_is_counted(name) -> None:
+    """Steps run to the decided answer: ``evaluate``'s decider, or ``run``'s count.
+
+    palindrome at n=8 samples two rows answering 1, so the timer dropped it.
+    """
+    table = plain_audit.benchmark(8)["palindrome"]
+    program = esolangs.generate(name, table)
+    rows = (0, 255, *random.Random(1).sample(range(256), 2))
+    assert "1" in {table[row] for row in rows}
+    expected = 0
+    for row in rows:
+        bits = [int(bit) for bit in f"{row:08b}"]
+        if LANGUAGES[name].contract.answer_mode == "termination":
+            expected += program.evaluate(bits).termination.commands
+        else:
+            run = program.bind(bits)
+            limits = ExecutionLimits(max_steps=10**7)
+            observed = esolangs.run(
+                name, run.program.source, stdin=run.stdin, limits=limits
+            ).observation
+            expected += observed.steps
+    assert plain_audit.steps(name, program, table) == expected
+
+
+@pytest.mark.parametrize("name", CAPPED)
+def test_a_table_left_out_of_the_steps_is_named(name) -> None:
+    """A cap refuses every benchmark table: each is named, none silently skipped."""
+    missed: dict[tuple[str, int], str] = {}
+    assert plain_audit.measure(name, {}, timed=True, missed=missed) == {}
+    assert len(missed) == 36
+    assert set(missed.values()) == {"cap"}
+
+
+def test_the_audit_prints_each_table_its_steps_left_out(monkeypatch, capsys) -> None:
+    sizes, name = {("parity", 8): 10}, GENERATORS[0]
+
+    def priced(_names, _jobs, missing):
+        missing[name] = {plain_audit.STEPS: {("random", 12): "timer"}}
+        return {name: {"": sizes, plain_audit.STEPS: sizes}}
+
+    monkeypatch.setattr(plain_audit, "price", priced)
+    plain_audit.main([name])
+    assert "1 tables unmeasured: random@12 (timer)" in capsys.readouterr().out
 
 
 def test_every_grid_language_is_measured_by_area() -> None:

@@ -1,29 +1,39 @@
 """Bitwise Cyclic Tag Boolean program generator: compiled tag productions.
 
-Every program is a cyclic tag system, one ``1c`` a production bit and a ``0`` a
-production, and the shortest ships.  The base counts the row in zeros: an
-input's production appends its weight, and the marker behind the inputs appends
-itself, then meets the row's production, empty for a 1 and ``0`` for a 0; the
-last bit deleted is the answer.  Weights that take fewer sums than rows race the
-row's, and so do two layouts of them on few sums: the sums wrap onto the
-inputs' own productions behind zeros padding the marker, and parity puts a 0
-behind each input.  Blocks read modulo their length ship most random tables
-from six inputs: a high 1 appends its weight, so the marker's copy meets block
-Y and appends it after a low delay Z; a fire every B phases meets one payload
-bit, the one at (c - Y - Z) mod B, so no block pads to align.  A payload ends
-one 0 after its last 1, and an all-zero block is empty where the marker's
-zeros pass it.
+Termination answers: 0 = the data-string empties, 1 = the run repeats a
+state.  Every program is a cyclic tag system, one ``1c`` a production bit and a
+``0`` a production, and the shortest ships.  The base counts the row in zeros:
+an input's production appends its weight, and the marker behind the inputs
+appends itself, then meets the row's production alone: empty for a 0, so the
+data empties; for a 1 a hop ``0^g 1``, g the productions before the next hop,
+the last wrapping to the first, so the lone 1 laps the hops for ever.  Weights
+that take fewer sums than rows race the row's, and so does a layout of them on
+few sums: the sums wrap onto the inputs' own productions behind zeros padding
+the marker (a 1 sum never on an input's, whose own 1s would fire a hop).
+Blocks read modulo their length ship most random tables from six inputs: a
+high 1 appends its weight, so the marker's copy meets block Y and appends it
+after a low delay Z; a fire every B phases meets one payload bit, the one at
+(c - Y - Z) mod B, so no block pads to align.  A payload ends one 0 after its
+last 1, and an all-zero block is empty where the marker's zeros pass it.  Fire
+p appends ``0^(last - p) 1``, last the latest phase reading a 1, so the fired
+1 lands alone past it on a run of ``1`` productions that one hop closes through
+the first fire's own zeros.  Cyclic tag's own program races too, compiled
+command for command with its queue: its sums may weigh an input negatively,
+the productions being a cycle, which wins where a comparison's or mirror's
+weights cancel.
 
-Constants delete the embedded inputs and a literal answer with a cyclic ``0``.
-Emission is ``program,data``.
+Constants: 0 deletes the embedded inputs and a ``0`` with a cyclic ``0``; 1 is
+the one production ``1``, which keeps the data's 1s.  Emission is
+``program,data``.
 
 Size:
-    at most 2T + 8D + 4B + 2n + 8 chars in D blocks of B rows, D near
-    sqrt(T/2) ([ablations.compiled_blocks]); n=10 random 1847: 2,359
-    chars, n=12 random 1847: 8,787 chars.
-    A sum by the row index takes 3T + 2Z + 2n + 3 chars, Z the table's zeros;
-    symmetric tables count set bits: n=8 parity: 53 chars,
-    n=8 and: 39 chars.
+    2T + 8D + 15B + 2n + 8 chars at most on 252 sampled tables at n=5..12,
+    in D blocks of B rows, D near sqrt(T/2) ([ablations.compiled_blocks]);
+    n=10 random 1847: 2,824 chars, n=12 random 1847: 9,696 chars.
+    A sum by the row index takes 5T + 4n + 5 chars, its hops one lap;
+    Cyclic tag's signed sums compiled halve n=12 greater and palindrome;
+    symmetric tables count set bits: n=8 parity: 79 chars,
+    n=8 and: 59 chars.
 """
 
 from __future__ import annotations
@@ -41,6 +51,7 @@ from esolangs.generation.template import (
     layout_fragments,
 )
 from esolangs.languages.bitwise_cyclic_tag.descriptor import PAIR
+from esolangs.languages.cyclic_tag.generator import _layout as _tag_layout
 
 _INPUT = InputSlot(1, PAIR)
 
@@ -53,18 +64,22 @@ def bitwise_cyclic_tag(truth_table: str) -> str:
 def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
-        return layout_fragments(("0,", *(_INPUT,) * n, bit))
+        # One production ``1``: the 0s die, the 1s persist and the data repeats.
+        program = "110," if bit == "1" else "0,"
+        return layout_fragments((program, *(_INPUT,) * n, bit))
     used = essential_inputs(truth_table, n)
     table = read_at(truth_table, used, n)
     drawn = [_summed(n, used, [1 << i for i in range(len(used))][::-1], table)]
     if (shared := signed_sum(table, len(used), negative=False)) is not None:
         drawn.append(_summed(n, used, shared.weights, shared.outputs))
+        wrapped = None
         if len(shared.outputs) <= 256:
             wrapped = _wrapped(n, used, shared.weights, shared.outputs)
-            alternating = _alternating(n, used, shared.weights, shared.outputs)
-            drawn.extend(lay for lay in (wrapped, alternating) if lay is not None)
+        if wrapped is not None:
+            drawn.append(wrapped)
     if (blocks := _blocks(n, used, table)) is not None:
         drawn.append(blocks)
+    drawn.append(_tag_compiled(truth_table))
     return min(drawn, key=lambda layout: len(layout.source))
 
 
@@ -74,9 +89,23 @@ def _summed(
     """Append each input's weight in zeros, then meet the sum's production."""
     # An ignored input's rule is empty: its symbol is deleted unread.
     zeros = dict(zip(used, weights, strict=True))
-    rules = ["0" * zeros.get(i, 0) for i in range(n)] + ["1"]
-    rules.extend("" if answer == "1" else "0" for answer in table)
-    return _compiled(rules, [*[_INPUT] * n, "1"])
+    rules: list[str | None] = [*("0" * zeros.get(i, 0) for i in range(n)), "1"]
+    rules.extend(None if answer == "1" else "" for answer in table)
+    return _compiled(_hops(rules), [*[_INPUT] * n, "1"])
+
+
+def _hops(rules: Sequence[str | None]) -> list[str]:
+    """Fill each ``None`` with a hop ``0^g 1`` to the next, cyclically.
+
+    Only a lone 1 may read a hop: it lands alone on the next, and the state
+    repeats after one lap.
+    """
+    size = len(rules)
+    hops = [i for i, rule in enumerate(rules) if rule is None]
+    out = [rule or "" for rule in rules]
+    for k, j in enumerate(hops):
+        out[j] = "0" * ((hops[(k + 1) % len(hops)] - j - 1) % size) + "1"
+    return out
 
 
 def _wrapped(
@@ -87,7 +116,9 @@ def _wrapped(
     E row productions follow the marker, P = n + 1 + E phases, and K zeros
     pad the data behind the marker, so sum S meets phase (n + 1 + K + S) mod P:
     a used input's zeros answer 0, an ignored input's empty rule 1, and the
-    marker's ``1`` is met at the phase after it.  E and K run over a fixed list.
+    marker's ``1`` is met at the phase after it.  A 1 sum needs a row
+    production: an input's own 1s would fire a hop on its.  E and K run over a
+    fixed list.
     """
     zeros = dict(zip(used, weights, strict=True))
     best = None
@@ -97,7 +128,7 @@ def _wrapped(
             if (rules := _wrap_rules(n, zeros, outputs, rows, pads)) is None:
                 continue
             queue: list[str | InputSlot] = [*[_INPUT] * n, "1", *["0"] * pads]
-            layout = _compiled(rules, queue)
+            layout = _compiled(_hops(rules), queue)
             if best is None or len(layout.source) < len(best.source):
                 best = layout
     return best
@@ -105,34 +136,31 @@ def _wrapped(
 
 def _wrap_rules(
     n: int, zeros: dict[int, int], outputs: str, rows: int, pads: int
-) -> list[str] | None:
-    """Return the productions where every sum meets its answer, else ``None``."""
+) -> list[str | None] | None:
+    """Return the productions, ``None`` for a hop, or ``None`` if a sum misses.
+
+    Every sum must meet its answer.
+    """
     period = n + 1 + rows
-    tail: list[str | None] = [None] * rows
+    tail: list[str | None] = [""] * rows
+    fixed = [False] * rows
     for total, answer in enumerate(outputs):
         phase = (n + 1 + pads + total) % period
         if phase == n:
             phase = (phase + 1) % period
         if phase < n:
-            if (zeros.get(phase, 0) > 0) != (answer == "0"):
+            # An input's production deletes the lone copy or appends zeros.
+            if answer == "1":
                 return None
             continue
-        rule = "" if answer == "1" else "0"
-        if tail[phase - n - 1] not in (None, rule):
+        rule = None if answer == "1" else ""
+        if fixed[phase - n - 1] and tail[phase - n - 1] != rule:
             return None
-        tail[phase - n - 1] = rule
-    return ["0" * zeros.get(i, 0) for i in range(n)] + ["1"] + [r or "" for r in tail]
-
-
-def _alternating(
-    n: int, used: Sequence[int], weights: Sequence[int], outputs: str
-) -> TemplateLayout | None:
-    """Parity: a 0 pad behind each input, so the copy meets a pad on odd sums."""
-    alternate = "".join("01"[total & 1] for total in range(len(used) + 1))
-    if len(used) != n or any(w != 1 for w in weights) or outputs != alternate:
+        tail[phase - n - 1], fixed[phase - n - 1] = rule, True
+    if None not in tail:
         return None
-    queue: list[str | InputSlot] = [_INPUT, "0"] * n
-    return _compiled(["0", ""] * n + ["1"], [*queue, "1"])
+    rules: list[str | None] = ["0" * zeros.get(i, 0) for i in range(n)]
+    return [*rules, "1", *tail]
 
 
 def _blocks(n: int, used: list[int], table: str) -> TemplateLayout | None:
@@ -227,6 +255,13 @@ def _geometry(
     return total, last
 
 
+def _fire_phases(n: int, d: int, w: int, lag: int, fire: int, last: int) -> range:
+    """Return the fires: phases n + 1 + D .. last congruent to f modulo B."""
+    f = n + d - lag + fire
+    low = n + 1 + d
+    return range(low + (f - low) % w, last + 1, w)
+
+
 def _cost(
     n: int,
     w: int,
@@ -240,14 +275,21 @@ def _cost(
         return None
     total, last = shape
     d = len(spans)
-    f = n + d - lag + fire
-    low = n + 1 + d
-    run = max(0, last + 1 - low)
-    # The fires: run phases P = f mod B.
-    first = low + (f - low) % w
-    fires = (last - first) // w + 1 if first <= last else 0
+    run = max(0, last + 1 - (n + 1 + d))
+    fires = _fire_phases(n, d, w, lag, fire, last)
     inputs = 2 * (d - 1 + w - 1) + n + 2 * (d - lag) + 1
-    return inputs + 2 * total + d + run + 2 * fires + n + 2
+    cost = inputs + 2 * total + d + run + 2 * len(fires) + n + 2
+    if not fires:
+        return cost
+    # Fire p's 0^(last - p); a lane of r "1"s, r the most payload bits behind
+    # a fired 1; the hop's zeros to the first fire.
+    zeros = (
+        len(fires) * last
+        - len(fires) * fires[0]
+        - w * len(fires) * (len(fires) - 1) // 2
+    )
+    r = max(final + 1 - first for first, final in filter(None, spans))
+    return cost + 2 * zeros + 3 * r + 2 * (fires[0] + 1) + 1
 
 
 def _modular(
@@ -256,7 +298,9 @@ def _modular(
     """Return the productions and queue of the blocks read modulo B.
 
     The marker's rule appends its copy and D - 1 - lag zeros, so payloads pass
-    the blocks.
+    the blocks.  A fired 1 with k payload bits behind it lands alone at
+    last + 1 + k, past every phase reading a payload 1; the lane's hop reaches
+    the first fire, whose zeros carry the 1 back to last + 1.
     """
     m = len(used)
     d, w = 1 << a, 1 << m - a
@@ -281,8 +325,13 @@ def _modular(
             rules.append("1" + "0" * (d - 1 - lag))
             queue.append("1")
     rules.extend(payloads)
-    f = n + d - lag + fire
-    rules.extend("1" if (p - f) % w == 0 else "" for p in range(n + 1 + d, last + 1))
+    fires = _fire_phases(n, d, w, lag, fire, last)
+    rules.extend(
+        "0" * (last - p) + "1" if p in fires else "" for p in range(n + 1 + d, last + 1)
+    )
+    if fires:
+        r = max(len(x) - 1 - x.index("1") for x in payloads if "1" in x)
+        rules += ["1"] * r + ["0" * fires[0] + "1"]
     return rules, queue
 
 
@@ -292,6 +341,18 @@ def _compiled(
     """Compile a cyclic tag system: ``1c`` a production bit, then ``0``."""
     rules = "".join("".join("1" + bit for bit in rule) + "0" for rule in productions)
     return layout_fragments((rules + ",", *queue))
+
+
+def _tag_compiled(truth_table: str) -> TemplateLayout:
+    """Compile the tag system's own termination program command for command.
+
+    Its productions and queue carry over; a state at a production boundary
+    is the tag system's state, so a halt and a repeat answer alike.
+    """
+    head, *rest = _tag_layout(truth_table).fragments()
+    assert isinstance(head, str)
+    rules, queue = head.split(",", 1)
+    return _compiled(rules.split(";"), [queue, *rest])
 
 
 def bitwise_cyclic_tag_request(request: GenerationRequest) -> TemplateLayout:

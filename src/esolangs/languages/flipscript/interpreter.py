@@ -44,6 +44,12 @@ Decisions:
     * Each ``input`` reads one line, since the password example reads a
       string and a number in turn; a ``num`` line may carry surrounding
       whitespace.  EOF raises, as the page gives no value for it.
+    * A ``num`` input is a decimal with an optional sign, integer part or
+      fraction (``+1``, ``1.``, ``.5``); the page names no format.
+    * ``N(e) = input`` reads the input before evaluating ``e``, so EOF is
+      reported first.
+    * ``output`` takes at least one item and no spaces: the page writes only
+      ``output(data,data,...)``, and its examples never space a list.
     * ``decay(k)`` runs its statement the first ``k`` times it is met --
       "the maximum number of times a statement can be executed" -- and a
       line whose ``up``/``down`` guard fails is not met, as the guard comes
@@ -51,7 +57,8 @@ Decisions:
     * A guarded line is parsed only when its guard passes ("lines with
       modifiers may additionally not be error checked"), so a failing guard
       hides a modified ``start`` or a misordered modifier; only the 4000
-      character limit is checked first.
+      character limit is checked first.  A decayed-out line is still checked
+      for those two, as its modifiers are read to find that it decayed.
     * A number literal is digits with an optional ``.digits``; ``0-5``
       writes a negative, as the page's brainfuck interpreter does.
     * Division or remainder by zero, and any result that is not finite,
@@ -82,6 +89,7 @@ from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._input_retry import RejectedInput
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -481,7 +489,7 @@ def _advance(
 
 def _start(code: str) -> tuple[tuple[str, ...], _State]:
     """Split the source and find the topmost start line."""
-    lines = tuple(code.replace("\r\n", "\n").split("\n"))
+    lines = tuple(source_lines(code) or [""])
     for ind, raw in enumerate(lines):
         m = _START.fullmatch(raw.strip())
         if m:

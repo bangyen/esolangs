@@ -5,19 +5,21 @@ Syntax and execution:
     initial bit queue.  Whitespace is ignored and productions may be empty.  Each
     step deletes the queue's first bit and, if it was 1, appends the current
     production; either way the next production comes up.  The queue running dry
-    halts the machine, which then prints the last deleted bit.
+    halts the machine.
 
 Input/output:
-    No stdin is read.  The output is the last deleted bit.
+    No stdin is read and nothing is printed: a run halts or it repeats a state
+    (the pointer and the queue), so generated programs answer by termination.
 
 Errors:
     ProgramError: Not exactly one comma, a character outside ``01;,``, or a
         semicolon in the queue.
 
 Decisions:
-    * The page defines only the machine: the source notation, the output
-      (the last deleted bit) and the silent halt of an initially empty
-      queue are this package's.
+    * The page defines only the machine: the source notation and the silent
+      halt are this package's.  The page has no output, and the last deleted
+      bit is history, not state (the queue is empty at every halt), so a
+      generated program answers 0 by halting and 1 by repeating a state.
 """
 
 from __future__ import annotations
@@ -32,9 +34,9 @@ from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
-from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
+from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
 from esolangs.runtime._validate import require_text_source
-from esolangs.runtime.io import IO, _BufferedOutput
+from esolangs.runtime.io import IO
 from esolangs.runtime.source_hints import syntax_error
 
 type _Image = tuple[tuple[str, ...], str, tuple[int, ...]]
@@ -70,25 +72,22 @@ def _advance(read: int, program: tuple[str, ...], bit: str) -> tuple[int, str]:
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
-    "cyclic-tag-v1", ("head", "live_bits", "answer_latch", "input_cursor")
+    "cyclic-tag-v2", ("head", "live_bits", "input_cursor")
 )
 
 
 class _Machine:
-    """The live bit queue, deletion count, and last deleted bit."""
+    """The live bit queue and the deletion count."""
 
     completion = CAPABILITIES.completion
 
     def __init__(self, code: str | _Image, io: IO) -> None:
         self.io = io
-        self._writer = _BufferedOutput()
         self.program, queue, self._starts = (
             _parse(code) if isinstance(code, str) else code
         )
         self.data = deque(queue)
-        self._answer: str | None = None
         self.read = 0
-        self.printed = False
 
     @property
     def halted(self) -> bool:
@@ -98,11 +97,6 @@ class _Machine:
     def head(self) -> int:
         """The index of the production the next step uses."""
         return self.read % len(self.program)
-
-    @property
-    def answer(self) -> str | None:
-        """The last deleted bit, or None before the first deletion."""
-        return self._answer
 
     @property
     def live(self) -> str:
@@ -118,35 +112,78 @@ class _Machine:
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture semantic components independently of storage and cycle grouping."""
-        accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
-            head=self.head,
-            live_bits=self.live,
-            answer_latch=(
-                WorkspaceVariant("pending_output", (self.answer, accepted))
-                if accepted
-                else (self.answer, self.printed)
-            ),
-            input_cursor=self.io.progress(),
+            head=self.head, live_bits=self.live, input_cursor=self.io.progress()
         )
 
     def snapshot(self) -> tuple[object, ...]:
-        # Deleted bits cannot affect a later step, except the answer.  It and
-        # its printed flag are one output latch: the workspace ledger's +1 bit.
-        latch = (self.answer, self.printed)
-        boundary = (self.head, self.live, latch, self.io.progress())
-        accepted = self._writer.accepted
-        return (*boundary, accepted) if accepted else boundary
+        # Deleted bits cannot affect a later step.
+        return (self.head, self.live, self.io.progress())
 
     def step(self) -> None:
         if not self.halted:
             # The append is an effect so the growing queue is never copied.
-            self._answer = self.data.popleft()
-            self.read, append = _advance(self.read, self.program, self._answer)
+            bit = self.data.popleft()
+            self.read, append = _advance(self.read, self.program, bit)
             self.data.extend(append)
-        elif not self.printed and (answer := self.answer) is not None:
-            self._writer.write(self.io, answer)
-            self.printed = True
+
+
+def decided_steps(code: str) -> int:
+    """Return the steps the termination decider takes to settle the answer.
+
+    The count ``_halt_or_cycle_result`` reports for this program: the steps to
+    halt, or those to the state it finds repeated, Brent's method over every
+    step (checkpoints after steps 1, 3, 7, ...), which ``evaluate`` settles a
+    row by.  Stepping costs a snapshot a step (plain_audit stepped 422 M times,
+    723 s a job); here each step deletes one bit, so after step ``t`` the state
+    is ``(t mod R, bits[t:end])``, a run of 0s only shortens the queue and is
+    jumped whole, and the cost is per 1 and per checkpoint.
+    """
+    program, queue, _ = _parse(code)
+    rules = [rule.encode() for rule in program]
+    count = len(rules)
+    data = bytearray(queue.encode())
+    # Absolute bit positions: data[0] is bit ``base``; ``end`` bits were queued.
+    base, end = 0, len(data)
+    if not end:
+        return 0
+    # The tortoise: the state after step ``mark``; the next checkpoint ``due``.
+    mark, kept, due = 0, bytes(data), 1
+
+    def same(t: int) -> bool:
+        return (
+            (t - mark) % count == 0
+            and end - t == len(kept)
+            and data[t - base : end - base] == kept
+        )
+
+    now = 0
+    while True:
+        found = data.find(b"1", now - base)
+        one = end if found < 0 else found + base
+        # Steps now+1 .. one delete 0s; after step t the queue holds end - t bits.
+        while now < one:
+            last = min(one, due)
+            if now < (t := end - len(kept)) <= last and t < end and same(t):
+                return t
+            if last == end:
+                return end
+            if last == due:
+                mark, kept, due = due, bytes(data[due - base : end - base]), 2 * due + 1
+            now = last
+        # Step one + 1 deletes the 1 and appends its production.
+        data += rules[one % count]
+        end += len(rules[one % count])
+        now = one + 1
+        if now == end:
+            return now
+        if same(now):
+            return now
+        if now == due:
+            mark, kept, due = now, bytes(data[now - base : end - base]), 2 * now + 1
+        if now - base > 1 << 20 and 2 * (now - base) > len(data):
+            del data[: now - base]
+            base = now
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
@@ -157,13 +194,13 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 
 def _execute(code: str | _Image, io: IO) -> CompletionReport:
-    """Return completion after printing the last deleted bit."""
+    """Return completion once the queue runs dry."""
     machine = _Machine(code, io)
     return drive(machine, policy=CAPABILITIES.completion)
 
 
 def run(code: str, io: IO) -> None:
-    """Print the last bit deleted before the queue empties."""
+    """Run until the queue empties; nothing is printed."""
     _execute(code, io)
 
 

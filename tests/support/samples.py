@@ -73,8 +73,6 @@ DUMPS_ON_THE_POST_HALT_STEP = frozenset(
         "Minsky Swap",
         "Smallfuck",
         "Bitdeque",
-        "Bitwise Cyclic Tag",
-        "Cyclic tag",
         "LaserFuck",
         "Back",
         "Stisp",
@@ -118,7 +116,6 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "Back": ("-*", ""),
     "Befunge": ("99*.@", ""),
     "B-tapemark": (">OK!", ""),
-    "bit~": ("~(", ""),
     "Bitdeque": ("PUSH INVERT", ""),
     "Bitwise Cyclic Tag": ("1101000,101", ""),
     "BrainIf": ("if 0 output", ""),
@@ -149,6 +146,10 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     # interpreter's module docstring), on the input that halts: the "1"
     # branch loops forever.
     "Inject": (INJECT_TRUTH_MACHINE, "0\n"),
+    # The generated one-input program fed a 1 repeats a state (termination
+    # mode), so a hand sample that halts: enqueue a 1, remove it, then the
+    # remove on the empty queue halts.
+    "im a queue": ("11;;", ""),
     "INTERCAL": ("PLEASE .1 <- #4\nDO READ OUT .1\nDO GIVE UP", ""),
     "LaserFuck": ("ÿ   x\n    +\n    o", ""),
     "Malbolge": ("Q", ""),
@@ -157,7 +158,6 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "S*bleq": ("-3 11 3", ""),
     "SLOW ACV MAMMALIAN": ("SEED SEED SEED CONSUME PRONOUNCE", ""),
     "Smallfuck": (">>*", ""),
-    "Smu": ("(|+|+++|)", ""),
     "Suffolk": ("!" * 66 + "<.", ""),
     "Taglate": ("abc\ni", ""),
     # One rule that prints and deletes its match, so the state empties.

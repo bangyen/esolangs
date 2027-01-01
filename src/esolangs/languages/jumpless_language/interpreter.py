@@ -67,6 +67,7 @@ from esolangs.exceptions import HaltError
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._input_retry import RejectedInput
 from esolangs.runtime._lifecycle import HALTED_REPORT, CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -108,7 +109,7 @@ type _Effects = tuple[
 def _parse(code: str) -> dict[int, _Instruction]:
     """Return the written instructions by number; the rest are ``None``."""
     program: dict[int, _Instruction] = {}
-    for number, line in enumerate(code.split("\n"), 1):
+    for number, line in enumerate(source_lines(code), 1):
         words = line.split()
         if not words:
             continue

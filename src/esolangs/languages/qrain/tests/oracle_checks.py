@@ -23,6 +23,14 @@ def _read(stdin, consumed, pending, queue):
     return consumed, pending[1:]
 
 
+def _command_at(text, at):
+    """The first command at or after ``at``: a comment takes no step, the
+    cursor passing it with the command before."""
+    while at < len(text) and text[at] not in "<>+-.,[]":
+        at += 1
+    return at
+
+
 def _model(source, stdin):
     level = 0
     for char in source:
@@ -33,6 +41,8 @@ def _model(source, stdin):
         return "syntax", [(None, False, "", 0, 0)]
     pc, pointer, queues, outgoing, consumed, output, error = 0, 0, {}, [], 0, "", None
     pending = []  # UTF-8 bytes of the last character read, not yet enqueued
+
+    pc = _command_at(source, pc)
 
     def view():
         occupied = {*queues, 0, pointer}
@@ -82,7 +92,7 @@ def _model(source, stdin):
                 depth += (source[at] == command) - (source[at] == opposite)
             next_pc = at + 1
         if not error:
-            pc = next_pc
+            pc = _command_at(source, next_pc)
         trace.append(view())
         if error:
             break

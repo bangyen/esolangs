@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 import sys
 from collections.abc import Callable
 from dataclasses import replace
@@ -344,8 +343,13 @@ def assert_random_steps_reproduce(language: str, program: str) -> None:
         for _ in range(40):
             if vm.halted:
                 break
-            with contextlib.suppress(Exception):
+            # The language's own halting error ends the trace, and is part of
+            # it; any other exception is a fault in the step and fails.
+            try:
                 vm.step()
+            except esolangs.EsolangError as error:
+                seen.append((type(error).__name__, str(error)))
+                break
             ip = vm.ip
             seen.append((tuple(ip) if isinstance(ip, tuple) else ip, tuple(vm.memory)))
         return seen

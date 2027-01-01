@@ -34,6 +34,7 @@ LANGUAGE = LanguageDeclaration(
     "Inject",
     RuntimeSpec(
         "inject",
+        foreign="literal",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

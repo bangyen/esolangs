@@ -32,6 +32,8 @@ Decisions:
       refused.
     * The ``[H] 100 1000:`` prefixes in the page's Hello, world! are
       annotations, not code; a program that keeps them is refused.
+    * Labels (``X:``, ``GOTO name``) are refused: the page's Turing machine
+      section uses them "for simplicity", but ``GOTO`` takes "a number".
 """
 
 from __future__ import annotations

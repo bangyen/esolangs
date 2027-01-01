@@ -70,7 +70,7 @@ def _mentions(tree: ast.AST) -> Counter[str]:
             and isinstance(node.value, ast.Name)
             and node.value.id in {"boolean", "tools"}
         ):
-            # ``boolean.smu``: a generator reached through the package.
+            # ``boolean.thue``: a generator reached through the package.
             found["." + node.attr] += 1
     return found
 
@@ -184,8 +184,7 @@ def _foreign_mentions(
         for spelling in spellings
         # Some language IDs are common words, argument names or literals.
         # Their module imports and attributes still count as coupling.
-        if spelling.startswith(".")
-        or spelling not in {"line", "eval", "false", "FALSE"}
+        if spelling.startswith(".") or spelling not in {"line", "eval", "false"}
     )
 
 

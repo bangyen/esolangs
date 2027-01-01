@@ -91,6 +91,7 @@ from esolangs.languages.vines.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
@@ -117,7 +118,7 @@ class _Image:
     __slots__ = ("cells", "rows", "seeds")
 
     def __init__(self, code: str) -> None:
-        lines = code.split("\n")
+        lines = source_lines(code)
         while lines and not lines[-1].strip():
             lines.pop()
         if not lines:

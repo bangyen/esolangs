@@ -44,6 +44,7 @@ LANGUAGE = LanguageDeclaration(
     RuntimeSpec(
         "slashes",
         reads_stdin=False,
+        foreign="literal",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

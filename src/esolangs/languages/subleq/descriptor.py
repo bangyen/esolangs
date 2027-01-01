@@ -36,6 +36,7 @@ LANGUAGE = LanguageDeclaration(
     "Subleq",
     RuntimeSpec(
         "subleq",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

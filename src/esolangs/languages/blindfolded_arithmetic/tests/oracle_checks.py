@@ -19,7 +19,7 @@ _WORKSPACE = workspace.workspace_model(
 def _parse(source):
     program, offsets, start = [], [], 0
     for end in range(len(source) + 1):
-        if end != len(source) and source[end] not in ";\n":
+        if end != len(source) and source[end] not in ";\r\n":
             continue
         text = source[start:end].strip(" \t")
         if text:
@@ -137,6 +137,8 @@ def blindfolded_arithmetic_cases():
         "a=i/i;i=i-a",
         "a=i/i;\t b=a+a\n i=i/b;a=a/a",
         "a=i+i;" * 20,
+        "a=i+i\r",
+        "a=i/i\ri=i+a\r\nb=a+a",
     ]
     invalid = (
         "",
@@ -148,7 +150,6 @@ def blindfolded_arithmetic_cases():
         "a==i+i",
         "a=i%i",
         "a=i+i#x",
-        "a=i+i\r",
         "a=i+i\v",
         "a=i+i\u00a0",
     )

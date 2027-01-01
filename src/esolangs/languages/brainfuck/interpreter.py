@@ -25,6 +25,8 @@ Decisions:
       ``chr`` of the cell, so 128-255 print as Latin-1.
     * Unbalanced brackets are refused before the run, even where the
       unmatched bracket would never execute.
+    * Any other character is a comment and takes no step: the pointer moves
+      past it with the command before (docs/limitations.md).
     * ``<`` at the leftmost cell adds a fresh zero cell to its left. The
       wiki permits cells left of the start ("an interpreter may provide
       some"), and its primo and KSab Hello Worlds need four and five.
@@ -52,7 +54,11 @@ from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, Workspace
 from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.brackets import BracketProgram
 from esolangs.runtime.brackets import match_brackets as matches
+from esolangs.runtime.comments import next_commands
 from esolangs.runtime.io import IO, _BufferedOutput
+
+#: The page's eight commands; every other character is a comment.
+COMMANDS = "+-<>[],."
 
 type _State = tuple[int, int, tuple[int, ...]]
 #: Cursor, pointer, cells to the left, active window, cells to the right.
@@ -108,13 +114,17 @@ class _Machine:
     def __init__(self, code: str | BracketProgram, io: IO) -> None:
         if isinstance(code, BracketProgram):
             self.code, self.brackets = code.source, code.brackets
+            #: Comments take no step; ``None`` when the source has none.
+            self._skip = code.next_command
         else:
             self.code, self.brackets = code, matches(code)
+            self._skip = next_commands(code, COMMANDS)
         self.io = io
         self._writer = _BufferedOutput()
         # ``halted`` is read twice per command; take the length once.
         self.size = len(self.code)
-        self._core: _Core = (0, 0, None, 0, None)
+        start = 0 if self._skip is None else self._skip[0]
+        self._core: _Core = (start, 0, None, 0, None)
 
     @property
     def state(self) -> _State:
@@ -195,7 +205,10 @@ class _Machine:
                 if not self.eof_is_a_value:
                     raise
                 value = 0
-        self._core = _advance(state, char, self.brackets, value)
+        core = _advance(state, char, self.brackets, value)
+        if (skip := self._skip) is not None:
+            core = (skip[core[0]], *core[1:])
+        self._core = core
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Project control, the whole allocated tape and consumed input for proofs."""
@@ -215,7 +228,7 @@ class _Machine:
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
     """Retain the loop map and lazily share native compilation across runs."""
     source = require_text_source(source, options, "Brainfuck")
-    program = _Program.parse(source)
+    program = _Program.parse(source, commands=COMMANDS)
 
     def build(io: IO) -> _Machine:
         return _Machine(program, io)

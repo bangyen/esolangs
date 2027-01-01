@@ -205,16 +205,14 @@ class TestTransitionsDoNotReachIO:
         }
         assert unexpected == {}
 
-    @pytest.mark.parametrize(
-        ("module", "function"),
-        sorted(_may_reach_io()),
-        ids=lambda value: value.replace("/", ".") if isinstance(value, str) else value,
-    )
-    def test_each_listed_exception_still_reaches_io(
-        self, module: str, function: str
-    ) -> None:
-        """The exception list is exact, so it cannot become a stale roster."""
-        assert (module, function) in _reaching_functions()
+    def test_each_listed_exception_still_reaches_io(self) -> None:
+        """The exception list is exact, so it cannot become a stale roster.
+
+        One test over the whole list rather than a case per entry: the list
+        is empty today, and an empty parameter set fails collection.
+        """
+        stale = _may_reach_io() - set(_reaching_functions())
+        assert stale == frozenset()
 
 
 #: A ``raise`` of a bare exception class, or one with no arguments at all.
@@ -288,11 +286,13 @@ def _docstring_issues(path: pathlib.Path, language: str | None) -> list[str]:
         )
         package = "\n".join(f.read_text(encoding="utf-8") for f in files)
         # A read at EOF raises unless the language supplies a value there or
-        # (Suffolk) catches EOFError to halt.
+        # catches EOFError: to halt (Suffolk), or to do nothing (a
+        # ``suppress(EOFError)``, the spelling the linter asks for).
         eof_raises = (
             re.search(r"\.input_(char|str|num)\b", package) is not None
             and not machine_traits(language)["eof_is_a_value"]
             and "except EOFError" not in package
+            and "suppress(EOFError)" not in package
         )
         issues += _spec_issues(doc, package, eof_raises=eof_raises)
     return issues

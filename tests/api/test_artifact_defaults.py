@@ -15,7 +15,7 @@ from tests.support.pick import languages
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("language", languages(boolean_generator=True)[::7])
+@pytest.mark.parametrize("language", languages(boolean_generator=True))
 def test_default_records_execute_and_round_trip(language, monkeypatch):
     bound = esolangs.Language(language)
     declaration = LANGUAGES[bound.name]

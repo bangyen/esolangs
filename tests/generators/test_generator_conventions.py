@@ -1,6 +1,5 @@
 """Generator capabilities and conventions every generator follows."""
 
-import contextlib
 import inspect
 import json
 from pathlib import Path
@@ -12,7 +11,7 @@ from esolangs.registry import LANGUAGES
 from esolangs.registry._certification import load as load_certification
 from tests.support.cli_support import call_main
 from tests.support.evaluation import _evaluate
-from tests.support.generator_support import probe_table
+from tests.support.generator_support import assert_cap_allowed, probe_table
 from tests.support.witness_tables import witnesses
 
 
@@ -52,16 +51,35 @@ def test_declared_arity_cap_is_enforced(name, cap) -> None:
         esolangs.generate(name, "0" * (1 << (cap + 1)))
 
 
-@pytest.mark.parametrize(
-    "name", sorted(name for name, lang in LANGUAGES.items() if lang.backend)[::10]
-)
+_GENERATORS = sorted(name for name, lang in LANGUAGES.items() if lang.backend)
+#: Every tenth generator per push; the weekly sweep takes the rest.
+_SAMPLED = _GENERATORS[::10]
+
+
+@pytest.mark.parametrize("name", _SAMPLED)
 @pytest.mark.medium
 def test_structured_witnesses_build_at_the_arity_cap(name) -> None:
     """Up to the cap (or 11), structured tables build or refuse by contract."""
+    _check_structured_witnesses(name)
+
+
+@pytest.mark.weekly
+@pytest.mark.cost_evidence(
+    "the [::10] sample left nine in ten generators unbuilt at n=11 "
+    "(0f3387f54); 12 s for the rest"
+)
+@pytest.mark.parametrize("name", sorted(set(_GENERATORS) - set(_SAMPLED)))
+def test_every_unsampled_generator_builds_the_structured_witnesses(name) -> None:
+    _check_structured_witnesses(name)
+
+
+def _check_structured_witnesses(name: str) -> None:
     inputs = min(LANGUAGES[name].backend.max_inputs or 11, 11)
     for table in witnesses(inputs)[:-1]:  # the random witness is priced per language
-        with contextlib.suppress(esolangs.GeneratorCapError):
+        try:
             esolangs.generate(name, table)
+        except esolangs.GeneratorCapError:
+            assert_cap_allowed(name, inputs)
 
 
 #: Generators whose ``GeneratorCapError`` never reaches a caller.

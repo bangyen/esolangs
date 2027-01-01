@@ -173,10 +173,11 @@ def describe(language: str, *, catalog: "Catalog | None" = None) -> _LanguageInf
         - Input: ``reads_input``; ``input_shape`` and ``input_encoding``, the
           ``(zero, one)`` pair (the wrong alphabet is a wrong answer), both
           None unless ``reads_input``.
-        - Answer: ``answer_mode`` is ``"output"`` (last non-whitespace
-          character), ``"dump"`` (a fixed place in the final state) or
+        - Answer: ``answer_mode`` is ``"output"`` (the whole
+          output), ``"dump"`` (a fixed place in the final state) or
           ``"termination"`` (a proven halt or divergence); ``answer_pattern``,
-          the regex whose first group holds it (None: no regex);
+          the regex matching the whole output whose first group holds it
+          (None: no regex, the output is the answer);
           ``answer_encoding``, ``(zero, one)`` or ``("halts", "diverges")``;
           ``answer_convention``, prose or None.  These describe raw output (a
           mark's ``(".", "#")`` is a grid cell); :func:`read_answer` returns

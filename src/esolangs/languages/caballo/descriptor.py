@@ -36,6 +36,7 @@ LANGUAGE = LanguageDeclaration(
     RuntimeSpec(
         "caballo",
         category="stack_based",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,
@@ -46,7 +47,7 @@ LANGUAGE = LanguageDeclaration(
     contract=BooleanContract(
         frame_stdin=True,
         answer_mode="dump",
-        answer_pattern=r"^(\[1\]|\[2\])$",
+        answer_pattern=r"\A(\[1\]|\[2\])\Z",
         answer_values=("[1]", "[2]"),
         note="Caballo reads its inputs as the initial stack, the first on "
         "top, and prints the surviving stack: [2] for one, [1] for zero, "

@@ -186,6 +186,7 @@ def test_language_corpus_is_independent_of_other_examples(monkeypatch) -> None:
                 name,
                 runtime=RuntimeSpec(
                     "fixture",
+                    foreign="comment",
                     machine_preparation="prepare_machine",
                     completion_entrypoint="_execute",
                     capabilities=MachineCapabilities(),

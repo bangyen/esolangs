@@ -35,10 +35,18 @@ def _finish(observation, pc, ptr, bit_at, cells, outgoing, stdin):
     )
 
 
+def _command_at(code: str, pc: int) -> int:
+    """A comment takes no step: the first command at or after ``pc``."""
+    while pc < len(code) and code[pc] not in "+<>,;[]":
+        pc += 1
+    return pc
+
+
 def _rich_prefix(code: str, stdin: str, cap: int) -> Prefix:
     pairs = bracket_pairs(code)
     cells = {}
     pc = ptr = consumed = bit_at = 0
+    pc = _command_at(code, pc)
     outgoing = []
     output = []
     for _ in range(cap):
@@ -68,7 +76,7 @@ def _rich_prefix(code: str, stdin: str, cap: int) -> Prefix:
         elif command == "]":
             pc = pairs[pc]
             continue
-        pc += 1
+        pc = _command_at(code, pc + 1)
     halted = pc == len(code)
     if halted and outgoing:
         output.append(chr(sum((b * 2**i for i, b in enumerate(outgoing)))))

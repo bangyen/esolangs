@@ -32,6 +32,14 @@ def _model(source, stdin):
     pc = ptr = cursor = 0
     output = ""
     trace = []
+
+    def command_at(at):
+        # A comment takes no step: the cursor passes it with the command before.
+        while at < len(source) and source[at] not in _COMMANDS:
+            at += 1
+        return at
+
+    pc = command_at(pc)
     for step in range(25):
         halted = pc >= len(source)
         snapshot = (pc, ptr, tuple(tape), source), halted, output, cursor, cursor
@@ -69,7 +77,7 @@ def _model(source, stdin):
                     destination = partner + 1
         if token in _COMMANDS:
             source = source.translate(rewrite)
-        pc = destination
+        pc = command_at(destination)
     return None, trace
 
 

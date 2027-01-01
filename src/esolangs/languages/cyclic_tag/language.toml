@@ -13,20 +13,20 @@ backlinks = 91
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the high essential inputs pick a block of the table and the low ones shift its read phase; the blocks are read modulo their length with no pads, so a 1 every B phases meets only the payload bit at (c - Y - Z) mod B, a payload ending one 0 after its last 1 and an all-zero block empty; for short tables weighted zero padding advances the cyclic rule pointer to the indexed answer; the next empty rule deletes it, and weights of either sign that take fewer sums than rows do the same"
+qualification = "a halt answers 0 and a repeated state 1: the high essential inputs pick a block of the table and the low ones shift its read phase; the blocks are read modulo their length with no pads, so a fire every B phases meets only the payload bit at (c - Y - Z) mod B, a payload ending one 0 after its last 1 and an all-zero block empty, and a fire lands a lone 1 past every payload 1 on a lane of 1 productions that a bridge of zeros closes; for short tables weighted zero padding advances the cyclic rule pointer to the indexed answer, an empty rule for a 0 and a hop to the next 1 row for a 1, and weights of either sign that take fewer sums than rows do the same"
 
 [catalogue]
-folding_constant = "the pointer passes one production a row, so there is no branch to skip a span; a constant table deletes its inputs unread (10 chars at n=8), and a constant half costs 375 to 393 chars against 386 for random"
+folding_constant = "the pointer passes one production a row, so there is no branch to skip a span; a constant table deletes its inputs unread (9 chars at n=8 for 0, 11 for 1), and at n=8 a half of 0s costs 352 to 390 chars and a half of 1s 535 to 558 (four random other halves each, either side) against 520 for random 1847: a 1 row needs its hop"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8, "4" = 7, "5" = 8, "6" = 8, "7" = 8 }, source_units = 19 }
-"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 9, "7" = 9 }, source_units = 19 }
-"00110110" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8, "4" = 7, "5" = 7, "6" = 8, "7" = 10 }, source_units = 21 }
-"0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 7 }, source_units = 14 }
-"01101001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 8, "4" = 6, "5" = 8, "6" = 8, "7" = 8 }, source_units = 18 }
-"0110100110010110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 9, "4" = 7, "5" = 9, "6" = 9, "7" = 9, "8" = 7, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 11 }, source_units = 23 }
-"1101001101101101" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 9, "3" = 9, "4" = 12, "5" = 13, "6" = 13, "7" = 14, "8" = 9, "9" = 9, "10" = 10, "11" = 12, "12" = 13, "13" = 14, "14" = 16, "15" = 16 }, source_units = 36 }
-"11111110" = { commands_by_row = { "0" = 5, "1" = 6, "2" = 6, "3" = 7, "4" = 6, "5" = 7, "6" = 7, "7" = 9 }, source_units = 17 }
+"00000001" = { commands_by_row = { "0" = 5, "1" = 6, "2" = 6, "3" = 7, "4" = 6, "5" = 7, "6" = 7 }, commands_by_row_nulls = [7], source_units = 24 }
+"00001100" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 6, "3" = 6, "6" = 8, "7" = 8 }, commands_by_row_nulls = [4, 5], source_units = 24 }
+"00110110" = { commands_by_row = { "0" = 5, "1" = 6, "4" = 6, "7" = 9 }, commands_by_row_nulls = [2, 3, 5, 6], source_units = 27 }
+"0110" = { commands_by_row = { "0" = 4, "3" = 6 }, commands_by_row_nulls = [1, 2], source_units = 18 }
+"01101001" = { commands_by_row = { "0" = 5, "3" = 7, "5" = 7, "6" = 7 }, commands_by_row_nulls = [1, 2, 4, 7], source_units = 24 }
+"0110100110010110" = { commands_by_row = { "0" = 6, "3" = 8, "5" = 8, "6" = 8, "9" = 8, "10" = 8, "12" = 8, "15" = 10 }, commands_by_row_nulls = [1, 2, 4, 7, 8, 11, 13, 14], source_units = 30 }
+"1101001101101101" = { commands_by_row = { "2" = 8, "4" = 11, "5" = 12, "8" = 8, "11" = 11, "14" = 15 }, commands_by_row_nulls = [0, 1, 3, 6, 7, 9, 10, 12, 13, 15], source_units = 48 }
+"11111110" = { commands_by_row = { "7" = 8 }, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6], source_units = 24 }
 
 [schemes]
 folds_without_tree = true
@@ -48,36 +48,36 @@ archive_context = { audited = "2026-10-29" }
 [ablations.shared_weights]
 kind = "measurement"
 witness = { arity = 8, rule = "parity" }
-source = { value = 41, unit = "chars" }
+source = { value = 54, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-24
+audited = 2027-01-01
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
-notes = "The least positive weights by which few sums decide the table (generation.projection.signed_sum), one production a sum: 0.786 over the 12 benchmark tables, five of them shorter. At n=12 parity 209 -> 59, multiples of three 210 -> 76, brackets 3,784 -> 1,988."
+notes = "The least positive weights by which few sums decide the table (generation.projection.signed_sum), one production a sum: 0.786 over the 12 benchmark tables, five of them shorter. At n=12 parity 209 -> 59, multiples of three 210 -> 76, brackets 3,784 -> 1,988 (measured 2026-12-24 under the last-deleted-bit answer; the witness re-pinned 2027-01-01 for termination mode, 41 -> 54)."
 
 [ablations.signed_weights]
 kind = "measurement"
 witness = { arity = 6, rule = "majority" }
-source = { value = 32, unit = "chars" }
+source = { value = 42, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-24
+audited = 2027-01-01
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
-notes = "A negative weight is the cycle's period less its size in zeros: 0.896 over the 12 benchmark tables, two of them shorter. a < b at n=8 / 10 / 12 433 -> 241 / 1,425 -> 519 / 5,077 -> 1,121, a palindrome at n=12 2,149 -> 1,183. The witness has no negative weight."
+notes = "A negative weight is the cycle's period less its size in zeros: 0.896 over the 12 benchmark tables, two of them shorter. a < b at n=8 / 10 / 12 433 -> 241 / 1,425 -> 519 / 5,077 -> 1,121, a palindrome at n=12 2,149 -> 1,183 (measured 2026-12-24 under the last-deleted-bit answer). The witness has no negative weight; re-pinned 2027-01-01 for termination mode, 32 -> 42."
 
 [ablations.modular_blocks_20261227]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 377, unit = "chars" }
+source = { value = 520, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 170, 254, 255]
 scale = 1
-audited = 2026-12-27
+audited = 2027-01-01
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
-notes = "Modular blocks, raced last (_modular_blocks, ties keep shipped), replace the padded blocks (generation.tag_blocks, added 2026-12-24 at 0.770 over the 12 tables), which then never won on the random and 12 tables at n=3 to 14 or on 540 biased ones, so the plain audit dropped them: no pads; the marker rule is 1 and D - 1 - lag zeros, block Y's payload holds row Z at (c - Y - Z) mod B cut one 0 after its last 1, an all-zero block empty where the marker's D - 1 - lag zeros pass it (round 27 base changes, 386 -> 377 chars on the witness), and a 1 every B phases meets one payload bit. Split a in {(m-1)/2, m/2, (m+1)/2}, lag 0..2 and every residue c are a fixed list scored by an analytic geometry (the three rows with Y + Z under the lag, whose early 1s append other blocks, are stepped exactly). Off (with the padded blocks), n=8 random 1847 is 433 chars. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.893, n=10 0.896, n=12 0.904, n=14 0.934; the 12 tables 0.949 / 0.954 / 0.950 at n=8 / 10 / 12, none longer. Rows through the public API: every row at n<=8 and 128 sampled at n=10, 12 and 14, 0 wrong; emptying the first fire fails 1 to 92 of 256 rows on each of the 54 n=8 tables it wins. Round 27's cut and empty blocks against round 18's: random n=8 0.963, n=10 0.978, n=12 0.989, n=14 0.995, the 12 tables 0.913 (20 shorter), none longer at n=5 to 14 (random, 12 tables, guard); 30,164 rows 0 wrong; keeping the cut 0 fails 116 of 256 rows (random n=8 #0), a 1 for an empty block 16 of 256 (product_bit n=8). Steps stay linear: at most n + 2D + 3B + 14 a row. Prototype: notes/size-round-18/cyclic_tag/ (r13-pricing worktree)."
+notes = "Modular blocks, raced last (_modular_blocks, ties keep shipped), replace the padded blocks (generation.tag_blocks, added 2026-12-24 at 0.770 over the 12 tables), which then never won on the random and 12 tables at n=3 to 14 or on 540 biased ones, so the plain audit dropped them: no pads; the marker rule is 1 and D - 1 - lag zeros, block Y's payload holds row Z at (c - Y - Z) mod B cut one 0 after its last 1, an all-zero block empty where the marker's D - 1 - lag zeros pass it (round 27 base changes, 386 -> 377 chars on the witness), and a 1 every B phases meets one payload bit. Split a in {(m-1)/2, m/2, (m+1)/2}, lag 0..2 and every residue c are a fixed list scored by an analytic geometry (the three rows with Y + Z under the lag, whose early 1s append other blocks, are stepped exactly). Off (with the padded blocks), n=8 random 1847 is 433 chars. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.893, n=10 0.896, n=12 0.904, n=14 0.934; the 12 tables 0.949 / 0.954 / 0.950 at n=8 / 10 / 12, none longer. Rows through the public API: every row at n<=8 and 128 sampled at n=10, 12 and 14, 0 wrong; emptying the first fire fails 1 to 92 of 256 rows on each of the 54 n=8 tables it wins. Round 27's cut and empty blocks against round 18's: random n=8 0.963, n=10 0.978, n=12 0.989, n=14 0.995, the 12 tables 0.913 (20 shorter), none longer at n=5 to 14 (random, 12 tables, guard); 30,164 rows 0 wrong; keeping the cut 0 fails 116 of 256 rows (random n=8 #0), a 1 for an empty block 16 of 256 (product_bit n=8). Steps stay linear: at most n + 2D + 3B + 14 a row. Prototype: notes/size-round-18/cyclic_tag/ (r13-pricing worktree). Those figures are the last-deleted-bit answer of 2026-12-27; termination mode (2027-01-01) keeps the plan, picked by the same pricing, and retargets the fires onto a lane: the witness 377 -> 520, the 12 tables 1.317 / 1.232 / 1.181 times as long at n=8 / 10 / 12."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -97,7 +97,7 @@ version = 1
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 44
+size = 54
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
@@ -105,7 +105,7 @@ construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 [[evidence.anchors]]
 arity = 16
 rule = "and"
-size = 84
+size = 102
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
@@ -113,7 +113,7 @@ construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 41
+size = 54
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
@@ -122,7 +122,7 @@ construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1252
+size = 1583
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
@@ -132,9 +132,9 @@ version = 3
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 
 [resource_evidence.execution]
-# The blocks walk at most n+2D+3B+14, D = 2^a, B = 2^(m-a), a near m/2:
-# O(sqrt T).  A sum passes one production an answer and ships up to about T/3 of
-# them: 5T/16 answers take 327, 1,291 and 5,127 steps at n=10, 12 and 14.
+# Steps to a halt or a first repeat.  The blocks take about 10 sqrt(T) (random
+# 1847: 165, 329, 657 at n=8, 10, 12): O(sqrt T).  A sum passes one production an
+# answer and ships up to about T/3 of them, a lap of the gap chain one pass.
 growth = "linear"
 unit = "steps"
 
@@ -154,3 +154,9 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/cyclic_tag/tests/oracle_checks.py::check_raw_cyclic_tag",
 ]
+
+[test_bands]
+# tests/generators/test_class_weights.py, serial, local (2027-01-01): 9.6 s
+# and 12.2 s, past the fast and medium hard stops under a full -n auto load.
+classes_count_whatever_order_they_are_read_in = "slow"
+signed_sums_answer_every_way_round = "slow"

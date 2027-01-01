@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import pytest
-
 from esolangs.languages.vertical_bar.interpreter import _cells, _Machine
+from esolangs.runtime.io import ScriptedIO
 from tests.support.bit_steps import Step, lower
 from tests.support.counter_machine import GROW, REPORTING, Machine, check_endless
-from tests.support.two_stacks import check_stacks
+from tests.support.two_stacks import check_stacks, reversal
 
 #: A step's commands down its column, by kind, before the turn into its row.
 #: The pointer rests on the spare cell right of the simulated one.
@@ -84,13 +83,14 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     return compile_steps(lower(machine[:-REPORTING], start))
 
 
-def _stacks(code: str, budget: int = 50_000_000) -> str:
-    """Run to the first repeated configuration; return the two stacks."""
+def _stacks(code: str) -> str:
+    """Run to the first repeated configuration, as ``run`` does; return the stacks.
+
+    :func:`test_a_filled_construction_stops_where_stepping_does` holds
+    :meth:`_Machine.finish` to stepping on these grids.
+    """
     machine = _Machine(code)
-    for _ in range(budget):
-        if machine.halted:
-            break
-        machine.step()
+    machine.finish()
     assert machine.halted
     pointer, left = machine._state[3], machine._state[4]
     first = pointer - len(_cells(left))
@@ -108,11 +108,21 @@ def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Vertical bar", compile_machine, plain=GROW, output=None)
 
 
-@pytest.mark.medium
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(
         compile_machine, _stacks, count=8, long=6, final=lambda a, b: f"{a} {b}"
     )
+
+
+def test_a_filled_construction_stops_where_stepping_does() -> None:
+    """On a grid that is nearly all ``?``, ``finish`` is stepping's first repeat."""
+    code = compile_machine([*reversal("1"), *[("out", 0, 0)] * REPORTING], (0, 0))
+    assert code.count("?") > 0.99 * len(code)
+    stepped, ran = _Machine(code, ScriptedIO()), _Machine(code, ScriptedIO())
+    while not stepped.halted:
+        stepped.step()
+    ran.finish()
+    assert (ran._state, ran.io.getvalue()) == (stepped._state, stepped.io.getvalue())
 
 
 def test_every_filler_is_one_the_dataflow_proves_inert() -> None:

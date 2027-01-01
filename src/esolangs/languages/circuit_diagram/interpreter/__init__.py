@@ -81,10 +81,13 @@ Decisions:
       omits only the ``/`` between them; ``b``'s horizontal run stops four
       columns short.
     * A defined function's name written inside a wire (``-inv-``) calls it
-      on the wire to its left; any other letter word on a wire is a width
+      on the wire to its left; a lone gate letter or ``t`` between wires
+      (``-o.``) is that gate; any other letter word on a wire is a width
       label, one wire wide when nothing fixes it.
     * Input ports take bits in reading order, and ``:``s printing in one
-      generation print in reading order, concatenated.
+      generation print in reading order, concatenated.  A call returns its
+      body's ``:`` values the same way, every firing in time order; the page
+      says only "Multiple of them return to a multiple wire".
     * ``t`` counts UTC seconds since 2000-01-01, modulo 2**32: the page
       names no time zone.
 """

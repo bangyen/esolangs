@@ -1,7 +1,7 @@
 """Runtime and compiler capabilities for Bitdeque."""
 
 from esolangs.languages.bitdeque.lifecycle import CAPABILITIES
-from esolangs.registry._contracts import BooleanContract
+from esolangs.registry._contracts import DECIMAL, BooleanContract
 from esolangs.registry._language import (
     BackendDefinition,
     DeferredBackend,
@@ -53,6 +53,7 @@ LANGUAGE = LanguageDeclaration(
         "bitdeque",
         reads_stdin=False,
         category="queue_based",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,
@@ -60,7 +61,7 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"(?m)^Deque: ([01])$",
+        answer_pattern=rf"\ADeque: ([01])\nRegister: {DECIMAL}\Z",
         answer_values=("0", "1"),
         note="Bitdeque has no output instruction and dumps its deque and "
         "register at halt; the generator leaves exactly one bit on the "

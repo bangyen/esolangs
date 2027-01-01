@@ -33,6 +33,7 @@ LANGUAGE = LanguageDeclaration(
     "Chicken",
     RuntimeSpec(
         "chicken",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

@@ -40,12 +40,16 @@ def _backend() -> BackendDefinition:
     )
 
 
+#: One instruction: a permutation array, its current element parenthesized.
+_INSTRUCTION = r"\[(?:\d+ )*\(\d+\)(?: \d+)*\]"
+
 LANGUAGE = LanguageDeclaration(
     "Backstroke",
     RuntimeSpec(
         "backstroke",
         reads_stdin=False,
         category="other",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,
@@ -53,16 +57,18 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"(?m)^Instructions: (?:.*? )??(\[\(0\) 1\]|\[0 \(1\)\])"
-        r"(?: (?:\[\(0\) 1\]|\[0 \(1\)\]))* \[\(0\)\] \[1 \(0\)\] \[\[\(0\)\]\]$",
+        answer_pattern=(
+            rf"\AInstructions: (?:{_INSTRUCTION} )*(\[\(0\) 1\]|\[0 \(1\)\])"
+            r" \[\(0\)\] \[1 \(0\)\] \[\[\(0\)\]\]\Z"
+        ),
         answer_values=("[(0) 1]", "[0 (1)]"),
         note="The page has no I/O; at exit the instructions print on the "
         "Instructions: line, the pointer's one bracketed; a last [1 (0)] "
-        "takes the pointer past the end, and the first of the run of "
-        "[(0) 1] and [0 (1)] entries before it is the answer",
+        "takes the pointer past the end, and the instruction just before "
+        "it, [(0) 1] or [0 (1)], is the answer",
     ),
     example=Example(
-        expected="Instructions: [(0) 1] [0 (1)] [3 (0) 1 2] [1 (0)] [1 (0)] "
-        "[(0) 1] [(0) 1] [(0)] [1 (0)] [[(0)]]"
+        expected="Instructions: [(0) 1] [0 (1)] [2 (1) 0] [3 4 (0) 1 2] [1 2 (0)] "
+        "[1 (0)] [(0) 1] [2 (1) 0] [(0) 1] [(0)] [1 (0)] [[(0)]]"
     ),
 )

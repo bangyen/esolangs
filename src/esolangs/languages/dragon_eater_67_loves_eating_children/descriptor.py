@@ -46,6 +46,8 @@ LANGUAGE = LanguageDeclaration(
         "dragon_eater_67_loves_eating_children",
         reads_stdin=False,
         category="queue_based",
+        foreign="comment",
+        commands="^v!,.:;[]",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,
@@ -53,7 +55,9 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"\AQueue: \[\[([\[\]])",
+        # Pointer is the depth at halt: generated programs end at 1, the
+        # ablation variant at 0; another depth needs the user's yes.
+        answer_pattern=r"\AQueue: \[\[([\[\]])[\[\]]*\nPointer: [01]\Z",
         answer_values=("[", "]"),
         note="The page has no I/O; at halt the outermost queue prints on the "
         "Queue: line, an empty queue in front ([[][]]) for one and one "

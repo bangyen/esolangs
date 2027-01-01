@@ -7,6 +7,7 @@ from esolangs.runtime._snapshot import named_tuple_codec
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime.bits import put_bit, take_bit
 from esolangs.runtime.brackets import BracketProgram, match_brackets
+from esolangs.runtime.comments import next_commands
 from esolangs.runtime.io import IO, _BufferedOutput
 
 
@@ -55,15 +56,21 @@ class _BitTapeMachine:
 
     eof_is_a_value = True
     set_command = "+"
+    #: The page's commands; any other character is a comment and takes no
+    #: step (docs/limitations.md).
+    commands = "+<>[],;"
     _workspace_model: WorkspaceModel
 
     def __init__(self, code: str | BracketProgram, io: IO) -> None:
         if isinstance(code, BracketProgram):
             self.code, self.brackets = code.source, code.brackets
+            self._skip = code.next_command
         else:
             self.code, self.brackets = code, match_brackets(code)
+            self._skip = next_commands(code, self.commands)
         self.io = io
-        self.state = _State(0, 0, 0, 0, 0, 0)
+        start = 0 if self._skip is None else self._skip[0]
+        self.state = _State(start, 0, 0, 0, 0, 0)
         self.ones: set[int] = set()
         self._writer = _BufferedOutput()
         self._pending_flush: _PendingFlush | None = None
@@ -161,6 +168,8 @@ class _BitTapeMachine:
             bit,
             self.brackets,
         )
+        if (skip := self._skip) is not None:
+            state = state._replace(pc=skip[state.pc])
         if used and state.pc >= len(self.code):
             # The final command may already have read a byte or changed a cell.
             # Stage both effects so retrying the flush cannot run it twice.

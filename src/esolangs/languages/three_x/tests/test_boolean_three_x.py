@@ -51,11 +51,13 @@ class TestThreeX:
         """Every row of run-walk programs at n<=8, sampled rows at n=10 and 12."""
         rng = random.Random(26)
         for n in (*range(2, 9), 10, 12):
+            built = 0
             for _ in range(2):
                 table = "".join(rng.choice("01") for _ in range(1 << n))
                 program = _run_walk(table, n)
                 if program is None:
                     continue
+                built += 1
                 assert _NEG_HALF in program
                 rows = range(1 << n) if n <= 8 else rng.sample(range(1 << n), 8)
                 for row in rows:
@@ -63,3 +65,6 @@ class TestThreeX:
                     run(program, io)
                     assert io.reads == n
                     assert io.getvalue().strip() == table[row], (n, row)
+            # One of the two draws builds at every arity (2027-01-01): a route
+            # that stopped building would otherwise check nothing.
+            assert built, n

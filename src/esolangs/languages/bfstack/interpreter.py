@@ -21,7 +21,10 @@ Decisions:
     * A ``[`` needs no partner while entered, as in the original's forward
       scan (``>+[`` runs and halts); an unopened ``]`` on a zero top falls
       through, having nothing to jump to.
-    * Characters other than the eight commands are comments.
+    * Characters other than the eight commands are comments and take no
+      step: the cursor passes them with the command before.
+    * The stack starts empty, so ``+`` first raises; the page gives no
+      initial value.
 """
 
 from __future__ import annotations
@@ -44,6 +47,7 @@ from esolangs.runtime._state import (
     WorkspaceVariant,
 )
 from esolangs.runtime._validate import require_text_source
+from esolangs.runtime.comments import next_commands
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
 from esolangs.runtime.source_hints import syntax_error
 
@@ -112,11 +116,20 @@ _WORKSPACE_MODEL = WorkspaceModel(
 )
 
 
-type _Image = tuple[str, Mapping[int, int | None]]
+#: The page's eight commands; every other character is a comment.
+COMMANDS = "><+-.,[]"
+
+#: Source, forward jumps, and the comment-skipping table (comments take no
+#: step; ``None`` when the source has none).
+type _Image = tuple[str, Mapping[int, int | None], tuple[int, ...] | None]
 
 
 def _prepare_source(code: str) -> _Image:
-    return code, MappingProxyType(_forward_table(code))
+    return (
+        code,
+        MappingProxyType(_forward_table(code)),
+        next_commands(code, COMMANDS),
+    )
 
 
 class _Machine:
@@ -126,13 +139,13 @@ class _Machine:
         """Start with an empty data stack and loop stack."""
         self.io = io
         self._writer = _BufferedOutput()
-        self.code, self._jumps = (
+        self.code, self._jumps, self._skip = (
             _prepare_source(code) if isinstance(code, str) else code
         )
         # ``halted`` is read twice per command -- once by ``run``'s loop and
         # once by ``step``'s guard -- so the length is taken once here.
         self.size = len(self.code)
-        self._ind = 0
+        self._ind = 0 if self._skip is None else self._skip[0]
         self._data: list[int] = []
         self._loops: list[int] = []
 
@@ -247,13 +260,14 @@ class _Machine:
             stk[-1] = (stk[-1] - 1) % 256
         elif char == "[" and stk[-1]:
             lst.append(ind)
-        self._ind = _advance(
+        ind = _advance(
             ind,
             char,
             stk[-1] if stk else 0,
             lst.pop() if char == "]" and lst else None,
             self._jumps,
         )
+        self._ind = ind if self._skip is None else self._skip[ind]
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

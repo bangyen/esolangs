@@ -39,6 +39,7 @@ LANGUAGE = LanguageDeclaration(
         source_policy=LineSourcePolicy(),
         # Seed 2 draws heading 0 (up), matching this language's examples.
         reproducible_seed=2,
+        foreign="cell",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

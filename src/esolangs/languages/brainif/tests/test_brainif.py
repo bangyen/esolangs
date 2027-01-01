@@ -245,6 +245,19 @@ def test_words_the_page_lacks_are_errors(word: str) -> None:
         execute("BrainIf", f"if 0 {word}\nif 1 output").unwrap()
 
 
+@pytest.mark.parametrize("line", ["if 0 frobnicate", "if 1 move up", "if 0 goto 0"])
+def test_a_malformed_line_the_run_never_reaches_raises_at_load(line: str) -> None:
+    """The docstring's "even on a false guard" covers unreached lines too: the
+    ``goto`` jumps past the bad line, yet the program is refused before it runs
+    (it was parsed lazily before, and printed)."""
+    code = f"if 0 goto 3\n{line}\nif 0 output"
+    with pytest.raises(esolangs.ProgramError):
+        execute("BrainIf", code).unwrap()
+    # Control: the same program with a valid line there runs and prints.
+    valid = "if 0 goto 3\nif 0 output\nif 0 output"
+    assert execute("BrainIf", valid).unwrap().output == "\x00"
+
+
 def test_nonpositive_goto_targets_are_rejected_by_run_and_vm() -> None:
 
     for target in (0, -1):
@@ -252,9 +265,9 @@ def test_nonpositive_goto_targets_are_rejected_by_run_and_vm() -> None:
             code = f"if {guard} goto {target}"
             with pytest.raises(esolangs.ProgramError, match="positive line number"):
                 execute("BrainIf", code).unwrap()
-            vm = debugger_api.make_vm("BrainIf", code)
+            # The VM refuses it at load, before any step (lines parse at load).
             with pytest.raises(esolangs.ProgramError, match="positive line number"):
-                vm.step()
+                debugger_api.make_vm("BrainIf", code)
 
 
 def test_positive_goto_targets_match_run_and_vm() -> None:

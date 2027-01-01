@@ -198,7 +198,7 @@ class SnapshotVM(VM, Protocol):
         Random-machine cycle proofs require the branching protocol.
 
         The post-halt dump (``dumps_on_the_post_halt_step``) writes output without
-        changing most snapshots (Cyclic tag records the dump in its snapshot).
+        changing most snapshots.
         """
 
 

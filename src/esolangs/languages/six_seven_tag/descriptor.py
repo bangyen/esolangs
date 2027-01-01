@@ -1,7 +1,7 @@
 """Runtime and compiler capabilities for 67tag."""
 
 from esolangs.languages.six_seven_tag.lifecycle import CAPABILITIES
-from esolangs.registry._contracts import BooleanContract
+from esolangs.registry._contracts import DECIMAL, BooleanContract
 from esolangs.registry._language import (
     BackendDefinition,
     DeferredBackend,
@@ -44,13 +44,14 @@ LANGUAGE = LanguageDeclaration(
         reads_stdin=False,
         completion_entrypoint="_execute",
         category="queue_based",
+        foreign="error",
         machine_preparation="prepare_machine",
         capabilities=CAPABILITIES,
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"\AQueue: ([01])\n",
+        answer_pattern=rf"\AQueue: ([01])\nPointer: {DECIMAL}\nSkip: {DECIMAL}\Z",
         answer_values=("0", "1"),
         note="67tag has no I/O: inputs fill the starting queue and the answer "
         "is the queue at a repeated pass boundary, on the Queue: line, 0 (false) "

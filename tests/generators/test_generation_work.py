@@ -16,6 +16,7 @@ import pytest
 import esolangs
 from esolangs.registry import LANGUAGES
 from tests.proofs.deep import deep_arities
+from tests.support.generator_support import assert_proved_resource_cap
 from tests.support.witness_tables import parity
 
 #: Two inputs multiply linear work by 4.  At n=14 the linear generators read
@@ -136,6 +137,7 @@ def test_generation_work_is_linear(name: str) -> None:
     if cap is not None:
         top = min(top, cap)
     if top < 12:
+        assert_proved_resource_cap(name)
         pytest.skip(f"{name} stops at {cap} inputs")
     for kind in _TABLES:
         ratio = _growth(lambda table: esolangs.generate(name, table), top, kind)

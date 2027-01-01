@@ -47,6 +47,7 @@ LANGUAGE = LanguageDeclaration(
         reads_stdin=False,
         category="other",
         empty_program="a Stisp program needs a stack expression",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

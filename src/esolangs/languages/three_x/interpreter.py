@@ -28,7 +28,9 @@ Decisions:
     * ``!`` prints with no separator, a non-integer as ``n/d`` in lowest
       terms; ``?`` reads a signed integer or ``n/d``, not a decimal.
     * A stray ``)`` halts only when it would jump (``333x)!`` prints 0).
-    * Other characters are ignored.
+    * Other characters are comments and take no step: the cursor passes
+      them with the command before.  ``]`` is a command (a literal's end),
+      so a stray one takes its step and does nothing.
     * A literal ends at its first ``]``, and brackets inside it do not count
       for loop matching.
 """
@@ -56,6 +58,7 @@ from esolangs.runtime._state import (
     pending_output_cursor,
 )
 from esolangs.runtime._validate import require_text_source
+from esolangs.runtime.comments import next_commands
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
 from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.source_hints import syntax_error
@@ -85,7 +88,12 @@ _WINDOW = 16
 _STRUCTURE = re.compile(r"[\[()]")
 
 
-type _Image = tuple[str, Mapping[int, int]]
+#: The page's commands; every other character is a comment.
+COMMANDS = "3x?!v^#()[]"
+
+#: Source, literal and loop ends, and the comment-skipping table (``None``
+#: when the source has no comment).
+type _Image = tuple[str, Mapping[int, int], tuple[int, ...] | None]
 
 
 def _prepare_source(code: str) -> _Image:
@@ -111,7 +119,7 @@ def _prepare_source(code: str) -> _Image:
             stack.append(index)
         elif stack:
             ends[stack.pop()] = index
-    return code, MappingProxyType(ends)
+    return code, MappingProxyType(ends), next_commands(code, COMMANDS)
 
 
 # Input tokens are integers or fractions with an unsigned denominator.
@@ -148,14 +156,20 @@ class _Machine:
         self.io = io
         self._rejected = RejectedInput()
         self._writer = _BufferedOutput()
-        self.code, ends = (code, None) if isinstance(code, str) else code
+        self.code, ends, skip = (
+            (code, None, next_commands(code, COMMANDS))
+            if isinstance(code, str)
+            else code
+        )
         self.ends: Mapping[int, int] | None = ends
+        #: Comments take no step; ``None`` when the source has none.
+        self._skip = skip
         # ``halted`` is read twice per command -- once by ``run``'s loop and
         # once by ``step``'s guard -- so the length is taken once here.
         self.size = len(self.code)
         self._first_unclosed_literal = self.size
         self._prefix: list[Fraction] = []
-        self._core: _Core = (0, (), None)
+        self._core: _Core = (0 if skip is None else skip[0], (), None)
         self._bindings: dict[Fraction, Fraction] = {}
         self._ordered: _Bindings | None = ()
 
@@ -265,7 +279,7 @@ class _Machine:
             # the code and halted as if its body had finished.
             # One-shot runs can print literals without building an index.
             if self.ends is None:
-                _, self.ends = _prepare_source(self.code)
+                _, self.ends, _ = _prepare_source(self.code)
             match = self.ends.get(ind)
             if match is None:
                 # The original's scan walked the cursor to the end before
@@ -299,6 +313,8 @@ class _Machine:
         elif char == "^":
             value = self._bindings.get(stack[-1], _UNSET)
         core = _tick(self._core, char, value, target)
+        if (skip := self._skip) is not None:
+            core = skip[core[0]], core[1], core[2]
         if len(core[1]) > 2 * _WINDOW:
             ind, stack, jumps = core
             self._prefix.extend(stack[:_WINDOW])
@@ -353,7 +369,8 @@ def _advance(
         else:
             value = bindings.get(stack[-1], _UNSET)
     ind, stack, pending = _tick((ind, stack, from_values(jumps)), char, value, target)
-    return ind, stack, values(pending), variables
+    skip = next_commands(code, COMMANDS)
+    return ind if skip is None else skip[ind], stack, values(pending), variables
 
 
 def _tick(core: _Core, char: str, value: Fraction | None, target: int | None) -> _Core:

@@ -40,6 +40,8 @@ LANGUAGE = LanguageDeclaration(
     RuntimeSpec(
         "eval",
         reads_stdin=False,
+        foreign="comment",
+        commands="0`^+-=;~*?!.\"'",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

@@ -120,3 +120,6 @@ unit = "cells"
 "0110100110010110" = { commands_by_row = { "0" = 189, "1" = 191, "2" = 170, "3" = 189, "4" = 196, "5" = 215, "6" = 215, "7" = 217, "8" = 196, "9" = 215, "10" = 215, "11" = 217, "12" = 241, "13" = 243, "14" = 222, "15" = 241 }, source_units = 1439 }
 "1101001101101101" = { commands_by_row = { "0" = 219, "1" = 219, "2" = 221, "3" = 223, "4" = 243, "5" = 243, "6" = 245, "7" = 245, "8" = 247, "9" = 249, "10" = 228, "11" = 247, "12" = 271, "13" = 271, "14" = 273, "15" = 275 }, source_units = 1787 }
 "11111110" = { commands_by_row = { "0" = 90, "1" = 90, "2" = 90, "3" = 90, "4" = 116, "5" = 116, "6" = 121, "7" = 140 }, source_units = 616 }
+
+[balance_growth]
+open = "T**1.96 from n=12 to 14: one wire 11 rows tall and O(T) wide, 16,739 to 65,008 columns (measured on the balance test's two random tables (seed 4242 + n), no balance hook, 2027-01-01). Edge-read bound (interpreter.py): a read exists only where a vertical `...` touches the top or bottom edge, and a read overwrites the cod's value, so a layout whose one cod lineage does every read needs a read column per distinct non-constant subtable (N = 747/744 at n=12, 2,304/2,312 at n=14 on the test's tables): at least T**1.63 from n=12 to 14 at the ~1.5N floor. Layouts with several reading cods are unproven"

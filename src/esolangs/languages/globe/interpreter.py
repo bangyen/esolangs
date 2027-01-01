@@ -49,6 +49,9 @@ Decisions:
       on ASCII.
     * Blank lines are skipped like comments; the first other line is the
       header.  A rule line's surrounding spaces are dropped.
+    * Each replacement is a line of its own: the page says only that "the
+      rest of the program consists of replacements" and writes one a line,
+      so two on one line (``S0:$ S1:$``) are rejected.
     * Generated programs read their inputs with ``?``, which "reads one byte
       from input": a ``0`` or ``1`` character each and one newline after the
       last, the page's own input rather than a template embed.
@@ -65,6 +68,7 @@ from esolangs.languages.globe.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lines import source_lines
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot
@@ -165,7 +169,7 @@ def _move(result: str) -> tuple[str, str, bool]:
 
 def _parse(code: str) -> _Image:
     """Lower source to per-state rule tables over numbered names."""
-    lines = [line.strip() for line in code.splitlines()]
+    lines = [line.strip() for line in source_lines(code)]
     lines = [line for line in lines if line and not line.startswith("#")]
     header = lines[0].split(" ") if lines else []
     if len(header) != 2 or not header[0]:

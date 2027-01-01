@@ -14,10 +14,11 @@ geometric mean, and at least two of the tables shorter; or at least 10% shorter
 on random tables, which most tables look like and one in 12 is, at the best of
 n=8, 10, 12 and 14, the last built only where the others miss. A
 route that fails both but makes no program longer is timed too, and stays if it
-saves as much in steps to halt. A route under both stays too if switching it off
-alone makes a ``guard`` program over 5% longer, and the guard set's geomean, on
-over off, is below 1. Routes that cover for each other
-all read 0, so drop one and price the rest again.
+saves as much in steps to its answer (the halt, or the repeat that decides a
+row that never halts); a table it cannot time is named.  A route under both
+stays too if switching it off alone makes a ``guard`` program over 5% longer,
+and the guard set's geomean, on over off, is below 1. Routes that cover for each
+other all read 0, so drop one and price the rest again.
 """
 
 from __future__ import annotations
@@ -48,7 +49,8 @@ from source_units import source_units  # noqa: E402
 import esolangs  # noqa: E402
 from esolangs.generation.grid import grid_area  # noqa: E402
 from esolangs.registry import LANGUAGES, resolve  # noqa: E402
-from esolangs.vm import make_vm  # noqa: E402
+from esolangs.runtime._termination import _termination_result  # noqa: E402
+from esolangs.vm import make_vm, run_until_halt_or_cycle  # noqa: E402
 
 #: A route is kept at this size ratio or less, on this many tables or more.
 MOST, TABLES = 0.90, 2
@@ -270,16 +272,60 @@ def by_area(name: str) -> bool:
     return bool(scaling["unit"] == "cells")
 
 
+class _UndecidedError(Exception):
+    """A row the decider settles without a step count (a random machine's branches)."""
+
+
+def _decided(name: str, source: object, stdin: str) -> int:
+    """Return the steps until one row's answer is decided, as ``esolangs`` decides it.
+
+    A language that answers by halting or not (``answer_mode`` termination)
+    takes the commands ``evaluate``'s decider reports: to the halt, or to the
+    state it finds repeated.  One whose run ends at a repeat (periodic
+    completion, or an exact repeat) takes the steps ``esolangs.run``'s repeat
+    driver does.  Any other steps until it halts; a final dump is not counted.
+    """
+    if LANGUAGES[name].contract.answer_mode == "termination":
+        decision = _termination_result(name, source, stdin).decision  # type: ignore[arg-type]
+        if decision.commands is None:
+            raise _UndecidedError("decided by branches, not steps")
+        return decision.commands
+    vm = make_vm(name, source, stdin=stdin)  # type: ignore[arg-type]
+    taken = 0
+
+    def step() -> None:
+        nonlocal taken
+        vm.step()
+        taken += 1
+
+    repeating = getattr(vm, "_complete_repeating", None)
+    if repeating is not None and repeating(step) is not None:
+        return taken
+    while not vm.halted:
+        step()
+    return taken
+
+
 def steps(name: str, program: esolangs.Artifact, table: str) -> int:
-    """Return the steps to halt, summed over the first, last and two other rows."""
+    """Return the steps until the answer is decided, over the first, last and two rows.
+
+    :func:`_decided` says when that is.  An interpreter's
+    ``decided_steps(source)`` counts its decider's steps without stepping.
+    """
     rows = (0, len(table) - 1, *random.Random(1).sample(range(len(table)), 2))
+    folder = LANGUAGES[name].runtime.interpreter
+    counted = getattr(
+        importlib.import_module(f"esolangs.languages.{folder}.interpreter"),
+        "decided_steps",
+        None,
+    )
     total = 0
     for row in rows:
         run = program.bind([int(b) for b in f"{row:0{len(table).bit_length() - 1}b}"])
-        vm = make_vm(name, run.program.source, stdin=run.stdin)
-        while not vm.halted:
-            vm.step()
-            total += 1
+        if counted is not None and not run.stdin:
+            total += counted(run.program.source)
+        else:
+            total += _decided(name, run.program.source, run.stdin)
     return total
 
 
@@ -290,17 +336,18 @@ def measure(
     timed: bool = False,
     peak: bool = False,
     guarded: bool = False,
+    missed: dict[tuple[str, int], str] | None = None,
 ) -> Sizes:
     """Return the benchmark programs' sizes, ``routes`` off; those lost are left out.
 
-    ``timed`` returns their steps instead, nothing for an interpreter without them;
-    ``peak`` the random tables' sizes at ``PEAK``, nothing past the input limit;
-    ``guarded`` the ``guard`` tables' sizes.
+    ``timed`` returns their steps instead; ``peak`` the random tables' sizes at
+    ``PEAK``, nothing past the input limit; ``guarded`` the ``guard`` tables'
+    sizes.  ``missed`` gets each table left out and why: ``timer``, ``cap`` or
+    what the decider said.
     """
-    if timed and not esolangs.describe(name).steppable_to_answer:
-        return {}
     area = by_area(name)
     found: Sizes = {}
+    missed = {} if missed is None else missed
     signal.signal(signal.SIGVTALRM, _expire)
     with without(name, routes):
         for n in GUARD if guarded else (PEAK,) if peak else ARITIES:
@@ -319,8 +366,12 @@ def measure(
                     else:
                         size = source_units(source)
                     found[family, n] = size
-                except (_OutOfTime, esolangs.GeneratorCapError):
-                    pass
+                except _OutOfTime:
+                    missed[family, n] = "timer"
+                except esolangs.GeneratorCapError:
+                    missed[family, n] = "cap"
+                except _UndecidedError as exc:
+                    missed[family, n] = str(exc)
                 finally:
                     signal.setitimer(signal.ITIMER_VIRTUAL, 0)
     return found
@@ -397,21 +448,26 @@ def hastens(on: Sizes, off: Sizes) -> bool:
     return ratio <= MOST and fewer >= TABLES
 
 
-def _job(job: tuple[str, str, tuple[str, ...]]) -> tuple[str, str, Sizes | str]:
+type Missed = dict[tuple[str, int], str]
+
+
+def _job(
+    job: tuple[str, str, tuple[str, ...]],
+) -> tuple[str, str, Sizes | str, Missed]:
     """Price one entry in a process of its own: a cache would hide the route."""
     name, label, off = job
     routes = package(name, "tests.plain").ROUTES
+    missed: Missed = {}
     try:
         chosen = {route: routes[route] for route in off}
         timed, peak = label.startswith(STEPS), label.startswith(AT_PEAK)
         guarded = label.startswith(GUARDED)
-        return (
-            name,
-            label,
-            measure(name, chosen, timed=timed, peak=peak, guarded=guarded),
+        sizes = measure(
+            name, chosen, timed=timed, peak=peak, guarded=guarded, missed=missed
         )
+        return name, label, sizes, missed
     except Exception as exc:
-        return name, label, repr(exc)[:90]
+        return name, label, repr(exc)[:90], missed
 
 
 def _under(by_route: Mapping[str, Sizes | str]) -> list[str]:
@@ -464,17 +520,23 @@ def failing(by_route: Mapping[str, Sizes | str]) -> list[str]:
     ]
 
 
-def price(names: list[str], jobs: int) -> dict[str, dict[str, Sizes | str]]:
+def price(
+    names: list[str], jobs: int, missing: dict[str, dict[str, Missed]] | None = None
+) -> dict[str, dict[str, Sizes | str]]:
     """Return each language's sizes by route switched off, ``""`` for none.
 
     The steps of a route under the bar, and of none, are beside them by ``STEPS``.
+    ``missing`` gets, by language and label, the tables each job left out.
     """
     found: dict[str, dict[str, Sizes | str]] = {name: {} for name in names}
+    missing = {} if missing is None else missing
     with get_context("spawn").Pool(jobs, maxtasksperchild=1) as pool:
 
         def run(work: list[tuple[str, str, tuple[str, ...]]]) -> None:
-            for name, label, sizes in pool.imap_unordered(_job, work):
+            for name, label, sizes, missed in pool.imap_unordered(_job, work):
                 found[name][label] = sizes
+                if missed:
+                    missing.setdefault(name, {})[label] = missed
 
         run(
             [
@@ -551,6 +613,12 @@ def answers(
                 for bit in bits:
                     slot = shipped.bindings.char * len(pair[bit])
                     program = program.replace(slot, pair[bit], 1)
+            if LANGUAGES[name].contract.answer_mode == "termination":
+                # A template that answers by halting (0) or repeating a state (1).
+                machine = make_vm(name, program)
+                halts = run_until_halt_or_cycle(machine, limit=10**7)
+                found.append("0" if halts else "1")
+                continue
         elif LANGUAGES[name].contract.answer_mode == "termination":
             result = esolangs.ProgramArtifact(program, name).evaluate(bits)
             found.append(str(result.answer))
@@ -579,10 +647,15 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         parser.error(str(exc))
     bad = False
-    found = price(names, args.jobs)
+    missing: dict[str, dict[str, Missed]] = {}
+    found = price(names, args.jobs, missing)
     for name, by_route in found.items():
         on = by_route.pop("")
         print(name)
+        for label, missed in sorted(missing.get(name, {}).items()):
+            if label.startswith(STEPS):
+                named = ", ".join(f"{f}@{n} ({why})" for (f, n), why in missed.items())
+                print(f"  {label:32} {len(missed)} tables unmeasured: {named}")
         for route, off in by_route.items():
             if route.startswith((STEPS, GUARDED)) and isinstance(off, dict):
                 continue

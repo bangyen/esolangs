@@ -33,6 +33,10 @@ Decisions:
       represented as UTF-16" leaves it open).
     * ``c`` and ``d`` pop both operands like ``a`` and ``b``; ``d`` floors.
     * Command lines are joined, so a token may span a line break.
+    * The first line is data, every character of it a queue value: the page
+      says it "can contain anything except newlines".  So a character that
+      is skipped on a command line (dropped when the lines are tokenized,
+      taking no step) is a value when it stands in the first line.
 """
 
 import re

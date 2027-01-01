@@ -154,3 +154,6 @@ scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.pilas.generator:pilas_request"
 notes = "Line one pushes 49 * 2^p - 48 and folds each byte but the last in by :+,+, so -~ sends line two one more than the digits above the row's. Line two sends that number down to 0, one value a 7-turn pass, and line one drops a digit for each nonzero one; the 0 enters the answer, which parks line two first. The pads follow from the turns: the send on a turn that is a multiple of three, six spaces before the loop, none before the kill. A counted input costs 4 chars, where the count of zeros cost 9 plus 2 a unit of its weight. Random n=8 0.733 (48 of 48 shorter, 359 -> 263 on seed 1847), n=10 0.901, none shorter from n=12; on the 12 benchmark tables 0.932, 13 shorter and none longer."
+
+[balance_growth]
+wall = "a program is at most two lines (interpreter.py _parse: more is a ProgramError), so the side is at least half the length, at least T/(2*log2 A) over its alphabet of A characters, and area >= c*T**2 (T**1.81 from n=12 to 14, two lines of 1,945 to 6,800 chars, measured on the balance test's two random tables (seed 4242 + n), no balance hook, 2027-01-01)"

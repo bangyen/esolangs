@@ -17,8 +17,8 @@ from esolangs.languages.befunge.generator import (
     _BOUND_NARROW,
     _BOUND_PACKED,
     _BOUND_WIDE,
-    _BREAKS,
     _byte8,
+    _chunks,
     _inlined,
     _min_columns,
     _packed_count,
@@ -27,6 +27,7 @@ from esolangs.languages.befunge.generator import (
     befunge,
 )
 from scripts.docs.evidence import construction_boundaries
+from scripts.plain_audit import benchmark, random_tables
 from tests.support.cli_support import call_main
 from tests.support.generator_support import (
     constant_layouts,
@@ -108,12 +109,9 @@ def test_packed_lookup_answers_every_row(inputs: int, width: int | None) -> None
     rng = random.Random(inputs)
     table = "".join(str(rng.randrange(2)) for _ in range(1 << inputs))
     program = esolangs.generate("Befunge", table, width=width).source
-    # Each cell is a byte, and none breaks a line; a requested width keeps
-    # the packed cells, which control no terminal either.
-    assert max(program) <= "\x7f"
-    assert len(program.splitlines()) == program.count("\n") + 1
-    if width is not None:
-        assert all(c.isprintable() or c in "\n\xa0\xad" for c in program)
+    # Each cell is printable ASCII, so none breaks a line or is DEL.
+    assert max(program) <= "~"
+    assert all(c.isprintable() or c == "\n" for c in program)
     prepared = esolangs.prepare("Befunge", program)
     limits = esolangs.ExecutionLimits(max_steps=500)
     for row, expected in enumerate(table):
@@ -396,10 +394,10 @@ def _drawn(inputs: int, seed: int) -> str:
 @pytest.mark.parametrize(
     ("inputs", "seed", "holds"),
     [
-        # A byte cell at ACK (6), a control character.
-        (5, 24, lambda grid: "\x06" in grid),
+        # A byte cell of a quote, which string mode would otherwise take.
+        (5, 1593, lambda grid: '"' in grid.split("@", 1)[1]),
         # A data row that ends in a space, which a file may lose.
-        (5, 786, lambda grid: any(row.endswith(" ") for row in grid.split("\n"))),
+        (5, 1440, lambda grid: any(row.endswith(" ") for row in grid.split("\n"))),
     ],
 )
 def test_a_byte_grid_answers_alike_from_a_file_and_the_cli(
@@ -430,18 +428,15 @@ def test_a_byte_grid_answers_alike_from_a_file_and_the_cli(
         ] * 4
 
 
-def test_the_byte_offset_skips_every_line_break() -> None:
-    # Every splitlines break among the bytes 0..255, and no other.
-    assert {
-        code for code in range(256) if len(f"a{chr(code)}b".splitlines()) > 1
-    } == _BREAKS
+def test_the_byte_offset_keeps_every_cell_printable() -> None:
     # Rows 4 and 6 make the first byte 0b1010, a line feed, and the rest are
-    # 0: the offset 139 takes them to 127 and 117, both ASCII (2026-12-31).
+    # 0: the offset 140 takes them to 126 and 116, ``~`` and ``t``; 139 would
+    # leave DEL (2027-01-01).
     table = "00001010" + "0" * 56
     grids = _byte8((1,) * 6, table)
     assert grids
-    assert all(grid.split("\n") == grid.splitlines() for grid in grids)
-    assert all(max(grid) == "\x7f" and "u" * 7 in grid for grid in grids)
+    assert all(c.isprintable() or c == "\n" for grid in grids for c in grid)
+    assert all("~" + "t" * 7 in grid for grid in grids)
     assert evaluate_generated("Befunge", table) == table
 
 
@@ -453,3 +448,15 @@ def test_short_data_shares_the_code_row() -> None:
     assert row.endswith(table)
     assert _inlined(lambda column: "&" * 40 + f"{column}+0g,@", table) is None
     assert evaluate_generated("Befunge", table) == table
+
+
+@pytest.mark.medium
+def test_a_fold_never_splits_a_pushed_character() -> None:
+    assert _chunks('ab"B"c', 3) == ["ab", '"B"', "c"]
+    # A pushed offset fell across a turn, which string mode pushed: at width 8
+    # random table 36 answered wrong on 132 rows, and sparse, once cells were
+    # printable, on row 2 (2027-01-01).
+    for table in (list(random_tables(8).values())[36], benchmark(8)["sparse"]):
+        prepared = esolangs.prepare("Befunge", befunge(table, 8))
+        answers = (prepared.evaluate(row_bits(r, 8)).answer for r in range(256))
+        assert "".join(answers) == table

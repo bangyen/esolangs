@@ -28,6 +28,7 @@ from tests.support.cli_support import (
     call_both,
     call_main,
     run_cli,
+    scoped_input_shape,
 )
 from tests.support.pick import one, one_where
 from tests.support.reference import REFERENCE
@@ -83,7 +84,6 @@ class TestSmallerReportsFromRoundFifteen:
                 (n, "adjacent bit characters")
                 for n in one(input_shape="char_stream_cyclic")
             ),
-            *((n, "one decimal row index") for n in one(input_shape="row_index")),
             (REFERENCE, "adjacent bit characters"),
         ],
     )
@@ -93,6 +93,14 @@ class TestSmallerReportsFromRoundFifteen:
         """A reader had two fields to compose; templates got a sentence."""
         out = call_main(["describe", name], capsys)
         assert phrase in out
+
+    def test_describe_spells_a_row_index_out(
+        self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """No registered language reads a row index, so a scoped one does."""
+        name = scoped_input_shape(monkeypatch, "row_index")
+        out = call_main(["describe", name], capsys)
+        assert 'one decimal row index, e.g. "2" for the bits 10' in out
 
 
 # 1.8s over 45 tests: drives the CLI as a subprocess.

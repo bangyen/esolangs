@@ -87,10 +87,8 @@ def _parse(code: str) -> _Program:
     program: list[_Command] = []
     offsets: list[int] = []
     slots: dict[str, int] = {}
-    for found in re.finditer(r"[^\n]+", code):
+    for found in re.finditer(r"[^\r\n]+", code):
         line = found.group()
-        if line.endswith("\r") and found.end() != len(code):
-            line = line[:-1]
         if not line.strip():
             continue
         name, _, rest = line.lstrip().partition(" ")

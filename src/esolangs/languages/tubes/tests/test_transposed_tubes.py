@@ -20,7 +20,7 @@ def _wrong(program: str, table: str) -> int:
         io = ScriptedIO(f"{row:08b}")
         try:
             run(program, io)
-        except Exception:  # a crash is a wrong row
+        except esolangs.EsolangError:  # the language's own halt is a wrong row
             wrong += 1
             continue
         wrong += io.getvalue() != table[row] or io.progress() != 8

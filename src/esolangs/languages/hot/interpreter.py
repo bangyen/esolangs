@@ -30,6 +30,8 @@ Decisions:
       ``1``.  The I/O section governs, as the truth machine's trace does.
     * Whitespace is ignored: the overview writes ``0 (C K) (D K)``.
     * A newline ends the input string, so a trailing newline adds no bits.
+    * A character other than ``0`` or ``1`` in the input errors only when it
+      is read: ``A`` on ``12`` prints ``1``.
 """
 
 from __future__ import annotations

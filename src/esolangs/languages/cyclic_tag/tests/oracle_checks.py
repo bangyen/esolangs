@@ -10,9 +10,7 @@ import pytest
 from esolangs.languages.cyclic_tag.interpreter import _Machine
 from tests.support import workspace_oracle as workspace
 
-_WORKSPACE = workspace.workspace_model(
-    "cyclic-tag-v1", "head live_bits answer_latch input_cursor"
-)
+_WORKSPACE = workspace.workspace_model("cyclic-tag-v2", "head live_bits input_cursor")
 
 
 def _model(source):
@@ -31,14 +29,14 @@ def _model(source):
         offsets.append(at)
         start += len(field) + 1
     queue = deque("".join(data.split()))
-    head, answer, printed, output = 0, None, False, ""
+    head = 0
 
     def view():
         live = "".join(queue)
         return (
-            (head, live, answer, printed, tuple(map(int, queue)), offsets[head]),
+            (head, live, tuple(map(int, queue)), offsets[head]),
             not queue,
-            output,
+            "",
             0,
             0,
         )
@@ -47,23 +45,19 @@ def _model(source):
     for _ in range(64):
         if not queue:
             break
-        answer = queue.popleft()
-        if answer == "1":
+        if queue.popleft() == "1":
             queue.extend(rules[head])
         head = (head + 1) % len(rules)
         trace.append(view())
     if not queue:
-        for _ in range(3):
-            if answer is not None and not printed:
-                output, printed = answer, True
-            trace.append(view())
+        trace += [view()] * 3
     return None, trace
 
 
 _agrees = workspace.source_checker(
     _model,
-    (_WORKSPACE, lambda row: (row[0][0], row[0][1], (row[0][2], row[0][3]), row[-1])),
-    lambda m: (m.head, m.live, m.answer, m.printed, tuple(m.memory), m.ip),
+    (_WORKSPACE, lambda row: (row[0][0], row[0][1], row[-1])),
+    lambda m: (m.head, m.live, tuple(m.memory), m.ip),
     "unused λ\n",
 )
 
@@ -107,7 +101,6 @@ def check_raw_cyclic_tag():
         "offset": " 1; 0,1",
         "input": ",1",
         "dump": ",1",
-        "repeat": ",1",
     }
     for fault, source in controls.items():
 
@@ -128,16 +121,14 @@ def check_raw_cyclic_tag():
                 if self.mode == "front" and not was_halted:
                     self.data.reverse()
                 old_read = self.read
+                deleted = self.data[0] if self.data else None
                 super().step()
-                if self.mode == "zero" and not was_halted and self.answer == "0":
+                if self.mode == "zero" and not was_halted and deleted == "0":
                     self.data.extend(self.program[old_read % len(self.program)])
                 elif self.mode == "schedule" and not was_halted:
                     self.program = self.program[1:] + self.program[:1]
                 elif self.mode == "dump" and self.halted and not was_halted:
-                    self.io.print_str(self.answer)
-                    self.printed = True
-                elif self.mode == "repeat" and was_halted:
-                    self.io.print_str(self.answer or "")
+                    self.io.print_str("1")
 
         with pytest.raises(AssertionError):
             _agrees(Fault, source)

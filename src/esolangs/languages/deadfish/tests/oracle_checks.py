@@ -19,6 +19,14 @@ def _model(source):
     position, value, stopped, output = 0, 0, False, ""
     arithmetic = {"i": lambda x: x + 1, "d": lambda x: x - 1, "s": lambda x: x**2}
 
+    def command_at(at):
+        # A comment takes no step: the cursor passes it with the command before.
+        while at < len(source) and source[at] not in "idsoh":
+            at += 1
+        return at
+
+    position = command_at(position)
+
     def view():
         return (
             (position, value, stopped, (value,), position),
@@ -41,7 +49,7 @@ def _model(source):
                 value = 0
             if command == "o":
                 output += f"{Decimal(value):f}\n"
-            position += 1
+            position = command_at(position + 1)
         trace.append(view())
     if stopped or position == len(source):
         trace.extend([view()] * 3)

@@ -20,7 +20,12 @@ from esolangs.registry._backend import BooleanBackend
 from esolangs.runtime._capabilities import MachineCapabilities
 from esolangs.runtime._definition import RuntimeSpec
 from esolangs.runtime.memory import parse_integer
-from tests.support.cli_support import _failure, call_both, call_main
+from tests.support.cli_support import (
+    _failure,
+    call_both,
+    call_main,
+    scoped_input_shape,
+)
 from tests.support.pick import first, one_where
 from tests.support.reference import REFERENCE
 
@@ -39,6 +44,7 @@ def test_help_examples_follow_remaining_capabilities(monkeypatch, capsys) -> Non
             "Template Choice",
             RuntimeSpec(
                 "template_choice",
+                foreign="comment",
                 machine_preparation="prepare_machine",
                 completion_entrypoint="_execute",
                 capabilities=MachineCapabilities(),
@@ -78,9 +84,13 @@ def test_help_examples_follow_remaining_capabilities(monkeypatch, capsys) -> Non
                 )
             )
             assert command == ["esolangs", "generate", "--bits", "10", name, "0110"]
+            # Printed with a file terminator, which loading a file drops.
             program = call_main(command[1:], capsys)
             bound = scoped.bind(name)
-            assert bound.read_answer(bound.run(program).unwrap().output) == "1"
+            assert (
+                bound.read_answer(bound.run(program.removesuffix("\n")).unwrap().output)
+                == "1"
+            )
 
     error = esolangs.ArgumentError("scoped generator backend is disabled")
     error.add_note("hint: enable its provider")
@@ -124,6 +134,7 @@ def test_help_examples_follow_remaining_capabilities(monkeypatch, capsys) -> Non
         "Capped",
         RuntimeSpec(
             "capped",
+            foreign="comment",
             machine_preparation="prepare_machine",
             completion_entrypoint="_execute",
             capabilities=MachineCapabilities(),
@@ -305,11 +316,18 @@ class TestDescribeHidesInputFieldsWithNoInput:
         assert "generate --bits" in out
 
     def test_a_reading_language_still_shows_them(
-        self, capsys: pytest.CaptureFixture[str]
+        self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """The fields are the point for the languages that have them."""
-        out = call_main(["describe", first(input_shape="row_index")], capsys)
+        name = first(reads_input=True, parameterized=False)
+        shape = esolangs.describe(name).input_shape
+        out = call_main(["describe", name], capsys)
         assert "input_shape" in out
+        assert str(shape) in out
+        # A shape no registered language reads yet is still shown.
+        out = call_main(
+            ["describe", scoped_input_shape(monkeypatch, "row_index")], capsys
+        )
         assert "row_index" in out
 
 
@@ -433,7 +451,10 @@ def test_describe_quotes_shell_metacharacters_in_its_spec_command(
                         ]
                         program = call_main(example[1:], capsys)
                         assert (
-                            bound.read_answer(bound.run(program).unwrap().output) == "1"
+                            bound.read_answer(
+                                bound.run(program.removesuffix("\n")).unwrap().output
+                            )
+                            == "1"
                         )
             command = next(
                 line for line in text.splitlines() if line.startswith("spec: ")
@@ -454,7 +475,10 @@ def test_describe_quotes_shell_metacharacters_in_its_spec_command(
             assert tool == "esolangs"
             assert args == ["generate", "--bits", "1", *operand, "01"]
             program = call_main(args, capsys)
-            assert bound.read_answer(bound.run(program).unwrap().output) == "1"
+            assert (
+                bound.read_answer(bound.run(program.removesuffix("\n")).unwrap().output)
+                == "1"
+            )
 
             if aliases:
                 _, empty = _failure(["read-answer", spelling], capsys, code=1)

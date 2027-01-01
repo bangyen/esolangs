@@ -197,3 +197,6 @@ pair = "Names, read no/yes: each node defines `n` and `y` as its 0 and 1 halves,
 # docs/io.md's one-sentence form of each reason over 25 words.
 [summaries.setters]
 pair = "Names, read no/yes: each node defines `n` and `y` as its 0 and 1 halves; digits are legal names too, so letters are a choice."
+
+[balance_growth]
+wall = "a newline is an error (interpreter.py Decisions: a program is one line and never wraps), so the side is the length, at least T/log2(95) printable characters for T table bits, and area >= c*T**2 (T**1.62 from n=12 to 14, one line of 1,971 to 6,053 chars, measured on the balance test's two random tables (seed 4242 + n), no balance hook, 2027-01-01)"

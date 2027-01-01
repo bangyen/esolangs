@@ -32,6 +32,7 @@ LANGUAGE = LanguageDeclaration(
     "1-866-025-4037",
     RuntimeSpec(
         "one_866_025_4037",
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

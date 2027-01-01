@@ -20,6 +20,7 @@ from tests.interpreters.contract import (
     reader_factory,
 )
 from tests.interpreters.cursorless_io import PositionlessIO
+from tests.support.comments import COMMENT_IDS, COMMENTS, assert_comment_takes_no_step
 from tests.support.prepared_support import check_image_reuse
 from tests.support.raises import raises_message
 from tests.support.vm_support import assert_rejected_output_retry
@@ -256,3 +257,8 @@ class TestTheSpecIsReachable:
         # The spec renders Sphinx roles, so the headline paragraph is what
         # both share verbatim.
         assert spec.split("\n\n")[0] == doc.split("\n\n")[0]
+
+
+@pytest.mark.parametrize("comment", COMMENTS, ids=COMMENT_IDS)
+def test_a_comment_takes_no_step(comment: str) -> None:
+    assert_comment_takes_no_step("Unsquare", "~I~o~A~", comment)

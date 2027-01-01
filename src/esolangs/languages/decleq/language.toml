@@ -128,3 +128,8 @@ budget = 30
 band = "fast"
 construction = "esolangs.languages.decleq.generator:decleq_request"
 notes = "One loop of nine instructions reads word inputs 0..k-1 into a fixed guard and, on a 1, counts the word pointer down 2**j times, the count read through a pointer stepping down the 2**r + 1 constants the row select holds; the words lie in bit-reversed order. It replaces the unrolled page ladder (2**bits - 1 decrements) and the pointer directory; one pad cell puts 0 at cell 48 and an address at 49 for every k and n. Raced last, ties keep shipped. Random tables: 0.849 at n=8 (48 of 48 shorter), 0.659 at n=10 (12 of 12), 0.791 at n=12 (3), 0.904 at n=14 (3); 12 benchmark tables 0.903, 15 of 36 shorter. Random 1847 at n=8..12: 542 / 634 / 823 / 1,198 / 1,935 chars. Steps rise by up to 3 * (2**k - 1), about 3T/16: linear in T. A weight pointer one constant off (input j weighs 2**(j+1)) fails 588 of 1,024 rows of random n=10 table 0 (a wrong answer, a read past the input or input left unread); intact, 0."
+
+[test_bands]
+# tests/generators/test_class_weights.py: the read orders take 8.2 s serial,
+# local (2027-01-01), 9.1 s on CI (weekly run 52316134405).
+classes_count_whatever_order_they_are_read_in = "slow"

@@ -15,6 +15,7 @@ from tests.interpreters.semantic_oracles import STDINS, agrees
 from tests.interpreters.semantic_oracles import boolfuck as oracle
 from tests.support.bit_lifecycle import check_byte_lifecycle, check_final_byte_retry
 from tests.support.certification_barrier import guarded_worker
+from tests.support.comments import COMMENT_IDS, COMMENTS, assert_comment_takes_no_step
 from tests.support.raises import assert_rejected_with_hint
 from tests.support.witness_tables import witnesses
 
@@ -131,3 +132,8 @@ def _check_exact_cycle_preserves_bit_tape_state() -> None:
     assert type(worker_state[0]) is type(local_state[0])
     assert worker_state[0].pc == 9
     assert worker_state[0].used == 0
+
+
+@pytest.mark.parametrize("comment", COMMENTS, ids=COMMENT_IDS)
+def test_a_comment_takes_no_step(comment: str) -> None:
+    assert_comment_takes_no_step("Boolfuck", "~+~;~[~+]~;~", comment)

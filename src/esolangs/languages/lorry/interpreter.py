@@ -18,7 +18,9 @@ Input/output:
     Input is whitespace-separated naturals, the initial depots 1, 2, ...;
     absent depots are 0.  At halt the depots from 1 through the last one
     allocated (an input or a depot the lorry reached), at least depot 1,
-    print space-separated on one line.
+    print space-separated on one line, with no newline after it: the page
+    gives no output format, and an answer has no whitespace around it
+    (docs/limitations.md).
 
 Errors:
     ProgramError: A character other than a command, whitespace included, or
@@ -75,7 +77,7 @@ _WORKSPACE_MODEL = WorkspaceModel(
 def _render(left: Stack[int], cell: int, right: Stack[int]) -> str:
     """Print depots 1.. of the allocated tape, at least depot 1."""
     tape = (*values(left), cell, *reversed(values(right)))[1:] or (0,)
-    return " ".join(map(format_integer, tape)) + "\n"
+    return " ".join(map(format_integer, tape))
 
 
 def _advance(

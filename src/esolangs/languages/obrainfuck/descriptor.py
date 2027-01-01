@@ -34,6 +34,8 @@ LANGUAGE = LanguageDeclaration(
     RuntimeSpec(
         "obrainfuck",
         category="tape_based",
+        foreign="comment",
+        commands="+-<>[],.",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

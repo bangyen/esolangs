@@ -364,11 +364,13 @@ assert sys.stdin.read() == ""
     )
     for encoding, action, prefix, suffix in cases:
         with subtests.test(encoding=encoding, action=action):
-            options = (
-                ["--preparation-timeout", "1"]
-                if action in {"timeout", "forwarding"}
-                else []
-            )
+            # ``timeout`` checks the deadline fires, so it stays short.
+            # ``forwarding`` only carries the option through a clean read:
+            # at 1 s a loaded machine (load 190) let it fire first, exit 124.
+            options = {
+                "timeout": ["--preparation-timeout", "1"],
+                "forwarding": ["--preparation-timeout", "10"],
+            }.get(action, [])
             args = (
                 ["read-answer", REFERENCE]
                 if action == "answer"
@@ -602,7 +604,8 @@ def terminal_stdin() -> Iterator[tuple[int, int]]:
 @pytest.mark.parametrize(
     ("data", "code", "answer"),
     [
-        pytest.param(b"0\n1\n\x04", 0, b"1\n", id="lines"),
+        # Whole lines are the whole output: two answers read as none.
+        pytest.param(b"0\n1\n\x04", 1, b"", id="lines"),
         pytest.param(b"1\x04\x04", 0, b"1\n", id="partial-line"),
         pytest.param(b"\x04", 1, b"", id="empty"),
     ],
@@ -621,7 +624,8 @@ def test_read_answer_accepts_terminal_eof(
     )
     assert (got.returncode, got.stdout) == (code, answer)
     assert b"send EOF with Ctrl-D" in got.stderr
-    assert (b"nothing on stdin" in got.stderr) == (code == 1)
+    assert (b"nothing on stdin" in got.stderr) == (data == b"\x04")
+    assert (b"no answer this could read" in got.stderr) == (data == b"0\n1\n\x04")
 
 
 @pytest.mark.medium

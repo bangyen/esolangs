@@ -33,6 +33,7 @@ LANGUAGE = LanguageDeclaration(
         "brainif",
         category="tape_based",
         source_policy=LineSourcePolicy(),
+        foreign="error",
         machine_preparation="prepare_machine",
         completion_entrypoint="_execute",
         capabilities=CAPABILITIES,

@@ -256,9 +256,11 @@ def test_vertical_leaf_finish_preserves_every_small_table() -> None:
                     template, bits, truth_table=table
                 )
                 assert runner.run_back(code.source) == expected
+    # A wrapping one-column grid cannot halt heading west, so the halt's
+    # ``*`` takes a second column (generator.py _halt_west).
     assert (
         max(map(len, esolangs.generate("back", "0110", width=1).source.splitlines()))
-        == 1
+        == 2
     )
     assert (
         max(map(len, esolangs.generate("back", "0110", width=8).source.splitlines()))
@@ -289,14 +291,18 @@ def test_parity_accumulator_keeps_public_slots_and_provenance(
             assert runner.run_back(program.source) == expected
             assert len(program.source) == len(generated.source)
             if width == 1:
-                assert max(map(len, program.source.splitlines())) == 1
+                # A wrapping one-column grid cannot halt heading west, so the halt's
+                # ``*`` takes a second column (generator.py _halt_west).
+                assert max(map(len, program.source.splitlines())) == 2
         with pytest.raises(esolangs.TemplateError):
             esolangs.Language("Back").instantiate(
                 template, [0] * n, truth_table="0" * len(table)
             )
+    # A wrapping one-column grid cannot halt heading west, so the halt's
+    # ``*`` takes a second column (generator.py _halt_west).
     assert (
         max(map(len, esolangs.generate("Back", table, width=1).source.splitlines()))
-        == 1
+        == 2
     )
 
 
@@ -412,7 +418,8 @@ def test_the_landing_rule_matches_drawing_the_tree() -> None:
             assert rule == _drawn_plan(table, levels, levels, vertical)
             kept += len(rule)
     # 369 before untested nodes cleared their cell in the fall column (2026-12-30).
-    assert kept == 324  # fewer tests/pair leaves; the full old corpus still fires
+    # 324 before vertical halts turned west, blocking 15 falls (2027-01-01).
+    assert kept == 309
 
 
 def _check_held_input_and_dump() -> None:

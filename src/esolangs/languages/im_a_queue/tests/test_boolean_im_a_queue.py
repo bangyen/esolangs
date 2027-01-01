@@ -5,17 +5,18 @@ import random
 import pytest
 
 import esolangs
+from esolangs import vm
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
 from esolangs.languages.im_a_queue import generator
 from esolangs.languages.im_a_queue.descriptor import PAIR
-from esolangs.languages.im_a_queue.interpreter import _Machine, run
+from esolangs.languages.im_a_queue.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from tests.support.evaluation import _evaluate
 from tests.support.witness_tables import row_bits
 
 
 def _run(table: str, row: int) -> tuple[str, int, int]:
-    """Return the answer, the steps and the longest queue."""
+    """Return the answer (0 halts, 1 repeats), the steps and the longest queue."""
     n = len(table).bit_length() - 1
     io = ScriptedIO()
     source = fill_runs(
@@ -23,14 +24,17 @@ def _run(table: str, row: int) -> tuple[str, int, int]:
     )
     machine = _Machine(source, io)
     steps = peak = 0
-    while not machine.halted:
+    while not machine.halted and not (steps and machine.position == 0):
         # The page leaves 0x on an empty queue open; no program gets there.
         assert machine.data or machine.program[machine.position][0] != "0"
         machine.step()
         steps, peak = steps + 1, max(peak, len(machine.data))
-    # The halt is in the first pass, so no input is enqueued twice.
+    # One pass decides: a halt, or back at the start with the queue empty,
+    # the state the run began in.
+    assert machine.halted or not machine.data
     assert steps <= len(machine.program)
-    return io.getvalue(), steps, peak
+    assert io.getvalue() == ""
+    return "0" if machine.halted else "1", steps, peak
 
 
 def test_every_small_table_is_right_on_every_row() -> None:
@@ -65,9 +69,9 @@ def test_dense_and_sparse_tables_are_right_within_the_bounds(n: int) -> None:
 
 
 def _answer(source: str) -> str:
-    io = ScriptedIO()
-    run(source, io)
-    return io.getvalue()
+    """Return 0 if ``source`` halts, 1 if it repeats a state."""
+    machine = vm.make_vm("im a queue", source)
+    return "0" if vm.run_until_halt_or_cycle(machine, limit=10**5) else "1"
 
 
 def test_the_zeros_bring_the_word_into_place() -> None:
@@ -85,7 +89,9 @@ def test_symmetric_tables_count() -> None:
             table = "".join(profile[row.bit_count()] for row in range(1 << n))
             for row in {0, 1, (1 << n) - 1, (1 << n) // 3}:
                 assert _run(table, row)[0] == table[row]
-            assert len(generator.im_a_queue(table)) <= 10 * n + 8
+            # Termination: a 0 entry must run dry and a 1 must empty its
+            # leftover by 01; units, 7W + 3 for W = n + 1 (2027-01-01).
+            assert len(generator.im_a_queue(table)) <= 14 * n + 12
 
 
 @pytest.mark.parametrize("used", [(0, 2), (1, 3, 4), (0, 2, 3, 5)])
@@ -101,11 +107,22 @@ def test_an_ignored_input_costs_three_characters(used: tuple[int, ...]) -> None:
     assert len(generator.im_a_queue(table)) == small + 3 * (n - len(used))
 
 
+def test_a_planted_wrong_row_is_caught() -> None:
+    """Positive control: a program for a table with one row flipped."""
+    table = format(random.Random(5).getrandbits(64), "064b")
+    for row in (0, 21, 63):
+        flipped = table[:row] + "10"[int(table[row])] + table[row + 1 :]
+        source = fill_runs(
+            generator.im_a_queue(flipped), TEMPLATE_CHAR, [PAIR] * 6, row_bits(row, 6)
+        )
+        assert _answer(source) != table[row]
+
+
 @pytest.mark.parametrize("bit", "01")
-def test_constants_enqueue_their_answer_last(bit: str) -> None:
+def test_constants_remove_their_inputs(bit: str) -> None:
     table = bit * 8
     template = esolangs.generate("im a queue", table)
-    assert template.source == "1$1$1$1" + bit + ";" * 5
+    assert template.source == "1$1$1$" + ";" * (3 + (bit == "0"))
     for options in ({}, {"width": 4}, {"balance": True}):
         program = esolangs.generate("im a queue", table, **options)
         assert _evaluate("im a queue", program, inputs=3) == table

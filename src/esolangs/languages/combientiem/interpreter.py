@@ -42,6 +42,11 @@ Decisions:
       written as the page writes a pair, ``(x, Comp)``, x quoted.
     * Whitespace is a character like any other: the page's program "consists
       of a sequence of Unicode characters".
+    * A character with no definition takes its step in Interp mode, though it
+      does nothing there: no character is a comment (docs/limitations.md).
+      The page defines a step as removing the continuation's first
+      character, Comp mode appends the same character, and ``N``/``M`` can
+      give it a definition later in the run.
     * ``N``, ``M`` or ``L`` on an empty continuation raises ``HaltError``:
       the page says to "remove the first character" but not what happens
       when there is none.
