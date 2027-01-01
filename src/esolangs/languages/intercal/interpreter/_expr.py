@@ -94,11 +94,10 @@ def _evaluate(
             pending.append((tag, node.arg1))
             node = node.arg2
             continue
-        elif tag in ("$", "~", "binary"):
-            # Evaluate left to right; reduce the right-associative chain on unwind.
-            operands = node.arg1 if tag == "binary" else ((tag, node.arg1),)
-            pending.append(("operand", (operands, 0, node.arg2)))
-            node = operands[0][1]
+        elif tag in ("$", "~"):
+            # Evaluate the left operand, then the right; apply on unwind.
+            pending.append(("operand", (tag, node.arg2)))
+            node = node.arg1
             continue
         else:
             dimensions, data = _array(node, arrays)
@@ -108,14 +107,8 @@ def _evaluate(
         while pending:
             action, context = pending.pop()
             if action == "operand":
-                operands, index, right = context
-                pending.append((operands[index][0], value))
-                index += 1
-                if index == len(operands):
-                    node = right
-                else:
-                    pending.append(("operand", (operands, index, right)))
-                    node = operands[index][1]
+                operator, node = context
+                pending.append((operator, value))
                 break
             if action == "u":
                 for operator in reversed(context):

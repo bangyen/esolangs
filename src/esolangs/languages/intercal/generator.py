@@ -15,8 +15,8 @@ holds the moves (:func:`_walked`).
 
 Size:
     O(T) for dense tables;
-    n=8 zero: 65 chars; n=10 parity: 156 chars,
-    n=10 random 1847: 950 chars.
+    n=8 zero: 65 chars; n=10 parity: 158 chars,
+    n=10 random 1847: 952 chars.
 
 Decisions:
     Inputs remain in physical order.
@@ -24,14 +24,15 @@ Decisions:
     the page's input is "WRITE IN (input, using digits spelled out as words)".
     A statement that only set a variable from an input is dropped and the
     input read into that variable (:func:`_read_in`).
-    READ OUT shows the answer ``a`` as ``#0$'a'$#1``, 1 or 5: ``I`` for 0 and
+    READ OUT shows the answer ``a`` as ``#0$"'a'$#1"``, 1 or 5: ``I`` for 0 and
     ``V`` for 1, one character each, the shortest READ OUT prints; a constant
-    writes ``#1`` or ``#5``, the rest pay 6 (already grouped) to 8 characters.
-    An ungrouped chain reduces from the right, so ``#0$`` needs no group of its
-    own.  Of a fixed list (one mingle or select with a literal to #9999; two,
-    right-reduced, literals to #999; a unary operator on the answer and one
-    more), none prints I/V shorter; the only cheaper one-character pair is V/X
-    by ``#34~#7$a``, one character less.
+    writes ``#1`` or ``#5``, the rest pay 10 characters around the answer's text.
+    "There is no operator precedence in INTERCAL; operators must be grouped"
+    (the page), so every operand holding an operator is grouped, each group in
+    the other mark than the one around it (2026-12-31: 2 characters more a
+    program than the right-reduced ``#0$'a'$#1``).  One operator cannot print
+    I/V: on ``a=0`` a mingle with a literal is even or gives 1 and 3, and a
+    select gives 0; a unary operator on the answer keeps 0 at 0.
     Three statements have one polite, the least of the page's 1/3 to 1/5.
     ``balance=True`` packs short statements into shared rows
     ([ablations.balance_packed_rows]).
@@ -60,11 +61,14 @@ from esolangs.languages.intercal import descriptor
 _MESH = "#"
 _WIDE = (_MESH + descriptor.PAIR[0], _MESH + descriptor.PAIR[1])
 _INPUT = InputSlot(2, _WIDE)
-#: The answer ``a`` is shown as ``#0$'a'$#1``: ``'a'$#1`` is 1 or 3, and mingled
+#: The answer ``a`` is shown as ``#0$"'a'$#1"``: ``'a'$#1`` is 1 or 3, and mingled
 #: under ``#0`` its bits go to the even places, 1 or 5, ``I`` and ``V``: one
 #: width, so the output's shape does not reveal it.  A constant table writes it whole.
 _SHOWN = {"0": 1, "1": 5}
-_BEFORE, _AFTER = "#0$", "$#1"
+#: The answer sits in sparks inside the rabbit-ears: "operators must be grouped"
+#: (the page), each group in the other mark than the one around it.
+_BEFORE, _AFTER = '#0$"', '$#1"'
+_OTHER = {None: "'", "'": '"', '"': "'"}
 type _Statement = str | tuple[TemplateToken, ...]
 
 
@@ -193,7 +197,7 @@ def _inlined(
     tail = f"~:{len(groups)}"
     if not text.endswith(tail):
         return None
-    mask = _operand(masks[-1], quote)
+    mask = _operand(masks[-1], quote or '"')
     shown = (
         f"READ OUT {_BEFORE}{quote}",
         text.removesuffix(tail),
@@ -270,7 +274,7 @@ def _operand(mask: _Mask, quote: str | None) -> list[TemplateToken]:
     """Return ``mask`` as an operand inside ``quote``: grouped by the other mark."""
     if not isinstance(mask, tuple):
         return [mask]
-    mark = '"' if quote == "'" else "'"
+    mark = _OTHER[quote]
     if len(mask) == 2:
         return [mark, mask[0], *_expression(mask[1], mark), mark]
     return [mark, *_expression(mask, mark), mark]
@@ -317,18 +321,21 @@ def _read(
             kids.setdefault(key[1:], [node] * (1 << len(group)))[key[0]] = node
         nodes = {key: _selected(below, level, built) for key, below in kids.items()}
     root = nodes[()]
-    quote = "'\""[root.depth % 2] if root.depth else ""
-    if not shared:
-        return [], root.text, quote
-    names, defined = _shared(root, [*built.values()], n, len(groups))
-    return defined, root.spelled(names), quote
+    # The root sits in sparks inside _BEFORE's rabbit-ears.
+    quote = _OTHER['"'] if root.depth else ""
+    names: dict[_Node, str] = {}
+    defined: list[str] = []
+    if shared:
+        names, defined = _shared(root, [*built.values()], n, len(groups))
+    return defined, root.spelled(names, quote or '"'), quote
 
 
 class _Node:
     """A subtree of the words: its text, quote depth, value if a literal, and kids.
 
-    ``const`` is the answer every row under it gives, None if they differ, and
-    ``width`` the bits its value may take.
+    ``text`` keys equal subtrees and gives the length; its marks go by depth, and
+    :meth:`spelled` emits the marks by nesting.  ``const`` is the answer every row
+    under it gives, None if they differ, and ``width`` the bits its value may take.
     """
 
     __slots__ = ("const", "depth", "kids", "literal", "number", "text", "width")
@@ -352,16 +359,21 @@ class _Node:
         quote = "'\""[self.depth % 2] if self.depth else ""
         return f"{quote}{self.text}{quote}"
 
-    def spelled(self, names: dict["_Node", str]) -> str:
-        """Return the text with each named subtree under it by its name."""
+    def spelled(self, names: dict["_Node", str], outer: str | None) -> str:
+        """Return the text inside the mark ``outer``, each named subtree by its name.
+
+        A kid is grouped in the other mark, so no group opens in its own mark.
+        """
         if not self.kids:
             return self.text
+        mark = _OTHER[outer]
 
         def part(kid: _Node) -> str:
             if kid in names:
                 return names[kid]
-            quote = "'\""[kid.depth % 2] if kid.depth else ""
-            return f"{quote}{kid.spelled(names)}{quote}"
+            if not kid.depth:
+                return kid.text
+            return f"{mark}{kid.spelled(names, mark)}{mark}"
 
         if self.number:
             return f"{part(self.kids[0])}~:{self.number}"
@@ -475,7 +487,7 @@ def _shared(
 def _unnamed(node: _Node, names: dict[_Node, str]) -> str:
     """Return ``node``'s own text, the named subtrees under it by name."""
     return node.spelled(
-        {other: name for other, name in names.items() if other is not node}
+        {other: name for other, name in names.items() if other is not node}, None
     )
 
 
@@ -498,8 +510,12 @@ def _walked(found: Machine, n: int, kept: Sequence[int]) -> TemplateLayout:
     ]
     step = ('.1<-,1SUB".1$', _INPUT, '"')
     statements += [step if i in kept else (".2<-", _INPUT) for i in range(n)]
-    shown = f'READ OUT {_BEFORE}".1~#1"{_AFTER}'
+    shown = f"READ OUT {_BEFORE}'.1~#1'{_AFTER}"
     return _polite([*statements, shown, "GIVE UP"])
+
+
+#: A mingle tree: a leaf, or its two kids.
+type _Tree = TemplateToken | tuple[_Tree, _Tree]
 
 
 def _mingled(
@@ -508,26 +524,30 @@ def _mingled(
     """Mingle ``leaves`` in a balanced tree.
 
     Returns the tokens, each leaf's bit in the value, and the tokens quoted
-    as an operand.
+    as an operand.  Each group is in the other mark than the one around it.
     """
-    # A node: its tokens, each leaf's bit in its value, and its height.
-    nodes: list[tuple[list[TemplateToken], list[int], int]] = [
-        ([leaf], [0], 0) for leaf in leaves
-    ]
+    # A node: a leaf or its two kids, and each leaf's bit in its value.
+    nodes: list[tuple[_Tree, list[int]]] = [(leaf, [0]) for leaf in leaves]
 
-    def group(node: tuple[list[TemplateToken], list[int], int]) -> list[TemplateToken]:
-        tokens, _, height = node
-        quote = "'" if height % 2 else '"'
-        return [quote, *tokens, quote] if height else tokens
+    def spelled(tree: _Tree, outer: str | None) -> list[TemplateToken]:
+        if not isinstance(tree, tuple):
+            return [tree]
+        mark = _OTHER[outer]
+        return [*grouped(tree[0], mark), "$", *grouped(tree[1], mark)]
+
+    def grouped(tree: _Tree, mark: str) -> list[TemplateToken]:
+        if not isinstance(tree, tuple):
+            return [tree]
+        return [mark, *spelled(tree, mark), mark]
 
     while len(nodes) > 1:
-        paired = []
+        paired: list[tuple[_Tree, list[int]]] = []
         for left, right in zip(nodes[::2], nodes[1::2], strict=False):
             bits = [2 * bit + 1 for bit in left[1]] + [2 * bit for bit in right[1]]
-            height = max(left[2], right[2]) + 1
-            paired.append(([*group(left), "$", *group(right)], bits, height))
+            paired.append(((left[0], right[0]), bits))
         nodes = paired + nodes[len(nodes) & ~1 :]
-    return nodes[0][0], nodes[0][1], group(nodes[0])
+    root, bits = nodes[0]
+    return spelled(root, None), bits, grouped(root, _OTHER[None])
 
 
 def _counted(table: str, n: int, kept: Sequence[int]) -> TemplateLayout | None:
@@ -551,7 +571,7 @@ def _counted(table: str, n: int, kept: Sequence[int]) -> TemplateLayout | None:
     return _polite(
         [
             (".1 <- ", *word),
-            f'READ OUT {_BEFORE}"#{int(answers[::-1], 2)}~\'?".1~.1"\'"{_AFTER}',
+            f"READ OUT {_BEFORE}'#{int(answers[::-1], 2)}~\"?'.1~.1'\"'{_AFTER}",
             "GIVE UP",
         ]
     )

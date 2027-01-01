@@ -141,7 +141,7 @@ don't edit by hand.
 - **globe** -- The program reads each input with ?, which "reads one byte from input", then a newline after the last, and prints the answer as '0' or '1'.
 - **im-a-queue** -- im a queue has no I/O: each input is the bit one 1x enqueues, and the answer is the last bit removed before the halt, which the interpreter prints alone
 - **inject** -- send separates lines by newlines, so a one-line answer prints bare
-- **intercal** -- INTERCAL READ OUT prints #0$'a'$#1, 1 or 5: I for 0, V for 1
+- **intercal** -- INTERCAL READ OUT prints #0$"'a'$#1", 1 or 5: I for 0, V for 1
 - **jumpless-language** -- Characters 0/1 encode inputs; Input reads each one.
 - **laserfuck** -- the initial heading is random by spec, so the example pins the source it is drawn from: seed 0 draws heading 3
 - **lorry** -- Lorry's inputs are its initial depots 1..n and its output the final depots; the generator leaves the answer in depot 1

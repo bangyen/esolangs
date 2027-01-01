@@ -34,7 +34,7 @@ _SIZES = {
     917; Bitdeque: 822; Bleh: 144; Boolfuck: 180; brainfuck: 126; BrainIf: 557;
     Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 760; Container: 165; Decleq:
     238; EGL: 115; Emblema: 607; Eval: 163; FALSE: 32; Flipscript: 169; Forbin: 110;
-    IEBEL: 156; Inject: 141; INTERCAL: 467; Lorry: 662; Nandypants:
+    IEBEL: 156; Inject: 141; INTERCAL: 469; Lorry: 662; Nandypants:
     103; oBrainfuck: 160; Pilas: 106; Qrain: 217; ROTfuck: 1004; SLOW
     ACV MAMMALIAN: 5416; Smallfuck: 1082; Sonata: 130; StackFlow: 758; Subleq: 133;
     Suffolk: 428; Taglate: 140; Tubes: 119; Unsquare: 160; Very logical esolang:

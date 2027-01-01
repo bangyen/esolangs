@@ -46,7 +46,7 @@ def test_shared_words_execute_every_row() -> None:
     first, second = (format(rng.getrandbits(32), "032b") for _ in range(2))
     table, n = (first + second + second + first) * 2, 8
     program = _words(table, n, range(n), shared=True)
-    assert program.source.count('<-"#') == 2
+    assert program.source.count("<-'#") == 2
     assert len(program.source) < len(_words(table, n, range(n)).source)
     for row in range(1 << n):
         assert run_read(run, _read_in(program).source, WORDS, row, n) == (

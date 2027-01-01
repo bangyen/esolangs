@@ -267,6 +267,9 @@ def test_forget_zero_is_a_no_op() -> None:
         ("WRITE IN #1", "", "E000"),
         ("(1) GIVE UP", "", "E000"),
         ("ABSTAIN #1 (1)", "", "E000"),
+        # The page: "operators must be grouped"; a chain is not parsed.
+        (".1 <- #2~#3~#2", "", "ungrouped"),
+        ("READ OUT #0$'#1'$#1", "", "ungrouped"),
         # E123: the NEXT stack is bounded.
         ("(1) NEXT\n(1) DO (1) NEXT", "", "stack overflow"),
     ],
@@ -1048,10 +1051,15 @@ def _check_wide_chance() -> None:
         sys.set_int_max_str_digits(previous)
 
 
-def test_deep_select_chain() -> None:
-    # Right-associating 2 ~ (3 ~ 2) gives zero; (2 ~ 3) ~ 2 gives one.
-    expression = "#2~#3~#2" + "~#65535" * 2000
-    assert _run(f"DO .1 <- {expression}\nPLEASE READ OUT .1\nDO GIVE UP") == "_\n"
+def test_deep_select_groups() -> None:
+    # 2 ~ (3 ~ 2) gives zero, and (2 ~ 3) ~ 2 one; then 2000 groups deep.
+    for first, shown in (("#2~'#3~#2'", "_\n"), ("'#2~#3'~#2", "I")):
+        expression = first
+        for depth in range(2000):
+            mark = "\"'"[depth % 2]
+            expression = f"{mark}{expression}{mark}~#65535"
+        source = f"DO .1 <- {expression}\nPLEASE READ OUT .1\nDO GIVE UP"
+        assert _run(source) == shown
 
 
 def test_deep_unary_chain_applies_innermost_operator_first() -> None:
