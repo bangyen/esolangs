@@ -144,3 +144,6 @@ unit = "characters"
 trick_prototype = 2026-11-27
 plain_rewrite = 2026-11-27
 blind_reimplementation = 2026-11-27
+
+[balance_growth]
+open = "T**1.98 from n=12 to 14: 122 to 134 lines, the widest 2,108 to 8,300 (measured on the balance test's two random tables (seed 4242 + n), no balance hook, 2027-01-01). No syntax wall: a join's words may be split over several queues, a line each, trading width for lines (not built)"
