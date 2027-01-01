@@ -56,11 +56,14 @@ def _check_ip_shape(shape: str, ip: object) -> None:
 
 def _check_language_invariants(name: str, *, limit: int = 20) -> None:
     seed = {"seed": 0} if LANGUAGES[name].runtime.random else {}
+    # The suite sample must load; the trace corpus holds programs that do not.
     programs = [SAMPLES[name], *tracediff.corpus(name)[:limit]]
-    for prog, stdin in programs:
+    for index, (prog, stdin) in enumerate(programs):
         try:
             prep = esolangs.prepare(name, prog)
         except esolangs.EsolangError:
+            if not index:
+                raise
             continue
         r1 = prep.run(
             stdin=stdin, limits=esolangs.ExecutionLimits(max_steps=200), **seed
@@ -77,6 +80,8 @@ def _check_language_invariants(name: str, *, limit: int = 20) -> None:
         try:
             vm = make_vm(name, prog, stdin=stdin, **seed)  # type: ignore[arg-type]
         except esolangs.EsolangError:
+            if not index:
+                raise
             continue
         shape = vm.ip_shape
         for _ in range(50):
