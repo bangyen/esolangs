@@ -10,17 +10,17 @@ folding_constant = "there is no tree to fold; a constant table reads its inputs 
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "cells in blocks of three rows, a cell a weighted sum of the inputs, or of four rows, two cells one above the other for four table rows; each input that is 1 walks right or down by its weight, and the last two may add to the cells instead, which nested guards count down; or two-row cells in adjacent rows, up to six inputs' guards mirroring the row so that a read of 49 ends on the mirror, the rest walking right; a small state machine is one loop over the inputs if shorter"
+qualification = "cells in blocks of three rows, a cell a weighted sum of the inputs, or of four rows, two cells one above the other for four table rows; each input that is 1 walks right or down by its weight, and the last two may add to the cells instead, which nested guards count down; or two-row cells in adjacent rows, up to six inputs' guards mirroring the row so that an odd read ends on the mirror, the rest walking right; a small state machine is one loop over the inputs if shorter"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 826, "1" = 834, "2" = 830, "3" = 838, "4" = 832, "5" = 840, "6" = 839, "7" = 850 }, source_units = 76 }
-"00001100" = { commands_by_row = { "0" = 179, "1" = 179, "2" = 182, "3" = 182, "4" = 182, "5" = 182, "6" = 185, "7" = 185 }, source_units = 69 }
-"00110110" = { commands_by_row = { "0" = 829, "1" = 837, "2" = 842, "3" = 849, "4" = 838, "5" = 849, "6" = 833, "7" = 844 }, source_units = 79 }
-"0110" = { commands_by_row = { "0" = 538, "1" = 549, "2" = 533, "3" = 544 }, source_units = 67 }
-"01101001" = { commands_by_row = { "0" = 832, "1" = 843, "2" = 827, "3" = 838, "4" = 829, "5" = 840, "6" = 842, "7" = 853 }, source_units = 79 }
-"0110100110010110" = { commands_by_row = { "0" = 395, "1" = 427, "2" = 438, "3" = 440, "4" = 449, "5" = 451, "6" = 440, "7" = 472, "8" = 460, "9" = 462, "10" = 451, "11" = 483, "12" = 440, "13" = 472, "14" = 483, "15" = 485 }, source_units = 96 }
-"1101001101101101" = { commands_by_row = { "0" = 1234, "1" = 1241, "2" = 1236, "3" = 1247, "4" = 1229, "5" = 1237, "6" = 1246, "7" = 1253, "8" = 1234, "9" = 1245, "10" = 1233, "11" = 1244, "12" = 1244, "13" = 1251, "14" = 1246, "15" = 1257 }, source_units = 100 }
-"11111110" = { commands_by_row = { "0" = 841, "1" = 848, "2" = 845, "3" = 852, "4" = 847, "5" = 854, "6" = 836, "7" = 847 }, source_units = 82 }
+"00000001" = { commands_by_row = { "0" = 1278, "1" = 1304, "2" = 1282, "3" = 1308, "4" = 1284, "5" = 1310, "6" = 1291, "7" = 1320 }, source_units = 83 }
+"00001100" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1579, "3" = 1579, "4" = 1579, "5" = 1579, "6" = 1598, "7" = 1598 }, source_units = 76 }
+"00110110" = { commands_by_row = { "0" = 1281, "1" = 1307, "2" = 1294, "3" = 1319, "4" = 1290, "5" = 1319, "6" = 1285, "7" = 1314 }, source_units = 86 }
+"0110" = { commands_by_row = { "0" = 990, "1" = 1019, "2" = 985, "3" = 1014 }, source_units = 74 }
+"01101001" = { commands_by_row = { "0" = 1284, "1" = 1313, "2" = 1279, "3" = 1308, "4" = 1281, "5" = 1310, "6" = 1294, "7" = 1323 }, source_units = 86 }
+"0110100110010110" = { commands_by_row = { "0" = 1678, "1" = 1707, "2" = 1677, "3" = 1706, "4" = 1673, "5" = 1702, "6" = 1690, "7" = 1719, "8" = 1675, "9" = 1704, "10" = 1692, "11" = 1721, "12" = 1688, "13" = 1717, "14" = 1687, "15" = 1716 }, source_units = 105 }
+"1101001101101101" = { commands_by_row = { "0" = 1686, "1" = 1711, "2" = 1688, "3" = 1717, "4" = 1681, "5" = 1707, "6" = 1698, "7" = 1723, "8" = 1686, "9" = 1715, "10" = 1685, "11" = 1714, "12" = 1696, "13" = 1721, "14" = 1698, "15" = 1727 }, source_units = 107 }
+"11111110" = { commands_by_row = { "0" = 1293, "1" = 1318, "2" = 1297, "3" = 1322, "4" = 1299, "5" = 1324, "6" = 1288, "7" = 1317 }, source_units = 89 }
 
 [ablations]
 archive_refs = [
@@ -112,7 +112,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 102
+size = 115
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.egl.generator:egl_request"
@@ -120,7 +120,7 @@ construction = "esolangs.languages.egl.generator:egl_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 110
+size = 123
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.egl.generator:egl_request"
@@ -129,7 +129,7 @@ construction = "esolangs.languages.egl.generator:egl_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1354
+size = 1380
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.egl.generator:egl_request"
@@ -140,10 +140,11 @@ construction = "esolangs.languages.egl.generator:egl_request"
 
 [resource_evidence.execution]
 # Four rows a column: T/4 columns of at most seven commands each to paint,
-# O(sqrt(T)) steps of walking and a decoder of constant length.  Mirrored
-# rows: T/2 cells to paint, at most six guards of 48 or 49 passes of
-# |t| + 4 <= 24 commands, walks right of at most T/128 and a decoder of 48
-# passes over 2 T/128 columns.
+# O(sqrt(T)) steps of walking and a decoder of constant length; each read
+# toggles its parity at most 49 times in a constant.  Mirrored rows: T/2
+# cells to paint, at most six guards of at most 49 passes of |t| + 4 <= 24
+# commands, walks right of at most T/128, the last read's parity at most 49
+# toggles across T/128 columns and a constant decoder.
 growth = "linear"
 unit = "commands"
 

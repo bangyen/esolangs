@@ -11,8 +11,8 @@ from tests.support.analysis_support import assert_analysis_complement
 
 
 class TestDecleq:
-    def test_essential_bits_share_one_pass_loop(self) -> None:
-        """Decrement once; ``0110`` tests input 2 under both input-1 arms."""
+    def test_essential_bits_are_tested_once_a_path(self) -> None:
+        """No pass loop; ``0110`` tests input 2 under both input-1 arms."""
         assert_analysis_complement("Decleq", "read_at")
         assert_analysis_complement("Decleq", "subtree_ids")
         for table, tests in (("0110", (1, 2)), ("11110000", (1, 0, 0))):
@@ -24,7 +24,7 @@ class TestDecleq:
             for i in range(n):
                 rc = 17 + i
                 decs = sum(1 for ins in instrs if ins[0] == ins[1] == rc)
-                assert decs == (1 + tests[i] if tests[i] else 0), (table, i)
+                assert decs == tests[i], (table, i)
 
 
 @pytest.mark.parametrize("width", [0, -1])

@@ -10,14 +10,14 @@ labels = ["tree"]
 qualification = "shared decision trees race words of sixteen rows held as plain numbers and counted down in chunks of 2**r, the word found by unrolled pointer decrements or by one loop that counts the pointer down 2**j for each set word input j, so that steps grow with the T/16 words; a signed sum of the inputs, or the state of a small machine, is counted down in one cell"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 242, "1" = 242, "2" = 242, "3" = 242, "4" = 243, "5" = 243, "6" = 244, "7" = 245 }, source_units = 158 }
-"00001100" = { commands_by_row = { "0" = 195, "1" = 195, "2" = 195, "3" = 195, "4" = 196, "5" = 196, "6" = 197, "7" = 197 }, source_units = 142 }
-"00110110" = { commands_by_row = { "0" = 243, "1" = 243, "2" = 244, "3" = 244, "4" = 244, "5" = 245, "6" = 244, "7" = 245 }, source_units = 188 }
-"0110" = { commands_by_row = { "0" = 195, "1" = 196, "2" = 195, "3" = 196 }, source_units = 148 }
-"01101001" = { commands_by_row = { "0" = 244, "1" = 245, "2" = 245, "3" = 246, "4" = 244, "5" = 245, "6" = 244, "7" = 245 }, source_units = 190 }
-"0110100110010110" = { commands_by_row = { "0" = 590, "1" = 592, "2" = 592, "3" = 594, "4" = 592, "5" = 594, "6" = 594, "7" = 596, "8" = 592, "9" = 594, "10" = 594, "11" = 596, "12" = 594, "13" = 596, "14" = 596, "15" = 598 }, source_units = 213 }
-"1101001101101101" = { commands_by_row = { "0" = 292, "1" = 292, "2" = 293, "3" = 294, "4" = 292, "5" = 292, "6" = 293, "7" = 293, "8" = 293, "9" = 294, "10" = 293, "11" = 294, "12" = 292, "13" = 292, "14" = 293, "15" = 294 }, source_units = 237 }
-"11111110" = { commands_by_row = { "0" = 242, "1" = 242, "2" = 242, "3" = 242, "4" = 243, "5" = 243, "6" = 244, "7" = 245 }, source_units = 158 }
+"00000001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 12, "5" = 12, "6" = 13, "7" = 14 }, source_units = 184 }
+"00001100" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 11, "5" = 11, "6" = 12, "7" = 12 }, source_units = 168 }
+"00110110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 13, "3" = 13, "4" = 13, "5" = 14, "6" = 13, "7" = 14 }, source_units = 214 }
+"0110" = { commands_by_row = { "0" = 10, "1" = 11, "2" = 10, "3" = 11 }, source_units = 180 }
+"01101001" = { commands_by_row = { "0" = 13, "1" = 14, "2" = 14, "3" = 15, "4" = 13, "5" = 14, "6" = 13, "7" = 14 }, source_units = 216 }
+"0110100110010110" = { commands_by_row = { "0" = 30, "1" = 32, "2" = 32, "3" = 34, "4" = 32, "5" = 34, "6" = 34, "7" = 36, "8" = 32, "9" = 34, "10" = 34, "11" = 36, "12" = 34, "13" = 36, "14" = 36, "15" = 38 }, source_units = 238 }
+"1101001101101101" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 16, "3" = 17, "4" = 15, "5" = 15, "6" = 16, "7" = 16, "8" = 16, "9" = 17, "10" = 16, "11" = 17, "12" = 15, "13" = 15, "14" = 16, "15" = 17 }, source_units = 251 }
+"11111110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 12, "5" = 12, "6" = 13, "7" = 14 }, source_units = 184 }
 
 [ablations]
 archive_refs = [
@@ -67,7 +67,7 @@ version = 3
 construction = "esolangs.languages.decleq.generator:decleq_request"
 
 [resource_evidence.execution]
-# Reads cost n and 47 normalizing passes cross <= n cells; a tree path is O(1)
+# Reads and their copies cost 2n (a read is a copy's address); a tree path is O(1)
 # a level, a lookup's pointer ladders total <= 8n, and its word counts down
 # in under 3 * 2**16 + 6 commands, a constant.  The loop-read words count the
 # pointer down once per word they skip, three commands each: under 3T/16, so
