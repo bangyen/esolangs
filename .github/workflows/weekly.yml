@@ -49,6 +49,8 @@ jobs:
     # replaying that run's durations through the partitioner gives
     # 3,636-4,237 s a leg.  The 60m cap is headroom for runner variance,
     # not the balance mechanism.
+    # Eight legs since run 53021055816 (2026-12-31): 3.13 legs ran 28-59m
+    # and four 3.12 legs hit the cap at 94-99% with no failure.
     # Partition the whole collection; the referee below requires every node.
     timeout-minutes: 60
     strategy:
@@ -58,7 +60,7 @@ jobs:
       matrix:
         # Python 3.14 runs the full corpus in deadcode-scan below.
         python-version: ["3.12", "3.13", "3.15"]
-        shard: [0, 1, 2, 3, 4, 5]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     # Band overruns in run 42675320187 match per-push CI's serial cohort.
     # Keep those bands and execute the same witnesses without workers.
     env:
@@ -89,7 +91,7 @@ jobs:
         read -r -a nodes <<< "$CI_SERIAL_NODES"
         excluded=()
         for node in "${nodes[@]}"; do excluded+=(--exclude-node "$node"); done
-        uv run python scripts/ci/shard.py shard --marker "" --durations snapshot.json --shard ${{ matrix.shard }} --shards 6 --manifest notes/ci/weekly.shard.json "${excluded[@]}" -- -n auto -p scripts.ci.shard --duration-output notes/ci/test-durations.json
+        uv run python scripts/ci/shard.py shard --marker "" --durations snapshot.json --shard ${{ matrix.shard }} --shards 8 --manifest notes/ci/weekly.shard.json "${excluded[@]}" -- -n auto -p scripts.ci.shard --duration-output notes/ci/test-durations.json
 
     - name: Check witnesses without competing workers
       if: ${{ !cancelled() && matrix.shard == 0 }}
@@ -145,7 +147,7 @@ jobs:
         pattern: test-durations-${{ matrix.python-version }}-*
         path: shard-evidence
     - name: Require complete selection and execution
-      run: uv run python checks/check_shard_manifests.py shard-evidence --marker "" --shards 6
+      run: uv run python checks/check_shard_manifests.py shard-evidence --marker "" --shards 8
 
   costs:
     runs-on: ubuntu-latest
