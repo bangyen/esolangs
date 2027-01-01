@@ -130,3 +130,6 @@ tests = [
     "src/esolangs/languages/whitespace/tests/test_whitespace.py::test_malformed_programs_are_rejected",
     "src/esolangs/languages/whitespace/tests/test_whitespace.py::test_a_read_with_no_input_halts",
 ]
+
+[balance_growth]
+open = "T**2.00 from n=12 to 14: 43 to 47 lines, the widest 4,099 to 16,387, the table pushed as one number (measured on the balance test's two random tables (seed 4242 + n), no balance hook, 2027-01-01). No syntax wall: a number ends at its linefeed, so the table pushed in chunks, a line each, and summed would square it (not built)"
