@@ -203,3 +203,6 @@ dumps_extent = "{answer}{*: 0}\n"
 
 [summaries.answer_shape]
 dumps_vary_with_n = "Every allocated depot prints, and the n input depots are always allocated, so the output grows with n."
+
+[balance_growth]
+wall = "whitespace, a newline included, is a ProgramError (interpreter.py Errors), so a program is one line of the six commands; T table bits need about T/log2(6) of them, so the side is the length and area >= c*T**2 (T**1.67 from n=12 to 14, one line of 7,437 to 23,690 chars, measured on the balance test's two random tables (seed 4242 + n), no balance hook, 2027-01-01)"
