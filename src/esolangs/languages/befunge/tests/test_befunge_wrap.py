@@ -17,7 +17,6 @@ from esolangs.languages.befunge.generator import (
     _BOUND_NARROW,
     _BOUND_PACKED,
     _BOUND_WIDE,
-    _BREAKS,
     _byte8,
     _chunks,
     _inlined,
@@ -110,13 +109,9 @@ def test_packed_lookup_answers_every_row(inputs: int, width: int | None) -> None
     rng = random.Random(inputs)
     table = "".join(str(rng.randrange(2)) for _ in range(1 << inputs))
     program = esolangs.generate("Befunge", table, width=width).source
-    # Each cell is a byte, and none breaks a line; a requested width keeps
-    # the packed cells, which control no terminal either: DEL (a six-answer
-    # cell holding 63, bit 6 set) is one a terminal ignores.
-    assert max(program) <= "\x7f"
-    assert len(program.splitlines()) == program.count("\n") + 1
-    if width is not None:
-        assert all(c.isprintable() or c in "\n\x7f" for c in program)
+    # Each cell is printable ASCII, so none breaks a line or is DEL.
+    assert max(program) <= "~"
+    assert all(c.isprintable() or c == "\n" for c in program)
     prepared = esolangs.prepare("Befunge", program)
     limits = esolangs.ExecutionLimits(max_steps=500)
     for row, expected in enumerate(table):
@@ -433,18 +428,15 @@ def test_a_byte_grid_answers_alike_from_a_file_and_the_cli(
         ] * 4
 
 
-def test_the_byte_offset_skips_every_line_break() -> None:
-    # Every splitlines break among the bytes 0..255, and no other.
-    assert {
-        code for code in range(256) if len(f"a{chr(code)}b".splitlines()) > 1
-    } == _BREAKS
+def test_the_byte_offset_keeps_every_cell_printable() -> None:
     # Rows 4 and 6 make the first byte 0b1010, a line feed, and the rest are
-    # 0: the offset 139 takes them to 127 and 117, both ASCII (2026-12-31).
+    # 0: the offset 140 takes them to 126 and 116, ``~`` and ``t``; 139 would
+    # leave DEL (2027-01-01).
     table = "00001010" + "0" * 56
     grids = _byte8((1,) * 6, table)
     assert grids
-    assert all(grid.split("\n") == grid.splitlines() for grid in grids)
-    assert all(max(grid) == "\x7f" and "u" * 7 in grid for grid in grids)
+    assert all(c.isprintable() or c == "\n" for grid in grids for c in grid)
+    assert all("~" + "t" * 7 in grid for grid in grids)
     assert evaluate_generated("Befunge", table) == table
 
 
