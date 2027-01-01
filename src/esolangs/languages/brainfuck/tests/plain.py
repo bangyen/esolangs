@@ -11,7 +11,7 @@ def plain(table: str) -> str:
         code += ",>>++++++[<<-------->>-]<<[-" + "<" * len(table) + "]"
         table = table[::2]
     # Print the cell left of the head, its digit counted by the empty one.
-    return code.lstrip(">") + "++++++[<++++++++>-]<."
+    return code + "++++++[<++++++++>-]<."
 
 
 ROUTES: dict[str, tuple[str, object]] = {

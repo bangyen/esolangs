@@ -1117,8 +1117,10 @@ is silent or contradictory.
   both unstated on the wiki. The generator's labels match this.
 - **brainfuck.** The interpreter uses wrapping bytes, a tape growing in both
   directions and EOF errors; its page allows cells left of the start, and
-  two of its Hello Worlds need them. Its page describes implementation
-  conventions rather than conflicting requirements.
+  two of its Hello Worlds need them. Generated programs never move left of
+  the start cell, since the page says negative addresses "should NOT be
+  assumed to exist". Its page describes implementation conventions rather
+  than conflicting requirements.
 - **Line.** Cells are unbounded integers and the sparse tape extends in both
   directions. The spec leaves cell width and tape boundaries unspecified.
 - **LaserFuck.** Exhausted input raises `EOFError`. The language inherits

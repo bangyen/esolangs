@@ -20,8 +20,8 @@ Constants are added by the cheaper of units, a counted loop and a loop run until
 its helper wraps past 0 (:mod:`~esolangs.languages.brainfuck.wrap`).
 
 Size:
-    O(T) characters; n=10 parity: 113 chars, n=12 parity: 115 chars,
-    n=10 and: 121 chars, n=10 random 1847: 1,139 chars.
+    O(T) characters; n=10 parity: 114 chars, n=12 parity: 116 chars,
+    n=10 and: 122 chars, n=10 random 1847: 1,139 chars.
     Constants: n+17+b chars, b the answer.
 """
 
@@ -91,12 +91,16 @@ def brainfuck(truth_table: str) -> str:
         programs.append(_walk(found, set(used), n))
     if n >= _SCANNED and (scanned := scan(truth_table, n)) is not None:
         programs.append(scanned)
-    # An opening move only relabels cells on a uniform two-way tape.
     return min((_trimmed(code) for code in programs), key=len)
 
 
 def _trimmed(code: str) -> str:
-    return cancelled(code.lstrip(">"))
+    """Drop moves that go nowhere.
+
+    An opening ``>`` is kept: cells left of the start need not exist (the page),
+    and every route is laid from cell 0, the head visiting it on some row.
+    """
+    return cancelled(code)
 
 
 def _move(stride: int) -> str:
@@ -211,9 +215,10 @@ def _walk(found: Machine, used: set[int], n: int) -> str:
     """Run a state machine, one loop pass an input it moves on.
 
     The cells are :func:`~esolangs.generation.tape_walk.walk_loop`'s; ``"0"``
-    is built from the byte's cell and the counts are written out.
+    is built in the answer cell, at the start, through the byte's cell, and the
+    counts are written out.
     """
-    zero = "<" + add(_ASCII_ZERO) + ">>>>"
+    zero = add(_ASCII_ZERO) + ">>>>"
     return zero + walk_passes(found, used, n) + walk_answer(found) + "."
 
 
