@@ -89,7 +89,9 @@ def test_symmetric_tables_count() -> None:
             table = "".join(profile[row.bit_count()] for row in range(1 << n))
             for row in {0, 1, (1 << n) - 1, (1 << n) // 3}:
                 assert _run(table, row)[0] == table[row]
-            assert len(generator.im_a_queue(table)) <= 10 * n + 8
+            # Termination: a 0 entry must run dry and a 1 must empty its
+            # leftover by 01; units, 7W + 3 for W = n + 1 (2027-01-01).
+            assert len(generator.im_a_queue(table)) <= 14 * n + 12
 
 
 @pytest.mark.parametrize("used", [(0, 2), (1, 3, 4), (0, 2, 3, 5)])
