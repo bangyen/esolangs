@@ -10,9 +10,7 @@ import pytest
 from esolangs.languages.cyclic_tag.interpreter import _Machine
 from tests.support import workspace_oracle as workspace
 
-_WORKSPACE = workspace.workspace_model(
-    "cyclic-tag-v2", "head live_bits input_cursor"
-)
+_WORKSPACE = workspace.workspace_model("cyclic-tag-v2", "head live_bits input_cursor")
 
 
 def _model(source):

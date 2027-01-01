@@ -83,7 +83,7 @@ def _summed(
     """Append each input's weight in zeros, then meet the sum's production."""
     # An ignored input's rule is empty: its symbol is deleted unread.
     zeros = dict(zip(used, weights, strict=True))
-    rules: list[str | None] = ["0" * zeros.get(i, 0) for i in range(n)] + ["1"]
+    rules: list[str | None] = [*("0" * zeros.get(i, 0) for i in range(n)), "1"]
     rules.extend(None if answer == "1" else "" for answer in table)
     return _compiled(_hops(rules), [*[_INPUT] * n, "1"])
 
