@@ -122,4 +122,4 @@ unit = "cells"
 "11111110" = { commands_by_row = { "0" = 90, "1" = 90, "2" = 90, "3" = 90, "4" = 116, "5" = 116, "6" = 121, "7" = 140 }, source_units = 616 }
 
 [balance_growth]
-open = "T**1.96 from n=12 to 14: one wire 11 rows tall and O(T) wide, 16,739 to 65,008 columns (measured on the balance test's two random tables (seed 4242 + n), no balance hook, 2027-01-01). No syntax wall: the grid is two-dimensional, so corridors folded into bands would square it (not built)"
+open = "T**1.96 from n=12 to 14: one wire 11 rows tall and O(T) wide, 16,739 to 65,008 columns (measured on the balance test's two random tables (seed 4242 + n), no balance hook, 2027-01-01). Edge-read bound (interpreter.py): a read exists only where a vertical `...` touches the top or bottom edge, and a read overwrites the cod's value, so a layout whose one cod lineage does every read needs a read column per distinct non-constant subtable (N = 747/744 at n=12, 2,304/2,312 at n=14 on the test's tables): at least T**1.63 from n=12 to 14 at the ~1.5N floor. Layouts with several reading cods are unproven"
