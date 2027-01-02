@@ -22,6 +22,9 @@ upper layer halted); it turns down and left at the right edge and runs the reads
 A table few states answer is walked: layer 0's row is the state, one round an input,
 and layer 1 counts the rounds (:func:`_walk`; n=12 two adjacent ones: 154 cells).
 
+``balance=True`` folds the lookup into a square (:func:`_grid`): layer 1 still counts
+on row 0, but only to find a column, and layer 0's row carries the rest of the index.
+
 Only the page's stated readings carry the answer: ``!`` meets only a blank, ``0``,
 ``1``, ``~`` or a ``#`` that pops a 1, which do the same whichever layer runs them.
 Every skip is layer 0's.
@@ -41,6 +44,8 @@ from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import input_weights, signed_sums
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.token_balance import rendered_side
+from esolangs.generation.wrap import balance_score
 from esolangs.runtime._program import Program
 
 #: Race :func:`_pairs`, a cell for both rows of the last input.
@@ -183,6 +188,65 @@ def _walk(table: str, n: int) -> str | None:
     )
 
 
+def _grid_side(n: int, high: int) -> int:
+    """Return the rendered side of :func:`_grid` over ``high`` column inputs."""
+    low = n - high
+    width = 2 + (1 << high) - 1 + 5 * high + 2 + 3 * low + 4 * (1 << high)
+    return rendered_side(width, 1 + 3 * (1 << low))
+
+
+def _grid(table: str, n: int, high: int) -> str:
+    """Return a square lookup: the first ``high`` inputs pick a column, the rest a row.
+
+    Layer 0 turns down at row 0's second cell and spirals onto row 1 heading right,
+    so it never runs the cells layer 1 reads.  There the first ``high`` inputs move
+    layer 1 by their weights as in :func:`_row`, and ``,^`` resumes it one cell on.
+    Each later input's ``?#`` and a turn take a 1 down, and three turns set it
+    heading right again ``3 * 2^k`` rows lower, ``k`` inputs after it: a lane every
+    third row, the lane the low inputs' value.  On it layer 0 runs groups of ``^!#``
+    and a turn: layer 1 steps and ``!`` pushes row 0's cell, a ``0`` until the ``1``
+    at column ``2^high + 1``, which turns layer 0 down on the group whose count
+    completes the high inputs' value.  Below the turn are the answer and a turn left
+    onto ``~_``.  ``!`` meets only ``0`` and ``1``, and every skip is layer 0's.
+    """
+    low = n - high
+    grid: list[dict[int, str]] = [{} for _ in range(1 + 3 * (1 << low))]
+    mark = (1 << high) + 1
+    grid[0] = {1: "`", **dict.fromkeys(range(2, mark), "0"), mark: "1"}
+    grid[1][0] = grid[2][0] = grid[2][1] = "`"
+    code = "".join(f"?#,{'^' * (1 << (high - 1 - i))}.0" for i in range(high))
+    grid[1] |= dict(enumerate(code + ",^", 2))
+    col = 4 + len(code)
+    for i in range(low):
+        drop = 3 << (low - 1 - i)
+        for prefix in range(1 << i):
+            row = 1 + 2 * drop * prefix
+            grid[row] |= dict(enumerate("?#`", col))
+            grid[row + drop][col + 1] = "`"
+            grid[row + drop + 1] |= {col + 1: "`", col + 2: "`"}
+        col += 3
+    for lane in range(1 << low):
+        row = 1 + 3 * lane
+        for step in range(1 << high):
+            at = col + 4 * step
+            entry = ((1 << high) - 1 - step) << low | lane
+            grid[row] |= dict(enumerate("^!#`", at))
+            grid[row + 1][at + 3] = table[entry]
+            grid[row + 2] |= dict(enumerate("_~`", at + 1))
+    return "\n".join(
+        "".join(row.get(at, " ") for at in range(max(row) + 1)) for row in grid
+    )
+
+
+def _balance(table: str) -> str:
+    """Return the default program or :func:`_grid`, whichever renders squarer."""
+    n = _validate_truth_table(table)
+    high = min(range(1, n + 1), key=lambda each: _grid_side(n, each))
+    return min(irc_trench(table), _grid(table, n, high), key=balance_score)
+
+
 def irc_trench_request(request: GenerationRequest) -> Program:
     """Emit source through a typed backend request."""
+    if request.balance:
+        return _balance(request.table)
     return irc_trench(request.table)

@@ -21,6 +21,7 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.irc_trench.generator", "irc_trench_request"
         ),
         layout=SourceLayout(
+            layout_balance=True,
             no_wrap="the layers walk a grid; a break moves cells",
             grid=True,
         ),
