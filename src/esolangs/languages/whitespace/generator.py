@@ -18,19 +18,23 @@ Size:
     n=8 and: 104 chars.
 
 Decisions:
-    The earlier Horner-index reader rejected literal chunking for ``balance``: every
-    chunk adds a multiply, an add and a separator line, so a 256-bit table at
-    width 80 renders 838 on the squarest-side score against 263 for the one
-    literal.
+    ``balance`` pushes the literal in chunks (:func:`_chunked`), a line feed
+    ending each, and keeps the default where that is squarer: the one push
+    is a line T wide, so its area grew as ``T**2`` (``T**2.00``, n=12 to 14);
+    chunked, ``T**0.83`` (balance test tables: side 204 to 365, 103 to 182
+    lines, about twice the characters).
 """
 
 from __future__ import annotations
+
+from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import read_at, readings, signed_sum
-from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.requests import BalanceRequest, GenerationRequest
+from esolangs.generation.wrap import balance_score
 from esolangs.runtime._program import Program
 
 _SPACE = " "
@@ -93,11 +97,41 @@ def _program(
     return "".join(parts)
 
 
-def _divided(table: str, reads: dict[int, str], n: int) -> str:
-    """Print the bit of ``table`` that the power ``reads`` builds divides to."""
-    literal = _push(int(table[::-1], 2))
+def _chunked(value: int, width: int) -> str:
+    """Push ``value`` as ``width``-bit chunks, most significant first.
+
+    Each chunk after the first is ``push 2**width; mul; push chunk; add``:
+    three more lines, none wider than ``width + 8``.
+    """
+    bits = f"{value:b}"
+    head = len(bits) % width or width
+    parts = [_push(int(bits[:head], 2))]
+    for start in range(head, len(bits), width):
+        chunk = int(bits[start : start + width], 2)
+        parts.append(_push(1 << width) + _MUL + _push(chunk) + _ADD)
+    return "".join(parts)
+
+
+def _divided(
+    table: str, reads: dict[int, str], n: int, *, balance: bool = False
+) -> str:
+    """Print the bit of ``table`` that the power ``reads`` builds divides to.
+
+    ``balance`` pushes the literal in chunks whose width ``c`` solves
+    ``c + 8 = 2 * lines``, the widest line against twice the height, with
+    ``lines = H + 3 * (B / c - 1)`` for the ``H`` lines of the one-push
+    program and the literal's ``B`` bits; then evens the chunks out.
+    """
+    value = int(table[::-1], 2)
     answer = _DIV + _push(2) + _MOD + _OUT_NUM
-    return _program(literal + _push(1), reads, answer, n)
+    program = _program(_push(value) + _push(1), reads, answer, n)
+    if not balance:
+        return program
+    bits = value.bit_length()
+    lean = 2 * program.count(_LINE) - 12
+    width = (lean + isqrt(lean * lean + 24 * bits)) // 2 + 1
+    width = -(-bits // -(-bits // max(width, 1)))
+    return _program(_chunked(value, width) + _push(1), reads, answer, n)
 
 
 def _scaled(weight: int) -> str:
@@ -111,12 +145,14 @@ def _scaled(weight: int) -> str:
     return _DUP + _READ_NUM + _DUP + _RETRIEVE + scale + add + _MUL
 
 
-def _summed(table: str, essential: list[int], n: int) -> str | None:
+def _summed(
+    table: str, essential: list[int], n: int, *, balance: bool = False
+) -> str | None:
     """Index the outputs by a weighted sum of the inputs, where few decide."""
     if (summed := signed_sum(table, len(essential))) is None:
         return None
-    steps = map(_scaled, summed.weights)
-    return _divided(summed.outputs, dict(zip(essential, steps, strict=True)), n)
+    steps = dict(zip(essential, map(_scaled, summed.weights), strict=True))
+    return _divided(summed.outputs, steps, n, balance=balance)
 
 
 def _walked(table: str, essential: list[int], n: int) -> str | None:
@@ -149,6 +185,20 @@ def _walked(table: str, essential: list[int], n: int) -> str | None:
     return _program(start, dict.fromkeys(essential, step), answer, n, skip)
 
 
+def _candidates(truth_table: str, n: int, *, balance: bool) -> list[str]:
+    """Every route's program for each reading of the table."""
+    programs: list[str | None] = []
+    for used in readings(truth_table, n):
+        table = read_at(truth_table, used, n)
+        power = dict.fromkeys(used, _DUP + _MUL + _scaled(1))
+        programs += [
+            _divided(table, power, n, balance=balance),
+            _summed(table, used, n, balance=balance),
+            _walked(table, used, n),
+        ]
+    return list(filter(None, programs))
+
+
 def whitespace(truth_table: str) -> str:
     """Build a Whitespace program printing ``truth_table[row]`` for the inputs.
 
@@ -159,17 +209,19 @@ def whitespace(truth_table: str) -> str:
     if (constant := constant_output(truth_table)) is not None:
         literal = _push(int(constant))
         return literal + (_DUP + _READ_NUM) * n + _OUT_NUM + _END
-    programs: list[str | None] = []
-    for used in readings(truth_table, n):
-        table = read_at(truth_table, used, n)
-        programs += [
-            _divided(table, dict.fromkeys(used, _DUP + _MUL + _scaled(1)), n),
-            _summed(table, used, n),
-            _walked(table, used, n),
-        ]
-    return min(filter(None, programs), key=len)
+    return min(_candidates(truth_table, n, balance=False), key=len)
 
 
 def whitespace_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
     return whitespace(request.table)
+
+
+def whitespace_balance_request(request: BalanceRequest) -> Program:
+    """Return the squarest of the default and every route with a chunked literal."""
+    default = request.text_source()
+    if constant_output(request.table) is not None:
+        return default
+    n = _validate_truth_table(request.table)
+    chunked = _candidates(request.table, n, balance=True)
+    return min([default, *chunked], key=balance_score)
