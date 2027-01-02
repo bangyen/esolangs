@@ -5,13 +5,14 @@ import pytest
 from esolangs import run as run_program
 from esolangs import vm
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
+from esolangs._cycles import _halt_or_cycle_result
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.languages.cyclic_tag.generator import _modular_blocks, cyclic_tag
 from esolangs.languages.cyclic_tag.interpreter import (
     _execute,
     _Machine,
+    decided_steps,
     run,
-    steps_to_halt,
 )
 from esolangs.results import CompletionReport
 from esolangs.runtime._lifecycle import Completion
@@ -168,8 +169,8 @@ def test_block_rows_answer_on_dense_and_sparse_tables() -> None:
                         )
 
 
-def test_steps_to_halt_counts_every_step_of_every_row() -> None:
-    """The count equals stepping on halting rows; ``None`` only on a repeat."""
+def test_decided_steps_are_the_deciders_of_every_row() -> None:
+    """The count is the commands the stepped termination decider reports."""
     for n in range(1, 4):
         for table in witnesses(n):
             template = cyclic_tag(table)
@@ -177,11 +178,6 @@ def test_steps_to_halt_counts_every_step_of_every_row() -> None:
                 bits = [int(c) for c in f"{row:0{n}b}"]
                 code = fill_runs(template, TEMPLATE_CHAR, (("0", "1"),) * n, bits)
                 machine = vm.make_vm("Cyclic tag", code)
-                if vm.run_until_halt_or_cycle(machine, limit=10**6):
-                    machine, steps = vm.make_vm("Cyclic tag", code), 0
-                    while not machine.halted:
-                        machine.step()
-                        steps += 1
-                    assert steps_to_halt(code) == steps, (table, row)
-                else:
-                    assert steps_to_halt(code) is None, (table, row)
+                decision = _halt_or_cycle_result(machine, 10**6)
+                assert decision.halts is (table[row] == "0"), (table, row)
+                assert decided_steps(code) == decision.commands, (table, row)

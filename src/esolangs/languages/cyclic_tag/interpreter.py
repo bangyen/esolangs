@@ -128,40 +128,62 @@ class _Machine:
             self.data.extend(append)
 
 
-def steps_to_halt(code: str) -> int | None:
-    """Return the steps the machine takes to halt, ``None`` once a state repeats.
+def decided_steps(code: str) -> int:
+    """Return the steps the termination decider takes to settle the answer.
 
-    Each step deletes one bit, so the steps are the bits ever queued, and a run
-    of 0s only moves the head, so it is jumped whole: the cost is per 1, not per
-    step (plain_audit stepped 422 M times, 723 s a job).  A 0 run shortens the
-    queue, so a repeat holds a 1, and Brent's method over the states after each
-    1 finds it.
+    The count ``_halt_or_cycle_result`` reports for this program: the steps to
+    halt, or those to the state it finds repeated, Brent's method over every
+    step (checkpoints after steps 1, 3, 7, ...), which ``evaluate`` settles a
+    row by.  Stepping costs a snapshot a step (plain_audit stepped 422 M times,
+    723 s a job); here each step deletes one bit, so after step ``t`` the state
+    is ``(t mod R, bits[t:end])``, a run of 0s only shortens the queue and is
+    jumped whole, and the cost is per 1 and per checkpoint.
     """
     program, queue, _ = _parse(code)
     rules = [rule.encode() for rule in program]
+    count = len(rules)
     data = bytearray(queue.encode())
-    # data[at:] is the live queue; base + at bits are deleted.
-    at = base = 0
-    seen: tuple[int, bytes] | None = None
-    power = gap = 1
-    while (one := data.find(b"1", at)) >= 0:
-        data += rules[(base + one) % len(rules)]
-        at = one + 1
-        head = (base + at) % len(rules)
-        if (
-            seen is not None
-            and seen[0] == head
-            and len(seen[1]) == len(data) - at
-            and data[at:] == seen[1]
-        ):
-            return None
-        if gap == power:
-            seen, power, gap = (head, bytes(data[at:])), 2 * power, 0
-        gap += 1
-        if at > 1 << 20 and 2 * at > len(data):
-            del data[:at]
-            base, at = base + at, 0
-    return base + len(data)
+    # Absolute bit positions: data[0] is bit ``base``; ``end`` bits were queued.
+    base, end = 0, len(data)
+    if not end:
+        return 0
+    # The tortoise: the state after step ``mark``; the next checkpoint ``due``.
+    mark, kept, due = 0, bytes(data), 1
+
+    def same(t: int) -> bool:
+        return (
+            (t - mark) % count == 0
+            and end - t == len(kept)
+            and data[t - base : end - base] == kept
+        )
+
+    now = 0
+    while True:
+        found = data.find(b"1", now - base)
+        one = end if found < 0 else found + base
+        # Steps now+1 .. one delete 0s; after step t the queue holds end - t bits.
+        while now < one:
+            last = min(one, due)
+            if now < (t := end - len(kept)) <= last and t < end and same(t):
+                return t
+            if last == end:
+                return end
+            if last == due:
+                mark, kept, due = due, bytes(data[due - base : end - base]), 2 * due + 1
+            now = last
+        # Step one + 1 deletes the 1 and appends its production.
+        data += rules[one % count]
+        end += len(rules[one % count])
+        now = one + 1
+        if now == end:
+            return now
+        if same(now):
+            return now
+        if now == due:
+            mark, kept, due = now, bytes(data[now - base : end - base]), 2 * now + 1
+        if now - base > 1 << 20 and 2 * (now - base) > len(data):
+            del data[: now - base]
+            base = now
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
