@@ -43,7 +43,7 @@ archive_context = { audited = "2026-10-19" }
 kind = "replay"
 baseline_revision = "f0fad03b168b3be2ebff37a464640a17f041e0f7"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 149, after = 101, unit = "chars" }
+source = { before = 149, after = 108, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -55,7 +55,7 @@ notes = "The one-block count walked one cell a 1, on a symmetric table only. Inp
 kind = "replay"
 baseline_revision = "35c12b5f870fba65bef7a2fa79f7b97dad01457a"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 4619, after = 4088, unit = "chars" }
+source = { before = 4619, after = 4120, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -68,7 +68,7 @@ notes = "A cell held two rows, as 0, 1, -1 or 2, and cost a step and one change 
 kind = "replay"
 baseline_revision = "f4a3ae9ac331780f0c7fa80062c9a8c1bf4b5894"
 witness = { arity = 8, rule = "random", seed = 1853 }
-source = { before = 543, after = 452, unit = "chars" }
+source = { before = 543, after = 468, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -80,7 +80,7 @@ notes = "A two-row cell's row was picked by counted guards: each read was turned
 [ablations.folded_rows]
 kind = "replay"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1826, after = 1354, unit = "chars" }
+source = { before = 1826, after = 1380, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
